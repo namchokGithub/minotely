@@ -361,9 +361,14 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     if (mode !== "markdown") return;
     const textarea = rawTextarea.current;
     if (!textarea) return;
+    // Collapsing to "auto" to measure would shrink the page for a moment and make
+    // the scroll area jump (the line being edited moved to the bottom): keep its position.
+    const scroller = scrollParentOf(textarea);
     const resize = () => {
+      const top = scroller?.scrollTop ?? 0;
       textarea.style.height = "auto";
       textarea.style.height = `${textarea.scrollHeight}px`;
+      if (scroller) scroller.scrollTop = top;
     };
     resize();
     const container = textarea.parentElement;
@@ -513,9 +518,17 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     }
     // When Raw was only viewed, latest still holds the original JSON, including
     // formatting that Markdown cannot represent.
-    editor.commands.setContent(parseContent(latest.current.content), {
-      emitUpdate: false,
-    });
+    try {
+      editor.commands.setContent(parseContent(latest.current.content), {
+        emitUpdate: false,
+      });
+    } catch (error) {
+      console.error("Switching to rich text failed", error);
+      toast.error(
+        "This Markdown could not be shown as rich text. Check the last edit and try again.",
+      );
+      return;
+    }
     setMode("wysiwyg");
   };
 
@@ -872,4 +885,13 @@ function PanelMessage({ children }: { children: ReactNode }) {
       {children}
     </div>
   );
+}
+
+/** The nearest ancestor that scrolls vertically. */
+function scrollParentOf(element: HTMLElement): HTMLElement | null {
+  for (let el = element.parentElement; el; el = el.parentElement) {
+    const { overflowY } = getComputedStyle(el);
+    if (overflowY === "auto" || overflowY === "scroll") return el;
+  }
+  return null;
 }

@@ -14,7 +14,67 @@ export function contentToMarkdown(content: JSONContent): string {
 }
 
 export function markdownToContent(markdown: string): JSONContent {
-  return getManager().parse(markdown);
+  const content = liftBlockNodes(getManager().parse(markdown));
+  try {
+    PMNode.fromJSON(getSchema(editorExtensions), content).check();
+    return content;
+  } catch (error) {
+    // Last resort: the text as plain paragraphs, never a document the editor rejects.
+    console.error("Markdown did not fit the editor schema", error);
+    return {
+      type: "doc",
+      content: markdown
+        .split("\n")
+        .map((line) =>
+          line
+            ? { type: "paragraph", content: [{ type: "text", text: line }] }
+            : { type: "paragraph" },
+        ),
+    };
+  }
+}
+
+/** Block nodes the Markdown parser can put inside a line of text (`hello ![](url)`). */
+const BLOCKS_IN_TEXT = new Set(["image"]);
+const ITEMS = new Set(["listItem", "taskItem"]);
+
+/**
+ * Moves block nodes (images, D55) out of paragraphs and headings: the line is
+ * split around them, empty pieces dropped. A list item still starts with a
+ * paragraph. Without this the editor rejects the content (RangeError).
+ */
+function liftBlockNodes(node: JSONContent): JSONContent {
+  if (!node.content) return node;
+  const content: JSONContent[] = [];
+  for (const child of node.content.map(liftBlockNodes)) {
+    const inText =
+      (child.type === "paragraph" || child.type === "heading") &&
+      child.content?.some((c) => c.type && BLOCKS_IN_TEXT.has(c.type));
+    if (!inText) {
+      content.push(child);
+      continue;
+    }
+    let run: JSONContent[] = [];
+    const flush = () => {
+      if (run.some((c) => c.type !== "text" || c.text?.trim())) {
+        content.push({ ...child, content: run });
+      }
+      run = [];
+    };
+    for (const c of child.content ?? []) {
+      if (c.type && BLOCKS_IN_TEXT.has(c.type)) {
+        flush();
+        content.push(c);
+      } else {
+        run.push(c);
+      }
+    }
+    flush();
+  }
+  if (node.type && ITEMS.has(node.type) && content[0]?.type !== "paragraph") {
+    content.unshift({ type: "paragraph" });
+  }
+  return { ...node, content };
 }
 
 /** Note → Markdown file text. Text colors are not representable and are dropped. */
@@ -29,7 +89,7 @@ export function markdownToNote(
   markdown: string,
   fileName: string,
 ): NoteContentFields {
-  const doc = getManager().parse(markdown);
+  const doc = markdownToContent(markdown);
   const blocks = [...(doc.content ?? [])];
   let title = fileName.replace(/\.(md|markdown|txt)$/i, "");
 
