@@ -590,3 +590,18 @@ page, or its book when the page is gone (deleted or in Trash), or stays on `/` w
 the value belongs to another account. It runs once per page load (`use-last-opened.ts`): a tab opened on a direct
 link keeps that link, and going back to `/` later (the phone Library) is not redirected. Trash and Settings are
 not remembered; scroll position is not kept. `lastBookId` (D30, the phone Notes tab) is unchanged.
+
+## D57 — Rapid clicks and Ctrl/⌘+S do not multiply Firestore writes (2026-12-02)
+
+Repeated presses are limited in the app, per tab, so a burst of clicks costs one write, not many:
+
+- Ctrl/⌘+S syncs at most once per 5 s. A press inside that time, with a change pending, syncs once when it ends;
+  further presses add nothing. Nothing pending: no write (as before). Typed text is never at risk: every change
+  still goes to the local draft at once (D32). Tab hide, note close, reconnect and Save version are not limited.
+- Creating a note, a sub-page (Notes column) or a Page line (`/` Sub-page) is ignored for 1 s after the last
+  create (`allowAction` in `src/lib/action-gate.ts`), so a double click does not make empty notes.
+- Pin / Unpin (per note) and Move up / Move down (notes and books) ignore repeats within 300 ms; slower repeated
+  moves still work.
+
+Not done: limits in Security Rules (they cannot count requests without extra writes) and limits shared between
+tabs or devices.

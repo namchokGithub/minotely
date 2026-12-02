@@ -24,6 +24,7 @@ Every item not `Done`. Keep in sync with the sections below.
 | M6.12 | Background around the page (color, image URL, opacity, darker/lighter)                 | In progress |
 | M6.13 | Collapse Library and Notes columns to a rail from their titles                         | In progress |
 | M6.14 | Page width presets (Default, A5, A4, Letter, A3, Full 90%)                             | In progress |
+| M6.15 | Rapid ⌘S and repeat clicks do not multiply Firestore writes                            | In progress |
 | M7.1  | Note icon (one emoji before the title) — publish rules                                 | In progress |
 | M7.2  | Table of Contents (Document Outline) at the right of the note                          | In progress |
 | M7.3  | Blocks: `/` menu, callout, floating toolbar, block controls, drag, actions, code color | In progress |
@@ -72,6 +73,9 @@ drop, block actions), (3) nested pages. Markdown shortcuts already exist (input 
 
 ### M6 — Sync cost and offline editing (2026-11-03)
 
+- M6.15 (approved, done in code, D57; owner to test): Ctrl/⌘+S syncs at most once per 5 s (a press inside
+  that time syncs at its end); New note and Add sub-page (Notes column and `/`) ignore repeats for 1 s; Pin and
+  Move up/down for notes and books ignore repeats within 300 ms.
 - M6.1 (approved, done in code, D32; owner to test): sync a note 30 s after typing stops or at most every 5 min
   instead of 800 ms; nothing is sent while offline; each sync checks Firestore still holds the version the edit
   started from and asks "Keep mine / Use other version" if not. Status shows Saved on this device / Syncing /

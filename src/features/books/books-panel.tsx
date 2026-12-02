@@ -36,6 +36,7 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { allowAction, TOGGLE_GAP_MS } from "@/lib/action-gate";
 import { cn } from "@/lib/utils";
 import { PanelRail } from "@/components/panel-rail";
 import { APP_VERSION, APP_VERSION_TITLE } from "@/lib/app-version";
@@ -305,6 +306,7 @@ function BookItem({ book, previous, next, noteCount }: BookItemProps) {
         disabled={!previous}
         onSelect={() =>
           previous &&
+          allowAction("reorder", TOGGLE_GAP_MS) &&
           swapBookOrder(uid, book, previous).catch((error) =>
             console.error("Reorder failed", error),
           )
@@ -316,6 +318,7 @@ function BookItem({ book, previous, next, noteCount }: BookItemProps) {
         disabled={!next}
         onSelect={() =>
           next &&
+          allowAction("reorder", TOGGLE_GAP_MS) &&
           swapBookOrder(uid, book, next).catch((error) =>
             console.error("Reorder failed", error),
           )

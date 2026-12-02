@@ -37,6 +37,7 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { allowAction, CREATE_GAP_MS, TOGGLE_GAP_MS } from "@/lib/action-gate";
 import { cn } from "@/lib/utils";
 import { useRouteIds } from "@/app/use-route-ids";
 import { useUid } from "@/features/auth/auth-context";
@@ -149,6 +150,7 @@ export function NoteItem({
   };
 
   const addSubPage = () => {
+    if (!allowAction("create", CREATE_GAP_MS)) return;
     const { id, written } = createSubPage(uid, note);
     written
       .then(() => linkFromParent(note, { id, bookId: note.bookId, title: "" }))
@@ -180,6 +182,7 @@ export function NoteItem({
     <>
       <k.Item
         onSelect={() =>
+          allowAction(`pin:${note.id}`, TOGGLE_GAP_MS) &&
           setNotePinned(uid, note.id, !note.isPinned).catch(
             logError("Pin note"),
           )
@@ -253,6 +256,7 @@ export function NoteItem({
             disabled={!previous}
             onSelect={() =>
               previous &&
+              allowAction("reorder", TOGGLE_GAP_MS) &&
               swapNoteOrder(uid, note, previous).catch(logError("Reorder"))
             }
           >
@@ -261,7 +265,9 @@ export function NoteItem({
           <k.Item
             disabled={!next}
             onSelect={() =>
-              next && swapNoteOrder(uid, note, next).catch(logError("Reorder"))
+              next &&
+              allowAction("reorder", TOGGLE_GAP_MS) &&
+              swapNoteOrder(uid, note, next).catch(logError("Reorder"))
             }
           >
             <ArrowDown /> Move down

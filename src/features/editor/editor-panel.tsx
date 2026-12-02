@@ -38,6 +38,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { getDraft, type NoteDraft } from "@/lib/db";
+import { allowAction, CREATE_GAP_MS, TOGGLE_GAP_MS } from "@/lib/action-gate";
 import { cn } from "@/lib/utils";
 import { useUid } from "@/features/auth/auth-context";
 import { useSettings } from "@/features/settings/api";
@@ -221,6 +222,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
               icon: FilePlus,
               // A Page line at the cursor; the cursor goes to its name (D50).
               run: (e, range) => {
+                if (!allowAction("create", CREATE_GAP_MS)) return;
                 const id = createSubPage(note);
                 focusPageLinkOnMount(id);
                 e.chain()
@@ -507,6 +509,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
           aria-label={note.isPinned ? "Unpin note" : "Pin note"}
           title={note.isPinned ? "Unpin note" : "Pin note"}
           onClick={() =>
+            allowAction(`pin:${note.id}`, TOGGLE_GAP_MS) &&
             setNotePinned(uid, note.id, !note.isPinned).catch(logError("Pin"))
           }
         >

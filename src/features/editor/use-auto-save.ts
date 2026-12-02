@@ -19,6 +19,8 @@ const IDLE_DELAY_MS = 30_000;
 /** While typing keeps going, sync at least this often (D32). */
 const MAX_WAIT_MS = 5 * 60_000;
 const RETRY_DELAY_MS = 30_000;
+/** Ctrl/⌘+S writes at most once in this long; a press inside it syncs at its end (D57). */
+const MANUAL_GAP_MS = 5_000;
 
 /**
  * Auto Save for one note (D12, D32). Every change is written to a local Dexie
@@ -51,6 +53,8 @@ export function useAutoSave(
     let firstPendingAt: number | null = null;
     let inFlight: Promise<void> | null = null;
     let keptOriginal = false;
+    let lastManualAt = 0;
+    let manualTimer: ReturnType<typeof setTimeout> | undefined;
 
     const autoVersion = (fields: ContentBase, minGapMs: number) => {
       saveVersion(uid, noteId, fields, "auto", minGapMs).catch((error) =>
@@ -94,6 +98,8 @@ export function useAutoSave(
 
     async function sync(overwrite: boolean) {
       clearTimeout(timer);
+      clearTimeout(manualTimer);
+      manualTimer = undefined;
       if (!pending || saving || (blocked && !overwrite)) return;
       if (!navigator.onLine) {
         setStatus("offline");
@@ -150,10 +156,26 @@ export function useAutoSave(
       scheduleSync();
     }
 
-    /** Ctrl/⌘+S: sync now; with nothing pending, confirm "Synced". */
+    /**
+     * Ctrl/⌘+S: sync now; with nothing pending, confirm "Synced". Rapid presses
+     * write at most once per MANUAL_GAP_MS; the latest change syncs at its end (D57).
+     */
     function saveNow() {
       if (blocked) return;
-      if (!pending && !saving) setStatus((s) => (s === "idle" ? "synced" : s));
+      if (!pending && !saving) {
+        setStatus((s) => (s === "idle" ? "synced" : s));
+        return;
+      }
+      const wait = lastManualAt + MANUAL_GAP_MS - Date.now();
+      if (wait > 0) {
+        manualTimer ??= setTimeout(() => {
+          manualTimer = undefined;
+          lastManualAt = Date.now();
+          void flush();
+        }, wait);
+        return;
+      }
+      lastManualAt = Date.now();
       void flush();
     }
 

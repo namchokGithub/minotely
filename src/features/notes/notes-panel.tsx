@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PanelRail } from "@/components/panel-rail";
+import { allowAction, CREATE_GAP_MS } from "@/lib/action-gate";
 import { cn } from "@/lib/utils";
 import { MessageDialog, type Message } from "@/components/message-dialog";
 import {
@@ -231,11 +232,12 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
                 size="icon-sm"
                 aria-label="New note"
                 title="New note"
-                onClick={() =>
+                onClick={() => {
+                  if (!allowAction("create", CREATE_GAP_MS)) return;
                   navigate(
                     `/books/${book.id}/notes/${createNote(uid, book.id)}`,
-                  )
-                }
+                  );
+                }}
               >
                 <Plus />
               </Button>
