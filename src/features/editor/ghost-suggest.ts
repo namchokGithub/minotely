@@ -7,14 +7,15 @@ import {
   type Transaction,
 } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
-import { bestStoredWord, forEachEntry, graphemeCount } from "./word-stats";
+import { forEachEntry, graphemeCount, topStoredWords } from "./word-stats";
 
 /**
  * Inline Autocomplete (D53): while typing, the rest of a word or two-word
  * phrase already used in this page (or, D62, in any note on this device)
- * shows as faint ghost text at the cursor.
- * Tab accepts it, Esc hides it. The suggestion is a decoration only; nothing
- * reaches the note until it is accepted.
+ * shows as faint ghost text at the cursor, and up to three choices show in a
+ * small bar above it (D63); after a word and a space, the bar offers the next
+ * word. Tab accepts the first; ↑ enters the bar, ←/→ choose, Enter accepts,
+ * ↓ or Esc leave it. Nothing reaches the note until a choice is accepted.
  */
 
 const words = new Intl.Segmenter("th", { granularity: "word" });
@@ -38,15 +39,34 @@ type GhostState = {
   enabled: boolean;
   composing: boolean;
   index: WordIndex;
-  /** The suggested rest of the word, shown at `pos` (the cursor). */
-  suggestion: { pos: number; text: string } | null;
+  suggestion: Suggestion | null;
+};
+
+/** One choice: the text to insert at the cursor, and the word shown in the bar. */
+export type SuggestionItem = { rest: string; label: string };
+
+/**
+ * Choices at `pos` (the cursor). `complete`: the rest of the word being typed
+ * (ghost text, Tab); `next`: the word after a space (bar only). `active` is
+ * the choice selected in the bar, or -1 while typing.
+ */
+export type Suggestion = {
+  pos: number;
+  kind: "complete" | "next";
+  items: SuggestionItem[];
+  active: number;
 };
 
 type GhostMeta = Partial<
   Pick<GhostState, "enabled" | "composing" | "index">
 > & {
   dismiss?: boolean;
+  /** Select a choice in the bar (-1: back to typing). */
+  active?: number;
 };
+
+/** Choices shown in the bar. */
+const MAX_ITEMS = 3;
 
 export const ghostSuggestKey = new PluginKey<GhostState>("ghostSuggest");
 
@@ -149,55 +169,57 @@ function buildIndex(doc: PMNode, cursor: number | null): WordIndex {
 }
 
 /**
- * The best longer entry that starts with `prefix`, ignoring upper and lower
- * case: most used, with a bonus for words used near the cursor; ties go to the
- * shorter one. The rest must add at least MIN_REST_GRAPHEMES characters and
- * start a new character, not a vowel or tone mark that belongs to the last
- * typed letter: drawn apart from that letter, such marks float ("เพ" + "ิ่ม").
- * With no match in the page: words from every note on this device (D62), then,
- * for a Thai prefix, common Thai words.
+ * Up to MAX_ITEMS longer entries that start with `prefix`, ignoring upper and
+ * lower case, best first: the page's (most used, with a bonus near the cursor;
+ * ties to the shorter), then words from every note on this device (D62), then,
+ * for a Thai prefix, common Thai words. The rest must add at least
+ * MIN_REST_GRAPHEMES characters and start a new character, not a vowel or tone
+ * mark that belongs to the last typed letter: drawn apart from that letter,
+ * such marks float ("เพ" + "ิ่ม").
  */
-function bestCompletion(index: WordIndex, prefix: string): string | null {
+function completions(index: WordIndex, prefix: string): string[] {
   const wanted = prefix.toLowerCase();
-  let best: string | null = null;
-  let bestScore = 0;
-  for (const [entry, { count, distance }] of index) {
-    if (entry.length <= prefix.length) continue;
-    const lower = entry.toLowerCase();
+  const fitsEntry = (entry: string) =>
+    entry.length > prefix.length &&
     // Letters whose lower case has another length cannot be lined up by position.
-    if (lower.length !== entry.length || !lower.startsWith(wanted)) continue;
-    if (!restFits(entry.slice(prefix.length))) continue;
-    const score = count + NEAR_BONUS / (1 + distance);
-    if (
-      score > bestScore ||
-      (score === bestScore && best !== null && entry.length < best.length)
-    ) {
-      best = entry;
-      bestScore = score;
+    entry.toLowerCase().length === entry.length &&
+    entry.toLowerCase().startsWith(wanted) &&
+    restFits(entry.slice(prefix.length));
+
+  const page: { entry: string; score: number }[] = [];
+  for (const [entry, { count, distance }] of index) {
+    if (fitsEntry(entry)) {
+      page.push({ entry, score: count + NEAR_BONUS / (1 + distance) });
     }
   }
-  if (best) return best;
-  // Nothing in the page: words from every note on this device (D62).
-  const stored = bestStoredWord(
-    prefix,
-    (entry) =>
-      entry.length > prefix.length &&
-      entry.toLowerCase().length === entry.length &&
-      restFits(entry.slice(prefix.length)),
-  );
-  if (stored) return stored;
+  page.sort((a, b) => b.score - a.score || a.entry.length - b.entry.length);
+  const found: string[] = [];
+  const add = (entry: string) => {
+    const key = entry.toLowerCase();
+    if (
+      found.length < MAX_ITEMS &&
+      !found.some((f) => f.toLowerCase() === key)
+    ) {
+      found.push(entry);
+    }
+  };
+  for (const { entry } of page) add(entry);
+  if (found.length < MAX_ITEMS) {
+    for (const entry of topStoredWords(prefix, fitsEntry, MAX_ITEMS))
+      add(entry);
+  }
   if (
-    !thaiWords ||
-    !/[\u0E00-\u0E7F]/.test(prefix) ||
-    graphemeCount(prefix) < MIN_COMMON_PREFIX_GRAPHEMES
+    found.length < MAX_ITEMS &&
+    thaiWords &&
+    /[\u0E00-\u0E7F]/.test(prefix) &&
+    graphemeCount(prefix) >= MIN_COMMON_PREFIX_GRAPHEMES
   ) {
-    return null;
+    for (const word of thaiWords) {
+      if (found.length >= MAX_ITEMS) break;
+      if (fitsEntry(word)) add(word);
+    }
   }
-  // Nothing in the page: the most frequent common Thai word that fits.
-  for (const word of thaiWords) {
-    if (word.length > prefix.length && fits(word, prefix)) return word;
-  }
-  return null;
+  return found;
 }
 
 /** The added part starts a new character and adds enough of them. */
@@ -205,16 +227,45 @@ function restFits(rest: string) {
   return !/^\p{M}/u.test(rest) && graphemeCount(rest) >= MIN_REST_GRAPHEMES;
 }
 
-/** Thai words have no case; the same rest rules as page words. */
-function fits(word: string, prefix: string) {
-  return word.startsWith(prefix) && restFits(word.slice(prefix.length));
+/** The word shown in the bar: a phrase shows its last word. */
+function labelOf(entry: string) {
+  return entry.slice(entry.lastIndexOf(" ") + 1);
 }
 
-/** The ghost text for the cursor in `state`, or null. */
+/**
+ * Next word after `word` and a space: the second words of stored and page
+ * phrases that start with it, best first.
+ */
+function nextWords(index: WordIndex, word: string): string[] {
+  const prefix = `${word} `;
+  const wanted = prefix.toLowerCase();
+  const fitsEntry = (entry: string) =>
+    entry.length > prefix.length &&
+    entry.toLowerCase().length === entry.length &&
+    entry.toLowerCase().startsWith(wanted) &&
+    !entry.slice(prefix.length).includes(" ");
+  const page = [...index]
+    .filter(([entry]) => fitsEntry(entry))
+    .sort(([, a], [, b]) => b.count - a.count)
+    .map(([entry]) => entry.slice(prefix.length));
+  const found: string[] = [];
+  const add = (next: string) => {
+    if (found.length < MAX_ITEMS && !found.includes(next)) found.push(next);
+  };
+  for (const next of page) add(next);
+  if (found.length < MAX_ITEMS) {
+    for (const entry of topStoredWords(prefix, fitsEntry, MAX_ITEMS)) {
+      add(entry.slice(prefix.length));
+    }
+  }
+  return found;
+}
+
+/** The choices for the cursor in `state`, or null. */
 function suggestionFor(
   state: EditorState,
   index: WordIndex,
-): GhostState["suggestion"] {
+): Suggestion | null {
   const { selection } = state;
   if (!selection.empty) return null;
   const { $from } = selection;
@@ -232,18 +283,58 @@ function suggestionFor(
   // Not while the `/` block menu is being typed (Tab picks from that menu).
   if (/(?:^|\s)\/\S*$/.test(text.slice(0, offset))) return null;
 
+  // After a word and one space: the next word (bar only).
+  if (text[offset - 1] === " " && text[offset - 2] !== " ") {
+    const tail = tailWords(text, offset - 1);
+    if (!tail.length) return null;
+    const word = text.slice(tail[0], offset - 1);
+    const next = nextWords(index, word);
+    return next.length
+      ? {
+          pos: selection.from,
+          kind: "next",
+          items: next.map((rest) => ({ rest, label: rest })),
+          active: -1,
+        }
+      : null;
+  }
+
   // Longest prefix first: the last words together (a phrase, or the pieces of
   // a Thai word), then fewer.
   const tail = tailWords(text, offset);
   for (let k = tail.length; k >= 1; k -= 1) {
     const prefix = text.slice(tail[k - 1], offset);
     if (graphemeCount(prefix) < MIN_PREFIX_GRAPHEMES) continue;
-    const completion = bestCompletion(index, prefix);
-    if (completion) {
-      return { pos: selection.from, text: completion.slice(prefix.length) };
+    const found = completions(index, prefix);
+    if (found.length) {
+      return {
+        pos: selection.from,
+        kind: "complete",
+        items: found.map((entry) => ({
+          rest: entry.slice(prefix.length),
+          label: labelOf(entry),
+        })),
+        active: -1,
+      };
     }
   }
   return null;
+}
+
+/** Inserts a choice at the cursor (bar click, Tab, Enter). */
+export function acceptSuggestion(view: EditorView, index: number) {
+  const suggestion = ghostSuggestKey.getState(view.state)?.suggestion;
+  const item = suggestion?.items[index];
+  if (!suggestion || !item) return;
+  view.dispatch(
+    view.state.tr.insertText(item.rest, suggestion.pos).scrollIntoView(),
+  );
+}
+
+/** The choice whose rest shows as ghost text: the selected one, else the first. */
+function ghostText(suggestion: Suggestion) {
+  if (suggestion.kind !== "complete") return null;
+  return suggestion.items[Math.max(0, suggestion.active)]?.rest ?? null;
 }
 
 function ghostWidget(text: string) {
@@ -283,14 +374,23 @@ export const GhostSuggest = Extension.create({
           }),
           apply: (tr: Transaction, value, old, state) => {
             const meta = tr.getMeta(ghostSuggestKey) as GhostMeta | undefined;
-            const next: GhostState = { ...value, ...meta, suggestion: null };
-            if (!next.enabled || next.composing || meta?.dismiss) return next;
+            const { active, dismiss, ...rest } = meta ?? {};
+            const next: GhostState = { ...value, ...rest, suggestion: null };
+            if (!next.enabled || next.composing || dismiss) return next;
             if (tr.docChanged || meta?.index || meta?.enabled) {
               // Typing, or a fresh index after a pause: look again at the cursor.
               next.suggestion = suggestionFor(state, next.index);
-            } else if (!meta && tr.selection.eq(old.selection)) {
-              // Unrelated updates (decorations, focus) keep it; moving the cursor drops it.
-              next.suggestion = value.suggestion;
+            } else if (
+              value.suggestion &&
+              tr.selection.eq(old.selection) &&
+              (!meta || active !== undefined)
+            ) {
+              // Unrelated updates (decorations, focus) keep it, and the bar can
+              // change its selected choice; moving the cursor drops it.
+              next.suggestion =
+                active === undefined
+                  ? value.suggestion
+                  : { ...value.suggestion, active };
             }
             return next;
           },
@@ -323,35 +423,34 @@ export const GhostSuggest = Extension.create({
 
         props: {
           decorations: (state) => {
-            const ghost = ghostSuggestKey.getState(state)?.suggestion;
-            if (!ghost) return null;
+            const suggestion = ghostSuggestKey.getState(state)?.suggestion;
+            const text = suggestion && ghostText(suggestion);
+            if (!suggestion || !text) return null;
             return DecorationSet.create(state.doc, [
-              Decoration.widget(ghost.pos, () => ghostWidget(ghost.text), {
+              Decoration.widget(suggestion.pos, () => ghostWidget(text), {
                 side: 1,
                 ignoreSelection: true,
-                key: `ghost:${ghost.text}`,
+                key: `ghost:${text}`,
               }),
             ]);
           },
 
           handleKeyDown: (view, event) => {
-            const ghost = ghostSuggestKey.getState(view.state)?.suggestion;
-            if (!ghost || view.composing) return false;
-            if (
-              event.key === "Tab" &&
+            const suggestion = ghostSuggestKey.getState(view.state)?.suggestion;
+            if (!suggestion || view.composing) return false;
+            const plain =
               !event.shiftKey &&
               !event.altKey &&
               !event.ctrlKey &&
-              !event.metaKey
-            ) {
-              event.preventDefault();
+              !event.metaKey;
+            const select = (active: number) =>
               view.dispatch(
-                view.state.tr
-                  .insertText(ghost.text, ghost.pos)
-                  .scrollIntoView(),
+                view.state.tr.setMeta(ghostSuggestKey, {
+                  active,
+                } satisfies GhostMeta),
               );
-              return true;
-            }
+            const count = suggestion.items.length;
+
             if (event.key === "Escape") {
               view.dispatch(
                 view.state.tr.setMeta(ghostSuggestKey, {
@@ -360,7 +459,46 @@ export const GhostSuggest = Extension.create({
               );
               return true;
             }
-            return false;
+            if (!plain) return false;
+
+            if (suggestion.active < 0) {
+              // Typing: Tab takes the first completion; ↑ enters the bar.
+              if (event.key === "Tab" && suggestion.kind === "complete") {
+                event.preventDefault();
+                acceptSuggestion(view, 0);
+                return true;
+              }
+              if (event.key === "ArrowUp") {
+                select(0);
+                return true;
+              }
+              return false;
+            }
+
+            // In the bar.
+            switch (event.key) {
+              case "ArrowLeft":
+                select((suggestion.active - 1 + count) % count);
+                return true;
+              case "ArrowRight":
+                select((suggestion.active + 1) % count);
+                return true;
+              case "Enter":
+              case "Tab":
+                event.preventDefault();
+                acceptSuggestion(view, suggestion.active);
+                return true;
+              case "ArrowDown":
+                select(-1);
+                return true;
+              case "ArrowUp":
+                // A second ↑ leaves the bar and moves up a line as usual.
+                select(-1);
+                return false;
+              default:
+                // Typing goes on; the bar follows the new text.
+                return false;
+            }
           },
 
           handleDOMEvents: {

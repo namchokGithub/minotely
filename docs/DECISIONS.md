@@ -677,3 +677,21 @@ Inline Autocomplete (D53, D61) also suggests words and two-word phrases written 
   Lookups use a sorted list and binary search.
 - "Clear suggestion data…" in the Library's Import and export menu shows how many entries and about how much
   space, then deletes them for this account on this device; they are not rebuilt from the notes.
+
+## D63 — Up to three suggestions in a bar, and the next word (2026-12-02)
+
+Like Windows text suggestions, Inline Autocomplete (D53, D61, D62) shows up to three choices in a small bar
+above the cursor:
+
+- While a word is typed: the three best completions (page, then words from every note, then common Thai
+  words; no duplicates). The first still shows as ghost text and Tab accepts it. A phrase shows its last word.
+- After a word and one space: the next word, from the second words of two-word phrases already counted (page
+  and stored). Bar only, no ghost text, and Tab is left alone (list indent). Thai without spaces gets
+  completions only.
+- The bar always floats above the cursor line, over the page and header: fixed to the window from the
+  cursor's coordinates (`coordsAtPos`), measured again on scroll and resize, never flipped below onto the
+  text; near the right edge it ends at the cursor.
+- Keys: ↑ enters the bar (first choice selected), ←/→ move, Enter or Tab accepts, ↓ goes back to typing, Esc
+  hides the suggestions; a second ↑ leaves the bar and moves up a line. Typing goes on as usual. A click
+  accepts without taking focus from the editor. While a bar is shown, the first ↑ goes to the bar, not the
+  line above.

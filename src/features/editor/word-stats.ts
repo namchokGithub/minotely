@@ -221,14 +221,16 @@ async function prune(uid: string) {
 }
 
 /**
- * The best stored entry that starts with `prefix` (ignoring case) and passes
- * `fits`, or null. Scores fade when unused; the open book's words rank higher.
+ * Up to `limit` stored entries that start with `prefix` (ignoring case) and
+ * pass `fits`, best first. Scores fade when unused; the open book's words rank
+ * higher.
  */
-export function bestStoredWord(
+export function topStoredWords(
   prefix: string,
   fits: (entry: string) => boolean,
-): string | null {
-  if (!store) return null;
+  limit: number,
+): string[] {
+  if (!store) return [];
   store.sorted ??= [...store.stats.keys()]
     .map((word) => ({ key: word.toLowerCase(), word }))
     .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
@@ -243,25 +245,25 @@ export function bestStoredWord(
     else hi = mid;
   }
   const now = Date.now();
-  let best: string | null = null;
-  let bestScore = 0;
+  const found: { word: string; value: number }[] = [];
   for (
     let i = lo;
     i < sorted.length && sorted[i].key.startsWith(wanted);
     i += 1
   ) {
     const { word } = sorted[i];
-    if (!fits(word)) continue;
     const stat = store.stats.get(word);
-    if (!stat) continue;
-    const value =
-      score(stat, now) * (stat.bookId === currentBook ? SAME_BOOK_FACTOR : 1);
-    if (value > bestScore) {
-      best = word;
-      bestScore = value;
-    }
+    if (!stat || !fits(word)) continue;
+    found.push({
+      word,
+      value:
+        score(stat, now) * (stat.bookId === currentBook ? SAME_BOOK_FACTOR : 1),
+    });
   }
-  return best;
+  return found
+    .sort((a, b) => b.value - a.value)
+    .slice(0, limit)
+    .map((f) => f.word);
 }
 
 /** How many entries are kept for this account, and about how many bytes. */
