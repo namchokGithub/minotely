@@ -49,6 +49,11 @@ export function putDraft(draft: NoteDraft) {
   return localDb.drafts.put(draft);
 }
 
+/** This user's drafts on this device (D60). */
+export function listDrafts(uid: string) {
+  return localDb.drafts.where("uid").equals(uid).toArray();
+}
+
 export function deleteDraft(noteId: string) {
   return localDb.drafts.delete(noteId);
 }

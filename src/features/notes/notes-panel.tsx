@@ -43,6 +43,7 @@ import {
   type TreeNode,
 } from "./tree";
 import { sortNotes } from "./sort";
+import { useLocalEdits, withLocalEdits } from "./local-edits";
 import { collectTags } from "./tags";
 import type { NoteSort } from "./types";
 
@@ -72,7 +73,9 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
   const tags = collectTags(notes.data ?? []);
   const collapsedNotes = useUiStore((state) => state.collapsedNotes);
   const toggleNoteCollapsed = useUiStore((state) => state.toggleNoteCollapsed);
-  const bookNotes = notes.data ?? [];
+  // This device's unsynced edits move notes up under Updated at once (D60).
+  const localEdits = useLocalEdits(uid);
+  const bookNotes = withLocalEdits(notes.data ?? [], localEdits);
   const { noteId: openNoteId } = useRouteIds();
   const openPath = openNoteId
     ? pathOf(openNoteId, bookNotes).map((n) => n.id)

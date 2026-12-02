@@ -3,6 +3,7 @@ import { deleteDraft, putDraft } from "@/lib/db";
 import { NoteConflictError, saveNoteContent } from "@/features/notes/api";
 import type { NoteContentFields } from "@/features/notes/types";
 import { AUTO_VERSION_GAP_MS, saveVersion } from "@/features/versions/api";
+import { clearLocalEdit, setLocalEdit } from "@/features/notes/local-edits";
 
 export type SaveStatus =
   "idle" | "local" | "syncing" | "synced" | "offline" | "error" | "conflict";
@@ -117,6 +118,7 @@ export function useAutoSave(
         saving = false;
         autoVersion(fields, AUTO_VERSION_GAP_MS);
         if (savedRevision === revision) {
+          clearLocalEdit(noteId);
           await deleteDraft(noteId);
           setStatus("synced");
         } else if (pending) {
@@ -151,6 +153,7 @@ export function useAutoSave(
       revision += 1;
       pending = fields;
       writeDraft(fields);
+      setLocalEdit(noteId, fields.title);
       if (blocked) return;
       setStatus(navigator.onLine ? "local" : "offline");
       scheduleSync();
@@ -212,6 +215,7 @@ export function useAutoSave(
       clearTimeout(timer);
       setConflict(null);
       setStatus("synced");
+      clearLocalEdit(noteId);
       deleteDraft(noteId).catch((error) =>
         console.error("Deleting local draft failed", error),
       );

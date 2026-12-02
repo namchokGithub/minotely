@@ -636,3 +636,13 @@ rich-text editor now has its own find bar, built on `prosemirror-search` (by the
   the next; Replace all is one undo step. Hidden on a locked note. Replacements go through Auto Save like typing.
 - Matches stay inside one text block (paragraph, heading, list line, table cell); text across lines is not
   found. The search text is kept while the note stays open; closing the bar clears the highlights.
+
+## D60 — Lists show this device's unsynced edits at once (2026-12-02)
+
+A note's `updatedAt` and title in Firestore change only when Auto Save syncs, 30 s to 5 min after typing (D32),
+so the Notes column sorted by Updated did not move the note being edited. Auto Save now also records each
+local change (title and time) in a small in-memory store (`src/features/notes/local-edits.ts`), filled at
+start from this user's Dexie drafts; the Notes column applies it when it is newer than Firestore's
+`updatedAt`, for the order, the date shown and the title. A confirmed sync or "Use other version" clears the
+entry. Nothing extra is written to Firestore; other devices see the change after the sync, as before. Search
+results and Trash still use Firestore's values.
