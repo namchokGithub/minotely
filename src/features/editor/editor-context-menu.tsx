@@ -15,6 +15,7 @@ import {
   List,
   ListTodo,
   Scissors,
+  Save,
   Search,
   Sparkles,
   SpellCheck2,
@@ -34,8 +35,8 @@ import { pasteAsMarkdown } from "./paste-markdown";
 import type { NoteSpellcheckController, SpellingTarget } from "./spellcheck";
 
 /**
- * Right-click menu inside the note (M5.9): clipboard, the most used formatting, Select all, Find (D59). A
- * locked note offers only Copy, Select all and Find.
+ * Right-click menu inside the note (M5.9): clipboard, the most used formatting, Select all, Find (D59),
+ * Save. A locked note offers only Copy, Select all, Find and Save.
  */
 export function EditorContextItems({
   editor,
@@ -47,6 +48,8 @@ export function EditorContextItems({
   onToggleSuggestions,
   onSpellingAction,
   onFind,
+  onSave,
+  canSave,
 }: {
   editor: Editor;
   spellingTarget: SpellingTarget | null;
@@ -59,6 +62,10 @@ export function EditorContextItems({
   onSpellingAction: () => void;
   /** Find in note (D59); the bar opens after the menu closes. */
   onFind: () => void;
+  /** Same as Ctrl/⌘+S: sync now (D32, D57). */
+  onSave: () => void;
+  /** False when there is nothing to sync now (Synced, syncing, offline, conflict): Save is grayed out. */
+  canSave: boolean;
 }) {
   const editable = editor.isEditable;
   const { empty } = editor.state.selection;
@@ -130,6 +137,9 @@ export function EditorContextItems({
           <ContextMenuSeparator />
         </>
       )}
+      <ContextMenuItem disabled={!canSave} onSelect={onSave}>
+        <Save /> Save {hint("Mod+S")}
+      </ContextMenuItem>
       {editable && (
         <ContextMenuItem disabled={empty} onSelect={cut}>
           <Scissors /> Cut {hint("Mod+X")}

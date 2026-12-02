@@ -732,6 +732,8 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                         suggestionsEnabled={suggestionsEnabled}
                         onToggleSuggestions={toggleSuggestions}
                         onSpellingAction={() => setSpellingTarget(null)}
+                        onSave={saveNow}
+                        canSave={status === "local" || status === "error"}
                         onFind={() => {
                           findAfterMenu.current = true;
                         }}

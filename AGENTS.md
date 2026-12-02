@@ -64,7 +64,7 @@ firebase.json       # Hosting (dist, SPA rewrite, caching) + rules path (D19)
 
 ## Working Conventions
 
-- **Agent collaboration and approval:** Think independently to understand the task, identify risks, and prepare a recommendation, but present that recommendation and wait for explicit approval before making changes, executing a plan, or taking an external action. Do not decide and act beyond the user's explicit scope.
+- **Agent collaboration and approval:** Think independently to understand the task, identify risks, and prepare a recommendation. For large or complex work, work with open questions, or when the user asks for advice or a proposal, present the recommendation and wait for explicit approval before making changes, executing a plan, or taking an external action. Small, simple changes with nothing to ask may go ahead on the agent's own judgment, followed by a summary of what was done. Do not decide and act beyond the user's explicit scope.
 - If work cannot be completed safely or clearly—because requirements, authority, access, consequences, or a technical constraint are unclear—ask first. Do not force a workaround that changes scope or assumptions.
 - Ask for help, request clarification, or use available collaboration when it would improve confidence; do not carry uncertainty alone.
 - State the relevant fact and ask the next useful question rather than repeatedly apologizing. Confirmation is more useful than an apology.
@@ -89,7 +89,7 @@ firebase.json       # Hosting (dist, SPA rewrite, caching) + rules path (D19)
 
 ## Git Commit Message
 
-- Before making any change, present the proposed scope and wait for explicit user approval. This applies even to clear, small, low-risk, or cosmetic changes.
+- Before a large or complex change, or one with open questions, present the proposed scope and wait for explicit user approval. Small, simple, clear changes may proceed without asking; report them afterwards.
 - Ask before proceeding whenever scope is ambiguous, an action is destructive or irreversible, adds dependencies, changes external services, affects data outside the workspace, or cannot be completed as requested.
 - After completing code changes:
   - Summarize what changed.
