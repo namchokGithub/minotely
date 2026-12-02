@@ -7,6 +7,12 @@ import { isCodeTheme, type CodeTheme } from "@/features/editor/code-theme";
 
 export type ThemePreference = "system" | "light" | "dark";
 
+export type LastOpened = {
+  uid: string;
+  bookId: string;
+  noteId: string | null;
+};
+
 type UiState = {
   theme: ThemePreference;
   /** Library column expanded; collapsed it is a narrow rail (768px and up, D44). */
@@ -26,6 +32,8 @@ type UiState = {
   notesWidth: number;
   /** Book opened last; the mobile Notes tab returns to it (D30). */
   lastBookId: string | null;
+  /** Book and page opened last, per account; reopened when a new tab starts at "/" (D56). */
+  lastOpened: LastOpened | null;
   setTheme: (theme: ThemePreference) => void;
   toggleBooksSidebar: () => void;
   setBooksSidebarOpen: (booksSidebarOpen: boolean) => void;
@@ -38,6 +46,7 @@ type UiState = {
   setLibraryWidth: (width: number) => void;
   setNotesWidth: (width: number) => void;
   setLastBookId: (bookId: string | null) => void;
+  setLastOpened: (lastOpened: LastOpened | null) => void;
 };
 
 export const useUiStore = create<UiState>()(
@@ -54,6 +63,7 @@ export const useUiStore = create<UiState>()(
       libraryWidth: LIBRARY_WIDTH.default,
       notesWidth: NOTES_WIDTH.default,
       lastBookId: null,
+      lastOpened: null,
       setTheme: (theme) => set({ theme }),
       toggleBooksSidebar: () =>
         set((state) => ({ booksSidebarOpen: !state.booksSidebarOpen })),
@@ -73,6 +83,7 @@ export const useUiStore = create<UiState>()(
       setBooksSidebarOpen: (booksSidebarOpen) => set({ booksSidebarOpen }),
       setSearchOpen: (searchOpen) => set({ searchOpen }),
       setLastBookId: (lastBookId) => set({ lastBookId }),
+      setLastOpened: (lastOpened) => set({ lastOpened }),
       setLibraryWidth: (width) =>
         set({
           libraryWidth: clamp(width, LIBRARY_WIDTH.min, LIBRARY_WIDTH.max),
@@ -94,6 +105,7 @@ export const useUiStore = create<UiState>()(
         libraryWidth: state.libraryWidth,
         notesWidth: state.notesWidth,
         lastBookId: state.lastBookId,
+        lastOpened: state.lastOpened,
       }),
     },
   ),

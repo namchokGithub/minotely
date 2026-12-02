@@ -581,3 +581,12 @@ sees the viewer's IP) and breaks when the link dies.
 - An image that cannot load shows a dashed "Image unavailable" frame (URL in its tooltip).
 - Lined paper: each image block's height is rounded up to whole rows (ResizeObserver), so text after it stays on
   the lines (D40).
+
+## D56 — Reopen the last book and page in a new tab (2026-12-02)
+
+The open book and page are remembered on this device as `lastOpened` (`{ uid, bookId, noteId }`) in the persisted
+UI store. When a tab's first route is `/`, the app waits for books and notes, then replaces the URL with the last
+page, or its book when the page is gone (deleted or in Trash), or stays on `/` when the book is gone too, or when
+the value belongs to another account. It runs once per page load (`use-last-opened.ts`): a tab opened on a direct
+link keeps that link, and going back to `/` later (the phone Library) is not redirected. Trash and Settings are
+not remembered; scroll position is not kept. `lastBookId` (D30, the phone Notes tab) is unchanged.

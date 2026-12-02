@@ -17,6 +17,7 @@ import { LibraryDnd } from "./library-dnd";
 import { fitWidths, LIBRARY_WIDTH, NOTES_WIDTH } from "./panel-sizes";
 import { ResizeHandle } from "./resize-handle";
 import { useRouteIds } from "./use-route-ids";
+import { useLastOpened } from "./use-last-opened";
 
 // Tiptap is the largest dependency; load it with the editor column.
 const EditorPanel = lazy(() =>
@@ -47,6 +48,7 @@ export function AppLayout() {
   useEffect(() => {
     if (bookId) setLastBookId(bookId);
   }, [bookId, setLastBookId]);
+  useLastOpened(bookId, noteId);
 
   const booksSidebarOpen = useUiStore((state) => state.booksSidebarOpen);
   const setSearchOpen = useUiStore((state) => state.setSearchOpen);
