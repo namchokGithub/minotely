@@ -646,3 +646,17 @@ start from this user's Dexie drafts; the Notes column applies it when it is newe
 `updatedAt`, for the order, the date shown and the title. A confirmed sync or "Use other version" clears the
 entry. Nothing extra is written to Firestore; other devices see the change after the sync, as before. Search
 results and Trash still use Firestore's values.
+
+## D61 — Better Thai suggestions, with common Thai words (2026-12-02)
+
+Inline Autocomplete (D53) for Thai, which has no spaces between words:
+
+- `Intl.Segmenter` often cuts a Thai word still being typed into pieces ("ประเท" → "ประ" + "เท"). The last
+  one to three words before the cursor (joined directly, or by one space) are tried as one prefix, longest
+  first, and the same words are left out of the page's index while they are typed.
+- Ranking: how often a word is used, plus a bonus for words used in or near the cursor's block. A suggestion
+  must add at least two characters; words of one character are not indexed.
+- When the page has nothing that fits, a Thai prefix of three or more characters falls back to the 8,000 most
+  frequent Thai words of the Thai National Corpus (PyThaiNLP `tnc_freq.txt`, CC0-1.0), kept in
+  `src/features/editor/thai-words.ts` (about 40 KB gzipped) and loaded only when suggestions are on. Page words
+  always come first.

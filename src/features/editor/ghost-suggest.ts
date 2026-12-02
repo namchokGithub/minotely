@@ -19,10 +19,21 @@ const words = new Intl.Segmenter("th", { granularity: "word" });
 const graphemes = new Intl.Segmenter("th", { granularity: "grapheme" });
 
 const MIN_PREFIX_GRAPHEMES = 2;
+/** Common Thai words are offered only from this many typed characters (less noise). */
+const MIN_COMMON_PREFIX_GRAPHEMES = 3;
+/** A suggestion must add at least this many characters (D53). */
+const MIN_REST_GRAPHEMES = 2;
+/** Words shorter than this are not suggested (stray pieces of Thai words). */
+const MIN_WORD_GRAPHEMES = 2;
+/** Words typed before the cursor that are tried together as one prefix. */
+const MAX_TAIL_WORDS = 3;
+/** Extra score for words used in the block at the cursor, less further away. */
+const NEAR_BONUS = 3;
 const REBUILD_DELAY_MS = 300;
 
-/** Word or phrase → how often it appears in the page. */
-type WordIndex = Map<string, number>;
+/** Word or phrase: how often it appears and how close (in blocks) to the cursor. */
+type IndexEntry = { count: number; distance: number };
+type WordIndex = Map<string, IndexEntry>;
 
 type GhostState = {
   enabled: boolean;
@@ -40,43 +51,91 @@ type GhostMeta = Partial<
 
 export const ghostSuggestKey = new PluginKey<GhostState>("ghostSuggest");
 
+/** Common Thai words (D53), most frequent first; loaded when suggestions turn on. */
+let thaiWords: string[] | null = null;
+let thaiWordsLoading = false;
+
+function loadThaiWords() {
+  if (thaiWords || thaiWordsLoading) return;
+  thaiWordsLoading = true;
+  import("./thai-words")
+    .then(({ THAI_WORDS }) => {
+      thaiWords = THAI_WORDS.split("\n");
+    })
+    .catch((error: unknown) => {
+      thaiWordsLoading = false;
+      console.error("Loading Thai words failed", error);
+    });
+}
+
+const graphemeCount = (text: string) => [...graphemes.segment(text)].length;
+
+function addEntry(index: WordIndex, key: string, distance: number) {
+  const entry = index.get(key);
+  if (entry) {
+    entry.count += 1;
+    entry.distance = Math.min(entry.distance, distance);
+  } else {
+    index.set(key, { count: 1, distance });
+  }
+}
+
 /** Words of one text block, and the two-word phrases of neighboring words. */
-function addToIndex(index: WordIndex, text: string) {
-  const parts = [...words.segment(text)];
+function addToIndex(index: WordIndex, text: string, distance: number) {
   let previous: { start: number; end: number } | null = null;
-  for (const part of parts) {
+  for (const part of words.segment(text)) {
     if (!part.isWordLike) {
       // A single space keeps a phrase together; anything else ends it.
       if (part.segment !== " ") previous = null;
       continue;
     }
     const end = part.index + part.segment.length;
-    index.set(part.segment, (index.get(part.segment) ?? 0) + 1);
-    if (previous) {
-      const phrase = text.slice(previous.start, end);
-      index.set(phrase, (index.get(phrase) ?? 0) + 1);
+    // Thai text is often cut into short pieces; one letter is not worth suggesting.
+    if (graphemeCount(part.segment) >= MIN_WORD_GRAPHEMES) {
+      addEntry(index, part.segment, distance);
     }
+    if (previous) addEntry(index, text.slice(previous.start, end), distance);
     previous = { start: part.index, end };
   }
 }
 
-/** The last word before `offset` in `text`: its start, or null when the cursor is not at a word's end. */
-function wordStartBefore(text: string, offset: number): number | null {
-  const before = text.slice(0, offset);
-  const parts = [...words.segment(before)];
-  const last = parts.at(-1);
-  if (!last?.isWordLike || last.index + last.segment.length !== offset) {
-    return null;
+/**
+ * The words that end at `offset`, last first: up to MAX_TAIL_WORDS, joined
+ * directly (Thai) or by one space. Empty when the cursor is not at a word's
+ * end. A Thai word still being typed is often cut into pieces ("ประเท" →
+ * "ประ" + "เท"), so the pieces are tried together.
+ */
+function tailWords(text: string, offset: number): number[] {
+  const parts = [...words.segment(text.slice(0, offset))];
+  const starts: number[] = [];
+  let expectWord = true;
+  for (
+    let i = parts.length - 1;
+    i >= 0 && starts.length < MAX_TAIL_WORDS;
+    i -= 1
+  ) {
+    const part = parts[i];
+    if (part.isWordLike) {
+      starts.push(part.index);
+      expectWord = false;
+      continue;
+    }
+    if (expectWord || part.segment !== " ") break;
+    expectWord = true;
+    const before = parts[i - 1];
+    if (!before?.isWordLike) break;
   }
-  return last.index;
+  return starts;
 }
 
 /**
- * The page's words, leaving out the word being typed at the cursor, so the
- * half-typed word never suggests itself.
+ * The page's words, leaving out the words being typed at the cursor, so a
+ * half-typed word never suggests itself. Each entry also keeps how far, in
+ * blocks, it is from the cursor's block.
  */
 function buildIndex(doc: PMNode, cursor: number | null): WordIndex {
-  const index: WordIndex = new Map();
+  const blocks: string[] = [];
+  let cursorBlock = -1;
   doc.descendants((node, pos) => {
     if (!node.isTextblock) return true;
     if (node.type.spec.code) return false;
@@ -87,42 +146,75 @@ function buildIndex(doc: PMNode, cursor: number | null): WordIndex {
       cursor >= start &&
       cursor <= start + node.content.size
     ) {
+      cursorBlock = blocks.length;
       const offset = cursor - start;
-      const wordStart = wordStartBefore(text, offset);
-      if (wordStart !== null)
-        text = text.slice(0, wordStart) + text.slice(offset);
+      const tail = tailWords(text, offset);
+      if (tail.length) text = text.slice(0, tail.at(-1)) + text.slice(offset);
     }
-    addToIndex(index, text);
+    blocks.push(text);
     return false;
   });
+  const index: WordIndex = new Map();
+  blocks.forEach((text, i) =>
+    addToIndex(
+      index,
+      text,
+      cursorBlock < 0 ? Infinity : Math.abs(i - cursorBlock),
+    ),
+  );
   return index;
 }
 
 /**
- * The most used longer entry that starts with `prefix`, ignoring upper and lower
- * case; ties go to the shorter one. The rest must start a new character, not a
- * vowel or tone mark that belongs to the last typed letter: drawn apart from that
- * letter, such marks float (Thai "เพ" + "ิ่ม").
+ * The best longer entry that starts with `prefix`, ignoring upper and lower
+ * case: most used, with a bonus for words used near the cursor; ties go to the
+ * shorter one. The rest must add at least MIN_REST_GRAPHEMES characters and
+ * start a new character, not a vowel or tone mark that belongs to the last
+ * typed letter: drawn apart from that letter, such marks float ("เพ" + "ิ่ม").
+ * With no match in the page, a Thai prefix falls back to common Thai words.
  */
 function bestCompletion(index: WordIndex, prefix: string): string | null {
   const wanted = prefix.toLowerCase();
   let best: string | null = null;
-  let bestCount = 0;
-  for (const [entry, count] of index) {
+  let bestScore = 0;
+  for (const [entry, { count, distance }] of index) {
     if (entry.length <= prefix.length) continue;
     const lower = entry.toLowerCase();
     // Letters whose lower case has another length cannot be lined up by position.
     if (lower.length !== entry.length || !lower.startsWith(wanted)) continue;
-    if (/^\p{M}/u.test(entry.slice(prefix.length))) continue;
+    const rest = entry.slice(prefix.length);
+    if (/^\p{M}/u.test(rest) || graphemeCount(rest) < MIN_REST_GRAPHEMES) {
+      continue;
+    }
+    const score = count + NEAR_BONUS / (1 + distance);
     if (
-      count > bestCount ||
-      (count === bestCount && best !== null && entry.length < best.length)
+      score > bestScore ||
+      (score === bestScore && best !== null && entry.length < best.length)
     ) {
       best = entry;
-      bestCount = count;
+      bestScore = score;
     }
   }
-  return best;
+  if (
+    best ||
+    !thaiWords ||
+    !/[\u0E00-\u0E7F]/.test(prefix) ||
+    graphemeCount(prefix) < MIN_COMMON_PREFIX_GRAPHEMES
+  ) {
+    return best;
+  }
+  // Nothing in the page: the most frequent common Thai word that fits.
+  for (const word of thaiWords) {
+    if (word.length > prefix.length && fits(word, prefix)) return word;
+  }
+  return null;
+}
+
+/** Thai words have no case; the same rest rules as page words. */
+function fits(word: string, prefix: string) {
+  if (!word.startsWith(prefix)) return false;
+  const rest = word.slice(prefix.length);
+  return !/^\p{M}/u.test(rest) && graphemeCount(rest) >= MIN_REST_GRAPHEMES;
 }
 
 /** The ghost text for the cursor in `state`, or null. */
@@ -147,23 +239,12 @@ function suggestionFor(
   // Not while the `/` block menu is being typed (Tab picks from that menu).
   if (/(?:^|\s)\/\S*$/.test(text.slice(0, offset))) return null;
 
-  const parts = [...words.segment(text.slice(0, offset))];
-  const last = parts.at(-1);
-  if (!last?.isWordLike || last.index + last.segment.length !== offset)
-    return null;
-
-  // Try the last two words as one prefix first (a phrase), then the last word.
-  const candidates: string[] = [];
-  const beforeLast = parts.at(-2);
-  const gap = beforeLast && !beforeLast.isWordLike ? beforeLast : null;
-  const prevWord = gap ? parts.at(-3) : beforeLast;
-  if (prevWord?.isWordLike && (!gap || gap.segment === " ")) {
-    candidates.push(text.slice(prevWord.index, offset));
-  }
-  candidates.push(last.segment);
-
-  for (const prefix of candidates) {
-    if ([...graphemes.segment(prefix)].length < MIN_PREFIX_GRAPHEMES) continue;
+  // Longest prefix first: the last words together (a phrase, or the pieces of
+  // a Thai word), then fewer.
+  const tail = tailWords(text, offset);
+  for (let k = tail.length; k >= 1; k -= 1) {
+    const prefix = text.slice(tail[k - 1], offset);
+    if (graphemeCount(prefix) < MIN_PREFIX_GRAPHEMES) continue;
     const completion = bestCompletion(index, prefix);
     if (completion) {
       return { pos: selection.from, text: completion.slice(prefix.length) };
@@ -182,6 +263,7 @@ function ghostWidget(text: string) {
 
 /** Turns suggestions on or off for this editor (device setting, D53). */
 export function setGhostSuggestEnabled(view: EditorView, enabled: boolean) {
+  if (enabled) loadThaiWords();
   view.dispatch(
     view.state.tr.setMeta(ghostSuggestKey, { enabled } satisfies GhostMeta),
   );
