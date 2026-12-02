@@ -660,3 +660,20 @@ Inline Autocomplete (D53) for Thai, which has no spaces between words:
   frequent Thai words of the Thai National Corpus (PyThaiNLP `tnc_freq.txt`, CC0-1.0), kept in
   `src/features/editor/thai-words.ts` (about 40 KB gzipped) and loaded only when suggestions are on. Page words
   always come first.
+
+## D62 — Suggestions from every note, kept on this device (2026-12-02)
+
+Inline Autocomplete (D53, D61) also suggests words and two-word phrases written in any page of any book:
+
+- A Dexie table `wordStats` (key `[uid+word]`: count, last seen, last book) in this browser only; nothing goes to
+  Firestore. The first time suggestions are on (mouse and keyboard devices), every loaded note is counted once
+  while the browser is idle (no extra Firestore reads: the all-notes listener is already open, D33). After
+  that, each successful sync adds only the words that note gained; counts never go down, so words stay after
+  their note is deleted.
+- At most 30,000 entries (a few MB). Over that, entries are pruned to 29,000 by score: count, halving every 90
+  days unused. The 10 most used words seen 10 times or more are never pruned; a word used more takes the place
+  of the least used of them.
+- Order: words in the open page (D61), then stored words (the open book's ×1.5), then common Thai words.
+  Lookups use a sorted list and binary search.
+- "Clear suggestion data…" in the Library's Import and export menu shows how many entries and about how much
+  space, then deletes them for this account on this device; they are not rebuilt from the notes.

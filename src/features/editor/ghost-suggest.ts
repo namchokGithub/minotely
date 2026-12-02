@@ -7,24 +7,23 @@ import {
   type Transaction,
 } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
+import { bestStoredWord, forEachEntry, graphemeCount } from "./word-stats";
 
 /**
  * Inline Autocomplete (D53): while typing, the rest of a word or two-word
- * phrase already used in this page shows as faint ghost text at the cursor.
+ * phrase already used in this page (or, D62, in any note on this device)
+ * shows as faint ghost text at the cursor.
  * Tab accepts it, Esc hides it. The suggestion is a decoration only; nothing
  * reaches the note until it is accepted.
  */
 
 const words = new Intl.Segmenter("th", { granularity: "word" });
-const graphemes = new Intl.Segmenter("th", { granularity: "grapheme" });
 
 const MIN_PREFIX_GRAPHEMES = 2;
 /** Common Thai words are offered only from this many typed characters (less noise). */
 const MIN_COMMON_PREFIX_GRAPHEMES = 3;
 /** A suggestion must add at least this many characters (D53). */
 const MIN_REST_GRAPHEMES = 2;
-/** Words shorter than this are not suggested (stray pieces of Thai words). */
-const MIN_WORD_GRAPHEMES = 2;
 /** Words typed before the cursor that are tried together as one prefix. */
 const MAX_TAIL_WORDS = 3;
 /** Extra score for words used in the block at the cursor, less further away. */
@@ -68,8 +67,6 @@ function loadThaiWords() {
     });
 }
 
-const graphemeCount = (text: string) => [...graphemes.segment(text)].length;
-
 function addEntry(index: WordIndex, key: string, distance: number) {
   const entry = index.get(key);
   if (entry) {
@@ -82,21 +79,7 @@ function addEntry(index: WordIndex, key: string, distance: number) {
 
 /** Words of one text block, and the two-word phrases of neighboring words. */
 function addToIndex(index: WordIndex, text: string, distance: number) {
-  let previous: { start: number; end: number } | null = null;
-  for (const part of words.segment(text)) {
-    if (!part.isWordLike) {
-      // A single space keeps a phrase together; anything else ends it.
-      if (part.segment !== " ") previous = null;
-      continue;
-    }
-    const end = part.index + part.segment.length;
-    // Thai text is often cut into short pieces; one letter is not worth suggesting.
-    if (graphemeCount(part.segment) >= MIN_WORD_GRAPHEMES) {
-      addEntry(index, part.segment, distance);
-    }
-    if (previous) addEntry(index, text.slice(previous.start, end), distance);
-    previous = { start: part.index, end };
-  }
+  forEachEntry(text, (entry) => addEntry(index, entry, distance));
 }
 
 /**
@@ -171,7 +154,8 @@ function buildIndex(doc: PMNode, cursor: number | null): WordIndex {
  * shorter one. The rest must add at least MIN_REST_GRAPHEMES characters and
  * start a new character, not a vowel or tone mark that belongs to the last
  * typed letter: drawn apart from that letter, such marks float ("เพ" + "ิ่ม").
- * With no match in the page, a Thai prefix falls back to common Thai words.
+ * With no match in the page: words from every note on this device (D62), then,
+ * for a Thai prefix, common Thai words.
  */
 function bestCompletion(index: WordIndex, prefix: string): string | null {
   const wanted = prefix.toLowerCase();
@@ -182,10 +166,7 @@ function bestCompletion(index: WordIndex, prefix: string): string | null {
     const lower = entry.toLowerCase();
     // Letters whose lower case has another length cannot be lined up by position.
     if (lower.length !== entry.length || !lower.startsWith(wanted)) continue;
-    const rest = entry.slice(prefix.length);
-    if (/^\p{M}/u.test(rest) || graphemeCount(rest) < MIN_REST_GRAPHEMES) {
-      continue;
-    }
+    if (!restFits(entry.slice(prefix.length))) continue;
     const score = count + NEAR_BONUS / (1 + distance);
     if (
       score > bestScore ||
@@ -195,13 +176,22 @@ function bestCompletion(index: WordIndex, prefix: string): string | null {
       bestScore = score;
     }
   }
+  if (best) return best;
+  // Nothing in the page: words from every note on this device (D62).
+  const stored = bestStoredWord(
+    prefix,
+    (entry) =>
+      entry.length > prefix.length &&
+      entry.toLowerCase().length === entry.length &&
+      restFits(entry.slice(prefix.length)),
+  );
+  if (stored) return stored;
   if (
-    best ||
     !thaiWords ||
     !/[\u0E00-\u0E7F]/.test(prefix) ||
     graphemeCount(prefix) < MIN_COMMON_PREFIX_GRAPHEMES
   ) {
-    return best;
+    return null;
   }
   // Nothing in the page: the most frequent common Thai word that fits.
   for (const word of thaiWords) {
@@ -210,11 +200,14 @@ function bestCompletion(index: WordIndex, prefix: string): string | null {
   return null;
 }
 
+/** The added part starts a new character and adds enough of them. */
+function restFits(rest: string) {
+  return !/^\p{M}/u.test(rest) && graphemeCount(rest) >= MIN_REST_GRAPHEMES;
+}
+
 /** Thai words have no case; the same rest rules as page words. */
 function fits(word: string, prefix: string) {
-  if (!word.startsWith(prefix)) return false;
-  const rest = word.slice(prefix.length);
-  return !/^\p{M}/u.test(rest) && graphemeCount(rest) >= MIN_REST_GRAPHEMES;
+  return word.startsWith(prefix) && restFits(word.slice(prefix.length));
 }
 
 /** The ghost text for the cursor in `state`, or null. */

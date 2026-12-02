@@ -4,6 +4,7 @@ import { NoteConflictError, saveNoteContent } from "@/features/notes/api";
 import type { NoteContentFields } from "@/features/notes/types";
 import { AUTO_VERSION_GAP_MS, saveVersion } from "@/features/versions/api";
 import { clearLocalEdit, setLocalEdit } from "@/features/notes/local-edits";
+import { recordNoteText } from "./word-stats";
 
 export type SaveStatus =
   "idle" | "local" | "syncing" | "synced" | "offline" | "error" | "conflict";
@@ -117,6 +118,10 @@ export function useAutoSave(
         base = fields;
         saving = false;
         autoVersion(fields, AUTO_VERSION_GAP_MS);
+        // Suggestions from every note (D62): count the words this sync added.
+        recordNoteText(uid, noteId, null, fields.plainText).catch((error) =>
+          console.error("Counting words failed", error),
+        );
         if (savedRevision === revision) {
           clearLocalEdit(noteId);
           await deleteDraft(noteId);

@@ -34,7 +34,12 @@ import { allowAction, CREATE_GAP_MS, TOGGLE_GAP_MS } from "@/lib/action-gate";
 import { cn } from "@/lib/utils";
 import { useUid } from "@/features/auth/auth-context";
 import { useSettings } from "@/features/settings/api";
-import { setNoteLocked, setNotePinned, useNotes } from "@/features/notes/api";
+import {
+  setNoteLocked,
+  setNotePinned,
+  useAllNotes,
+  useNotes,
+} from "@/features/notes/api";
 import type { Note, NoteContentFields } from "@/features/notes/types";
 import { AppearanceItems, AppearanceMenu } from "./appearance-menu";
 import { BackgroundDialog } from "./background-dialog";
@@ -75,6 +80,12 @@ import { DocumentOutline } from "./document-outline";
 import { BlockControls } from "./block-controls";
 import { BlockDragDrop } from "./block-drag";
 import { GhostSuggest, setGhostSuggestEnabled } from "./ghost-suggest";
+import {
+  loadWordStats,
+  rememberNoteText,
+  seedWordStats,
+  setSuggestionBook,
+} from "./word-stats";
 import {
   getSuggestionsEnabled,
   saveSuggestionsEnabled,
@@ -327,6 +338,27 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
       suggestionsEnabled && editable && finePointer,
     );
   }, [editor, suggestionsEnabled, editable]);
+
+  // Suggestions from every note on this device (D62): this note's book ranks
+  // higher; the first time, every loaded note is counted while the browser is idle.
+  const allNotes = useAllNotes();
+  useEffect(() => {
+    setSuggestionBook(note.bookId);
+    rememberNoteText(note.id, note.plainText);
+    // Only the opening text is the starting point for counting.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [note.id]);
+  useEffect(() => {
+    if (!suggestionsEnabled || !window.matchMedia("(pointer: fine)").matches) {
+      return;
+    }
+    void loadWordStats(uid);
+    if (allNotes.data) {
+      seedWordStats(uid, allNotes.data).catch((error: unknown) =>
+        console.error("Counting words failed", error),
+      );
+    }
+  }, [uid, suggestionsEnabled, allNotes.data]);
 
   const toggleSuggestions = () => {
     const next = !suggestionsEnabled;
