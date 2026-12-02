@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -27,16 +28,6 @@ import {
   PinOff,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { getDraft, type NoteDraft } from "@/lib/db";
 import { allowAction, CREATE_GAP_MS, TOGGLE_GAP_MS } from "@/lib/action-gate";
 import { cn } from "@/lib/utils";
@@ -90,6 +81,7 @@ import { TagEditor } from "./tag-editor";
 import { editorExtensions, parseContent } from "./extensions";
 import { useAutoSave, type SaveStatus } from "./use-auto-save";
 import { VersionHistory } from "@/features/versions/version-history";
+import { ConflictDialog } from "./conflict-dialog";
 import {
   contentToMarkdown,
   markdownToContent,
@@ -440,6 +432,9 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     return () => clearTimeout(timer);
   }, [editor]);
 
+  // This device's unsynced version, for the conflict compare (D58).
+  const getMine = useCallback(() => latest.current, []);
+
   const applyOtherVersion = (remote: NoteContentFields) => {
     takeTheirs(remote);
     latest.current = remote;
@@ -722,29 +717,12 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
         syncNow={syncNow}
       />
 
-      {/* Must choose: Esc and outside clicks do not close it (D32). */}
-      <AlertDialog open={conflict !== null}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              This note changed on another device
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              Your edits here are saved on this device but not synced. Keep
-              yours to replace the other version, or use the other version and
-              discard your unsynced edits.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel
-              onClick={() => conflict && applyOtherVersion(conflict)}
-            >
-              Use other version
-            </AlertDialogCancel>
-            <AlertDialogAction onClick={keepMine}>Keep mine</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConflictDialog
+        remote={conflict}
+        getMine={getMine}
+        onUseOther={applyOtherVersion}
+        onKeepMine={keepMine}
+      />
     </div>
   );
 }

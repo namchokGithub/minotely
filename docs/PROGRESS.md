@@ -25,6 +25,7 @@ Every item not `Done`. Keep in sync with the sections below.
 | M6.13 | Collapse Library and Notes columns to a rail from their titles                         | In progress |
 | M6.14 | Page width presets (Default, A5, A4, Letter, A3, Full 90%)                             | In progress |
 | M6.15 | Rapid ⌘S and repeat clicks do not multiply Firestore writes                            | In progress |
+| M6.16 | Conflict dialog shows what differs (git-like line diff)                                | In progress |
 | M7.1  | Note icon (one emoji before the title) — publish rules                                 | In progress |
 | M7.2  | Table of Contents (Document Outline) at the right of the note                          | In progress |
 | M7.3  | Blocks: `/` menu, callout, floating toolbar, block controls, drag, actions, code color | In progress |
@@ -73,6 +74,9 @@ drop, block actions), (3) nested pages. Markdown shortcuts already exist (input 
 
 ### M6 — Sync cost and offline editing (2026-11-03)
 
+- M6.16 (approved, done in code, D58; owner to test): "This note changed on another device" shows both versions
+  as a Markdown line diff (other device −, this device +, changed words marked, unchanged runs folded, title
+  change on top). New dependency `diff` (jsdiff), loaded only when the dialog opens.
 - M6.15 (approved, done in code, D57; owner to test): Ctrl/⌘+S syncs at most once per 5 s (a press inside
   that time syncs at its end); New note and Add sub-page (Notes column and `/`) ignore repeats for 1 s; Pin and
   Move up/down for notes and books ignore repeats within 300 ms.

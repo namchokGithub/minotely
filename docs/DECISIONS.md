@@ -605,3 +605,17 @@ Repeated presses are limited in the app, per tab, so a burst of clicks costs one
 
 Not done: limits in Security Rules (they cannot count requests without extra writes) and limits shared between
 tabs or devices.
+
+## D58 — Conflict dialog shows what differs (2026-12-02)
+
+The "This note changed on another device" dialog (D32) compares the two versions before the user chooses:
+
+- Both contents are converted to Markdown (the same converter as export, D34) and compared line by line with
+  `diff` (jsdiff), like a unified git diff: the other device's lines in red with `−`, this device's in green with
+  `+`. A removed line followed by an added one has its changed words marked; Thai words are split with
+  `Intl.Segmenter`. Two unchanged lines are kept around each change; longer unchanged runs fold into
+  "… N unchanged lines". A different title is shown on top.
+- It is a two-way compare (the other version against this one), so it shows what differs, not which device
+  changed each line. Formatting that Markdown does not keep (image size and alignment, colors) is not compared.
+- The diff code and jsdiff are loaded only when the dialog opens. Choices are unchanged: Use other version or
+  Keep mine; the dialog still cannot be dismissed without choosing.

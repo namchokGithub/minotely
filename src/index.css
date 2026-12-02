@@ -339,6 +339,23 @@ body {
     @apply pointer-events-none text-muted-foreground/50 select-none;
   }
 
+  /* Conflict compare (D58): other device in red, this device in green, changed words darker. */
+  .diff-removed {
+    @apply bg-red-500/10 text-red-900 dark:bg-red-500/15 dark:text-red-200;
+  }
+  .diff-added {
+    @apply bg-green-500/10 text-green-900 dark:bg-green-500/15 dark:text-green-200;
+  }
+  .diff-removed .diff-word {
+    @apply rounded-sm bg-red-500/30 text-inherit;
+  }
+  .diff-added .diff-word {
+    @apply rounded-sm bg-green-500/30 text-inherit;
+  }
+  .diff-swatch {
+    @apply inline-block size-3 rounded-sm ring-1 ring-foreground/15;
+  }
+
   /* Images by URL (D55): never wider than the page; corner and side handles to resize. */
   .minotely-editor [data-resize-container][data-node="image"] {
     @apply max-w-full;
