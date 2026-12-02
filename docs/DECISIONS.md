@@ -619,3 +619,20 @@ The "This note changed on another device" dialog (D32) compares the two versions
   changed each line. Formatting that Markdown does not keep (image size and alignment, colors) is not compared.
 - The diff code and jsdiff are loaded only when the dialog opens. Choices are unchanged: Use other version or
   Keep mine; the dialog still cannot be dismissed without choosing.
+
+## D59 — Find and replace in the open note (2026-12-02)
+
+The browser's find (Ctrl/⌘+F) searched the whole screen (note list, books, menus) and could not replace. The
+rich-text editor now has its own find bar, built on `prosemirror-search` (by the ProseMirror author):
+
+- Ctrl/⌘+F opens it at the top right of the editor area, with the selected text (within one line, up to 200
+  characters) as the search. Also from a search button in the note header (phones) and "Find in note…" in the
+  editor right-click menu. Not inside other dialogs. Raw Markdown mode keeps the browser's find.
+- Every match is highlighted; the current match is the editor selection, shown stronger, with "n/total".
+  Typing searches from where the cursor was; Enter / Shift+Enter go to the next / previous match (wrapping);
+  Esc closes the bar and leaves the cursor on the current match. Match case is off by default. There is no
+  whole-word option (Thai has no spaces between words) and no regular expressions.
+- Replace (⌘⌥F on macOS, Ctrl+H elsewhere, or the bar's arrow): Replace changes the current match and moves to
+  the next; Replace all is one undo step. Hidden on a locked note. Replacements go through Auto Save like typing.
+- Matches stay inside one text block (paragraph, heading, list line, table cell); text across lines is not
+  found. The search text is kept while the note stays open; closing the bar clears the highlights.

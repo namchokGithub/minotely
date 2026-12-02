@@ -339,6 +339,14 @@ body {
     @apply pointer-events-none text-muted-foreground/50 select-none;
   }
 
+  /* Find in note (D59): every match, and the current one stronger. */
+  .minotely-editor .ProseMirror-search-match {
+    @apply rounded-[2px] bg-yellow-300/50 dark:bg-yellow-400/30;
+  }
+  .minotely-editor .ProseMirror-active-search-match {
+    @apply rounded-[2px] bg-purple-400/100 ring-1 ring-purple-500 dark:bg-purple-500/50;
+  }
+
   /* Conflict compare (D58): other device in red, this device in green, changed words darker. */
   .diff-removed {
     @apply bg-red-500/10 text-red-900 dark:bg-red-500/15 dark:text-red-200;

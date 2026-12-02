@@ -26,6 +26,7 @@ import {
   LockOpen,
   Pin,
   PinOff,
+  Search,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getDraft, type NoteDraft } from "@/lib/db";
@@ -44,7 +45,12 @@ import { PAGE_WIDTHS } from "./page-width";
 import { useUiStore } from "@/stores/ui-store";
 import { AppContextMenu } from "@/components/app-context-menu";
 import { contextKit } from "@/components/menu-kit";
-import { isMarkdownCopyShortcut, isSaveShortcut } from "@/lib/shortcuts";
+import {
+  findShortcut,
+  isMarkdownCopyShortcut,
+  isSaveShortcut,
+  shortcut,
+} from "@/lib/shortcuts";
 import { EditorContextItems } from "./editor-context-menu";
 import { EditorToolbar } from "./editor-toolbar";
 import {
@@ -82,6 +88,8 @@ import { editorExtensions, parseContent } from "./extensions";
 import { useAutoSave, type SaveStatus } from "./use-auto-save";
 import { VersionHistory } from "@/features/versions/version-history";
 import { ConflictDialog } from "./conflict-dialog";
+import { FindBar } from "./find-bar";
+import { FindReplace, INITIAL_FIND, type FindState } from "./find-replace";
 import {
   contentToMarkdown,
   markdownToContent,
@@ -179,6 +187,13 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   );
   const rawTextarea = useRef<HTMLTextAreaElement>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [find, setFind] = useState<FindState>(INITIAL_FIND);
+  const updateFind = useCallback(
+    (patch: Partial<FindState>) => setFind((f) => ({ ...f, ...patch })),
+    [],
+  );
+  /** Set by the right-click menu's Find; the bar opens once the menu has closed. */
+  const findAfterMenu = useRef(false);
   const settings = useSettings();
   const backgroundStyle = pageBackgroundStyle(usePageBackground(uid));
   const pageMaxWidth =
@@ -239,6 +254,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
       SlashCommand.configure({ store: slashStore }),
       BlockDragDrop,
       GhostSuggest,
+      FindReplace,
     ],
     content: parseContent(initial.content),
     editable: !note.isLocked,
@@ -375,6 +391,48 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [saveNow]);
+
+  /**
+   * Find in note (D59): opens the bar; a selection within one line becomes the
+   * search. Raw Markdown keeps the browser's own find.
+   */
+  const openFind = useCallback(
+    (withReplace: boolean) => {
+      const { from, to, empty, $from, $to } = editor.state.selection;
+      const picked =
+        !empty && $from.sameParent($to)
+          ? editor.state.doc.textBetween(from, to)
+          : "";
+      setFind((f) => ({
+        ...f,
+        open: true,
+        search: picked && picked.length <= 200 ? picked : f.search,
+        showReplace: f.showReplace || withReplace,
+        anchor: from,
+        focusKey: f.focusKey + 1,
+      }));
+    },
+    [editor],
+  );
+
+  useEffect(() => {
+    if (mode !== "wysiwyg") return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      const kind = findShortcut(event);
+      if (!kind) return;
+      // In another dialog (Version history…), leave the key to the browser.
+      if (
+        event.target instanceof Element &&
+        event.target.closest('[role="dialog"], [role="alertdialog"]')
+      ) {
+        return;
+      }
+      event.preventDefault();
+      openFind(kind === "replace");
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mode, openFind]);
 
   // A draft that survived a failed save or a closed tab: sync it now (checks for a newer version, D32).
   useEffect(() => {
@@ -526,6 +584,18 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
         >
           {note.isLocked ? <Lock /> : <LockOpen />}
         </Button>
+        {mode === "wysiwyg" && (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="shrink-0"
+            aria-label="Find in note"
+            title={`Find in note (${shortcut("Mod+F").label})`}
+            onClick={() => openFind(false)}
+          >
+            <Search />
+          </Button>
+        )}
         <Button
           variant="ghost"
           size="icon-sm"
@@ -646,6 +716,12 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                 <>
                   <AppContextMenu
                     label="Editor actions"
+                    onCloseAutoFocus={(event) => {
+                      if (!findAfterMenu.current) return;
+                      findAfterMenu.current = false;
+                      event.preventDefault();
+                      openFind(false);
+                    }}
                     menu={
                       <EditorContextItems
                         editor={editor}
@@ -656,6 +732,9 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                         suggestionsEnabled={suggestionsEnabled}
                         onToggleSuggestions={toggleSuggestions}
                         onSpellingAction={() => setSpellingTarget(null)}
+                        onFind={() => {
+                          findAfterMenu.current = true;
+                        }}
                       />
                     }
                   >
@@ -701,6 +780,14 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
         </AppContextMenu>
         {/* Table of Contents (D47): over the right edge of the editor area, not inside the page. */}
         {mode === "wysiwyg" && <DocumentOutline editor={editor} />}
+        {mode === "wysiwyg" && find.open && (
+          <FindBar
+            editor={editor}
+            state={find}
+            onChange={updateFind}
+            readOnly={note.isLocked}
+          />
+        )}
       </div>
 
       <BackgroundDialog
