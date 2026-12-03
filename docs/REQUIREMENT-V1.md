@@ -102,7 +102,7 @@ users/
   {uid}/
     preferences/
       settings
-        fontFamily (sans | serif | mono)
+        fontFamily (sans | serif | mono, or a Google Font key — D68)
         fontSize (sm | md | lg)
     books/
       {bookId}/

@@ -769,3 +769,18 @@ attribute (a small extension of our own, not `@tiptap/extension-text-align`, so 
 words, so justified Thai spreads badly. No keyboard shortcut: Ctrl/⌘+Shift+R reloads the page in browsers.
 Markdown has no alignment, so switching to Raw Markdown and back, copy as Markdown, Markdown export and Markdown
 import drop it, like image width and alignment (D55). Stored in the note's Tiptap JSON (D10); no rules change.
+
+## D68 — Editor fonts from Google Fonts (2026-12-03)
+
+The editor font setting (note text and title, synced in `preferences/settings`) adds Google Fonts next to Sans,
+Serif and Mono: Thai (IBM Plex Sans Thai, Sarabun, Noto Sans Thai), English (Inter, Plus Jakarta Sans, Roboto)
+and Others (Noto Sans SC, Noto Sans TC, Noto Sans KR, and Zen Kaku Gothic New with Noto Sans JP behind it).
+`fontFamily` stores a short key (`inter`, `noto-sans-thai`, …); Security Rules list the keys, so they must be
+published, and a key this build does not know shows as Sans. Only the chosen font is loaded: a `<link>` to the
+Google Fonts CSS API (weights 400, 600, 700, or those the font has; `display=swap`) is added when it is
+chosen, never on the sign-in screen. The stack ends with the app's sans font, so text a font lacks (Thai under
+Inter) uses the system font. CJK fonts come in unicode-range pieces, so only the characters on the page load.
+Google sees the visitor's IP on each load (as with images by URL, D55); offline before the font is cached the
+fallback shows. Pretendard is not on Google Fonts and is left out rather than adding another site (jsDelivr).
+The app UI keeps Geist. The Settings screen lists fonts in a grouped select, and Page appearance has a Font
+submenu.

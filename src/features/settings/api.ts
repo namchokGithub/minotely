@@ -2,8 +2,9 @@ import { doc, onSnapshot, setDoc } from "firebase/firestore";
 import { db } from "@/lib/firestore";
 import { useSnapshotQuery } from "@/lib/use-snapshot-query";
 import { useUid } from "@/features/auth/auth-context";
+import { isFontFamily, type FontFamily } from "./fonts";
 
-export type FontFamily = "sans" | "serif" | "mono";
+export type { FontFamily };
 export type FontSize = "sm" | "md" | "lg";
 
 /** `users/{uid}/preferences/settings`, synced across devices. */
@@ -27,7 +28,12 @@ export function useSettings(): Settings {
     (onData, onError) =>
       onSnapshot(
         settingsDoc(uid),
-        (snap) => onData({ ...DEFAULT_SETTINGS, ...snap.data() }),
+        (snap) => {
+          const settings = { ...DEFAULT_SETTINGS, ...snap.data() };
+          // A font this build does not know (set by a newer one) shows as Sans.
+          if (!isFontFamily(settings.fontFamily)) settings.fontFamily = "sans";
+          onData(settings);
+        },
         onError,
       ),
   );

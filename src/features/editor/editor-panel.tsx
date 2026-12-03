@@ -36,6 +36,10 @@ import { cn } from "@/lib/utils";
 import { useUid } from "@/features/auth/auth-context";
 import { useSettings } from "@/features/settings/api";
 import {
+  useWebFont,
+  webFontStack as fontStackOf,
+} from "@/features/settings/fonts";
+import {
   setNoteBackground,
   setNoteLocked,
   setNotePinned,
@@ -218,6 +222,8 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   /** Set by the right-click menu's Find; the bar opens once the menu has closed. */
   const findAfterMenu = useRef(false);
   const settings = useSettings();
+  useWebFont(settings.fontFamily);
+  const webFontStack = fontStackOf(settings.fontFamily);
   const deviceBackground = usePageBackground(uid);
   // The note's own background (D65). While the dialog changes it, the newest
   // value shows at once and is written after a pause, so dragging a slider is
@@ -774,9 +780,16 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
               "relative min-h-0 flex-1 overflow-y-auto",
               `paper-${note.paperStyle}`,
               `editor-font-${settings.fontFamily}`,
+              webFontStack && "editor-font-web",
               `editor-size-${settings.fontSize}`,
               `code-theme-${codeTheme}`,
             )}
+            // Web font (D68): its stack, used by `.editor-font-web`.
+            style={
+              webFontStack
+                ? ({ "--editor-font": webFontStack } as CSSProperties)
+                : undefined
+            }
           >
             <div
               ref={setPageColumn}

@@ -70,7 +70,11 @@ service cloud.firestore {
 
     function validSettings(d) {
       return d.keys().hasOnly(["fontFamily", "fontSize"])
-        && d.get("fontFamily", "sans") in ["sans", "serif", "mono"]
+        // System stacks and Google Fonts (D68).
+        && d.get("fontFamily", "sans") in ["sans", "serif", "mono",
+          "ibm-plex-sans-thai", "sarabun", "noto-sans-thai",
+          "inter", "plus-jakarta-sans", "roboto",
+          "noto-sans-sc", "noto-sans-tc", "noto-sans-kr", "zen-kaku-gothic-new"]
         && d.get("fontSize", "md") in ["sm", "md", "lg"];
     }
 

@@ -11,17 +11,13 @@ import {
   type FontSize,
 } from "./api";
 import { APP_VERSION, APP_VERSION_TITLE } from "@/lib/app-version";
+import { FONT_GROUPS } from "./fonts";
 
 const THEMES = [
   { value: "system", label: "System", icon: Monitor },
   { value: "light", label: "Light", icon: Sun },
   { value: "dark", label: "Dark", icon: Moon },
 ] as const;
-const FONTS: { value: FontFamily; label: string }[] = [
-  { value: "sans", label: "Sans" },
-  { value: "serif", label: "Serif" },
-  { value: "mono", label: "Mono" },
-];
 const SIZES: { value: FontSize; label: string }[] = [
   { value: "sm", label: "Small" },
   { value: "md", label: "Medium" },
@@ -59,13 +55,27 @@ export function SettingsPanel() {
           }))}
           onChange={(value) => setTheme(value as ThemePreference)}
         />
-        <Segmented
-          legend="Editor font"
-          name="font"
-          value={settings.fontFamily}
-          options={FONTS}
-          onChange={(value) => void save({ fontFamily: value as FontFamily })}
-        />
+        {/* Many fonts (D68): a grouped list instead of a segmented control. */}
+        <label className="block">
+          <span className="mb-2 block text-sm font-medium">Editor font</span>
+          <select
+            value={settings.fontFamily}
+            onChange={(event) =>
+              void save({ fontFamily: event.target.value as FontFamily })
+            }
+            className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+          >
+            {FONT_GROUPS.map((group) => (
+              <optgroup key={group.label} label={group.label}>
+                {group.fonts.map((font) => (
+                  <option key={font.value} value={font.value}>
+                    {font.label}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </label>
         <Segmented
           legend="Text size"
           name="size"

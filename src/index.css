@@ -553,6 +553,11 @@ body {
   .editor-font-mono input[aria-label="Note title"] {
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   }
+  /* Google Fonts (D68): the stack is set inline as --editor-font. */
+  .editor-font-web .minotely-editor,
+  .editor-font-web input[aria-label="Note title"] {
+    font-family: var(--editor-font);
+  }
   .editor-size-sm .minotely-editor {
     font-size: 0.9375rem;
   }

@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { FileDown, FileText, Type } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,6 +16,7 @@ import {
   type FontFamily,
   type FontSize,
 } from "@/features/settings/api";
+import { FONT_GROUPS, fontLabel } from "@/features/settings/fonts";
 import { useUiStore } from "@/stores/ui-store";
 import { PAGE_WIDTHS, type PageWidth } from "./page-width";
 import { CODE_THEMES, type CodeTheme } from "./code-theme";
@@ -25,11 +27,6 @@ const PAPER: Record<PaperStyle, string> = {
   lined: "Lined",
   grid: "Grid",
   dotted: "Dotted",
-};
-const FONTS: Record<FontFamily, string> = {
-  sans: "Sans",
-  serif: "Serif",
-  mono: "Mono",
 };
 const SIZES: Record<FontSize, string> = {
   sm: "Small",
@@ -101,21 +98,34 @@ export function AppearanceItems({
         ))}
       </k.RadioGroup>
       <k.Separator />
-      <k.Label>Font (all notes)</k.Label>
-      <k.RadioGroup
-        value={settings.fontFamily}
-        onValueChange={(value) =>
-          updateSettings(uid, { fontFamily: value as FontFamily }).catch(
-            logError("Font"),
-          )
-        }
-      >
-        {(Object.keys(FONTS) as FontFamily[]).map((key) => (
-          <k.RadioItem key={key} value={key}>
-            {FONTS[key]}
-          </k.RadioItem>
-        ))}
-      </k.RadioGroup>
+      {/* Many fonts (D68): a submenu, grouped like Settings. */}
+      <k.Sub>
+        <k.SubTrigger>
+          Font (all notes): {fontLabel(settings.fontFamily)}
+        </k.SubTrigger>
+        <k.SubContent>
+          <k.RadioGroup
+            value={settings.fontFamily}
+            onValueChange={(value) =>
+              updateSettings(uid, { fontFamily: value as FontFamily }).catch(
+                logError("Font"),
+              )
+            }
+          >
+            {FONT_GROUPS.map((group, index) => (
+              <Fragment key={group.label}>
+                {index > 0 && <k.Separator />}
+                <k.Label>{group.label}</k.Label>
+                {group.fonts.map((font) => (
+                  <k.RadioItem key={font.value} value={font.value}>
+                    {font.label}
+                  </k.RadioItem>
+                ))}
+              </Fragment>
+            ))}
+          </k.RadioGroup>
+        </k.SubContent>
+      </k.Sub>
       <k.Separator />
       <k.Label>Size (all notes)</k.Label>
       <k.RadioGroup
