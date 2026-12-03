@@ -43,7 +43,7 @@ import { allowAction, CREATE_GAP_MS, TOGGLE_GAP_MS } from "@/lib/action-gate";
 import { cn } from "@/lib/utils";
 import { useRouteIds } from "@/app/use-route-ids";
 import { useUid } from "@/features/auth/auth-context";
-import { useUiStore } from "@/stores/ui-store";
+import { usePreviewHidden, useUiStore } from "@/stores/ui-store";
 import { BookGlyph } from "@/features/books/book-glyph";
 import type { Book } from "@/features/books/types";
 import { downloadFile, toFileName } from "@/features/data/download";
@@ -119,7 +119,7 @@ export function NoteItem({
   // Secret pages (D72): no text until unlocked.
   const secretClosed = isSecretClosed(note);
   // Preview off (this device): no first line or tags.
-  const previewHidden = useUiStore((state) => state.previewHidden);
+  const previewHidden = usePreviewHidden(note.id);
   const snippet = previewHidden
     ? ""
     : secretClosed

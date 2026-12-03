@@ -39,8 +39,10 @@ type UiState = {
   pageWidth: PageWidth;
   /** Page column opacity 0–100 for all notes, this device only; the background around it shows through. */
   pageOpacity: number;
-  /** Preview off (this device): notes show their title and gray lines instead of their text. */
+  /** Preview off for all notes (this device, Settings, D74): title and gray lines instead of the text. */
   previewHidden: boolean;
+  /** Notes with their preview off on this device (eye button, D74). */
+  hiddenPreviews: string[];
   /** The corner the Guide button was dragged to, this device (D71). */
   guideCorner: GuideCorner;
   /** Code block theme for all notes, this device only (D70). */
@@ -63,6 +65,7 @@ type UiState = {
   setPageWidth: (pageWidth: PageWidth) => void;
   setPageOpacity: (pageOpacity: number) => void;
   setPreviewHidden: (previewHidden: boolean) => void;
+  toggleNotePreview: (noteId: string) => void;
   setGuideCorner: (guideCorner: GuideCorner) => void;
   setCodeTheme: (codeTheme: CodeTheme) => void;
   toggleNoteCollapsed: (noteId: string) => void;
@@ -83,6 +86,7 @@ export const useUiStore = create<UiState>()(
       pageWidth: "default",
       pageOpacity: 100,
       previewHidden: false,
+      hiddenPreviews: [],
       guideCorner: "bottom-right",
       codeTheme: "auto",
       collapsedNotes: [],
@@ -101,6 +105,12 @@ export const useUiStore = create<UiState>()(
         set({ pageWidth: isPageWidth(pageWidth) ? pageWidth : "default" }),
       setPreviewHidden: (previewHidden) =>
         set({ previewHidden: previewHidden === true }),
+      toggleNotePreview: (noteId) =>
+        set((state) => ({
+          hiddenPreviews: state.hiddenPreviews.includes(noteId)
+            ? state.hiddenPreviews.filter((id) => id !== noteId)
+            : [...state.hiddenPreviews, noteId],
+        })),
       setPageOpacity: (pageOpacity) =>
         set({
           pageOpacity: Number.isFinite(pageOpacity)
@@ -138,6 +148,7 @@ export const useUiStore = create<UiState>()(
         pageWidth: state.pageWidth,
         pageOpacity: state.pageOpacity,
         previewHidden: state.previewHidden,
+        hiddenPreviews: state.hiddenPreviews,
         guideCorner: state.guideCorner,
         codeTheme: state.codeTheme,
         collapsedNotes: state.collapsedNotes,
@@ -149,3 +160,12 @@ export const useUiStore = create<UiState>()(
     },
   ),
 );
+
+/** Whether this note shows only its title (D74): its own eye button, or Settings for all notes. */
+export const usePreviewHidden = (noteId: string) =>
+  useUiStore(
+    (state) =>
+      state.previewHidden ||
+      (Array.isArray(state.hiddenPreviews) &&
+        state.hiddenPreviews.includes(noteId)),
+  );

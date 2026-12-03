@@ -247,7 +247,7 @@ export const GUIDE: GuideSection[] = [
       {
         title: "Hide preview",
         detail:
-          "Eye button in the note header: every note shows its title and icon, with gray lines for the text, on this device.",
+          "Eye button in the note header: this note shows only its title and icon, with gray lines for the text. Data menu or Settings → Hide preview of all notes. This device only.",
       },
       {
         title: "Version history",

@@ -911,9 +911,12 @@ conflict view now serialize with `keepStyles` (`contentToMarkdown` in `src/featu
 
 ## D74 — Hide preview (2026-12-03)
 
-An eye button in the note header (after Markdown) turns the preview off on this device (`previewHidden` in the
-UI store, persisted, not synced), for screen sharing or people nearby. Every note then shows only its title: the
-text is replaced by gray lines of fixed widths (they do not follow its length), and tags, the editor toolbar,
-Table of Contents and Find are hidden. The Notes list shows titles without first lines or tags. Note icons
-(emoji) and the pin, lock and Secret page marks stay; the eye button is only in the note header. The editor stays mounted but hidden and read-only, so unsaved edits keep syncing.
-Search results are not changed.
+For screen sharing or people nearby, a note can show only its title. The eye button in the note header turns
+the preview off for that note; Data menu → Display → "Hide preview of all notes" (Settings on phones) turns it
+off for every note, and the eye button is then disabled. Both are kept on this device only (`hiddenPreviews`
+note ids and `previewHidden` in the UI store), never synced, so no Security Rules change.
+
+With the preview off, the text is replaced by gray lines of fixed widths (they do not follow its length), and
+tags, the editor toolbar, Table of Contents and Find are hidden. The Notes list shows that note without its first
+line or tags. Note icons (emoji) and the pin, lock and Secret page marks stay; there is no eye mark in the list.
+The editor stays mounted but hidden and read-only, so unsaved edits keep syncing. Search results are not changed.

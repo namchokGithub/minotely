@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { MessageDialog, type Message } from "@/components/message-dialog";
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
@@ -22,6 +23,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useUid } from "@/features/auth/auth-context";
 import { openVault } from "@/features/vault/vault-request";
+import { useUiStore } from "@/stores/ui-store";
 import { exportBackup, importBackup, parseBackup } from "./backup";
 import { downloadFile } from "./download";
 
@@ -31,6 +33,8 @@ export function DataMenu() {
   const fileInput = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
+  const previewHidden = useUiStore((state) => state.previewHidden);
+  const setPreviewHidden = useUiStore((state) => state.setPreviewHidden);
   /** Suggestion data on this device (D62), shown before clearing it. */
   const [wordInfo, setWordInfo] = useState<{
     count: number;
@@ -131,6 +135,14 @@ export function DataMenu() {
           <DropdownMenuItem onSelect={() => void askClearWords()}>
             <Eraser /> Clear suggestion data…
           </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuLabel>Display (this device)</DropdownMenuLabel>
+          <DropdownMenuCheckboxItem
+            checked={previewHidden}
+            onCheckedChange={(checked) => setPreviewHidden(checked === true)}
+          >
+            Hide preview of all notes
+          </DropdownMenuCheckboxItem>
           <DropdownMenuSeparator />
           <DropdownMenuLabel>Security</DropdownMenuLabel>
           <DropdownMenuItem onSelect={() => void openVault()}>

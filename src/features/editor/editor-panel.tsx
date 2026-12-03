@@ -65,7 +65,7 @@ import {
   type PageBackground,
 } from "./page-background";
 import { PAGE_WIDTHS } from "./page-width";
-import { useUiStore } from "@/stores/ui-store";
+import { usePreviewHidden, useUiStore } from "@/stores/ui-store";
 import { AppContextMenu } from "@/components/app-context-menu";
 import { contextKit } from "@/components/menu-kit";
 import {
@@ -289,9 +289,10 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     PAGE_WIDTHS[useUiStore((state) => state.pageWidth)].maxWidth;
   // Saved themes from before D70 read as Auto.
   const codeTheme = toCodeTheme(useUiStore((state) => state.codeTheme));
-  // Preview off (this device): title only, gray lines for the text.
-  const previewHidden = useUiStore((state) => state.previewHidden);
-  const setPreviewHidden = useUiStore((state) => state.setPreviewHidden);
+  // Preview off (this device, D74): title only, gray lines for the text.
+  const previewHidden = usePreviewHidden(note.id);
+  const allPreviewsHidden = useUiStore((state) => state.previewHidden);
+  const toggleNotePreview = useUiStore((state) => state.toggleNotePreview);
   const pageOpacity = useUiStore((state) => state.pageOpacity);
   const [backgroundOpen, setBackgroundOpen] = useState(false);
   // "Background…" in either appearance menu: the dialog opens only after that
@@ -791,11 +792,15 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
           aria-pressed={previewHidden}
           aria-label={previewHidden ? "Show preview" : "Hide preview"}
           title={
-            previewHidden
-              ? "Show preview"
-              : "Hide preview (title only, on this device)"
+            allPreviewsHidden
+              ? "Preview is off for all notes (Settings)"
+              : previewHidden
+                ? "Show preview"
+                : "Hide preview of this note (on this device)"
           }
-          onClick={() => setPreviewHidden(!previewHidden)}
+          // Off for all notes in Settings: turned back on there.
+          disabled={allPreviewsHidden}
+          onClick={() => toggleNotePreview(note.id)}
         >
           {previewHidden ? <EyeOff /> : <Eye />}
         </Button>

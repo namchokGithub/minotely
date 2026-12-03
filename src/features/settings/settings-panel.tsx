@@ -1,6 +1,14 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { ChevronRight, Monitor, Moon, Shield, Sun, Trash2 } from "lucide-react";
+import {
+  ChevronRight,
+  EyeOff,
+  Monitor,
+  Moon,
+  Shield,
+  Sun,
+  Trash2,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useUid } from "@/features/auth/auth-context";
 import { useUiStore, type ThemePreference } from "@/stores/ui-store";
@@ -30,6 +38,9 @@ export function SettingsPanel() {
   const uid = useUid();
   const theme = useUiStore((state) => state.theme);
   const setTheme = useUiStore((state) => state.setTheme);
+  // Preview off for all notes, this device (D74).
+  const previewHidden = useUiStore((state) => state.previewHidden);
+  const setPreviewHidden = useUiStore((state) => state.setPreviewHidden);
   const settings = useSettings();
   const save = (next: Parameters<typeof updateSettings>[1]) =>
     updateSettings(uid, next).catch((error) =>
@@ -84,6 +95,16 @@ export function SettingsPanel() {
           options={SIZES}
           onChange={(value) => void save({ fontSize: value as FontSize })}
         />
+        <label className="flex h-12 cursor-pointer items-center gap-3 rounded-lg border px-3 text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring/50">
+          <EyeOff className="size-4" aria-hidden />
+          <span className="flex-1">Hide preview of all notes</span>
+          <input
+            type="checkbox"
+            className="size-4"
+            checked={previewHidden}
+            onChange={(event) => setPreviewHidden(event.target.checked)}
+          />
+        </label>
         <section aria-label="Data" className="grid gap-2">
           <button
             type="button"
