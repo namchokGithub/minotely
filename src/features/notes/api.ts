@@ -32,6 +32,7 @@ import type { Note, NoteContentFields, PaperStyle } from "./types";
 import { toSealed } from "@/features/vault/crypto";
 import { getVaultKey } from "@/features/vault/vault-session";
 import {
+  closeSecret,
   decryptNoteFields,
   encryptNoteFields,
   forgetSecret,
@@ -289,7 +290,9 @@ export function setNoteSecret(uid: string, noteId: string, secret: boolean) {
       updatedAt: serverTimestamp(),
     });
   }).then(() => {
-    if (!secret) forgetSecret(noteId);
+    // Just made secret: show it locked here, so it is clear it is protected (D72).
+    if (secret) closeSecret(noteId);
+    else forgetSecret(noteId);
   });
 }
 

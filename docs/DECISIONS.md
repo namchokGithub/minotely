@@ -210,7 +210,9 @@ Short, non-blocking feedback uses `sonner` through shadcn's `Toaster` (`src/comp
 generated component used `next-themes`; it now reads the theme from the UI store and `next-themes` was removed.
 The `Toaster` is mounted in `AppLayout`, not the app root, so the sign-in bundle stays small (D18). First use:
 drag and drop (D24) shows "Moved … to …" with an Undo action, and failures show an error toast. Result dialogs
-(`MessageDialog`) stay for imports, where the user should read the outcome.
+(`MessageDialog`) stay for imports, where the user should read the outcome. Toasts show at the top right under the header
+row (64 px down, every size), as a solid card with a border, a deeper shadow and colored icons, so they are
+noticed (2026-12-03; before: bottom right, above the Guide button).
 
 ## D29 — Note count per book, counted in the client (2026-11-02)
 
@@ -227,7 +229,7 @@ leave room for writing and the keyboard. Notes opens the last opened book (`last
 or, if there is none or it was deleted, `/notes` ("Select a book" + Browse books). Settings is phone-only:
 Theme, editor font and size (the synced setting from D13), and a link to Trash; on 768 px and up `/settings`
 redirects to `/`, where the sidebar footer and the Aa menu cover the same controls. Account, sign out and backup
-stay in the Library footer on every size. Toasts sit above the bottom menu on phones.
+stay in the Library footer on every size. Toasts sit at the top right (D28).
 
 ## D31 — Deploy from GitHub Actions on push to `production` (2026-11-02)
 
@@ -828,8 +830,7 @@ grouped (Type to format, Blocks, Formatting, Images, Code blocks, Search and fin
 Appearance, Data, Keyboard shortcuts), each with how to reach it, and a filter box. It is a reminder only;
 nothing in it runs an action. On phones it is a sheet from the bottom, without the keyboard shortcuts section,
 shortcut keys or mouse-only items (`+`, `⠿`, right-click). The content is one list in
-`src/features/guide/guide-content.ts`; add an entry there when a tool is added or changed. Toasts sit above the
-button. Each time the app opens (new tab or reload), a speech bubble beside the logo shows
+`src/features/guide/guide-content.ts`; add an entry there when a tool is added or changed. Each time the app opens (new tab or reload), a speech bubble beside the logo shows
 one random greeting (English and Thai, `GREETINGS`) for 7 s; clicking it opens the Guide, × closes it. The logo can be dragged (a mouse after 5 px of movement; touch after a 300 ms hold) and snaps to the
 nearest corner on release (200 ms slide). Wider screens have four corners; phones only the two bottom ones (a
 saved top corner shows at the bottom of the same side), since the header fills the top. Top corners sit 64 px
@@ -871,6 +872,9 @@ Firestore, Google and anyone with the database see only ciphertext. Built with W
   of its first line; the editor shows the master password field instead of the note. Search, sub-page lines
   and Move to another note see the text only while unlocked; locked Secret pages are not offered as targets.
   While a newer version decrypts, the previous text stays, so an open editor is not remounted by its own saves.
+- **Just made secret:** the page closes in this tab (shown as "Secret page", Locked, with the password field)
+  even though Secret pages stay unlocked, so it is clear it is protected; the master password opens it again.
+  Other Secret pages stay open. Until it is opened, this device's unsynced title (D60) is not shown for it.
 - **Writing:** `saveNoteContent` (Auto Save, renames, Page lines, moved blocks) decrypts the stored version for
   the conflict check (D32) and writes the new one encrypted; it refuses while locked. The note header shows a
   shield while a Secret page is open (status only, no lock action).

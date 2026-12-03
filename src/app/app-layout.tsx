@@ -237,12 +237,12 @@ export function AppLayout() {
       <GuideButton aboveBottomNav={showBottomNav} />
       <VaultDialogHost />
       {/* Here, not in the app root, so sonner loads after sign-in (D18). */}
+      {/* Top right, under the header row (D28). */}
       <Toaster
-        position="bottom-right"
+        position="top-right"
         closeButton
-        // Above the Guide button (D71).
-        offset={{ bottom: 72 }}
-        mobileOffset={{ bottom: showBottomNav ? 128 : 72 }}
+        offset={{ top: 64, right: 16 }}
+        mobileOffset={{ top: 64, right: 16, left: 16 }}
       />
     </div>
   );

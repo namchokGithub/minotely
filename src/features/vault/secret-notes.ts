@@ -62,6 +62,11 @@ const cache = new Map<string, { data: string; fields: NoteContentFields }>();
 /** Ciphertext that failed to decrypt, by note id. */
 const failed = new Map<string, string>();
 const pending = new Set<string>();
+/**
+ * Secret pages closed in this tab although Secret pages are unlocked: a page
+ * just made secret shows the password field, so it is clear it is protected.
+ */
+const closed = new Set<string>();
 let version = 0;
 const listeners = new Set<() => void>();
 
@@ -79,14 +84,33 @@ function remember(noteId: string, sealed: Sealed, fields: NoteContentFields) {
 export function forgetSecret(noteId: string) {
   cache.delete(noteId);
   failed.delete(noteId);
+  closed.delete(noteId);
   changed();
+}
+
+/** Shows this Secret page locked until the master password is entered again. */
+export function closeSecret(noteId: string) {
+  closed.add(noteId);
+  changed();
+}
+
+export function reopenSecret(noteId: string) {
+  if (closed.delete(noteId)) changed();
+}
+
+/** True while `noteId` is closed with Secret pages unlocked (see `closeSecret`). */
+export function useSecretClosedHere(noteId: string): boolean {
+  useSyncExternalStore(subscribe, () => version);
+  return closed.has(noteId);
 }
 
 // Locking drops every decrypted page from memory.
 subscribeVault(() => {
-  if (isVaultUnlocked() || (cache.size === 0 && failed.size === 0)) return;
+  if (isVaultUnlocked()) return;
+  if (cache.size === 0 && failed.size === 0 && closed.size === 0) return;
   cache.clear();
   failed.clear();
+  closed.clear();
   changed();
 });
 
@@ -102,7 +126,7 @@ function subscribe(listener: () => void) {
  */
 function withSecret(note: Note, key: CryptoKey | null): Note {
   if (!note.secret) return note;
-  const entry = key ? cache.get(note.id) : undefined;
+  const entry = key && !closed.has(note.id) ? cache.get(note.id) : undefined;
   if (entry) {
     return {
       ...note,

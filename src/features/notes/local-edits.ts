@@ -73,6 +73,10 @@ export function withLocalEdits(
   return notes.map((note) => {
     const edit = local.get(note.id);
     if (!edit || edit.updatedAt <= note.updatedAt.getTime()) return note;
+    // A locked Secret page keeps its placeholder title (D72).
+    if (note.secret && note.secret.status !== "open") {
+      return { ...note, updatedAt: new Date(edit.updatedAt) };
+    }
     return { ...note, title: edit.title, updatedAt: new Date(edit.updatedAt) };
   });
 }

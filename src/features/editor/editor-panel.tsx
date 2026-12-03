@@ -142,7 +142,13 @@ export function EditorPanel({ bookId, noteId }: EditorPanelProps) {
   else if (!note) body = <PanelMessage>Note not found.</PanelMessage>;
   // Secret page (D72): the editor mounts only with the decrypted text.
   else if (note.secret && note.secret.status !== "open") {
-    body = <SecretLocked failed={note.secret.status === "failed"} />;
+    body = (
+      <SecretLocked
+        key={note.id}
+        noteId={note.id}
+        failed={note.secret.status === "failed"}
+      />
+    );
   } else body = <DraftLoader key={note.id} note={note} />;
 
   return (
