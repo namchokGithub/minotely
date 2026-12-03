@@ -12,6 +12,7 @@ import { SearchDialog } from "@/features/search/search-dialog";
 import { TrashPanel } from "@/features/trash/trash-panel";
 import { useUiStore } from "@/stores/ui-store";
 import { SettingsPanel } from "@/features/settings/settings-panel";
+import { GuideButton } from "@/features/guide/guide-button";
 import { BottomNav } from "./bottom-nav";
 import { LibraryDnd } from "./library-dnd";
 import { fitWidths, LIBRARY_WIDTH, NOTES_WIDTH } from "./panel-sizes";
@@ -231,11 +232,15 @@ export function AppLayout() {
       )}
 
       <SearchDialog />
+      {/* Guide (D71): what the app can do, bottom right on every screen. */}
+      <GuideButton aboveBottomNav={showBottomNav} />
       {/* Here, not in the app root, so sonner loads after sign-in (D18). */}
       <Toaster
         position="bottom-right"
         closeButton
-        mobileOffset={{ bottom: showBottomNav ? 72 : 16 }}
+        // Above the Guide button (D71).
+        offset={{ bottom: 72 }}
+        mobileOffset={{ bottom: showBottomNav ? 128 : 72 }}
       />
     </div>
   );

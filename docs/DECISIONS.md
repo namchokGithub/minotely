@@ -819,3 +819,14 @@ A block can have its own theme (the block menu's Theme, Default = the device the
 attribute drawn as `data-theme`, so it syncs with the note; the device theme applies to `pre:not([data-theme])`
 and each theme used in the note loads for `pre[data-theme="…"]`. Markdown has no place for it, so Raw Markdown
 and Markdown export drop it. No rules change.
+
+## D71 — Guide at the bottom right (2026-12-03)
+
+A round button with the app logo (`public/Kawaii Gold Slime with Embossed N-64x64.png`) sits at the bottom
+right of every signed-in screen (above the bottom menu on phones) and opens the Guide: every tool in the app,
+grouped (Type to format, Blocks, Formatting, Images, Code blocks, Search and find, Suggestions, Notes and pages,
+Appearance, Data, Keyboard shortcuts), each with how to reach it, and a filter box. It is a reminder only;
+nothing in it runs an action. On phones it is a sheet from the bottom, without the keyboard shortcuts section,
+shortcut keys or mouse-only items (`+`, `⠿`, right-click). The content is one list in
+`src/features/guide/guide-content.ts`; add an entry there when a tool is added or changed. Toasts sit above the
+button.
