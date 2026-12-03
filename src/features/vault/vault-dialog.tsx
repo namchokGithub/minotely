@@ -228,7 +228,7 @@ const CSS_MASK =
  * spell check or autocorrect (Chrome's enhanced spell check would send it to
  * Google). Falls back to `type="password"` where CSS masking is missing.
  */
-function SecretInput({
+export function SecretInput({
   className,
   ...props
 }: Omit<ComponentProps<typeof Input>, "type" | "autoComplete">) {

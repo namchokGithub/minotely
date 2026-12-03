@@ -64,6 +64,7 @@ import { getVaultKey } from "@/features/vault/vault-session";
 import { openVault } from "@/features/vault/vault-request";
 import type { Note, NoteSort } from "./types";
 import { requestPageLink } from "./page-link-request";
+import { RemoveSecretDialog } from "./remove-secret-dialog";
 import { canAddChild, descendantsOf, moveIntoTargets } from "./tree";
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
@@ -108,6 +109,7 @@ export function NoteItem({
   const navigate = useNavigate();
   const { noteId: activeNoteId } = useRouteIds();
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [removeSecretOpen, setRemoveSecretOpen] = useState(false);
   // Drop on a book in the Library to move the note (D24); "Move to" in the ⋯ menu does the same.
   const { setNodeRef, listeners, isDragging } = useDraggable({
     id: noteDragId(note.id),
@@ -188,16 +190,19 @@ export function NoteItem({
     }
   };
 
-  /** Makes the note a Secret page or a normal one (D72); unlocks Secret pages first. */
+  /** Make secret (unlocks Secret pages first) or Remove secret (asks for the password) (D72). */
   const toggleSecret = async () => {
     const making = note.secret === null;
+    // Removing asks for the master password every time.
+    if (!making) {
+      setRemoveSecretOpen(true);
+      return;
+    }
     try {
       if (!getVaultKey(uid) && !(await openVault())) return;
-      await setNoteSecret(uid, note.id, making);
+      await setNoteSecret(uid, note.id, true);
       toast.success(
-        making
-          ? "Now a Secret page: encrypted on this device before saving."
-          : "No longer a Secret page: saved as plain text again.",
+        "Now a Secret page: encrypted on this device before saving.",
       );
     } catch (error) {
       console.error("Changing the Secret page failed", error);
@@ -460,6 +465,11 @@ export function NoteItem({
           </DropdownMenuContent>
         </DropdownMenu>
 
+        <RemoveSecretDialog
+          note={note}
+          open={removeSecretOpen}
+          onOpenChange={setRemoveSecretOpen}
+        />
         <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
           <AlertDialogContent>
             <AlertDialogHeader>
