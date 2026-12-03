@@ -870,7 +870,8 @@ Firestore, Google and anyone with the database see only ciphertext. Built with W
   and plain text are encrypted together as one JSON value in the note's `secret` field; the plain fields hold
   `""`, an empty doc and `""` (rules require it). Icon, tags, paper, background, font, pin, read-only lock,
   book and dates stay plain. Remove secret writes the text back in plain form and always asks for the master password first, even while
-  unlocked, since it lowers protection; Make secret does not.
+  unlocked, since it lowers protection; Make secret does not. Neither changes `updatedAt`, so the note keeps
+  its place in lists sorted by Updated.
 - **Reading:** the notes listener decrypts Secret pages in the background while unlocked and keeps the text in
   this tab's memory, dropped on lock. Locked, a Secret page is listed as "Secret page" with "Locked" in place
   of its first line; the editor shows the master password field instead of the note. Search, sub-page lines

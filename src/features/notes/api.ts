@@ -258,7 +258,9 @@ const SECRET_BLANK = { title: "", content: EMPTY_DOC, plainText: "" };
 
 /**
  * Makes a note a Secret page or a normal one again (D72), in a transaction
- * from what Firestore holds. Needs Secret pages unlocked and the server.
+ * from what Firestore holds. Needs Secret pages unlocked and the server. Like
+ * pin and paper style, it keeps `updatedAt`, so the note stays where it is
+ * in lists sorted by Updated.
  */
 export function setNoteSecret(uid: string, noteId: string, secret: boolean) {
   const key = getVaultKey(uid);
@@ -275,7 +277,6 @@ export function setNoteSecret(uid: string, noteId: string, secret: boolean) {
       tx.update(ref, {
         ...fields,
         secret: deleteField(),
-        updatedAt: serverTimestamp(),
       });
       return;
     }
@@ -287,7 +288,6 @@ export function setNoteSecret(uid: string, noteId: string, secret: boolean) {
     tx.update(ref, {
       ...SECRET_BLANK,
       secret: await encryptNoteFields(key, noteId, fields),
-      updatedAt: serverTimestamp(),
     });
   }).then(() => {
     // Just made secret: show it locked here, so it is clear it is protected (D72).
