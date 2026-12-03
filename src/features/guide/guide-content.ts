@@ -95,7 +95,7 @@ export const GUIDE: GuideSection[] = [
       {
         title: "⠿ beside a block",
         detail:
-          "Drag to move. Click for Duplicate, Delete, Turn into, Move to another note, Copy link to block, Side by side with next, Unwrap columns.",
+          "Drag to move. Click for Duplicate, Delete, Turn into, Move to another note, Copy link to block, Side by side with next, Unwrap columns. With the menu open, Backspace or Delete deletes the block.",
         desktop: true,
       },
       {

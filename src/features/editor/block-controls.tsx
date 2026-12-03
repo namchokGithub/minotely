@@ -5,6 +5,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { isMac } from "@/lib/shortcuts";
 import type { Editor } from "@tiptap/react";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { TextSelection } from "@tiptap/pm/state";
@@ -24,6 +25,7 @@ import { toast } from "sonner";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuShortcut,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -278,6 +280,10 @@ export function BlockControls({
               noteId={noteId}
               bookId={bookId}
               persist={persist}
+              onClose={() => {
+                setMenuOpen(false);
+                setTarget(null);
+              }}
             />
           )}
         </DropdownMenu>
@@ -325,7 +331,9 @@ function BlockActionMenu({
   noteId,
   bookId,
   persist,
+  onClose,
 }: {
+  onClose: () => void;
   editor: Editor;
   target: { pos: number; node: PMNode };
 } & Omit<BlockControlsProps, "editor" | "container">) {
@@ -455,7 +463,18 @@ function BlockActionMenu({
   const otherBooks = (books ?? []).filter((book) => notesByBook.has(book.id));
 
   return (
-    <DropdownMenuContent align="start" side="bottom" className="w-52">
+    <DropdownMenuContent
+      align="start"
+      side="bottom"
+      className="w-52"
+      // Backspace or Delete while the menu is open deletes the block, like the Delete item.
+      onKeyDown={(event) => {
+        if (event.key !== "Backspace" && event.key !== "Delete") return;
+        event.preventDefault();
+        remove();
+        onClose();
+      }}
+    >
       <DropdownMenuItem onSelect={duplicate}>
         <Copy /> Duplicate
       </DropdownMenuItem>
@@ -560,6 +579,7 @@ function BlockActionMenu({
       <DropdownMenuSeparator />
       <DropdownMenuItem variant="destructive" onSelect={remove}>
         <Trash2 /> Delete
+        <DropdownMenuShortcut>{isMac ? "⌫" : "Del"}</DropdownMenuShortcut>
       </DropdownMenuItem>
     </DropdownMenuContent>
   );
