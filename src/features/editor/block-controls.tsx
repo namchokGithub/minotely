@@ -50,8 +50,14 @@ import {
 import { parseContent } from "./extensions";
 import { IMAGE_ALIGNS } from "./image";
 
-/** The block under the pointer, in page-column coordinates. */
-type Hovered = { pos: number; top: number; left: number };
+/**
+ * The block under the pointer, in page-column coordinates. Blocks in a column
+ * (D66) get the `⠿` handle only, in the gap left of them.
+ */
+type Hovered = { pos: number; top: number; left: number; inColumn: boolean };
+
+/** Width of the `⠿` handle alone, for blocks in a column. */
+const HANDLE_WIDTH = 24;
 
 const CONTROLS_WIDTH = 48;
 /** Room for a bullet or number, so the controls sit left of the list marker. */
@@ -114,18 +120,28 @@ export function BlockControls({
     const onMove = (event: MouseEvent) => {
       if (menuOpenRef.current || !finePointer.matches) return;
       if (!editor.isEditable) return setHovered(null);
+      // On the controls themselves: keep the block they belong to.
+      if (
+        event.target instanceof Element &&
+        event.target.closest("[data-block-controls]")
+      ) {
+        return;
+      }
       const view = editor.view;
       const box = container.getBoundingClientRect();
       // Lists: one line (item) at a time; elsewhere the whole block.
-      const hit = blockAt(view, event.clientY);
+      const hit = blockAt(view, event.clientX, event.clientY);
       let found: Hovered | null = null;
       if (hit) {
         const rect = hit.dom.getBoundingClientRect();
         const marker = hit.node.type.name === "listItem" ? MARKER_WIDTH : 0;
+        const inColumn = hit.column !== null;
+        const width = inColumn ? HANDLE_WIDTH : CONTROLS_WIDTH;
         found = {
           pos: hit.pos,
           top: rect.top - box.top + firstLineOffset(hit.dom),
-          left: rect.left - box.left - marker - CONTROLS_WIDTH - 4,
+          left: rect.left - box.left - marker - width - 4,
+          inColumn,
         };
       }
       clearTimeout(hideTimer.current);
@@ -208,19 +224,26 @@ export function BlockControls({
     <>
       <DropLine container={container} />
       <div
+        data-block-controls=""
         className="absolute z-10 hidden items-center md:flex"
-        style={{ top: hovered.top, left: hovered.left, width: CONTROLS_WIDTH }}
+        style={{
+          top: hovered.top,
+          left: hovered.left,
+          width: hovered.inColumn ? HANDLE_WIDTH : CONTROLS_WIDTH,
+        }}
         onMouseEnter={() => clearTimeout(hideTimer.current)}
       >
-        <button
-          type="button"
-          aria-label="Add block below (Alt/⌥ + click: above)"
-          title="Add block below · Alt/⌥ + click: above"
-          className="flex size-6 items-center justify-center rounded-md text-muted-foreground/70 transition-colors duration-150 hover:bg-muted hover:text-foreground"
-          onClick={(event) => addBlock(event.altKey)}
-        >
-          <Plus className="size-4" />
-        </button>
+        {!hovered.inColumn && (
+          <button
+            type="button"
+            aria-label="Add block below (Alt/⌥ + click: above)"
+            title="Add block below · Alt/⌥ + click: above"
+            className="flex size-6 items-center justify-center rounded-md text-muted-foreground/70 transition-colors duration-150 hover:bg-muted hover:text-foreground"
+            onClick={(event) => addBlock(event.altKey)}
+          >
+            <Plus className="size-4" />
+          </button>
+        )}
 
         <DropdownMenu
           open={menuOpen}
@@ -267,6 +290,20 @@ function DropLine({ container }: { container: HTMLElement | null }) {
   const line = useSyncExternalStore(dropLineStore.subscribe, dropLineStore.get);
   if (!line || !container) return null;
   const box = container.getBoundingClientRect();
+  // Beside a block: a vertical line, where the new column goes (D66).
+  if (line.height !== undefined) {
+    return (
+      <div
+        aria-hidden="true"
+        className="block-drop-line pointer-events-none absolute z-20 w-[3px] -translate-x-1/2 rounded-full"
+        style={{
+          top: line.top - box.top,
+          left: line.left - box.left,
+          height: line.height,
+        }}
+      />
+    );
+  }
   return (
     <div
       aria-hidden="true"
@@ -384,17 +421,32 @@ function BlockActionMenu({
   const canTurnInto = !["table", "horizontalRule", "columns"].includes(
     node.type.name,
   );
-  const isColumns = node.type.name === "columns";
-  // Columns (D66): this block and the next side by side, or columns back to blocks.
+  // Columns (D66): a top-level block and the next side by side; a block in
+  // columns (or the columns block) can put their blocks back on the page.
+  let columnsPos: number | null = null;
+  for (let depth = $pos.depth; depth >= 1; depth -= 1) {
+    if ($pos.node(depth).type.name === "columns") {
+      columnsPos = $pos.before(depth);
+      break;
+    }
+  }
+  if (node.type.name === "columns") columnsPos = pos;
+  const topLevel = $pos.depth === 0 && columnsPos === null;
   const sideBySide = () => {
     if (stillThere()) editor.chain().focus().setSideBySide(pos).run();
   };
   const unwrapColumns = () => {
-    if (!stillThere()) return;
+    if (!stillThere() || columnsPos === null) return;
+    const columns = editor.state.doc.nodeAt(columnsPos);
+    if (columns?.type.name !== "columns") return;
     const blocks: PMNode[] = [];
-    node.forEach((column) => column.forEach((block) => blocks.push(block)));
+    columns.forEach((column) => column.forEach((block) => blocks.push(block)));
     editor.view.dispatch(
-      editor.state.tr.replaceWith(pos, pos + node.nodeSize, blocks),
+      editor.state.tr.replaceWith(
+        columnsPos,
+        columnsPos + columns.nodeSize,
+        blocks,
+      ),
     );
     editor.commands.focus();
   };
@@ -464,11 +516,12 @@ function BlockActionMenu({
           ))}
         </DropdownMenuSubContent>
       </DropdownMenuSub>
-      {isColumns ? (
+      {columnsPos !== null && (
         <DropdownMenuItem onSelect={unwrapColumns}>
           <Rows2 /> Unwrap columns
         </DropdownMenuItem>
-      ) : (
+      )}
+      {topLevel && (
         <DropdownMenuItem onSelect={sideBySide}>
           <Columns2 /> Side by side with next
         </DropdownMenuItem>

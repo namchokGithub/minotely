@@ -49,7 +49,8 @@ the editor (`/` menu, callout, code block color, floating toolbar, block `+` and
 drop, block actions), (3) nested pages. Markdown shortcuts already exist (input rules).
 
 - M7.9 (approved, done in code, D66; owner to test): `/` 2, 3 or 4 columns, Side by side on the image toolbar and
-  `⠿` menu, `⠿` Unwrap columns; Markdown `:::columns` / `:::column`.
+  `⠿` menu, `⠿` Unwrap columns; Markdown `:::columns` / `:::column`; drag `⠿` to a block's side to make or
+  add a column, and `⠿` on blocks inside columns.
 - M7.1 (approved, done in code, D46; publish rules; owner to test): an icon button before the note title picks
   one emoji (32 suggestions, or type/paste any) or removes it; shown in the note list, search, Trash and the
   phone header. New optional note field `icon` in types, rules, backup and the requirement schema.

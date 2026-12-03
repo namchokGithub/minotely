@@ -743,7 +743,7 @@ the block); Side by side on the image toolbar and in the `⠿` menu (that block 
 columns; with no next block, an empty one); `⠿` Unwrap columns gives the blocks back to the page. Backspace at
 the start of a column joins it to the one before; when one column is left, its blocks return to the page
 (appendTransaction). Columns as the last block get an empty line after them. Below 640px columns stack. Widths
-are equal (no resize) and blocks cannot be dragged into a column yet. Markdown: `:::columns` around a
+are equal (no resize). Markdown: `:::columns` around a
 `:::column` … `:::` per column (Pandoc fences, like `:::callout`); hand-written mistakes are repaired on import
 (a stray `:::column` gives its blocks to the page, a single column unwraps). Lined paper: no gap between stacked
 columns, so rows stay on the lines. Stored in the note's Tiptap JSON (D10), no rules change; a device on an
@@ -751,3 +751,11 @@ older build may drop columns when it saves, so reload after deploying.
 Deleting the only block of a column (a selected image, Backspace or Delete) leaves an empty line, so the column
 stays. A selected image's toolbar also has Edit image URL (https only; size and alignment kept). The `/` Image URL and
 Edit image URL are asked in the app's own dialog, not the browser's prompt.
+Dragging with `⠿` (D48) also makes columns: near the left or right edge of a block (a fifth of its width, at
+most 96px) a vertical blue line shows, and the drop puts the dragged block beside it as two columns, or as a new
+column beside the column it is in (up to 4; at 4 the side drop is not offered). Elsewhere drops land above or
+below, as before, at the level of the block under the pointer, so blocks can move within a column, between
+columns and out to the page. Blocks inside a column have their own `⠿` (no `+`) in the gap left of them (the
+gap is 2rem from 768px); the columns block itself has no handle, and its blocks' menu has Unwrap columns. Moving
+a column's only block out takes the column with it. Side drops are off below 640px, where columns stack.
+Dragging the image itself (not its `⠿`) still uses ProseMirror's own drop.

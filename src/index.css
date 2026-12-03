@@ -431,9 +431,10 @@ body {
     @apply inline-block size-3 rounded-sm ring-1 ring-foreground/15;
   }
 
-  /* Columns (D66): equal columns side by side; stacked below 640px. */
+  /* Columns (D66): equal columns side by side; stacked below 640px. The wider gap
+     from 768px holds the `⠿` handle of a block in the column to its right. */
   .minotely-editor .columns {
-    @apply grid grid-flow-col gap-6 auto-cols-[minmax(0,1fr)] max-sm:grid-flow-row;
+    @apply grid grid-flow-col auto-cols-[minmax(0,1fr)] gap-6 max-sm:grid-flow-row md:gap-8;
   }
   .minotely-editor .column {
     @apply min-w-0 rounded-sm;
