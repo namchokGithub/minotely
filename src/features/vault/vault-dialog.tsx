@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useState,
   type ComponentProps,
   type FormEvent,
@@ -36,15 +37,16 @@ import {
   lockVault,
   useVaultKey,
 } from "./vault-session";
-import { finishVault, useVaultRequestOpen } from "./vault-request";
+import { finishVault, useVaultRequest } from "./vault-request";
 
 /** The one Secret pages dialog, opened with `openVault()` (D72). */
 export function VaultDialogHost() {
   const uid = useUid();
-  const open = useVaultRequestOpen();
+  const request = useVaultRequest();
   return (
     <VaultDialog
-      open={open}
+      open={request !== null}
+      forAction={request?.forAction ?? false}
       onOpenChange={(next) => {
         if (!next) finishVault(getVaultKey(uid) !== null);
       }}
@@ -58,9 +60,11 @@ export function VaultDialogHost() {
  */
 function VaultDialog({
   open,
+  forAction,
   onOpenChange,
 }: {
   open: boolean;
+  forAction: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
   const [screen, setScreen] = useState<Screen>({ name: "main" });
@@ -80,7 +84,12 @@ function VaultDialog({
     >
       <DialogContent className="sm:max-w-md" showCloseButton={!showingKey}>
         {open && (
-          <VaultScreens screen={screen} setScreen={setScreen} onDone={close} />
+          <VaultScreens
+            screen={screen}
+            setScreen={setScreen}
+            forAction={forAction}
+            onDone={close}
+          />
         )}
       </DialogContent>
     </Dialog>
@@ -97,20 +106,28 @@ type Screen =
 function VaultScreens({
   screen,
   setScreen,
+  forAction,
   onDone,
 }: {
   screen: Screen;
   setScreen: (screen: Screen) => void;
+  forAction: boolean;
   onDone: () => void;
 }) {
   const uid = useUid();
   const vault = useVault();
   const unlocked = useVaultKey(uid) !== null;
   const back = () => setScreen({ name: "main" });
+  // Opened for an action (Make secret): once set up or unlocked, close and let it continue.
+  const continueNow = forAction && unlocked && screen.name === "main";
+  useEffect(() => {
+    if (continueNow) onDone();
+  }, [continueNow, onDone]);
 
   if (screen.name === "recovery-key") {
     return <RecoveryKeyScreen recoveryKey={screen.key} onDone={back} />;
   }
+  if (continueNow) return null;
   if (vault === undefined) {
     return (
       <>

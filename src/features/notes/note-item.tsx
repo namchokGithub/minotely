@@ -199,7 +199,7 @@ export function NoteItem({
       return;
     }
     try {
-      if (!getVaultKey(uid) && !(await openVault())) return;
+      if (!getVaultKey(uid) && !(await openVault(true))) return;
       await setNoteSecret(uid, note.id, true);
       toast.success(
         "Now a Secret page: encrypted on this device before saving.",
