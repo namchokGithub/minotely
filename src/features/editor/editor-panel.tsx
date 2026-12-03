@@ -924,7 +924,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
               </div>
               {previewHidden && <PreviewSkeleton />}
               {/* Kept mounted while hidden, so the editor and its unsaved state stay. */}
-              <div hidden={previewHidden}>
+              <div className="note-body" hidden={previewHidden}>
                 <TagEditor note={note} readOnly={note.isLocked} />
                 {mode === "markdown" ? (
                   <>

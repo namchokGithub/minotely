@@ -581,25 +581,25 @@ body {
 .paper-lined .minotely-editor .page-link-line {
   height: var(--paper-row);
 }
-/* Tags row. */
-.paper-lined .note-title-row + div {
+/* Tags row (first child of the note body, D74). */
+.paper-lined .note-body > div:first-child {
   row-gap: 0;
   min-height: var(--paper-row);
   margin-bottom: var(--paper-row);
 }
-.paper-lined .note-title-row + div > span {
+.paper-lined .note-body > div:first-child > span {
   box-sizing: border-box;
   height: var(--paper-row);
   padding-block: 0;
   border-block: 0.25rem solid transparent;
   background-clip: padding-box;
 }
-.paper-lined .note-title-row + div > input {
+.paper-lined .note-body > div:first-child > input {
   min-height: var(--paper-row);
   padding-block: 0;
 }
 /* Raw Markdown mode: hint and textarea. */
-.paper-lined > div > p {
+.paper-lined .note-body > p {
   margin-bottom: 0;
   line-height: var(--paper-row);
 }
