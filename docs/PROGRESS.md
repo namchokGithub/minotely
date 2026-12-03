@@ -35,7 +35,7 @@ Every item not `Done`. Keep in sync with the sections below.
 | M7.6  | Inline Autocomplete (ghost text from the page, Tab to accept)                          | In progress |
 | M7.7  | Images by URL (paste a URL, resize; no file storage)                                   | In progress |
 | M7.8  | Find and replace in the open note (Ctrl/⌘+F)                                           | In progress |
-| M7.9  | Columns: images and text side by side (2–3 equal columns)                              | In progress |
+| M7.9  | Columns: images and text side by side (2–4 equal columns)                              | In progress |
 
 ## Notes
 
@@ -48,7 +48,7 @@ Owner's list, split into three projects (not images for now): (1) note icon and 
 the editor (`/` menu, callout, code block color, floating toolbar, block `+` and `⠿` controls, block drag and
 drop, block actions), (3) nested pages. Markdown shortcuts already exist (input rules).
 
-- M7.9 (approved, done in code, D66; owner to test): `/` 2 or 3 columns, Side by side on the image toolbar and
+- M7.9 (approved, done in code, D66; owner to test): `/` 2, 3 or 4 columns, Side by side on the image toolbar and
   `⠿` menu, `⠿` Unwrap columns; Markdown `:::columns` / `:::column`.
 - M7.1 (approved, done in code, D46; publish rules; owner to test): an icon button before the note title picks
   one emoji (32 suggestions, or type/paste any) or removes it; shown in the note list, search, Trash and the

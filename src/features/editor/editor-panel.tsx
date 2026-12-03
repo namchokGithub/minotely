@@ -45,6 +45,7 @@ import {
 import type { Note, NoteContentFields } from "@/features/notes/types";
 import { AppearanceItems, AppearanceMenu } from "./appearance-menu";
 import { BackgroundDialog } from "./background-dialog";
+import { ImageUrlDialog } from "./image-url-dialog";
 import { copySelectionAsMarkdown } from "./copy-markdown";
 import { parsePastedMarkdown } from "./paste-markdown";
 import {
@@ -936,6 +937,8 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
           />
         )}
       </div>
+
+      <ImageUrlDialog />
 
       <BackgroundDialog
         uid={uid}

@@ -1,6 +1,7 @@
 import { createBlockMarkdownSpec, Extension, Node } from "@tiptap/core";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import {
+  NodeSelection,
   Plugin,
   PluginKey,
   TextSelection,
@@ -18,7 +19,7 @@ declare module "@tiptap/core" {
   }
 }
 
-export const MAX_COLUMNS = 3;
+export const MAX_COLUMNS = 4;
 
 const columnsSpec = createBlockMarkdownSpec({
   nodeName: "columns",
@@ -30,7 +31,7 @@ const columnSpec = createBlockMarkdownSpec({
 });
 
 /**
- * Columns (D66): 2–3 equal columns side by side, each holding any blocks
+ * Columns (D66): 2–4 equal columns side by side, each holding any blocks
  * (images, text, lists). Markdown: `:::columns` with a `:::column` … `:::` for
  * each column. Below 640px the columns stack. When only one column is left
  * (Backspace at the start of a column joins it to the one before), its blocks
@@ -162,6 +163,34 @@ const normalizeKey = new PluginKey("columnsNormalize");
  */
 export const ColumnsNormalize = Extension.create({
   name: "columnsNormalize",
+  // Before the core Backspace/Delete, which would delete the selected node.
+  priority: 1000,
+
+  addKeyboardShortcuts() {
+    // Deleting the only block of a column (a selected image) leaves an empty
+    // line there; otherwise the column itself would go (D66).
+    const keepColumn = () => {
+      const { state, view } = this.editor;
+      const { selection } = state;
+      if (!(selection instanceof NodeSelection)) return false;
+      const { $from } = selection;
+      if (
+        $from.parent.type.name !== "column" ||
+        $from.parent.childCount !== 1
+      ) {
+        return false;
+      }
+      const tr = state.tr.replaceWith(
+        selection.from,
+        selection.to,
+        state.schema.nodes.paragraph.create(),
+      );
+      tr.setSelection(TextSelection.create(tr.doc, selection.from + 1));
+      view.dispatch(tr.scrollIntoView());
+      return true;
+    };
+    return { Backspace: keepColumn, Delete: keepColumn };
+  },
   addProseMirrorPlugins() {
     return [
       new Plugin({
