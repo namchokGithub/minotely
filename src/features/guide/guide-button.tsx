@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { shortcut } from "@/lib/shortcuts";
 import { cn } from "@/lib/utils";
-import { useUiStore, type GuidePosition } from "@/stores/ui-store";
+import { toGuideCorner, useUiStore, type GuideCorner } from "@/stores/ui-store";
 import { GUIDE, GREETINGS, type GuideSection } from "./guide-content";
 
 const LOGO = "/Kawaii Gold Slime with Embossed N-64x64.png";
@@ -19,23 +19,28 @@ const LOGO = "/Kawaii Gold Slime with Embossed N-64x64.png";
 const GREETING_DELAY_MS = 800;
 const GREETING_SHOWN_MS = 7000;
 
-/** The logo button's size, and the gap it keeps from the window's edges, in px. */
+/** The logo button's size, and its gap from the window's sides, in px. */
 const BUTTON_SIZE = 64;
-const EDGE_GAP = 8;
+const SIDE_GAP = 16;
+/** Gap from the bottom; phones keep the bottom menu clear when it shows. */
+const BOTTOM_GAP = 20;
+const BOTTOM_NAV_GAP = 88;
+/** Top corners sit below the header row (its buttons stay reachable). */
+const TOP_GAP = 64;
 /** A press that moves less than this is a click, not a drag. */
 const DRAG_THRESHOLD_PX = 5;
 /** Touch: hold this long before dragging, so a swipe still scrolls. */
 const TOUCH_HOLD_MS = 300;
-/** Phones: the bottom menu's height plus a gap, kept clear when it shows. */
-const BOTTOM_NAV_ROOM = 64;
+
+type Point = { left: number; top: number };
 
 type Drag = {
   pointerId: number;
   startX: number;
   startY: number;
-  /** The button's right and bottom offsets when the press began. */
-  right: number;
-  bottom: number;
+  /** The button's left and top when the press began. */
+  left: number;
+  top: number;
   /** Mouse: right away. Touch: after holding still for TOUCH_HOLD_MS. */
   armed: boolean;
   moved: boolean;
@@ -60,7 +65,7 @@ function useViewportSize() {
  * Guide (D71): the logo at the bottom right opens a panel listing every tool
  * in the app, with a filter. A reminder only; nothing in it runs an action.
  * Phones get it too, without the keyboard shortcuts. The logo can be dragged
- * anywhere (touch: hold first); where it was left is kept on this device.
+ * (touch: hold first) and snaps to the nearest corner, kept on this device.
  */
 export function GuideButton({ aboveBottomNav }: { aboveBottomNav: boolean }) {
   const [open, setOpen] = useState(false);
@@ -81,34 +86,36 @@ export function GuideButton({ aboveBottomNav }: { aboveBottomNav: boolean }) {
     };
   }, []);
 
-  const saved = useUiStore((state) => state.guidePosition);
-  const setSaved = useUiStore((state) => state.setGuidePosition);
-  const viewport = useViewportSize();
   const isPhone = useMediaQuery("(max-width: 767.98px)");
-  /** While dragging: the live position (saved when the drag ends). */
-  const [live, setLive] = useState<GuidePosition | null>(null);
+  // Phones: bottom corners only; the header and menus fill the top.
+  const savedCorner = toGuideCorner(useUiStore((state) => state.guideCorner));
+  const corner: GuideCorner = isPhone
+    ? savedCorner.endsWith("left")
+      ? "bottom-left"
+      : "bottom-right"
+    : savedCorner;
+  const setCorner = useUiStore((state) => state.setGuideCorner);
+  const viewport = useViewportSize();
+  /** While dragging: where the button is; on release it snaps to the nearest corner. */
+  const [live, setLive] = useState<Point | null>(null);
   const [holding, setHolding] = useState(false);
   const drag = useRef<Drag | null>(null);
   const suppressClick = useRef(false);
 
-  const minBottom =
-    EDGE_GAP + (isPhone && aboveBottomNav ? BOTTOM_NAV_ROOM : 0);
-  /** Keeps the whole button inside the window (also after it shrinks). */
-  const clampPosition = (position: GuidePosition): GuidePosition => ({
-    right: Math.min(
-      Math.max(position.right, EDGE_GAP),
-      Math.max(EDGE_GAP, viewport.width - BUTTON_SIZE - EDGE_GAP),
-    ),
-    bottom: Math.min(
-      Math.max(position.bottom, minBottom),
-      Math.max(minBottom, viewport.height - BUTTON_SIZE - EDGE_GAP),
-    ),
-  });
-  const position = live ?? (saved ? clampPosition(saved) : null);
+  const bottomGap = isPhone && aboveBottomNav ? BOTTOM_NAV_GAP : BOTTOM_GAP;
+  const maxLeft = Math.max(0, viewport.width - BUTTON_SIZE);
+  const maxTop = Math.max(0, viewport.height - BUTTON_SIZE);
+  const cornerPoint: Point = {
+    left: corner.endsWith("left")
+      ? SIDE_GAP
+      : viewport.width - BUTTON_SIZE - SIDE_GAP,
+    top: corner.startsWith("top")
+      ? TOP_GAP
+      : viewport.height - BUTTON_SIZE - bottomGap,
+  };
+  const point = live ?? cornerPoint;
   // The bubble opens toward the middle of the window.
-  const bubbleOnRight =
-    position !== null &&
-    viewport.width - position.right - BUTTON_SIZE / 2 < viewport.width / 2;
+  const onLeft = point.left + BUTTON_SIZE / 2 < viewport.width / 2;
 
   const openGuide = () => {
     if (suppressClick.current) {
@@ -134,8 +141,8 @@ export function GuideButton({ aboveBottomNav }: { aboveBottomNav: boolean }) {
       pointerId: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
-      right: viewport.width - rect.right,
-      bottom: viewport.height - rect.bottom,
+      left: rect.left,
+      top: rect.top,
       armed: !touch,
       moved: false,
     };
@@ -155,16 +162,17 @@ export function GuideButton({ aboveBottomNav }: { aboveBottomNav: boolean }) {
     const dx = event.clientX - current.startX;
     const dy = event.clientY - current.startY;
     if (!current.armed) {
-      // Touch moved before the hold ended: a scroll or swipe, not a drag.
+      // Touch moved before the hold ended: a swipe, not a drag.
       if (Math.hypot(dx, dy) > DRAG_THRESHOLD_PX) endDrag();
       return;
     }
     if (!current.moved && Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return;
     current.moved = true;
     setGreetingShown(false);
-    setLive(
-      clampPosition({ right: current.right - dx, bottom: current.bottom - dy }),
-    );
+    setLive({
+      left: Math.min(Math.max(current.left + dx, 0), maxLeft),
+      top: Math.min(Math.max(current.top + dy, 0), maxTop),
+    });
   };
 
   const onPointerUp = (event: React.PointerEvent<HTMLButtonElement>) => {
@@ -173,7 +181,15 @@ export function GuideButton({ aboveBottomNav }: { aboveBottomNav: boolean }) {
     if (current.moved) {
       // The click that follows a drag must not open the Guide.
       suppressClick.current = true;
-      if (live) setSaved(live);
+      if (live) {
+        // Snap to the nearest corner (phones: the nearer bottom corner).
+        const left = live.left + BUTTON_SIZE / 2 < viewport.width / 2;
+        const top =
+          !isPhone && live.top + BUTTON_SIZE / 2 < viewport.height / 2;
+        setCorner(
+          `${top ? "top" : "bottom"}-${left ? "left" : "right"}` as GuideCorner,
+        );
+      }
     } else if (current.armed && event.pointerType !== "mouse") {
       // A touch hold without moving: no click either.
       suppressClick.current = true;
@@ -182,22 +198,24 @@ export function GuideButton({ aboveBottomNav }: { aboveBottomNav: boolean }) {
     endDrag();
   };
 
+  // The panel opens in the button's corner (wider screens; phones get a bottom sheet).
+  const panelCorner = {
+    "bottom-right": "md:right-4 md:bottom-4 md:left-auto",
+    "bottom-left": "md:left-4 md:bottom-4",
+    "top-right": "md:right-4 md:top-4 md:bottom-auto md:left-auto",
+    "top-left": "md:left-4 md:top-4 md:bottom-auto",
+  }[corner];
+
   return (
     <>
       <div
         className={cn(
           "pointer-events-none fixed z-30 size-16",
-          !position &&
-            cn(
-              "right-4",
-              aboveBottomNav ? "bottom-[5.5rem] md:bottom-5" : "bottom-5",
-            ),
+          // Slides into its corner after a drag; follows the pointer while dragging.
+          !live &&
+            "transition-[left,top] duration-200 ease-out motion-reduce:transition-none",
         )}
-        style={
-          position
-            ? { right: position.right, bottom: position.bottom }
-            : undefined
-        }
+        style={{ left: point.left, top: point.top }}
       >
         {/* Speech bubble from the logo: a random greeting (D71). Click opens the Guide. */}
         <div
@@ -205,13 +223,10 @@ export function GuideButton({ aboveBottomNav }: { aboveBottomNav: boolean }) {
           aria-hidden={!greetingShown}
           className={cn(
             "absolute top-1/2 w-max max-w-60 -translate-y-1/2 rounded-2xl border bg-popover px-3 py-2 text-sm text-popover-foreground shadow-md transition-[opacity,translate] duration-200 motion-reduce:transition-none",
-            bubbleOnRight ? "left-full ml-2" : "right-full mr-2",
+            onLeft ? "left-full ml-2" : "right-full mr-2",
             greetingShown
               ? "pointer-events-auto translate-x-0 opacity-100"
-              : cn(
-                  "opacity-0",
-                  bubbleOnRight ? "-translate-x-2" : "translate-x-2",
-                ),
+              : cn("opacity-0", onLeft ? "-translate-x-2" : "translate-x-2"),
           )}
         >
           <button
@@ -239,7 +254,7 @@ export function GuideButton({ aboveBottomNav }: { aboveBottomNav: boolean }) {
             aria-hidden
             className={cn(
               "absolute top-1/2 size-3 -translate-y-1/2 rotate-45 bg-popover",
-              bubbleOnRight
+              onLeft
                 ? "-left-1.5 border-b border-l"
                 : "-right-1.5 border-t border-r",
             )}
@@ -279,9 +294,10 @@ export function GuideButton({ aboveBottomNav }: { aboveBottomNav: boolean }) {
         <DialogContent
           className={cn(
             "flex flex-col gap-3 p-0",
-            // Phones: a sheet from the bottom. Wider: a panel above the button.
+            // Phones: a sheet from the bottom. Wider: a panel in the button's corner.
             "top-auto bottom-0 left-0 h-[85dvh] max-w-full translate-x-0 translate-y-0 rounded-b-none sm:max-w-full",
-            "md:right-4 md:bottom-4 md:left-auto md:h-[min(560px,calc(100dvh-2rem))] md:w-[380px] md:max-w-[380px] md:rounded-xl",
+            "md:h-[min(560px,calc(100dvh-2rem))] md:w-[380px] md:max-w-[380px] md:rounded-xl",
+            panelCorner,
           )}
         >
           <GuidePanel />
@@ -296,9 +312,11 @@ function GuidePanel() {
   const isPhone = useMediaQuery("(max-width: 767.98px)");
   const sections = useMemo(() => filterGuide(query, isPhone), [query, isPhone]);
   const searching = query.trim() !== "";
-  // The logo was dragged away from the bottom right (D71).
-  const moved = useUiStore((state) => state.guidePosition !== null);
-  const setGuidePosition = useUiStore((state) => state.setGuidePosition);
+  // The logo was dragged to another corner (D71).
+  const moved = useUiStore(
+    (state) => toGuideCorner(state.guideCorner) !== "bottom-right",
+  );
+  const setGuideCorner = useUiStore((state) => state.setGuideCorner);
 
   return (
     <>
@@ -388,7 +406,7 @@ function GuidePanel() {
         <div className="border-t px-4 py-2 text-right">
           <button
             type="button"
-            onClick={() => setGuidePosition(null)}
+            onClick={() => setGuideCorner("bottom-right")}
             className="rounded-sm text-xs text-muted-foreground underline-offset-2 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring"
           >
             Reset button position
