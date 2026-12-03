@@ -11,11 +11,13 @@ import { TextSelection } from "@tiptap/pm/state";
 import {
   AlignCenter,
   ArrowRightLeft,
+  Columns2,
   Copy,
   GripVertical,
   Link2,
   Plus,
   Repeat2,
+  Rows2,
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -379,7 +381,23 @@ function BlockActionMenu({
   };
 
   const turnIntoTypes = BLOCK_TYPE_LIST.filter((type) => type.turnInto);
-  const canTurnInto = !["table", "horizontalRule"].includes(node.type.name);
+  const canTurnInto = !["table", "horizontalRule", "columns"].includes(
+    node.type.name,
+  );
+  const isColumns = node.type.name === "columns";
+  // Columns (D66): this block and the next side by side, or columns back to blocks.
+  const sideBySide = () => {
+    if (stillThere()) editor.chain().focus().setSideBySide(pos).run();
+  };
+  const unwrapColumns = () => {
+    if (!stillThere()) return;
+    const blocks: PMNode[] = [];
+    node.forEach((column) => column.forEach((block) => blocks.push(block)));
+    editor.view.dispatch(
+      editor.state.tr.replaceWith(pos, pos + node.nodeSize, blocks),
+    );
+    editor.commands.focus();
+  };
   const otherBooks = (books ?? []).filter((book) => notesByBook.has(book.id));
 
   return (
@@ -446,6 +464,15 @@ function BlockActionMenu({
           ))}
         </DropdownMenuSubContent>
       </DropdownMenuSub>
+      {isColumns ? (
+        <DropdownMenuItem onSelect={unwrapColumns}>
+          <Rows2 /> Unwrap columns
+        </DropdownMenuItem>
+      ) : (
+        <DropdownMenuItem onSelect={sideBySide}>
+          <Columns2 /> Side by side with next
+        </DropdownMenuItem>
+      )}
       {node.type.name === "image" && (
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>

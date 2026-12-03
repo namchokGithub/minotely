@@ -2,6 +2,8 @@ import type { ChainedCommands, Editor, Range } from "@tiptap/react";
 import {
   CheckSquare,
   Code2,
+  Columns2,
+  Columns3,
   Heading1,
   Heading2,
   Heading3,
@@ -162,6 +164,23 @@ export const BLOCK_TYPE_LIST: BlockType[] = [
       const url = window.prompt("Image URL (https://…)")?.trim();
       return url && /^https:\/\/\S+$/.test(url) ? c.setImage({ src: url }) : c;
     },
+  },
+  // Columns side by side (D66): images, or an image with text beside it.
+  {
+    id: "columns-2",
+    label: "2 columns",
+    keywords: ["columns", "side", "layout", "beside"],
+    icon: Columns2,
+    turnInto: false,
+    apply: (c) => c.insertColumns(2),
+  },
+  {
+    id: "columns-3",
+    label: "3 columns",
+    keywords: ["columns", "side", "layout", "beside"],
+    icon: Columns3,
+    turnInto: false,
+    apply: (c) => c.insertColumns(3),
   },
   {
     id: "divider",

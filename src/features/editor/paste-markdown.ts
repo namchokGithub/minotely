@@ -9,6 +9,7 @@ const MARKDOWN_SIGNS = [
   /^ {0,3}> ?\S/m, // quote
   /^ {0,3}(?:```|~~~)/m, // code fence
   /^:::callout\s*$/m, // callout (D48)
+  /^:::columns\s*$/m, // columns (D66)
   /^ {0,3}> ?\[!(?:note|tip|important|warning|caution)\]/im, // alert (D64)
   /^ {0,3}<!--[\s\S]*?-->/m, // hidden comment (D64)
   /<(sub|sup|ins|kbd)>[^<\n]+<\/\1>/i, // inline HTML (D64)

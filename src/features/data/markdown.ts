@@ -14,7 +14,7 @@ export function contentToMarkdown(content: JSONContent): string {
 }
 
 export function markdownToContent(markdown: string): JSONContent {
-  const content = liftBlockNodes(getManager().parse(markdown));
+  const content = fixColumns(liftBlockNodes(getManager().parse(markdown)));
   try {
     PMNode.fromJSON(getSchema(editorExtensions), content).check();
     return content;
@@ -73,6 +73,43 @@ function liftBlockNodes(node: JSONContent): JSONContent {
   }
   if (node.type && ITEMS.has(node.type) && content[0]?.type !== "paragraph") {
     content.unshift({ type: "paragraph" });
+  }
+  return { ...node, content };
+}
+
+/**
+ * Repairs `:::columns` written by hand (D66): a `:::column` outside columns
+ * gives its blocks to the page, blocks between columns join the column before
+ * them, and columns with fewer than two columns become their blocks.
+ */
+function fixColumns(node: JSONContent): JSONContent {
+  if (!node.content) return node;
+  const content: JSONContent[] = [];
+  for (const child of node.content.map(fixColumns)) {
+    if (child.type === "column" && node.type !== "columns") {
+      content.push(...(child.content ?? []));
+    } else if (child.type === "columns") {
+      const columns: JSONContent[] = [];
+      for (const part of child.content ?? []) {
+        if (part.type === "column") columns.push(part);
+        else if (columns.length) {
+          const last = columns[columns.length - 1];
+          columns[columns.length - 1] = {
+            ...last,
+            content: [...(last.content ?? []), part],
+          };
+        } else columns.push({ type: "column", content: [part] });
+      }
+      const filled = columns.map((column) =>
+        column.content?.length
+          ? column
+          : { ...column, content: [{ type: "paragraph" }] },
+      );
+      if (filled.length >= 2) content.push({ ...child, content: filled });
+      else content.push(...filled.flatMap((column) => column.content ?? []));
+    } else {
+      content.push(child);
+    }
   }
   return { ...node, content };
 }

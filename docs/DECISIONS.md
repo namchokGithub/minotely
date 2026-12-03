@@ -733,3 +733,18 @@ last change, when the dialog closes, or when the note is left, so dragging a sli
 style it does not bump `updatedAt`, and a locked note can still change it. Security Rules check the map
 (exact keys, `#rrggbb` or null, `https://` or "" up to 2000 characters, 0–100, -100–100); backups carry it
 and import re-checks it. Storing the URL means every device loads the image from that site (D43).
+
+## D66 — Columns: images and text side by side (2026-12-03)
+
+A `columns` block holds 2–3 `column` nodes of equal width; each column holds any blocks (images, text, lists),
+so images can sit side by side and text can sit beside an image. Text does not wrap around images (D55 still
+applies). Ways in: `/` 2 columns or 3 columns (on an empty line it replaces the line, otherwise it goes after
+the block); Side by side on the image toolbar and in the `⠿` menu (that block and the next one become two
+columns; with no next block, an empty one); `⠿` Unwrap columns gives the blocks back to the page. Backspace at
+the start of a column joins it to the one before; when one column is left, its blocks return to the page
+(appendTransaction). Columns as the last block get an empty line after them. Below 640px columns stack. Widths
+are equal (no resize) and blocks cannot be dragged into a column yet. Markdown: `:::columns` around a
+`:::column` … `:::` per column (Pandoc fences, like `:::callout`); hand-written mistakes are repaired on import
+(a stray `:::column` gives its blocks to the page, a single column unwraps). Lined paper: no gap between stacked
+columns, so rows stay on the lines. Stored in the note's Tiptap JSON (D10), no rules change; a device on an
+older build may drop columns when it saves, so reload after deploying.

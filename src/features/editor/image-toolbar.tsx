@@ -1,7 +1,7 @@
 import { useEditorState, type Editor } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
 import { NodeSelection } from "@tiptap/pm/state";
-import { AlignCenter, AlignLeft, AlignRight } from "lucide-react";
+import { AlignCenter, AlignLeft, AlignRight, Columns2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { IMAGE_ALIGNS, type ImageAlign } from "./image";
@@ -16,12 +16,18 @@ const selectedImage = (editor: Editor) => {
     : null;
 };
 
-/** Left / center / right above a selected image (D55). */
+/** Left / center / right above a selected image (D55), and Side by side (D66). */
 export function ImageToolbar({ editor }: { editor: Editor }) {
   const align = useEditorState({
     editor,
     selector: ({ editor: e }) =>
       (selectedImage(e)?.attrs.align as ImageAlign | undefined) ?? "left",
+  });
+  // Only an image on the page itself, not one already in columns or a list.
+  const topLevel = useEditorState({
+    editor,
+    selector: ({ editor: e }) =>
+      selectedImage(e) !== null && e.state.selection.$from.depth === 0,
   });
 
   return (
@@ -55,6 +61,23 @@ export function ImageToolbar({ editor }: { editor: Editor }) {
           </Button>
         );
       })}
+      {topLevel && (
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Side by side with the next block"
+          title="Side by side with the next block"
+          onClick={() =>
+            editor
+              .chain()
+              .focus()
+              .setSideBySide(editor.state.selection.from)
+              .run()
+          }
+        >
+          <Columns2 />
+        </Button>
+      )}
     </BubbleMenu>
   );
 }

@@ -11,6 +11,7 @@ import { TaskItem, TaskList } from "@tiptap/extension-list";
 import { Placeholder } from "@tiptap/extensions";
 import UniqueID from "@tiptap/extension-unique-id";
 import { Callout, CalloutAlertMarkdown } from "./callout";
+import { Column, Columns, ColumnsNormalize } from "./columns";
 import { HtmlComment } from "./html-comment";
 import {
   HtmlTagInputRules,
@@ -58,6 +59,7 @@ export const BLOCK_TYPES = [
   "pageLink",
   "image",
   "htmlComment",
+  "columns",
 ];
 
 /**
@@ -97,6 +99,10 @@ export const editorExtensions = [
   Callout,
   CalloutAlertMarkdown,
   HtmlComment,
+  // Columns side by side (D66).
+  Columns,
+  Column,
+  ColumnsNormalize,
   // GitHub inline HTML (D64).
   Subscript,
   Superscript,
