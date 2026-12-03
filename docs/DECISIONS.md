@@ -855,6 +855,9 @@ Firestore, Google and anyone with the database see only ciphertext. Built with W
 - **Session:** the unlocked DEK is a non-extractable `CryptoKey` in the tab's memory only. Reload, closing the
   tab, signing out, Lock now, or 15 minutes without a key press, click, tap or scroll locks it. Each tab
   unlocks on its own.
+- **Password fields** are text inputs masked with `-webkit-text-security` (password inputs where it is missing),
+  with autocomplete, spell check and autocorrect off and password-manager ignore attributes, so browsers neither
+  offer saved passwords nor offer to save the master password, and Chrome's enhanced spell check never sees it.
 - **Setup** runs in a transaction and refuses if a vault exists, so a second device never replaces the key.
   The vault document is never deleted (rules deny it).
 - **Each encrypted value binds its note id** as GCM additional data, so ciphertext cannot be moved to another

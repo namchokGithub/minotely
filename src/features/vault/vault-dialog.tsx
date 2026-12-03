@@ -1,4 +1,9 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import {
+  useState,
+  type ComponentProps,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { Copy, Download, Lock, ShieldCheck, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,6 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/spinner";
+import { cn } from "@/lib/utils";
 import { useUid } from "@/features/auth/auth-context";
 import { downloadFile } from "@/features/data/download";
 import {
@@ -212,6 +218,37 @@ function Header({
   );
 }
 
+/** Masks typed text with CSS instead of `type="password"` where the browser can. */
+const CSS_MASK =
+  typeof CSS !== "undefined" && CSS.supports("-webkit-text-security", "disc");
+
+/**
+ * Master password field (D72) that browsers and password managers leave
+ * alone: not a password input (no save or fill prompt), no autocomplete,
+ * spell check or autocorrect (Chrome's enhanced spell check would send it to
+ * Google). Falls back to `type="password"` where CSS masking is missing.
+ */
+function SecretInput({
+  className,
+  ...props
+}: Omit<ComponentProps<typeof Input>, "type" | "autoComplete">) {
+  return (
+    <Input
+      {...props}
+      type={CSS_MASK ? "text" : "password"}
+      autoComplete="off"
+      spellCheck={false}
+      autoCapitalize="off"
+      autoCorrect="off"
+      data-1p-ignore
+      data-lpignore="true"
+      data-bwignore
+      data-form-type="other"
+      className={cn(CSS_MASK && "[-webkit-text-security:disc]", className)}
+    />
+  );
+}
+
 /** Runs a slow key operation, showing busy and its error. */
 function useAction() {
   const [busy, setBusy] = useState(false);
@@ -268,17 +305,13 @@ function NewPasswordFields({
 }) {
   return (
     <div className="grid gap-2">
-      <Input
-        type="password"
-        autoComplete="new-password"
+      <SecretInput
         placeholder={label}
         aria-label={label}
         value={password}
         onChange={(event) => onPassword(event.target.value)}
       />
-      <Input
-        type="password"
-        autoComplete="new-password"
+      <SecretInput
         placeholder="Type it again"
         aria-label="Type the password again"
         value={confirm}
@@ -438,9 +471,7 @@ export function UnlockForm({
         });
       }}
     >
-      <Input
-        type="password"
-        autoComplete="current-password"
+      <SecretInput
         autoFocus
         placeholder="Master password"
         aria-label="Master password"
@@ -554,9 +585,7 @@ function ChangePasswordForm({
         title="Change master password"
         description="Secret pages stay as they are; other devices use the new password next time they unlock. The recovery key still works."
       />
-      <Input
-        type="password"
-        autoComplete="current-password"
+      <SecretInput
         autoFocus
         placeholder="Current master password"
         aria-label="Current master password"
@@ -614,9 +643,7 @@ function NewRecoveryForm({
         title="Make a new recovery key"
         description="The old recovery key stops working. Enter the master password to continue."
       />
-      <Input
-        type="password"
-        autoComplete="current-password"
+      <SecretInput
         autoFocus
         placeholder="Master password"
         aria-label="Master password"
