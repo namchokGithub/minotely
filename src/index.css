@@ -514,34 +514,24 @@ body {
     @apply rounded-md bg-primary/10 transition-colors duration-200;
   }
 
-  /* Code block colors, per device (D48). Default keeps the muted theme color. */
-  .code-theme-dark .minotely-editor pre {
-    background-color: #1e1e24;
-    color: #e4e4e7;
+  /* Code blocks (D70): colors come from the Highlight.js theme (code-theme.ts);
+     the language menu sits at the top right while editing. */
+  .minotely-editor pre.code-block {
+    @apply relative;
   }
-  .code-theme-sepia .minotely-editor pre {
-    background-color: #f4ecd8;
-    color: #433422;
+  .minotely-editor .code-language {
+    @apply absolute top-1.5 right-1.5 h-6 max-w-36 cursor-pointer rounded-md border border-current/15 bg-transparent px-1 font-sans text-xs leading-none opacity-0 transition-opacity duration-150 outline-none focus-visible:opacity-100;
+    color: inherit;
   }
-  .code-theme-blue .minotely-editor pre {
-    background-color: #e8f0fe;
-    color: #1e3a8a;
+  .minotely-editor .code-language option {
+    @apply bg-popover text-popover-foreground;
   }
-  .code-theme-green .minotely-editor pre {
-    background-color: #e7f6ec;
-    color: #14532d;
+  .minotely-editor pre.code-block:hover .code-language,
+  .minotely-editor pre.code-block:focus-within .code-language {
+    @apply opacity-70 hover:opacity-100;
   }
-  .dark .code-theme-sepia .minotely-editor pre {
-    background-color: #3a3023;
-    color: #f3e7cf;
-  }
-  .dark .code-theme-blue .minotely-editor pre {
-    background-color: #172554;
-    color: #dbeafe;
-  }
-  .dark .code-theme-green .minotely-editor pre {
-    background-color: #0f2e1d;
-    color: #dcfce7;
+  .minotely-editor[contenteditable="false"] .code-language {
+    @apply hidden;
   }
 
   /* Typography settings (users/{uid}/preferences/settings). */

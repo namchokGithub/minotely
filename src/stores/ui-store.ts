@@ -3,7 +3,7 @@ import { persist } from "zustand/middleware";
 import type { NoteSort } from "@/features/notes/types";
 import { clamp, LIBRARY_WIDTH, NOTES_WIDTH } from "@/app/panel-sizes";
 import { isPageWidth, type PageWidth } from "@/features/editor/page-width";
-import { isCodeTheme, type CodeTheme } from "@/features/editor/code-theme";
+import { toCodeTheme, type CodeTheme } from "@/features/editor/code-theme";
 
 export type ThemePreference = "system" | "light" | "dark";
 
@@ -24,7 +24,7 @@ type UiState = {
   pageWidth: PageWidth;
   /** Page column opacity 0–100 for all notes, this device only; the background around it shows through. */
   pageOpacity: number;
-  /** Code block colors for all notes, this device only (D48). */
+  /** Code block theme for all notes, this device only (D70). */
   codeTheme: CodeTheme;
   /** Notes whose sub-pages are hidden in the Notes column, this device (D49). */
   collapsedNotes: string[];
@@ -61,7 +61,7 @@ export const useUiStore = create<UiState>()(
       noteSort: "updated",
       pageWidth: "default",
       pageOpacity: 100,
-      codeTheme: "default",
+      codeTheme: "auto",
       collapsedNotes: [],
       searchOpen: false,
       libraryWidth: LIBRARY_WIDTH.default,
@@ -88,8 +88,7 @@ export const useUiStore = create<UiState>()(
             ? state.collapsedNotes.filter((id) => id !== noteId)
             : [...state.collapsedNotes, noteId],
         })),
-      setCodeTheme: (codeTheme) =>
-        set({ codeTheme: isCodeTheme(codeTheme) ? codeTheme : "default" }),
+      setCodeTheme: (codeTheme) => set({ codeTheme: toCodeTheme(codeTheme) }),
       setBooksSidebarOpen: (booksSidebarOpen) => set({ booksSidebarOpen }),
       setSearchOpen: (searchOpen) => set({ searchOpen }),
       setLastBookId: (lastBookId) => set({ lastBookId }),

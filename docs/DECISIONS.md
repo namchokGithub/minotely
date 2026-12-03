@@ -468,7 +468,7 @@ no Image until there is file storage) feeds every entry point:
   opens are not treated as an edit (no write); they are saved with the next change, or at once by Copy link to
   block. A link is `/books/{bookId}/notes/{noteId}#block-{id}`; opening it scrolls to the block and flashes it.
 - **Code block color:** presets Default, Dark, Sepia, Blue, Green (light and dark variants) in Page appearance,
-  per device in the UI store, like page width (D45).
+  per device in the UI store, like page width (D45). Replaced by Highlight.js themes (D70).
 - Markdown shortcuts already existed as input rules; none were added besides `!> `.
 
 ## D49 — Nested pages (sub-pages) (2026-11-15)
@@ -799,3 +799,18 @@ then the setting.
 - One note: Page appearance → Font (this note), with Default (the setting). Stored as an optional `fontFamily`
   key on the note, removed for Default (`deleteField`), not bumping `updatedAt`; Security Rules check it with the
   same key list as the setting (`validFontKey`), so they must be published; backups carry it.
+
+## D70 — Syntax highlighting and code themes (2026-12-03)
+
+Code blocks use `@tiptap/extension-code-block-lowlight` with `lowlight` (Highlight.js grammars, the `common`
+set of about 37 languages) instead of StarterKit's code block. Highlighting never guesses: a block without a
+known language is plain text (auto-detection is slow and often wrong). A small language menu (a native select
+in our own node view) sits at the block's top right while editing, hidden when the note is locked; the
+language is the `language` attribute, still `lang in Markdown, and a language from Markdown that is not
+highlighted (`mermaid) stays as it is. Colors come from Highlight.js themes, which replace the five code block
+colors of D48: Auto (GitHub, or GitHub Dark with the dark app theme), GitHub, GitHub Dark, Atom One Light,
+Atom One Dark, Monokai, Tokyo Night Dark, Night Owl. Page appearance → Code theme, per device in the UI store
+(older saved colors read as Auto). Only the chosen theme's CSS loads (Vite `?inline`), rewritten under
+`.code-hl pre` (the theme's `.hljs` colors go on the `pre`, its padding rules are dropped so Lined rows (D40)
+stay) and put in one `<style>`. The grammars sit in the lazily loaded editor chunk, not the sign-in screen.
+New dependencies: `@tiptap/extension-code-block-lowlight`, `lowlight`, `highlight.js`. No rules change.

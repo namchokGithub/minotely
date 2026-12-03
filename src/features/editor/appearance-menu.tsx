@@ -23,7 +23,7 @@ import {
 } from "@/features/settings/fonts";
 import { useUiStore } from "@/stores/ui-store";
 import { PAGE_WIDTHS, type PageWidth } from "./page-width";
-import { CODE_THEMES, type CodeTheme } from "./code-theme";
+import { CODE_THEMES, toCodeTheme, type CodeTheme } from "./code-theme";
 
 const PAPER: Record<PaperStyle, string> = {
   plain: "Plain",
@@ -69,7 +69,7 @@ export function AppearanceItems({
   const settings = useSettings();
   const pageWidth = useUiStore((state) => state.pageWidth);
   const setPageWidth = useUiStore((state) => state.setPageWidth);
-  const codeTheme = useUiStore((state) => state.codeTheme);
+  const codeTheme = toCodeTheme(useUiStore((state) => state.codeTheme));
   const setCodeTheme = useUiStore((state) => state.setCodeTheme);
 
   return (
@@ -182,7 +182,7 @@ export function AppearanceItems({
       </k.RadioGroup>
       <k.Separator />
       <k.Sub>
-        <k.SubTrigger>Code block color</k.SubTrigger>
+        <k.SubTrigger>Code theme (this device)</k.SubTrigger>
         <k.SubContent>
           <k.RadioGroup
             value={codeTheme}

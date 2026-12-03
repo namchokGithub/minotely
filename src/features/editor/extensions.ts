@@ -24,6 +24,7 @@ import { PageLink } from "./page-link";
 import { NoteImage } from "./image";
 import { TextAlignment } from "./text-align";
 import { TextFont } from "./text-font";
+import { CodeBlock } from "./code-block";
 import { LayoutShortcuts } from "./layout-shortcuts";
 import { Extension, type JSONContent } from "@tiptap/react";
 import { insertOrEditLink, openLink } from "./links";
@@ -71,6 +72,8 @@ export const BLOCK_TYPES = [
 export const editorExtensions = [
   StarterKit.configure({
     heading: { levels: [1, 2, 3] },
+    // Replaced by the highlighted code block below (D70).
+    codeBlock: false,
     // Drop line while dragging a block (D48): drawn by the `.block-drop-cursor` class.
     dropcursor: { color: false, width: 3, class: "block-drop-cursor" },
     // Editing: clicks place the cursor; locked notes are not editable, so links open as normal anchors.
@@ -81,6 +84,7 @@ export const editorExtensions = [
       defaultProtocol: "https",
     },
   }),
+  CodeBlock,
   TaskList,
   TaskItem.configure({
     nested: true,

@@ -41,6 +41,7 @@ import {
   webFontStack as fontStackOf,
 } from "@/features/settings/fonts";
 import { textFontsOf } from "./text-font";
+import { toCodeTheme, useCodeTheme } from "./code-theme";
 import {
   setNoteBackground,
   setNoteLocked,
@@ -273,7 +274,9 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   useEffect(() => writeBackground, [writeBackground]);
   const pageMaxWidth =
     PAGE_WIDTHS[useUiStore((state) => state.pageWidth)].maxWidth;
-  const codeTheme = useUiStore((state) => state.codeTheme);
+  // Saved themes from before D70 read as Auto.
+  const codeTheme = toCodeTheme(useUiStore((state) => state.codeTheme));
+  useCodeTheme(codeTheme);
   const pageOpacity = useUiStore((state) => state.pageOpacity);
   const [backgroundOpen, setBackgroundOpen] = useState(false);
   // "Background…" in either appearance menu: the dialog opens only after that
@@ -793,7 +796,8 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
               `editor-font-${noteFont}`,
               webFontStack && "editor-font-web",
               `editor-size-${settings.fontSize}`,
-              `code-theme-${codeTheme}`,
+              // Highlight.js theme for code blocks (D70), scoped to `.code-hl`.
+              "code-hl",
             )}
             // Web font (D68): its stack, used by `.editor-font-web`.
             style={

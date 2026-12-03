@@ -38,6 +38,7 @@ Every item not `Done`. Keep in sync with the sections below.
 | M7.7  | Images by URL (paste a URL, resize; no file storage)                                   | In progress |
 | M7.8  | Find and replace in the open note (Ctrl/⌘+F)                                           | In progress |
 | M7.9  | Columns: images and text side by side (2–4 equal columns)                              | In progress |
+| M7.10 | Code blocks: syntax highlighting, language menu, Highlight.js themes                   | In progress |
 
 ## Notes
 
@@ -50,6 +51,8 @@ Owner's list, split into three projects (not images for now): (1) note icon and 
 the editor (`/` menu, callout, code block color, floating toolbar, block `+` and `⠿` controls, block drag and
 drop, block actions), (3) nested pages. Markdown shortcuts already exist (input rules).
 
+- M7.10 (approved, done in code, D70; owner to test): lowlight highlighting (`common` languages, no guessing),
+  language menu on each code block, Code theme (8 Highlight.js themes, per device).
 - M7.9 (approved, done in code, D66; owner to test): `/` 2, 3 or 4 columns, Side by side on the image toolbar and
   `⠿` menu, `⠿` Unwrap columns; Markdown `:::columns` / `:::column`; drag `⠿` to a block's side to make or
   add a column, and `⠿` on blocks inside columns.
