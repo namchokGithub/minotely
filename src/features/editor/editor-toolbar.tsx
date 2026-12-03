@@ -5,10 +5,14 @@ import {
   Code2,
   Highlighter,
   Italic,
+  Keyboard,
   Link2,
   ListTodo,
   Palette,
+  Subscript,
+  Superscript,
   Table as TableIcon,
+  Underline,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -39,6 +43,10 @@ export function EditorToolbar({
     selector: ({ editor: e }) => ({
       bold: e.isActive("bold"),
       italic: e.isActive("italic"),
+      underline: e.isActive("underline") || e.isActive("inserted"),
+      superscript: e.isActive("superscript"),
+      subscript: e.isActive("subscript"),
+      kbd: e.isActive("kbd"),
       highlight: e.isActive("highlight"),
       color: e.getAttributes("textStyle").color as string | undefined,
       codeBlock: e.isActive("codeBlock"),
@@ -72,6 +80,48 @@ export function EditorToolbar({
         >
           <Italic />
         </ToolButton>
+        {/* GitHub inline HTML (D64): top toolbar only; the floating one stays short. */}
+        {!inline && (
+          <>
+            <ToolButton
+              label="Underline"
+              keys="Mod+U"
+              active={state.underline}
+              onClick={() =>
+                // `<ins>` from GitHub Markdown is underline too: one button clears either.
+                editor.isActive("inserted")
+                  ? chain().unsetMark("inserted").run()
+                  : chain().toggleUnderline().run()
+              }
+            >
+              <Underline />
+            </ToolButton>
+            <ToolButton
+              label="Superscript"
+              keys="Mod+."
+              active={state.superscript}
+              onClick={() => chain().toggleSuperscript().run()}
+            >
+              <Superscript />
+            </ToolButton>
+            <ToolButton
+              label="Subscript"
+              keys="Mod+,"
+              active={state.subscript}
+              onClick={() => chain().toggleSubscript().run()}
+            >
+              <Subscript />
+            </ToolButton>
+            <ToolButton
+              label="Keyboard key"
+              keys="Mod+Shift+K"
+              active={state.kbd}
+              onClick={() => chain().toggleKbd().run()}
+            >
+              <Keyboard />
+            </ToolButton>
+          </>
+        )}
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
