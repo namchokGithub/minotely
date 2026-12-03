@@ -519,6 +519,20 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     }
   };
 
+  /**
+   * Export plain text: the title, a blank line, then the text without any
+   * formatting (the same text search uses; hidden comments left out, D64).
+   */
+  const exportText = () => {
+    const title = latest.current.title.trim();
+    const body = latest.current.plainText;
+    downloadFile(
+      toFileName(title || "Untitled", "txt"),
+      `${title ? `${title}\n\n` : ""}${body}\n`,
+      "text/plain",
+    );
+  };
+
   const persistNow = () => {
     change(latest.current);
     saveNow();
@@ -675,6 +689,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
           note={note}
           onBackground={requestBackground}
           onExportMarkdown={exportMarkdown}
+          onExportText={exportText}
           onCloseAutoFocus={openRequestedBackground}
         />
       </div>
@@ -697,6 +712,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
               note={note}
               onBackground={requestBackground}
               onExportMarkdown={exportMarkdown}
+              onExportText={exportText}
             />
           }
           onCloseAutoFocus={openRequestedBackground}
@@ -801,6 +817,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                         onSpellingAction={() => setSpellingTarget(null)}
                         onSave={saveNow}
                         onExportMarkdown={exportMarkdown}
+                        onExportText={exportText}
                         canSave={status === "local" || status === "error"}
                         onFind={() => {
                           findAfterMenu.current = true;

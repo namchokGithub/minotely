@@ -6,6 +6,7 @@ import {
   Check,
   ClipboardPaste,
   FileDown,
+  FileText,
   FileCode2,
   Code2,
   Copy,
@@ -52,6 +53,7 @@ export function EditorContextItems({
   onSave,
   canSave,
   onExportMarkdown,
+  onExportText,
 }: {
   editor: Editor;
   spellingTarget: SpellingTarget | null;
@@ -70,6 +72,8 @@ export function EditorContextItems({
   canSave: boolean;
   /** Downloads this page as Markdown, without its sub-pages. */
   onExportMarkdown: () => void;
+  /** Downloads this page as plain text (.txt). */
+  onExportText: () => void;
 }) {
   const editable = editor.isEditable;
   const { empty } = editor.state.selection;
@@ -146,6 +150,9 @@ export function EditorContextItems({
       </ContextMenuItem>
       <ContextMenuItem onSelect={onExportMarkdown}>
         <FileDown /> Export Markdown
+      </ContextMenuItem>
+      <ContextMenuItem onSelect={onExportText}>
+        <FileText /> Export plain text
       </ContextMenuItem>
       {editable && (
         <ContextMenuItem disabled={empty} onSelect={cut}>

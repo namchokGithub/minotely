@@ -1,4 +1,4 @@
-import { FileDown, Type } from "lucide-react";
+import { FileDown, FileText, Type } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -48,6 +48,8 @@ type AppearanceItemsProps = {
   onBackground: () => void;
   /** Downloads this page as Markdown, without its sub-pages. */
   onExportMarkdown: () => void;
+  /** Downloads this page as plain text (.txt), without formatting. */
+  onExportText: () => void;
 };
 
 /**
@@ -60,6 +62,7 @@ export function AppearanceItems({
   note,
   onBackground,
   onExportMarkdown,
+  onExportText,
 }: AppearanceItemsProps) {
   const uid = useUid();
   const settings = useSettings();
@@ -150,6 +153,9 @@ export function AppearanceItems({
       <k.Item onSelect={onExportMarkdown}>
         <FileDown /> Export Markdown
       </k.Item>
+      <k.Item onSelect={onExportText}>
+        <FileText /> Export plain text
+      </k.Item>
     </>
   );
 }
@@ -164,6 +170,7 @@ export function AppearanceMenu({
   note,
   onBackground,
   onExportMarkdown,
+  onExportText,
   onCloseAutoFocus,
 }: AppearanceMenuProps) {
   return (
@@ -189,6 +196,7 @@ export function AppearanceMenu({
           note={note}
           onBackground={onBackground}
           onExportMarkdown={onExportMarkdown}
+          onExportText={onExportText}
         />
       </DropdownMenuContent>
     </DropdownMenu>
