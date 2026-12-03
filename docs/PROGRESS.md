@@ -53,12 +53,11 @@ Owner's list, split into three projects (not images for now): (1) note icon and 
 the editor (`/` menu, callout, code block color, floating toolbar, block `+` and `⠿` controls, block drag and
 drop, block actions), (3) nested pages. Markdown shortcuts already exist (input rules).
 
-- M7.12 (approved, D72; steps 1–2 of 3 done in code, owner to test; publish rules): vault in
-  `preferences/vault` — master password (PBKDF2-SHA256 600k), random data key wrapped by it and by a recovery
-  key, unlock in tab memory, idle lock 15 min, change password, recovery reset, new recovery key; Data menu and
-  mobile Settings → Secret pages. Step 2: Make secret / Remove secret in the note menus, encrypted `secret`
-  field, decrypt in memory while unlocked, locked view, header shield. Next: step 3 (suggestions, Dexie drafts
-  and versions, backup with the vault, export, conflicts).
+- M7.12 (approved, D72; steps 1–2 done in code, owner to test; publish rules): vault in `preferences/vault`
+  (master password, recovery key, idle lock, change password, recovery reset); Make secret / Remove secret
+  (password asked) in the note menus; encrypted `secret` field; locked view; Export all skips Secret pages.
+  Deferred by the owner (step 3, not started): encrypt this device's drafts and versions of Secret pages, skip
+  them in suggestions, include encrypted Secret pages and the vault in backups.
 - M7.11 (approved, done in code, D71; owner to test): Guide panel with filter; phones without shortcuts.
 - M7.10 (approved, done in code, D70; owner to test): lowlight highlighting (`common` languages, no guessing),
   language menu on each code block, Code theme (8 Highlight.js themes, per device).

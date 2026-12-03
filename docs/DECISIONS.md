@@ -887,9 +887,11 @@ Firestore, Google and anyone with the database see only ciphertext. Built with W
   the conflict check (D32) and writes the new one encrypted; it refuses while locked. The note header shows a
   shield while a Secret page is open (status only, no lock action).
 - **Steps:** (1) vault: setup, unlock, lock, change password, recovery; (2) secret page on/off, encrypt the
-  title and content on save, locked view; (3) suggestions, Dexie drafts and versions (encrypted), backup with
-  the vault, export, conflicts. Until step 3, drafts and versions on this device and the suggestion words are
-  still plain text, and a JSON backup lists a Secret page as an empty "Secret page".
+  title and content on save, locked view. Step 3 was deferred by the owner (2026-12-03): the server already
+  holds only ciphertext; what remains is local to the device. Until then, this device's drafts and version
+  history of a Secret page and the suggestion words learned from it are plain text in IndexedDB.
+- **Backup:** Export all leaves Secret pages out (not written empty) and says how many; their sub-pages import
+  at the top level. Deferred: encrypted Secret pages and the vault in the backup, re-encrypted on import.
 
 ## D73 — Raw Markdown mode keeps alignment, fonts and code themes (2026-12-03)
 

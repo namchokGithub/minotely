@@ -64,13 +64,19 @@ export function DataMenu() {
   const handleExport = async () => {
     setBusy(true);
     try {
-      const backup = await exportBackup(uid);
+      const { backup, skippedSecret } = await exportBackup(uid);
       const date = backup.exportedAt.slice(0, 10);
       downloadFile(
         `minotely-backup-${date}.json`,
         JSON.stringify(backup, null, 2),
         "application/json",
       );
+      if (skippedSecret > 0) {
+        setMessage({
+          title: "Secret pages not included",
+          body: `${skippedSecret} Secret page${skippedSecret === 1 ? " was" : "s were"} left out of this backup. They stay encrypted in your account.`,
+        });
+      }
     } catch (error) {
       console.error("Export failed", error);
       setMessage({ title: "Export failed", body: "Please try again." });

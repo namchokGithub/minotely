@@ -67,12 +67,20 @@ export type Backup = {
 };
 
 /** All books and all notes not in Trash. */
-export async function exportBackup(uid: string): Promise<Backup> {
+/**
+ * Everything except Secret pages (D72): they are left out, not written empty,
+ * and counted in `skippedSecret`. Their sub-pages import at the top level.
+ */
+export async function exportBackup(
+  uid: string,
+): Promise<{ backup: Backup; skippedSecret: number }> {
   const [bookSnap, noteSnap] = await Promise.all([
     getDocs(booksCol(uid)),
     getDocs(query(notesCol(uid), where("deletedAt", "==", null))),
   ]);
-  return {
+  const allNotes = noteSnap.docs.map(toNote);
+  const notes = allNotes.filter((note) => note.secret === null);
+  const backup: Backup = {
     app: BACKUP_APP,
     version: BACKUP_VERSION,
     exportedAt: new Date().toISOString(),
@@ -81,7 +89,7 @@ export async function exportBackup(uid: string): Promise<Backup> {
       createdAt: b.createdAt.toISOString(),
       updatedAt: b.updatedAt.toISOString(),
     })),
-    notes: noteSnap.docs.map(toNote).map((n) => ({
+    notes: notes.map((n) => ({
       id: n.id,
       bookId: n.bookId,
       title: n.title,
@@ -100,6 +108,7 @@ export async function exportBackup(uid: string): Promise<Backup> {
       updatedAt: n.updatedAt.toISOString(),
     })),
   };
+  return { backup, skippedSecret: allNotes.length - notes.length };
 }
 
 /** Parses and checks a backup file. Throws a readable message when it is not one. */
