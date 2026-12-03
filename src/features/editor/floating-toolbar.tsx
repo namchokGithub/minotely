@@ -29,7 +29,20 @@ export function FloatingToolbar({ editor }: { editor: Editor }) {
       }}
       className="z-40 rounded-lg border bg-popover p-0.5 shadow-md"
     >
-      <EditorToolbar editor={editor} inline />
+      {/* A dropdown trigger (Text color, Highlight, Text alignment) cancels
+          pointerdown, so the browser sends no mousedown, and the BubbleMenu
+          only stays through the editor's blur after a mousedown on it. Without
+          one, opening the menu hid the toolbar and the menu lost its anchor
+          (top-left of the window). Send it the mousedown it waits for. */}
+      <div
+        onPointerDownCapture={(event) =>
+          event.currentTarget.dispatchEvent(
+            new MouseEvent("mousedown", { bubbles: true }),
+          )
+        }
+      >
+        <EditorToolbar editor={editor} inline />
+      </div>
     </BubbleMenu>
   );
 }

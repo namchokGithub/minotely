@@ -759,3 +759,13 @@ columns and out to the page. Blocks inside a column have their own `⠿` (no `+`
 gap is 2rem from 768px); the columns block itself has no handle, and its blocks' menu has Unwrap columns. Moving
 a column's only block out takes the column with it. Side drops are off below 640px, where columns stack.
 Dragging the image itself (not its `⠿`) still uses ProseMirror's own drop.
+
+## D67 — Text alignment (2026-12-03)
+
+Paragraphs and headings can be aligned left (default, not stored), center or right from the Text alignment menu
+in the top toolbar and the floating toolbar over a selection. It is a `textAlign`
+attribute (a small extension of our own, not `@tiptap/extension-text-align`, so no new dependency) drawn as CSS
+`text-align`, and pasted HTML with `text-align` or `align` keeps it. No justify: Thai has no spaces between
+words, so justified Thai spreads badly. No keyboard shortcut: Ctrl/⌘+Shift+R reloads the page in browsers.
+Markdown has no alignment, so switching to Raw Markdown and back, copy as Markdown, Markdown export and Markdown
+import drop it, like image width and alignment (D55). Stored in the note's Tiptap JSON (D10); no rules change.

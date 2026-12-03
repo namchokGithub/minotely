@@ -22,6 +22,7 @@ import {
 } from "./inline-marks";
 import { PageLink } from "./page-link";
 import { NoteImage } from "./image";
+import { TextAlignment } from "./text-align";
 import { LayoutShortcuts } from "./layout-shortcuts";
 import { Extension, type JSONContent } from "@tiptap/react";
 import { insertOrEditLink, openLink } from "./links";
@@ -111,6 +112,8 @@ export const editorExtensions = [
   HtmlTagInputRules,
   PageLink,
   NoteImage,
+  // Left / center / right for paragraphs and headings (D67).
+  TextAlignment,
   // Stable block ids for "Copy link to block" (D48); rendered as data-id.
   UniqueID.configure({ types: BLOCK_TYPES }),
   Placeholder.configure({ placeholder: "Start writing…  Type / for blocks" }),

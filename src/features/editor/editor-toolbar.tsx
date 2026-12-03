@@ -1,6 +1,9 @@
 import type { ComponentProps } from "react";
 import { useEditorState, type Editor } from "@tiptap/react";
 import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
   Bold,
   Code2,
   Highlighter,
@@ -26,6 +29,9 @@ import { cn } from "@/lib/utils";
 import { shortcut } from "@/lib/shortcuts";
 import { HIGHLIGHT_COLORS, TEXT_COLORS } from "./extensions";
 import { insertOrEditLink } from "./links";
+import { TEXT_ALIGNS, type TextAlign } from "./text-align";
+
+const ALIGN_ICON = { left: AlignLeft, center: AlignCenter, right: AlignRight };
 
 export function EditorToolbar({
   editor,
@@ -53,6 +59,9 @@ export function EditorToolbar({
       table: e.isActive("table"),
       taskList: e.isActive("taskList"),
       link: e.isActive("link"),
+      align: (e.getAttributes("paragraph").textAlign ??
+        e.getAttributes("heading").textAlign ??
+        "left") as TextAlign,
     }),
   });
   const chain = () => editor.chain().focus();
@@ -179,6 +188,36 @@ export function EditorToolbar({
             <DropdownMenuItem onSelect={() => chain().unsetHighlight().run()}>
               None
             </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        {/* Text alignment (D67): in the top and the floating toolbar. */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <ToolButton
+              menu
+              label="Text alignment"
+              active={state.align !== "left"}
+            >
+              {(() => {
+                const Icon = ALIGN_ICON[state.align];
+                return <Icon />;
+              })()}
+            </ToolButton>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-auto min-w-40">
+            {TEXT_ALIGNS.map(({ value, label }) => {
+              const Icon = ALIGN_ICON[value];
+              return (
+                <DropdownMenuItem
+                  key={value}
+                  onSelect={() => chain().setTextAlign(value).run()}
+                >
+                  <Icon /> {label}
+                  {state.align === value && " ✓"}
+                </DropdownMenuItem>
+              );
+            })}
           </DropdownMenuContent>
         </DropdownMenu>
 
