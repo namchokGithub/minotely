@@ -722,6 +722,9 @@ becoming a real editor node or mark, and written back the same way on export and
   `<details>`. Notes are still stored as Tiptap JSON (D10); no rules change. A device running an older build
   may drop these nodes when it saves, so reload after deploying.
 
+Typing `[!NOTE] ` (or TIP, IMPORTANT, WARNING, CAUTION, then a space) at the start of an ordinary line also
+wraps that line in the alert, not only at the start of a quote (2026-12-03).
+
 ## D65 — A note's own background, synced (2026-12-03)
 
 A note can have its own background around the page (the same color, https image URL, opacity and

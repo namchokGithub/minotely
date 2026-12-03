@@ -47,7 +47,7 @@ export const GUIDE: GuideSection[] = [
       {
         title: "GitHub alert",
         detail:
-          "At the start of a quote: NOTE, TIP, IMPORTANT, WARNING, CAUTION.",
+          "At the start of a line or a quote, then a space: NOTE, TIP, IMPORTANT, WARNING, CAUTION.",
         type: "[!NOTE] ",
       },
       {

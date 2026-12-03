@@ -7,6 +7,7 @@ import {
   wrappingInputRule,
   type JSONContent,
 } from "@tiptap/core";
+import { findWrapping } from "@tiptap/pm/transform";
 
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
@@ -121,22 +122,34 @@ export const Callout = Node.create({
   addInputRules() {
     return [
       wrappingInputRule({ find: /^\s*!>\s$/, type: this.type }),
-      // `[!NOTE] ` typed at the start of a quote turns the quote into that alert.
+      // `[!NOTE] ` typed at the start of a quote turns the quote into that alert;
+      // at the start of any other line it wraps that line in the alert.
       new InputRule({
         find: /^\[!(note|tip|important|warning|caution)\]\s$/i,
         handler: ({ state, range, match }) => {
           const { $from } = state.selection;
+          const kind = match[1].toLowerCase();
           const quoteDepth = $from.depth - 1;
           if (
-            quoteDepth < 1 ||
-            $from.node(quoteDepth).type.name !== "blockquote" ||
-            $from.index(quoteDepth) !== 0
+            quoteDepth >= 1 &&
+            $from.node(quoteDepth).type.name === "blockquote" &&
+            $from.index(quoteDepth) === 0
           ) {
-            return null;
+            const tr = state.tr.delete(range.from, range.to);
+            tr.setNodeMarkup($from.before(quoteDepth), this.type, { kind });
+            return;
           }
-          const kind = match[1].toLowerCase();
+          // Checked before deleting the typed text, so a refusal leaves it as typed.
+          const before = $from.blockRange();
+          if (!before || !findWrapping(before, this.type, { kind }))
+            return null;
           const tr = state.tr.delete(range.from, range.to);
-          tr.setNodeMarkup($from.before(quoteDepth), this.type, { kind });
+          const blockRange = tr.doc
+            .resolve(tr.mapping.map(range.from))
+            .blockRange();
+          const wrapping =
+            blockRange && findWrapping(blockRange, this.type, { kind });
+          if (blockRange && wrapping) tr.wrap(blockRange, wrapping);
         },
       }),
     ];
