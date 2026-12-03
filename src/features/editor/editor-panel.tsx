@@ -263,6 +263,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   const pageMaxWidth =
     PAGE_WIDTHS[useUiStore((state) => state.pageWidth)].maxWidth;
   const codeTheme = useUiStore((state) => state.codeTheme);
+  const pageOpacity = useUiStore((state) => state.pageOpacity);
   const [backgroundOpen, setBackgroundOpen] = useState(false);
   // "Background…" in either appearance menu: the dialog opens only after that
   // menu has closed and released focus, so the menu cannot close it again (D43).
@@ -785,7 +786,15 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                 if (event.pointerType !== "mouse") event.stopPropagation();
               }}
               // Page width preset (D45); the page still shrinks to fit a narrower editor.
-              style={{ "--page-max-w": pageMaxWidth } as CSSProperties}
+              style={
+                {
+                  "--page-max-w": pageMaxWidth,
+                  // Page opacity (this device): the background around the page shows through.
+                  ...(pageOpacity < 100 && {
+                    backgroundColor: `color-mix(in oklch, var(--background) ${pageOpacity}%, transparent)`,
+                  }),
+                } as CSSProperties
+              }
               className={cn(
                 // The page keeps the theme color over any background around it (D43).
                 "relative mx-auto min-h-full w-full max-w-(--page-max-w) bg-background px-4 pt-6 pb-[50dvh] sm:px-6 sm:pt-8",

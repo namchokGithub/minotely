@@ -381,6 +381,8 @@ re-validated on read; the image is loaded from that site on every open, which te
 The app has no file storage, so there is no upload. Below 768px the page fills the width and the background is
 not visible.
 Since D65 this is the device default: a note's own synced background replaces it.
+The dialog also sets Page opacity (0–100%, this device, UI store `pageOpacity`): the page column's theme color
+fades so the background shows through; text and paper lines stay as they are.
 
 ## D44 — Side columns collapse to a rail (2026-11-15)
 

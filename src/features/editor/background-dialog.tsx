@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { useUiStore } from "@/stores/ui-store";
 import {
   DEFAULT_PAGE_BACKGROUND,
   httpsUrl,
@@ -104,6 +105,8 @@ export function BackgroundDialog({
           noteBackground={noteBackground}
           onNoteBackgroundChange={onNoteBackgroundChange}
         />
+
+        <PageOpacity />
       </DialogContent>
     </Dialog>
   );
@@ -252,6 +255,30 @@ function BackgroundForm({
           </Button>
         )}
       </div>
+    </div>
+  );
+}
+
+/** Opacity of the page itself, for all notes on this device (UI store). */
+function PageOpacity() {
+  const id = useId();
+  const pageOpacity = useUiStore((state) => state.pageOpacity);
+  const setPageOpacity = useUiStore((state) => state.setPageOpacity);
+  return (
+    <div className="grid gap-1 border-t pt-3">
+      <label htmlFor={`${id}-page`} className="flex justify-between gap-3">
+        Page opacity (this device)
+        <span className="text-xs text-muted-foreground">{pageOpacity}%</span>
+      </label>
+      <input
+        id={`${id}-page`}
+        type="range"
+        min={0}
+        max={100}
+        value={pageOpacity}
+        className="w-full accent-primary"
+        onChange={(event) => setPageOpacity(Number(event.target.value))}
+      />
     </div>
   );
 }

@@ -22,6 +22,8 @@ type UiState = {
   noteSort: NoteSort;
   /** Page column width preset for all notes, this device only (D45). */
   pageWidth: PageWidth;
+  /** Page column opacity 0–100 for all notes, this device only; the background around it shows through. */
+  pageOpacity: number;
   /** Code block colors for all notes, this device only (D48). */
   codeTheme: CodeTheme;
   /** Notes whose sub-pages are hidden in the Notes column, this device (D49). */
@@ -40,6 +42,7 @@ type UiState = {
   toggleNotesPanel: () => void;
   setNoteSort: (noteSort: NoteSort) => void;
   setPageWidth: (pageWidth: PageWidth) => void;
+  setPageOpacity: (pageOpacity: number) => void;
   setCodeTheme: (codeTheme: CodeTheme) => void;
   toggleNoteCollapsed: (noteId: string) => void;
   setSearchOpen: (searchOpen: boolean) => void;
@@ -57,6 +60,7 @@ export const useUiStore = create<UiState>()(
       notesPanelOpen: true,
       noteSort: "updated",
       pageWidth: "default",
+      pageOpacity: 100,
       codeTheme: "default",
       collapsedNotes: [],
       searchOpen: false,
@@ -72,6 +76,12 @@ export const useUiStore = create<UiState>()(
       setNoteSort: (noteSort) => set({ noteSort }),
       setPageWidth: (pageWidth) =>
         set({ pageWidth: isPageWidth(pageWidth) ? pageWidth : "default" }),
+      setPageOpacity: (pageOpacity) =>
+        set({
+          pageOpacity: Number.isFinite(pageOpacity)
+            ? clamp(Math.round(pageOpacity), 0, 100)
+            : 100,
+        }),
       toggleNoteCollapsed: (noteId) =>
         set((state) => ({
           collapsedNotes: state.collapsedNotes.includes(noteId)
@@ -100,6 +110,7 @@ export const useUiStore = create<UiState>()(
         notesPanelOpen: state.notesPanelOpen,
         noteSort: state.noteSort,
         pageWidth: state.pageWidth,
+        pageOpacity: state.pageOpacity,
         codeTheme: state.codeTheme,
         collapsedNotes: state.collapsedNotes,
         libraryWidth: state.libraryWidth,
