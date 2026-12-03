@@ -9,6 +9,25 @@ body {
   margin: 0;
 }
 
+/* Keep native scrollbars available while showing them only during use. */
+* {
+  scrollbar-color: transparent transparent;
+}
+
+*:hover,
+*.is-scrolling {
+  scrollbar-color: color-mix(in oklch, currentColor 40%, transparent)
+    transparent;
+}
+
+@media (forced-colors: active) {
+  *,
+  *:hover,
+  *.is-scrolling {
+    scrollbar-color: auto;
+  }
+}
+
 @theme inline {
   --font-heading: var(--font-sans);
   --font-sans: "Geist Variable", sans-serif;
