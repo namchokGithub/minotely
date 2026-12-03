@@ -830,4 +830,7 @@ nothing in it runs an action. On phones it is a sheet from the bottom, without t
 shortcut keys or mouse-only items (`+`, `⠿`, right-click). The content is one list in
 `src/features/guide/guide-content.ts`; add an entry there when a tool is added or changed. Toasts sit above the
 button. Each time the app opens (new tab or reload), a speech bubble beside the logo shows
-one random greeting (English and Thai, `GREETINGS`) for 7 s; clicking it opens the Guide, × closes it.
+one random greeting (English and Thai, `GREETINGS`) for 7 s; clicking it opens the Guide, × closes it. The logo can be dragged anywhere (free placement, no snapping): a mouse drags after 5 px of movement; touch
+needs a 300 ms hold first. The position (offsets from the right and bottom) is a per-device UI setting
+(`guidePosition`, not synced), kept inside the window on resize and clear of the phone bottom menu. The bubble
+opens toward the middle of the window. "Reset button position" at the bottom of the Guide puts it back.

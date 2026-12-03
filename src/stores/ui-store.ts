@@ -7,6 +7,8 @@ import { toCodeTheme, type CodeTheme } from "@/features/editor/code-theme";
 
 export type ThemePreference = "system" | "light" | "dark";
 
+export type GuidePosition = { right: number; bottom: number };
+
 export type LastOpened = {
   uid: string;
   bookId: string;
@@ -24,6 +26,8 @@ type UiState = {
   pageWidth: PageWidth;
   /** Page column opacity 0–100 for all notes, this device only; the background around it shows through. */
   pageOpacity: number;
+  /** Where the Guide button was dragged, px from the window's right and bottom; null = default (D71). */
+  guidePosition: GuidePosition | null;
   /** Code block theme for all notes, this device only (D70). */
   codeTheme: CodeTheme;
   /** Notes whose sub-pages are hidden in the Notes column, this device (D49). */
@@ -43,6 +47,7 @@ type UiState = {
   setNoteSort: (noteSort: NoteSort) => void;
   setPageWidth: (pageWidth: PageWidth) => void;
   setPageOpacity: (pageOpacity: number) => void;
+  setGuidePosition: (guidePosition: GuidePosition | null) => void;
   setCodeTheme: (codeTheme: CodeTheme) => void;
   toggleNoteCollapsed: (noteId: string) => void;
   setSearchOpen: (searchOpen: boolean) => void;
@@ -61,6 +66,7 @@ export const useUiStore = create<UiState>()(
       noteSort: "updated",
       pageWidth: "default",
       pageOpacity: 100,
+      guidePosition: null,
       codeTheme: "auto",
       collapsedNotes: [],
       searchOpen: false,
@@ -81,6 +87,18 @@ export const useUiStore = create<UiState>()(
           pageOpacity: Number.isFinite(pageOpacity)
             ? clamp(Math.round(pageOpacity), 0, 100)
             : 100,
+        }),
+      setGuidePosition: (guidePosition) =>
+        set({
+          guidePosition:
+            guidePosition &&
+            Number.isFinite(guidePosition.right) &&
+            Number.isFinite(guidePosition.bottom)
+              ? {
+                  right: Math.max(0, Math.round(guidePosition.right)),
+                  bottom: Math.max(0, Math.round(guidePosition.bottom)),
+                }
+              : null,
         }),
       toggleNoteCollapsed: (noteId) =>
         set((state) => ({
@@ -110,6 +128,7 @@ export const useUiStore = create<UiState>()(
         noteSort: state.noteSort,
         pageWidth: state.pageWidth,
         pageOpacity: state.pageOpacity,
+        guidePosition: state.guidePosition,
         codeTheme: state.codeTheme,
         collapsedNotes: state.collapsedNotes,
         libraryWidth: state.libraryWidth,
