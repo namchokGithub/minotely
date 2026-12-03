@@ -829,4 +829,5 @@ Appearance, Data, Keyboard shortcuts), each with how to reach it, and a filter b
 nothing in it runs an action. On phones it is a sheet from the bottom, without the keyboard shortcuts section,
 shortcut keys or mouse-only items (`+`, `⠿`, right-click). The content is one list in
 `src/features/guide/guide-content.ts`; add an entry there when a tool is added or changed. Toasts sit above the
-button.
+button. Each time the app opens (new tab or reload), a speech bubble beside the logo shows
+one random greeting (English and Thai, `GREETINGS`) for 7 s; clicking it opens the Guide, × closes it.

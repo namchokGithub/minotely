@@ -333,3 +333,12 @@ export const GUIDE: GuideSection[] = [
     ],
   },
 ];
+
+/** Greetings in the speech bubble by the Guide button; one at random per app open (D71). */
+export const GREETINGS: { en: string; th: string }[] = [
+  { en: "Stuck again?", th: "ติดปัญหาอีกแล้วเหรอ?" },
+  { en: "Skill issue?", th: "ฝีมือไม่ถึงเหรอ?" },
+  { en: "Ctrl+Z your life?", th: "อยาก Undo ชีวิตไหม?" },
+  { en: "Lost, aren't we?", th: "หลงทางแล้วสินะ?" },
+  { en: "Work smarter, not harder.", th: "ใช้สมองหน่อย อย่าใช้แต่แรง" },
+];

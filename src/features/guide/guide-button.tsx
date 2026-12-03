@@ -1,5 +1,5 @@
-import { Fragment, useMemo, useState } from "react";
-import { Search } from "lucide-react";
+import { Fragment, useEffect, useMemo, useState } from "react";
+import { Search, X } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { shortcut } from "@/lib/shortcuts";
 import { cn } from "@/lib/utils";
-import { GUIDE, type GuideSection } from "./guide-content";
+import { GUIDE, GREETINGS, type GuideSection } from "./guide-content";
 
 const LOGO = "/Kawaii Gold Slime with Embossed N-64x64.png";
 
@@ -19,23 +19,92 @@ const LOGO = "/Kawaii Gold Slime with Embossed N-64x64.png";
  * in the app, with a filter. A reminder only; nothing in it runs an action.
  * Phones get it too, without the keyboard shortcuts.
  */
+/** The greeting shows this long after the app opens, and stays this long. */
+const GREETING_DELAY_MS = 800;
+const GREETING_SHOWN_MS = 7000;
+
 export function GuideButton({ aboveBottomNav }: { aboveBottomNav: boolean }) {
   const [open, setOpen] = useState(false);
+  // One random greeting each time the app opens (a new tab or a reload).
+  const [greeting] = useState(
+    () => GREETINGS[Math.floor(Math.random() * GREETINGS.length)],
+  );
+  const [greetingShown, setGreetingShown] = useState(false);
+  useEffect(() => {
+    const show = setTimeout(() => setGreetingShown(true), GREETING_DELAY_MS);
+    const hide = setTimeout(
+      () => setGreetingShown(false),
+      GREETING_DELAY_MS + GREETING_SHOWN_MS,
+    );
+    return () => {
+      clearTimeout(show);
+      clearTimeout(hide);
+    };
+  }, []);
+
+  const openGuide = () => {
+    setGreetingShown(false);
+    setOpen(true);
+  };
+
   return (
     <>
-      <button
-        type="button"
-        aria-label="Guide: what Minotely can do"
-        title="Guide"
-        onClick={() => setOpen(true)}
+      <div
         className={cn(
-          // No frame: the logo alone; the focus ring shows only for keyboard focus.
-          "fixed right-4 z-30 size-16 rounded-lg transition-transform duration-150 outline-none hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
+          "pointer-events-none fixed right-4 z-30 flex items-center gap-2",
           aboveBottomNav ? "bottom-[5.5rem] md:bottom-5" : "bottom-5",
         )}
       >
-        <img src={LOGO} alt="" width={64} height={64} className="size-16" />
-      </button>
+        {/* Speech bubble from the logo: a random greeting (D71). Click opens the Guide. */}
+        <div
+          role="status"
+          aria-hidden={!greetingShown}
+          className={cn(
+            "relative max-w-60 rounded-2xl border bg-popover px-3 py-2 text-sm text-popover-foreground shadow-md transition-[opacity,translate] duration-200 motion-reduce:transition-none",
+            greetingShown
+              ? "pointer-events-auto translate-x-0 opacity-100"
+              : "translate-x-2 opacity-0",
+          )}
+        >
+          <button
+            type="button"
+            tabIndex={greetingShown ? 0 : -1}
+            onClick={openGuide}
+            className="block pr-4 text-left outline-none focus-visible:underline"
+          >
+            <span className="block font-medium">{greeting.en}</span>
+            <span className="block text-xs text-muted-foreground">
+              {greeting.th}
+            </span>
+          </button>
+          <button
+            type="button"
+            tabIndex={greetingShown ? 0 : -1}
+            aria-label="Close"
+            onClick={() => setGreetingShown(false)}
+            className="absolute top-1.5 right-1.5 rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <X className="size-3.5" />
+          </button>
+          {/* Tail pointing at the logo. */}
+          <span
+            aria-hidden
+            className="absolute top-1/2 -right-1.5 size-3 -translate-y-1/2 rotate-45 border-t border-r bg-popover"
+          />
+        </div>
+        <button
+          type="button"
+          aria-label="Guide: what Minotely can do"
+          title="Guide"
+          onClick={openGuide}
+          className={cn(
+            // No frame: the logo alone; the focus ring shows only for keyboard focus.
+            "pointer-events-auto size-16 shrink-0 rounded-lg transition-transform duration-150 outline-none hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
+          )}
+        >
+          <img src={LOGO} alt="" width={64} height={64} className="size-16" />
+        </button>
+      </div>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
           className={cn(
