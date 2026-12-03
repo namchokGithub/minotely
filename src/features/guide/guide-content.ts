@@ -306,6 +306,11 @@ export const GUIDE: GuideSection[] = [
         detail:
           "Data menu (gear at the bottom of the Library): Export all as a JSON backup, Import….",
       },
+      {
+        title: "Secret pages",
+        detail:
+          "Note ⋯ or right-click → Make secret: the title and text are encrypted before saving and open only with the master password. Data menu or Settings → Secret pages: password, recovery key, lock. Locks on reload and after 15 minutes idle.",
+      },
     ],
   },
   {

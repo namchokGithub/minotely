@@ -837,3 +837,44 @@ down, below the header row. The panel opens in the button's corner (phones keep 
 appears far from the button; free placement was tried first and dropped for that reason. The corner is a
 per-device UI setting (`guideCorner`, not synced). The bubble opens toward the middle of the window. "Reset
 button position" at the bottom of the Guide puts it back at the bottom right.
+
+## D72 — Secret pages: client-side encryption (2026-12-03)
+
+Some notes can be Secret pages: their text is encrypted in the browser with AES-256-GCM before it is saved, so
+Firestore, Google and anyone with the database see only ciphertext. Built with Web Crypto only (no dependency).
+
+- **One master password per account**, not per note. A random 256-bit data key (DEK) encrypts note text. The
+  DEK is stored in `users/{uid}/preferences/vault` only wrapped (AES-GCM): once by a key derived from the
+  master password (PBKDF2-SHA256, 600,000 iterations, random 16-byte salt), once by a recovery key (32 random
+  bytes, shown once in base32 groups). Changing the password re-wraps the DEK; notes are not re-encrypted. A
+  wrong password fails the GCM check on unwrap, so no verifier or password hash is stored.
+- **Recovery:** the recovery key resets the master password. A new recovery key can be made with the password;
+  the old one stops working. If both are lost, Secret pages cannot be opened by anyone. Setup requires
+  acknowledging this, and the recovery key screen cannot be closed until "I have saved my recovery key".
+- **Session:** the unlocked DEK is a non-extractable `CryptoKey` in the tab's memory only. Reload, closing the
+  tab, signing out, Lock now, or 15 minutes without a key press, click, tap or scroll locks it. Each tab
+  unlocks on its own.
+- **Setup** runs in a transaction and refuses if a vault exists, so a second device never replaces the key.
+  The vault document is never deleted (rules deny it).
+- **Each encrypted value binds its note id** as GCM additional data, so ciphertext cannot be moved to another
+  note.
+- **Not protected:** metadata (icon, tags, background, dates, book); a device left unlocked; malicious
+  extensions or XSS; old JSON backups and other devices' local data from before a note became secret; image
+  hosts still see requests for images in a Secret page.
+- **A Secret page** (step 2) is turned on and off from the note's ⋯ and right-click menus (Make secret /
+  Remove secret), which first open the Secret pages dialog when they are locked or not set up. Title, content
+  and plain text are encrypted together as one JSON value in the note's `secret` field; the plain fields hold
+  `""`, an empty doc and `""` (rules require it). Icon, tags, paper, background, font, pin, read-only lock,
+  book and dates stay plain. Remove secret writes the text back in plain form.
+- **Reading:** the notes listener decrypts Secret pages in the background while unlocked and keeps the text in
+  this tab's memory, dropped on lock. Locked, a Secret page is listed as "Secret page" with "Locked" in place
+  of its first line; the editor shows the master password field instead of the note. Search, sub-page lines
+  and Move to another note see the text only while unlocked; locked Secret pages are not offered as targets.
+  While a newer version decrypts, the previous text stays, so an open editor is not remounted by its own saves.
+- **Writing:** `saveNoteContent` (Auto Save, renames, Page lines, moved blocks) decrypts the stored version for
+  the conflict check (D32) and writes the new one encrypted; it refuses while locked. The note header shows a
+  shield while a Secret page is open (status only, no lock action).
+- **Steps:** (1) vault: setup, unlock, lock, change password, recovery; (2) secret page on/off, encrypt the
+  title and content on save, locked view; (3) suggestions, Dexie drafts and versions (encrypted), backup with
+  the vault, export, conflicts. Until step 3, drafts and versions on this device and the suggestion words are
+  still plain text, and a JSON backup lists a Secret page as an empty "Secret page".

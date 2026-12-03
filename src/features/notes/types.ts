@@ -1,5 +1,6 @@
 import type { NoteBackground } from "./note-background";
 import type { FontFamily } from "@/features/settings/fonts";
+import type { Sealed } from "@/features/vault/crypto";
 
 export type PaperStyle = "plain" | "margin" | "lined" | "grid" | "dotted";
 
@@ -24,6 +25,11 @@ export type Note = {
   background: NoteBackground | null;
   /** This note's font; null uses the font setting for all notes (D69). */
   fontFamily: FontFamily | null;
+  /**
+   * Secret page (D72): title, content and plainText are encrypted in `sealed`.
+   * Locked: those fields hold placeholders; open: the decrypted text (this tab only).
+   */
+  secret: { sealed: Sealed; status: "locked" | "open" | "failed" } | null;
   /** Custom sort position, ascending. Falls back to createdAt (ms) for older notes. */
   order: number;
   createdAt: Date;

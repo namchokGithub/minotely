@@ -17,6 +17,8 @@ import {
   MoreHorizontal,
   Pin,
   PinOff,
+  Shield,
+  ShieldOff,
   Trash2,
 } from "lucide-react";
 import { AppContextMenu } from "@/components/app-context-menu";
@@ -49,13 +51,17 @@ import {
   appendPageLink,
   createSubPage,
   deleteBranch,
+  isSecretClosed,
   moveBranch,
   setNoteParent,
   useAllNotes,
   setNoteLocked,
   setNotePinned,
+  setNoteSecret,
   swapNoteOrder,
 } from "./api";
+import { getVaultKey } from "@/features/vault/vault-session";
+import { openVault } from "@/features/vault/vault-request";
 import type { Note, NoteSort } from "./types";
 import { requestPageLink } from "./page-link-request";
 import { canAddChild, descendantsOf, moveIntoTargets } from "./tree";
@@ -108,7 +114,11 @@ export function NoteItem({
     data: { type: "note", note } satisfies DragData,
   });
   const title = note.title.trim() || "Untitled";
-  const snippet = note.plainText.trim().split("\n")[0];
+  // Secret pages (D72): no text until unlocked.
+  const secretClosed = isSecretClosed(note);
+  const snippet = secretClosed
+    ? "Locked"
+    : note.plainText.trim().split("\n")[0];
   const otherBooks = books.filter((b) => b.id !== note.bookId);
 
   // Sub-pages (D49): structure is read from all live notes.
@@ -143,7 +153,13 @@ export function NoteItem({
     parent: Note,
     child: Pick<Note, "id" | "bookId" | "title">,
   ) => {
-    if (parent.isLocked || requestPageLink(parent.id, child.id)) return;
+    if (
+      parent.isLocked ||
+      isSecretClosed(parent) ||
+      requestPageLink(parent.id, child.id)
+    ) {
+      return;
+    }
     appendPageLink(uid, parent, child).catch((error: unknown) =>
       console.error("Adding the Page line failed", error),
     );
@@ -169,6 +185,27 @@ export function NoteItem({
       );
     } catch (error) {
       logError("Export Markdown")(error);
+    }
+  };
+
+  /** Makes the note a Secret page or a normal one (D72); unlocks Secret pages first. */
+  const toggleSecret = async () => {
+    const making = note.secret === null;
+    try {
+      if (!getVaultKey(uid) && !(await openVault())) return;
+      await setNoteSecret(uid, note.id, making);
+      toast.success(
+        making
+          ? "Now a Secret page: encrypted on this device before saving."
+          : "No longer a Secret page: saved as plain text again.",
+      );
+    } catch (error) {
+      console.error("Changing the Secret page failed", error);
+      toast.error(
+        navigator.onLine
+          ? "Could not change the Secret page. If this keeps happening, the Security Rules may need publishing."
+          : "You are offline. Try again when connected.",
+      );
     }
   };
 
@@ -212,6 +249,17 @@ export function NoteItem({
         ) : (
           <>
             <Lock /> Lock
+          </>
+        )}
+      </k.Item>
+      <k.Item onSelect={() => void toggleSecret()}>
+        {note.secret ? (
+          <>
+            <ShieldOff /> Remove secret
+          </>
+        ) : (
+          <>
+            <Shield /> Make secret
           </>
         )}
       </k.Item>
@@ -287,7 +335,7 @@ export function NoteItem({
           ))}
         </k.SubContent>
       </k.Sub>
-      <k.Item onSelect={() => void exportMarkdown()}>
+      <k.Item disabled={secretClosed} onSelect={() => void exportMarkdown()}>
         <FileDown /> Export Markdown
       </k.Item>
       <k.Separator />
@@ -344,6 +392,12 @@ export function NoteItem({
           }
         >
           <span className="flex min-w-0 items-center gap-1.5 text-sm font-medium">
+            {note.secret && (
+              <Shield
+                className="size-3 shrink-0 text-muted-foreground"
+                aria-label="Secret page"
+              />
+            )}
             {note.isLocked && (
               <Lock
                 className="size-3 shrink-0 text-muted-foreground"

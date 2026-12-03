@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Download, Eraser, Settings2, Upload } from "lucide-react";
+import { Download, Eraser, Settings2, Shield, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MessageDialog, type Message } from "@/components/message-dialog";
 import {
@@ -21,6 +21,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useUid } from "@/features/auth/auth-context";
+import { openVault } from "@/features/vault/vault-request";
 import { exportBackup, importBackup, parseBackup } from "./backup";
 import { downloadFile } from "./download";
 
@@ -104,8 +105,8 @@ export function DataMenu() {
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label="Import and export"
-            title="Import and export"
+            aria-label="Data and security"
+            title="Data and security"
             disabled={busy}
           >
             <Settings2 />
@@ -123,6 +124,11 @@ export function DataMenu() {
           <DropdownMenuLabel>Suggestions (this device)</DropdownMenuLabel>
           <DropdownMenuItem onSelect={() => void askClearWords()}>
             <Eraser /> Clear suggestion data…
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuLabel>Security</DropdownMenuLabel>
+          <DropdownMenuItem onSelect={() => void openVault()}>
+            <Shield /> Secret pages…
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

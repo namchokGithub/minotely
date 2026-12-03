@@ -27,6 +27,7 @@ import {
   Pin,
   PinOff,
   Search,
+  ShieldCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getDraft, type NoteDraft } from "@/lib/db";
@@ -53,6 +54,7 @@ import type { Note, NoteContentFields } from "@/features/notes/types";
 import { AppearanceItems, AppearanceMenu } from "./appearance-menu";
 import { BackgroundDialog } from "./background-dialog";
 import { ImageUrlDialog } from "./image-url-dialog";
+import { SecretLocked } from "@/features/vault/secret-locked";
 import { copySelectionAsMarkdown } from "./copy-markdown";
 import { parsePastedMarkdown } from "./paste-markdown";
 import {
@@ -138,7 +140,10 @@ export function EditorPanel({ bookId, noteId }: EditorPanelProps) {
   if (!noteId) body = <PanelMessage>Select a note.</PanelMessage>;
   else if (notes.isPending) body = <LoadingMessage />;
   else if (!note) body = <PanelMessage>Note not found.</PanelMessage>;
-  else body = <DraftLoader key={note.id} note={note} />;
+  // Secret page (D72): the editor mounts only with the decrypted text.
+  else if (note.secret && note.secret.status !== "open") {
+    body = <SecretLocked failed={note.secret.status === "failed"} />;
+  } else body = <DraftLoader key={note.id} note={note} />;
 
   return (
     <div className="flex h-full flex-col">
@@ -726,6 +731,17 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
         >
           {note.isPinned ? <PinOff /> : <Pin />}
         </Button>
+        {note.secret && (
+          // Status only (D72): Make secret / Remove secret are in the note's menus.
+          <span
+            role="img"
+            aria-label="Secret page: encrypted on this device before saving"
+            title="Secret page: encrypted on this device before saving"
+            className="flex size-7 shrink-0 items-center justify-center text-emerald-600 dark:text-emerald-400"
+          >
+            <ShieldCheck className="size-4" />
+          </span>
+        )}
         <Button
           variant="ghost"
           size="icon-sm"

@@ -36,6 +36,7 @@ import { useBooks } from "@/features/books/api";
 import { plainTextOf } from "@/features/data/markdown";
 import {
   NoteConflictError,
+  isSecretClosed,
   saveNoteContent,
   useAllNotes,
 } from "@/features/notes/api";
@@ -334,7 +335,8 @@ function BlockActionMenu({
   const notesByBook = useMemo(() => {
     const byBook = new Map<string, Note[]>();
     for (const note of allNotes ?? []) {
-      if (note.id === noteId) continue;
+      // Not into a Secret page whose text is not available (D72).
+      if (note.id === noteId || isSecretClosed(note)) continue;
       byBook.set(note.bookId, [...(byBook.get(note.bookId) ?? []), note]);
     }
     for (const list of byBook.values()) {

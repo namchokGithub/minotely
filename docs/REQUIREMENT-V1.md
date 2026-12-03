@@ -104,6 +104,14 @@ users/
       settings
         fontFamily (sans | serif | mono, or a Google Font key — D68)
         fontSize (sm | md | lg)
+      vault (Secret pages — D72; never deleted)
+        version (1)
+        salt (base64, PBKDF2-SHA256)
+        iterations
+        passwordWrap { iv, data } (data key wrapped by the master password key, AES-GCM)
+        recoveryWrap { iv, data } (data key wrapped by the recovery key, AES-GCM)
+        createdAt
+        updatedAt
     books/
       {bookId}/
         name
@@ -123,6 +131,8 @@ users/
         tags
         isPinned
         isLocked
+        secret { iv, data } (Secret page — D72: title, content and plainText encrypted together with AES-GCM;
+          the plain fields are then "", an empty doc and ""; missing = normal note)
         paperStyle
         background (optional map: color, imageUrl, opacity, brightness; missing = device default — D65)
         fontFamily (optional font key; missing = the font setting — D69)

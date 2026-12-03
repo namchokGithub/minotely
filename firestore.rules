@@ -50,7 +50,7 @@ service cloud.firestore {
     function validNote(d, noteId) {
       return d.keys().hasOnly([
           "bookId", "parentId", "title", "icon", "content", "plainText", "tags", "isPinned", "isLocked",
-          "paperStyle", "background", "fontFamily", "order", "createdAt", "updatedAt", "deletedAt"
+          "paperStyle", "background", "fontFamily", "secret", "order", "createdAt", "updatedAt", "deletedAt"
         ])
         && d.bookId is string && d.bookId.size() > 0
         // Sub-pages (D49): top-level notes have no `parentId` (it is removed, never null);
@@ -71,6 +71,9 @@ service cloud.firestore {
         && (!d.keys().hasAny(["background"]) || validBackground(d.background))
         // Own font (D69); notes using the font setting have none.
         && (!d.keys().hasAny(["fontFamily"]) || validFontKey(d.fontFamily))
+        // Secret page (D72): title, content and plain text only encrypted in `secret`.
+        && (!d.keys().hasAny(["secret"]) || (validSealed(d.secret, 1040000)
+          && d.title == "" && d.plainText == "" && d.content == '{"type":"doc","content":[]}'))
         // Notes created before custom sort have no `order`.
         && d.get("order", 0) is number
         && d.createdAt is timestamp
@@ -82,6 +85,27 @@ service cloud.firestore {
       return d.keys().hasOnly(["fontFamily", "fontSize"])
         && validFontKey(d.get("fontFamily", "sans"))
         && d.get("fontSize", "md") in ["sm", "md", "lg"];
+    }
+
+    // Data key wrapped with AES-GCM (D72): base64 IV and ciphertext.
+    function validSealed(x, maxData) {
+      return x is map
+        && x.keys().hasOnly(["iv", "data"]) && x.keys().hasAll(["iv", "data"])
+        && x.iv is string && x.iv.size() > 0 && x.iv.size() <= 32
+        && x.data is string && x.data.size() > 0 && x.data.size() <= maxData;
+    }
+
+    // Secret pages (D72): only the salt and the wrapped data key, never a password or key.
+    function validVault(d) {
+      return d.keys().hasOnly(["version", "salt", "iterations", "passwordWrap", "recoveryWrap", "createdAt", "updatedAt"])
+        && d.keys().hasAll(["version", "salt", "iterations", "passwordWrap", "recoveryWrap", "createdAt", "updatedAt"])
+        && d.version == 1
+        && d.salt is string && d.salt.size() > 0 && d.salt.size() <= 64
+        && d.iterations is int && d.iterations >= 100000 && d.iterations <= 10000000
+        && validSealed(d.passwordWrap, 128)
+        && validSealed(d.recoveryWrap, 128)
+        && d.createdAt is timestamp
+        && d.updatedAt is timestamp;
     }
 
     match /users/{uid}/books/{bookId} {
@@ -97,9 +121,14 @@ service cloud.firestore {
     }
 
     match /users/{uid}/preferences/{docId} {
-      allow read: if isUser(uid) && docId == "settings";
+      allow read: if isUser(uid) && docId in ["settings", "vault"];
       allow write: if isUser(uid) && docId == "settings"
         && validSettings(request.resource.data);
+      // Never deleted: Secret pages cannot be opened without it.
+      allow create: if isUser(uid) && docId == "vault"
+        && validVault(request.resource.data);
+      allow update: if isUser(uid) && docId == "vault"
+        && validVault(request.resource.data) && keepsCreatedAt();
     }
   }
 }

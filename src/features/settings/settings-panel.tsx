@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { ChevronRight, Monitor, Moon, Sun, Trash2 } from "lucide-react";
+import { ChevronRight, Monitor, Moon, Shield, Sun, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useUid } from "@/features/auth/auth-context";
 import { useUiStore, type ThemePreference } from "@/stores/ui-store";
@@ -12,6 +12,7 @@ import {
 } from "./api";
 import { APP_VERSION, APP_VERSION_TITLE } from "@/lib/app-version";
 import { FONT_GROUPS } from "./fonts";
+import { openVault } from "@/features/vault/vault-request";
 
 const THEMES = [
   { value: "system", label: "System", icon: Monitor },
@@ -24,7 +25,7 @@ const SIZES: { value: FontSize; label: string }[] = [
   { value: "lg", label: "Large" },
 ];
 
-/** Mobile Settings screen (D30): theme, editor font and size, Trash. */
+/** Mobile Settings screen (D30): theme, editor font and size, Secret pages, Trash. */
 export function SettingsPanel() {
   const uid = useUid();
   const theme = useUiStore((state) => state.theme);
@@ -83,7 +84,19 @@ export function SettingsPanel() {
           options={SIZES}
           onChange={(value) => void save({ fontSize: value as FontSize })}
         />
-        <section aria-label="Data">
+        <section aria-label="Data" className="grid gap-2">
+          <button
+            type="button"
+            onClick={() => void openVault()}
+            className="flex h-12 items-center gap-3 rounded-lg border px-3 text-left text-sm transition-colors duration-150 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
+          >
+            <Shield className="size-4" aria-hidden />
+            <span className="flex-1">Secret pages</span>
+            <ChevronRight
+              className="size-4 text-muted-foreground"
+              aria-hidden
+            />
+          </button>
           <Link
             to="/trash"
             className="flex h-12 items-center gap-3 rounded-lg border px-3 text-sm transition-colors duration-150 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"

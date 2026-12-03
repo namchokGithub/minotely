@@ -13,6 +13,7 @@ import { TrashPanel } from "@/features/trash/trash-panel";
 import { useUiStore } from "@/stores/ui-store";
 import { SettingsPanel } from "@/features/settings/settings-panel";
 import { GuideButton } from "@/features/guide/guide-button";
+import { VaultDialogHost } from "@/features/vault/vault-dialog";
 import { BottomNav } from "./bottom-nav";
 import { LibraryDnd } from "./library-dnd";
 import { fitWidths, LIBRARY_WIDTH, NOTES_WIDTH } from "./panel-sizes";
@@ -234,6 +235,7 @@ export function AppLayout() {
       <SearchDialog />
       {/* Guide (D71): what the app can do, bottom right on every screen. */}
       <GuideButton aboveBottomNav={showBottomNav} />
+      <VaultDialogHost />
       {/* Here, not in the app root, so sonner loads after sign-in (D18). */}
       <Toaster
         position="bottom-right"
