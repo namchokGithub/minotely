@@ -908,3 +908,12 @@ conflict view now serialize with `keepStyles` (`contentToMarkdown` in `src/featu
   or ` ```theme=monokai ` without one); reading splits it back into language and theme.
 - Export Markdown, Export plain text and Copy as Markdown stay clean Markdown without this HTML or `theme=`, as
   the owner asked; paste and import read both forms.
+
+## D74 — Hide preview (2026-12-03)
+
+An eye button in the note header (after Markdown) turns the preview off on this device (`previewHidden` in the
+UI store, persisted, not synced), for screen sharing or people nearby. Every note then shows only its title: the
+text is replaced by gray lines of fixed widths (they do not follow its length), and tags, the editor toolbar,
+Table of Contents and Find are hidden. The Notes list shows titles without first lines or tags. Note icons
+(emoji) and the pin, lock and Secret page marks stay; the eye button is only in the note header. The editor stays mounted but hidden and read-only, so unsaved edits keep syncing.
+Search results are not changed.

@@ -245,6 +245,11 @@ export const GUIDE: GuideSection[] = [
         keys: ["Mod+S"],
       },
       {
+        title: "Hide preview",
+        detail:
+          "Eye button in the note header: every note shows its title and icon, with gray lines for the text, on this device.",
+      },
+      {
         title: "Version history",
         detail:
           "History button in the note header: Auto and Manual versions on this device.",

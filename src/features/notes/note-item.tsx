@@ -118,9 +118,13 @@ export function NoteItem({
   const title = note.title.trim() || "Untitled";
   // Secret pages (D72): no text until unlocked.
   const secretClosed = isSecretClosed(note);
-  const snippet = secretClosed
-    ? "Locked"
-    : note.plainText.trim().split("\n")[0];
+  // Preview off (this device): no first line or tags.
+  const previewHidden = useUiStore((state) => state.previewHidden);
+  const snippet = previewHidden
+    ? ""
+    : secretClosed
+      ? "Locked"
+      : note.plainText.trim().split("\n")[0];
   const otherBooks = books.filter((b) => b.id !== note.bookId);
 
   // Sub-pages (D49): structure is read from all live notes.
@@ -441,7 +445,7 @@ export function NoteItem({
             <span className="shrink-0">
               {dateFormat.format(note.updatedAt)}
             </span>
-            {note.tags.length > 0 && (
+            {note.tags.length > 0 && !previewHidden && (
               <span className="truncate">
                 {note.tags.map((tag) => `#${tag}`).join(" ")}
               </span>

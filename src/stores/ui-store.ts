@@ -39,6 +39,8 @@ type UiState = {
   pageWidth: PageWidth;
   /** Page column opacity 0–100 for all notes, this device only; the background around it shows through. */
   pageOpacity: number;
+  /** Preview off (this device): notes show their title and gray lines instead of their text. */
+  previewHidden: boolean;
   /** The corner the Guide button was dragged to, this device (D71). */
   guideCorner: GuideCorner;
   /** Code block theme for all notes, this device only (D70). */
@@ -60,6 +62,7 @@ type UiState = {
   setNoteSort: (noteSort: NoteSort) => void;
   setPageWidth: (pageWidth: PageWidth) => void;
   setPageOpacity: (pageOpacity: number) => void;
+  setPreviewHidden: (previewHidden: boolean) => void;
   setGuideCorner: (guideCorner: GuideCorner) => void;
   setCodeTheme: (codeTheme: CodeTheme) => void;
   toggleNoteCollapsed: (noteId: string) => void;
@@ -79,6 +82,7 @@ export const useUiStore = create<UiState>()(
       noteSort: "updated",
       pageWidth: "default",
       pageOpacity: 100,
+      previewHidden: false,
       guideCorner: "bottom-right",
       codeTheme: "auto",
       collapsedNotes: [],
@@ -95,6 +99,8 @@ export const useUiStore = create<UiState>()(
       setNoteSort: (noteSort) => set({ noteSort }),
       setPageWidth: (pageWidth) =>
         set({ pageWidth: isPageWidth(pageWidth) ? pageWidth : "default" }),
+      setPreviewHidden: (previewHidden) =>
+        set({ previewHidden: previewHidden === true }),
       setPageOpacity: (pageOpacity) =>
         set({
           pageOpacity: Number.isFinite(pageOpacity)
@@ -131,6 +137,7 @@ export const useUiStore = create<UiState>()(
         noteSort: state.noteSort,
         pageWidth: state.pageWidth,
         pageOpacity: state.pageOpacity,
+        previewHidden: state.previewHidden,
         guideCorner: state.guideCorner,
         codeTheme: state.codeTheme,
         collapsedNotes: state.collapsedNotes,

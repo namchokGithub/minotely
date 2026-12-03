@@ -28,6 +28,8 @@ import {
   PinOff,
   Search,
   ShieldCheck,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getDraft, type NoteDraft } from "@/lib/db";
@@ -287,6 +289,9 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     PAGE_WIDTHS[useUiStore((state) => state.pageWidth)].maxWidth;
   // Saved themes from before D70 read as Auto.
   const codeTheme = toCodeTheme(useUiStore((state) => state.codeTheme));
+  // Preview off (this device): title only, gray lines for the text.
+  const previewHidden = useUiStore((state) => state.previewHidden);
+  const setPreviewHidden = useUiStore((state) => state.setPreviewHidden);
   const pageOpacity = useUiStore((state) => state.pageOpacity);
   const [backgroundOpen, setBackgroundOpen] = useState(false);
   // "Background…" in either appearance menu: the dialog opens only after that
@@ -475,8 +480,8 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
 
   // Lock is read-only editing (M5.6). `false`: toggling it is not a content change to save.
   useEffect(() => {
-    editor.setEditable(!note.isLocked, false);
-  }, [editor, note.isLocked]);
+    editor.setEditable(!note.isLocked && !previewHidden, false);
+  }, [editor, note.isLocked, previewHidden]);
 
   useEffect(() => {
     if (mode === "markdown") rawTextarea.current?.focus();
@@ -546,7 +551,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   );
 
   useEffect(() => {
-    if (mode !== "wysiwyg") return;
+    if (mode !== "wysiwyg" || previewHidden) return;
     const onKeyDown = (event: KeyboardEvent) => {
       const kind = findShortcut(event);
       if (!kind) return;
@@ -562,7 +567,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [mode, openFind]);
+  }, [mode, openFind, previewHidden]);
 
   // A draft that survived a failed save or a closed tab: sync it now (checks for a newer version, D32).
   useEffect(() => {
@@ -706,7 +711,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     <div className="flex min-h-0 flex-1 animate-in flex-col duration-200 fade-in-0">
       <div className="flex shrink-0 items-center gap-2 border-b px-2 py-1.5 sm:px-3">
         <div className="min-w-0 flex-1 overflow-x-auto">
-          {mode === "wysiwyg" && (
+          {mode === "wysiwyg" && !previewHidden && (
             <EditorToolbar editor={editor} disabled={note.isLocked} />
           )}
         </div>
@@ -726,6 +731,18 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
             {mode === "markdown" ? "Rich text" : "Markdown"}
           </span>
         </Button>
+        {mode === "wysiwyg" && !previewHidden && (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="shrink-0"
+            aria-label="Find in note"
+            title={`Find in note (${shortcut("Mod+F").label})`}
+            onClick={() => openFind(false)}
+          >
+            <Search />
+          </Button>
+        )}
         <Button
           variant="ghost"
           size="icon-sm"
@@ -767,18 +784,21 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
         >
           {note.isLocked ? <Lock /> : <LockOpen />}
         </Button>
-        {mode === "wysiwyg" && (
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            className="shrink-0"
-            aria-label="Find in note"
-            title={`Find in note (${shortcut("Mod+F").label})`}
-            onClick={() => openFind(false)}
-          >
-            <Search />
-          </Button>
-        )}
+        <Button
+          variant={previewHidden ? "secondary" : "ghost"}
+          size="icon-sm"
+          className="shrink-0"
+          aria-pressed={previewHidden}
+          aria-label={previewHidden ? "Show preview" : "Hide preview"}
+          title={
+            previewHidden
+              ? "Show preview"
+              : "Hide preview (title only, on this device)"
+          }
+          onClick={() => setPreviewHidden(!previewHidden)}
+        >
+          {previewHidden ? <EyeOff /> : <Eye />}
+        </Button>
         <Button
           variant="ghost"
           size="icon-sm"
@@ -897,98 +917,104 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                   }}
                 />
               </div>
-              <TagEditor note={note} readOnly={note.isLocked} />
-              {mode === "markdown" ? (
-                <>
-                  <p className="mb-3 text-xs text-muted-foreground">
-                    Editing Markdown may remove text colors and custom
-                    highlights.
-                  </p>
-                  <textarea
-                    ref={rawTextarea}
-                    value={rawMarkdown}
-                    onChange={(event) => editMarkdown(event.target.value)}
-                    readOnly={note.isLocked}
-                    aria-label="Raw Markdown content"
-                    spellCheck={false}
-                    className="min-h-[50vh] w-full resize-none overflow-hidden border-0 bg-transparent p-0 font-mono text-sm leading-6 shadow-none outline-none placeholder:text-muted-foreground/60 focus-visible:ring-0"
-                    placeholder="Write Markdown…"
-                  />
-                </>
-              ) : (
-                <>
-                  <AppContextMenu
-                    label="Editor actions"
-                    onCloseAutoFocus={(event) => {
-                      if (!findAfterMenu.current) return;
-                      findAfterMenu.current = false;
-                      event.preventDefault();
-                      openFind(false);
-                    }}
-                    menu={
-                      <EditorContextItems
-                        editor={editor}
-                        spellingTarget={spellingTarget}
-                        spellcheck={spellcheck}
-                        spellcheckEnabled={spellcheckEnabled}
-                        onToggleSpellcheck={toggleSpellcheck}
-                        suggestionsEnabled={suggestionsEnabled}
-                        onToggleSuggestions={toggleSuggestions}
-                        onSpellingAction={() => setSpellingTarget(null)}
-                        onSave={saveNow}
-                        onExportMarkdown={exportMarkdown}
-                        onExportText={exportText}
-                        canSave={status === "local" || status === "error"}
-                        onFind={() => {
-                          findAfterMenu.current = true;
-                        }}
-                      />
-                    }
-                  >
-                    <div
-                      onContextMenuCapture={(event) => {
-                        if (!spellcheck || !spellcheckEnabled) {
-                          setSpellingTarget(null);
-                          return;
-                        }
-                        const position =
-                          event.clientX === 0 && event.clientY === 0
-                            ? editor.state.selection.from
-                            : editor.view.posAtCoords({
-                                left: event.clientX,
-                                top: event.clientY,
-                              })?.pos;
-                        setSpellingTarget(
-                          position == null ? null : spellcheck.at(position),
-                        );
-                      }}
-                    >
-                      <EditorContent editor={editor} />
-                    </div>
-                  </AppContextMenu>
-                  <LinkBubble editor={editor} />
-                  <FloatingToolbar editor={editor} />
-                  <ImageToolbar editor={editor} />
-                  <SuggestionBar editor={editor} />
-                  <SlashMenu store={slashStore} />
-                  {note.bookId && (
-                    <BlockControls
-                      editor={editor}
-                      container={pageColumn}
-                      uid={uid}
-                      noteId={note.id}
-                      bookId={note.bookId}
-                      persist={persistNow}
+              {previewHidden && <PreviewSkeleton />}
+              {/* Kept mounted while hidden, so the editor and its unsaved state stay. */}
+              <div hidden={previewHidden}>
+                <TagEditor note={note} readOnly={note.isLocked} />
+                {mode === "markdown" ? (
+                  <>
+                    <p className="mb-3 text-xs text-muted-foreground">
+                      Editing Markdown may remove text colors and custom
+                      highlights.
+                    </p>
+                    <textarea
+                      ref={rawTextarea}
+                      value={rawMarkdown}
+                      onChange={(event) => editMarkdown(event.target.value)}
+                      readOnly={note.isLocked}
+                      aria-label="Raw Markdown content"
+                      spellCheck={false}
+                      className="min-h-[50vh] w-full resize-none overflow-hidden border-0 bg-transparent p-0 font-mono text-sm leading-6 shadow-none outline-none placeholder:text-muted-foreground/60 focus-visible:ring-0"
+                      placeholder="Write Markdown…"
                     />
-                  )}
-                </>
-              )}
+                  </>
+                ) : (
+                  <>
+                    <AppContextMenu
+                      label="Editor actions"
+                      onCloseAutoFocus={(event) => {
+                        if (!findAfterMenu.current) return;
+                        findAfterMenu.current = false;
+                        event.preventDefault();
+                        openFind(false);
+                      }}
+                      menu={
+                        <EditorContextItems
+                          editor={editor}
+                          spellingTarget={spellingTarget}
+                          spellcheck={spellcheck}
+                          spellcheckEnabled={spellcheckEnabled}
+                          onToggleSpellcheck={toggleSpellcheck}
+                          suggestionsEnabled={suggestionsEnabled}
+                          onToggleSuggestions={toggleSuggestions}
+                          onSpellingAction={() => setSpellingTarget(null)}
+                          onSave={saveNow}
+                          onExportMarkdown={exportMarkdown}
+                          onExportText={exportText}
+                          canSave={status === "local" || status === "error"}
+                          onFind={() => {
+                            findAfterMenu.current = true;
+                          }}
+                        />
+                      }
+                    >
+                      <div
+                        onContextMenuCapture={(event) => {
+                          if (!spellcheck || !spellcheckEnabled) {
+                            setSpellingTarget(null);
+                            return;
+                          }
+                          const position =
+                            event.clientX === 0 && event.clientY === 0
+                              ? editor.state.selection.from
+                              : editor.view.posAtCoords({
+                                  left: event.clientX,
+                                  top: event.clientY,
+                                })?.pos;
+                          setSpellingTarget(
+                            position == null ? null : spellcheck.at(position),
+                          );
+                        }}
+                      >
+                        <EditorContent editor={editor} />
+                      </div>
+                    </AppContextMenu>
+                    <LinkBubble editor={editor} />
+                    <FloatingToolbar editor={editor} />
+                    <ImageToolbar editor={editor} />
+                    <SuggestionBar editor={editor} />
+                    <SlashMenu store={slashStore} />
+                    {note.bookId && (
+                      <BlockControls
+                        editor={editor}
+                        container={pageColumn}
+                        uid={uid}
+                        noteId={note.id}
+                        bookId={note.bookId}
+                        persist={persistNow}
+                      />
+                    )}
+                  </>
+                )}
+              </div>
             </div>
           </div>
         </AppContextMenu>
         {/* Table of Contents (D47): over the right edge of the editor area, not inside the page. */}
-        {mode === "wysiwyg" && <DocumentOutline editor={editor} />}
-        {mode === "wysiwyg" && find.open && (
+        {mode === "wysiwyg" && !previewHidden && (
+          <DocumentOutline editor={editor} />
+        )}
+        {mode === "wysiwyg" && !previewHidden && find.open && (
           <FindBar
             editor={editor}
             state={find}
@@ -1068,6 +1094,33 @@ function SaveIndicator({ status }: { status: SaveStatus }) {
       {view?.icon}
       {view && <span className="hidden sm:inline">{view.label}</span>}
     </span>
+  );
+}
+
+/** Preview off: gray lines in place of the text; they do not follow its length. */
+const SKELETON_WIDTHS = [
+  "92%",
+  "100%",
+  "84%",
+  "97%",
+  "66%",
+  "100%",
+  "78%",
+  "88%",
+];
+
+function PreviewSkeleton() {
+  return (
+    <div role="img" aria-label="Preview hidden" className="grid gap-3 pt-4">
+      {SKELETON_WIDTHS.map((width, index) => (
+        <span
+          key={index}
+          // Tinted from the text color: visible on light and dark themes and over a see-through page.
+          className="h-3 rounded-full bg-foreground/20 dark:bg-foreground/15"
+          style={{ width }}
+        />
+      ))}
+    </div>
   );
 }
 
