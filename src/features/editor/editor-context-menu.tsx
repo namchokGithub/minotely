@@ -5,6 +5,7 @@ import {
   BookPlus,
   Check,
   ClipboardPaste,
+  FileDown,
   FileCode2,
   Code2,
   Copy,
@@ -50,6 +51,7 @@ export function EditorContextItems({
   onFind,
   onSave,
   canSave,
+  onExportMarkdown,
 }: {
   editor: Editor;
   spellingTarget: SpellingTarget | null;
@@ -66,6 +68,8 @@ export function EditorContextItems({
   onSave: () => void;
   /** False when there is nothing to sync now (Synced, syncing, offline, conflict): Save is grayed out. */
   canSave: boolean;
+  /** Downloads this page as Markdown, without its sub-pages. */
+  onExportMarkdown: () => void;
 }) {
   const editable = editor.isEditable;
   const { empty } = editor.state.selection;
@@ -139,6 +143,9 @@ export function EditorContextItems({
       )}
       <ContextMenuItem disabled={!canSave} onSelect={onSave}>
         <Save /> Save {hint("Mod+S")}
+      </ContextMenuItem>
+      <ContextMenuItem onSelect={onExportMarkdown}>
+        <FileDown /> Export Markdown
       </ContextMenuItem>
       {editable && (
         <ContextMenuItem disabled={empty} onSelect={cut}>

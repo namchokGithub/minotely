@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getDraft, type NoteDraft } from "@/lib/db";
+import { downloadFile, toFileName } from "@/features/data/download";
 import { allowAction, CREATE_GAP_MS, TOGGLE_GAP_MS } from "@/lib/action-gate";
 import { cn } from "@/lib/utils";
 import { useUid } from "@/features/auth/auth-context";
@@ -105,6 +106,7 @@ import { FindReplace, INITIAL_FIND, type FindState } from "./find-replace";
 import {
   contentToMarkdown,
   markdownToContent,
+  noteToMarkdown,
   plainTextOf,
 } from "@/features/data/markdown";
 
@@ -500,6 +502,23 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   }, [editor, note.id, note.bookId]);
 
   // "Copy link to block" (D48): save now so the block ids reach Firestore.
+  /**
+   * Export Markdown (T menu and right-click): this page only, as it is on screen
+   * now (unsynced edits included); sub-pages stay links (Page lines, D50).
+   */
+  const exportMarkdown = () => {
+    try {
+      downloadFile(
+        toFileName(latest.current.title.trim() || "Untitled", "md"),
+        noteToMarkdown(latest.current),
+        "text/markdown",
+      );
+    } catch (error) {
+      logError("Export Markdown")(error);
+      toast.error("Could not export this page");
+    }
+  };
+
   const persistNow = () => {
     change(latest.current);
     saveNow();
@@ -655,6 +674,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
         <AppearanceMenu
           note={note}
           onBackground={requestBackground}
+          onExportMarkdown={exportMarkdown}
           onCloseAutoFocus={openRequestedBackground}
         />
       </div>
@@ -676,6 +696,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
               kit={contextKit}
               note={note}
               onBackground={requestBackground}
+              onExportMarkdown={exportMarkdown}
             />
           }
           onCloseAutoFocus={openRequestedBackground}
@@ -779,6 +800,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                         onToggleSuggestions={toggleSuggestions}
                         onSpellingAction={() => setSpellingTarget(null)}
                         onSave={saveNow}
+                        onExportMarkdown={exportMarkdown}
                         canSave={status === "local" || status === "error"}
                         onFind={() => {
                           findAfterMenu.current = true;

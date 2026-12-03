@@ -1,4 +1,4 @@
-import { Type } from "lucide-react";
+import { FileDown, Type } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -46,6 +46,8 @@ type AppearanceItemsProps = {
   note: Note;
   /** "Background…" was chosen; the dialog opens once the menu has closed (D43). */
   onBackground: () => void;
+  /** Downloads this page as Markdown, without its sub-pages. */
+  onExportMarkdown: () => void;
 };
 
 /**
@@ -57,6 +59,7 @@ export function AppearanceItems({
   kit: k,
   note,
   onBackground,
+  onExportMarkdown,
 }: AppearanceItemsProps) {
   const uid = useUid();
   const settings = useSettings();
@@ -143,6 +146,10 @@ export function AppearanceItems({
         </k.SubContent>
       </k.Sub>
       <k.Item onSelect={onBackground}>Background…</k.Item>
+      <k.Separator />
+      <k.Item onSelect={onExportMarkdown}>
+        <FileDown /> Export Markdown
+      </k.Item>
     </>
   );
 }
@@ -156,6 +163,7 @@ type AppearanceMenuProps = Omit<AppearanceItemsProps, "kit"> & {
 export function AppearanceMenu({
   note,
   onBackground,
+  onExportMarkdown,
   onCloseAutoFocus,
 }: AppearanceMenuProps) {
   return (
@@ -180,6 +188,7 @@ export function AppearanceMenu({
           kit={dropdownKit}
           note={note}
           onBackground={onBackground}
+          onExportMarkdown={onExportMarkdown}
         />
       </DropdownMenuContent>
     </DropdownMenu>
