@@ -32,7 +32,7 @@ type Comparison = {
 };
 
 const markdownOf = (content: string) =>
-  contentToMarkdown(parseContent(content));
+  contentToMarkdown(parseContent(content), { keepStyles: true });
 
 /**
  * "This note changed on another device" (D32) with what differs (D58): the two

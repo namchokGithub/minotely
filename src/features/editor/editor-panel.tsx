@@ -662,13 +662,16 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
       emitUpdate: false,
     });
     if (mode === "markdown") {
-      setRawMarkdown(contentToMarkdown(parseContent(remote.content)));
+      setRawMarkdown(
+        contentToMarkdown(parseContent(remote.content), { keepStyles: true }),
+      );
     }
   };
 
   const toggleMode = () => {
     if (mode === "wysiwyg") {
-      setRawMarkdown(contentToMarkdown(editor.getJSON()));
+      // Alignment, fonts and code themes survive the switch (D67, D69, D70).
+      setRawMarkdown(contentToMarkdown(editor.getJSON(), { keepStyles: true }));
       setMode("markdown");
       return;
     }

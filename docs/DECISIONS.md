@@ -890,3 +890,19 @@ Firestore, Google and anyone with the database see only ciphertext. Built with W
   title and content on save, locked view; (3) suggestions, Dexie drafts and versions (encrypted), backup with
   the vault, export, conflicts. Until step 3, drafts and versions on this device and the suggestion words are
   still plain text, and a JSON backup lists a Secret page as an empty "Secret page".
+
+## D73 — Raw Markdown mode keeps alignment, fonts and code themes (2026-12-03)
+
+Switching to Raw Markdown and editing there used to drop what Markdown has no syntax for: text alignment (D67),
+fonts and colors of selected text (D69) and a code block's own theme (D70). The Raw Markdown mode and the
+conflict view now serialize with `keepStyles` (`contentToMarkdown` in `src/features/data/markdown.ts`):
+
+- A paragraph or heading that is centered or right-aligned, or holds text with a font, a text color or a
+  colored highlight, is written as one line of the editor's own HTML (`<p style="text-align: center">…`,
+  `<span data-font="inter" …>`). Reading Markdown parses HTML through the editor schema, so it comes back as
+  the same line. Other lines stay plain Markdown. Lines inside table cells stay Markdown (a table row is one
+  line), so they still lose these there.
+- A code block with its own theme gets `theme=<key>` after its language in the fence (` ```js theme=monokai `,
+  or ` ```theme=monokai ` without one); reading splits it back into language and theme.
+- Export Markdown, Export plain text and Copy as Markdown stay clean Markdown without this HTML or `theme=`, as
+  the owner asked; paste and import read both forms.

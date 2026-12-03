@@ -25,8 +25,8 @@ const isStoredAlign = (value: unknown): value is "center" | "right" =>
 /**
  * Text alignment of paragraphs and headings (D67): left (default, not
  * stored), center or right, as a `textAlign` attribute drawn with CSS
- * `text-align`. Markdown has no alignment, so Raw Markdown, copy as Markdown
- * and export drop it.
+ * `text-align`. Raw Markdown mode keeps it by writing the line as HTML
+ * (D73); copy as Markdown and export leave it out.
  */
 export const TextAlignment = Extension.create({
   name: "textAlign",

@@ -1,20 +1,118 @@
 import { MarkdownManager } from "@tiptap/markdown";
-import { getSchema, type JSONContent } from "@tiptap/react";
+import { generateHTML, getSchema, type JSONContent } from "@tiptap/react";
 import { Node as PMNode } from "@tiptap/pm/model";
 import { editorExtensions, parseContent } from "@/features/editor/extensions";
+import { isCodeTheme } from "@/features/editor/code-theme";
 import type { Note, NoteContentFields } from "@/features/notes/types";
 
 let manager: MarkdownManager | null = null;
 const getManager = () =>
   (manager ??= new MarkdownManager({ extensions: editorExtensions }));
 
-/** Convert only the note body; the title stays in its own field. */
-export function contentToMarkdown(content: JSONContent): string {
-  return getManager().serialize(content);
+/**
+ * Convert only the note body; the title stays in its own field. With
+ * `keepStyles` (Raw Markdown mode and the conflict view), what Markdown has
+ * no syntax for is kept so switching back restores it: aligned lines and
+ * lines with a text font or color are written as HTML, a code block's own
+ * theme as `theme=…` after its language. Exports and copies leave it out.
+ */
+export function contentToMarkdown(
+  content: JSONContent,
+  { keepStyles = false }: { keepStyles?: boolean } = {},
+): string {
+  if (!keepStyles) return getManager().serialize(content);
+  const html: string[] = [];
+  const markdown = getManager().serialize(withStyles(content, html, false));
+  return markdown.replace(
+    RAW_PLACEHOLDER,
+    (_match, index: string) => html[Number(index)],
+  );
+}
+
+/** Stands for a line written as HTML until serializing is done. */
+const RAW_PLACEHOLDER = /MINOTELYRAWBLOCK(\d+)X/g;
+const TEXT_BLOCKS = new Set(["paragraph", "heading"]);
+const CELLS = new Set(["tableCell", "tableHeader"]);
+
+/** A line whose look Markdown cannot write: alignment, or a text font or color. */
+function needsHtml(node: JSONContent): boolean {
+  const align = node.attrs?.textAlign;
+  if (align === "center" || align === "right") return true;
+  const styled = (child: JSONContent): boolean =>
+    (child.marks ?? []).some(
+      (mark) =>
+        (mark.type === "textStyle" &&
+          Boolean(mark.attrs?.font || mark.attrs?.color)) ||
+        (mark.type === "highlight" && Boolean(mark.attrs?.color)),
+    ) || (child.content ?? []).some(styled);
+  return styled(node);
+}
+
+/**
+ * `content` with lines Markdown cannot write replaced by placeholders (their
+ * HTML collected in `html`) and code block themes moved into the language.
+ * Table cells keep Markdown: a table row is one line.
+ */
+function withStyles(
+  node: JSONContent,
+  html: string[],
+  inCell: boolean,
+): JSONContent {
+  if (!inCell && node.type && TEXT_BLOCKS.has(node.type) && needsHtml(node)) {
+    html.push(generateHTML({ type: "doc", content: [node] }, editorExtensions));
+    return {
+      type: "paragraph",
+      content: [{ type: "text", text: `MINOTELYRAWBLOCK${html.length - 1}X` }],
+    };
+  }
+  if (node.type === "codeBlock" && isCodeTheme(node.attrs?.theme)) {
+    const language = node.attrs?.language as string | null | undefined;
+    return {
+      ...node,
+      attrs: {
+        ...node.attrs,
+        language: [language, `theme=${node.attrs?.theme}`]
+          .filter(Boolean)
+          .join(" "),
+      },
+    };
+  }
+  if (!node.content) return node;
+  const cell = inCell || (node.type !== undefined && CELLS.has(node.type));
+  return {
+    ...node,
+    content: node.content.map((child) => withStyles(child, html, cell)),
+  };
+}
+
+/** Code block info strings like `js theme=monokai` (see `withStyles`) back into language and theme. */
+function readCodeThemes(node: JSONContent): JSONContent {
+  if (node.type === "codeBlock" && typeof node.attrs?.language === "string") {
+    const words = node.attrs.language.trim().split(/\s+/);
+    const theme = words
+      .map((word) => /^theme=(.+)$/.exec(word)?.[1])
+      .find(isCodeTheme);
+    const language = words.find((word) => word && !word.includes("="));
+    if (theme || words.length > 1) {
+      return {
+        ...node,
+        attrs: {
+          ...node.attrs,
+          language: language ?? null,
+          theme: theme ?? null,
+        },
+      };
+    }
+    return node;
+  }
+  if (!node.content) return node;
+  return { ...node, content: node.content.map(readCodeThemes) };
 }
 
 export function markdownToContent(markdown: string): JSONContent {
-  const content = fixColumns(liftBlockNodes(getManager().parse(markdown)));
+  const content = fixColumns(
+    liftBlockNodes(readCodeThemes(getManager().parse(markdown))),
+  );
   try {
     PMNode.fromJSON(getSchema(editorExtensions), content).check();
     return content;

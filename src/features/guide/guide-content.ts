@@ -126,12 +126,12 @@ export const GUIDE: GuideSection[] = [
       {
         title: "Text font",
         detail:
-          "Font of the selected text; Default uses the note's font. Markdown does not keep it.",
+          "Font of the selected text; Default uses the note's font. Kept in Markdown mode; left out of exports.",
       },
       {
         title: "Text alignment",
         detail:
-          "Left, center or right for paragraphs and headings. Markdown does not keep it.",
+          "Left, center or right for paragraphs and headings. Kept in Markdown mode; left out of exports.",
       },
       {
         title: "Right-click in the editor",
