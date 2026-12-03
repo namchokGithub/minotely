@@ -24,6 +24,7 @@ import { deleteDraft, deleteVersions } from "@/lib/db";
 import { toDate } from "@/lib/firestore-utils";
 import { useSnapshotQuery } from "@/lib/use-snapshot-query";
 import { useUid } from "@/features/auth/auth-context";
+import { toNoteBackground, type NoteBackground } from "./note-background";
 import { toNoteIcon } from "./note-icon";
 import { descendantsOf } from "./tree";
 import type { Note, NoteContentFields, PaperStyle } from "./types";
@@ -53,6 +54,8 @@ export function toNote(snap: QueryDocumentSnapshot): Note {
     isPinned: data.isPinned ?? false,
     isLocked: data.isLocked ?? false,
     paperStyle: data.paperStyle ?? "plain",
+    // Notes without their own background have no `background` (D65).
+    background: toNoteBackground(data.background),
     order: data.order ?? createdAt.getTime(),
     createdAt,
     updatedAt: toDate(data.updatedAt),
@@ -240,6 +243,20 @@ export function setNotePaperStyle(
   paperStyle: PaperStyle,
 ) {
   return updateDoc(doc(notesCol(uid), noteId), { paperStyle });
+}
+
+/**
+ * Sets the note's own background around the page, or removes it with null so
+ * the device default shows (D65). Like paper style, it does not bump `updatedAt`.
+ */
+export function setNoteBackground(
+  uid: string,
+  noteId: string,
+  background: NoteBackground | null,
+) {
+  return updateDoc(doc(notesCol(uid), noteId), {
+    background: background ?? deleteField(),
+  });
 }
 
 type NoteUpdate = { ref: DocumentReference; data: UpdateData<DocumentData> };

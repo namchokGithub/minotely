@@ -380,6 +380,7 @@ has closed, because a closing menu moves focus and a non-modal dialog closes whe
 re-validated on read; the image is loaded from that site on every open, which tells the site the visitor's IP.
 The app has no file storage, so there is no upload. Below 768px the page fills the width and the background is
 not visible.
+Since D65 this is the device default: a note's own synced background replaces it.
 
 ## D44 — Side columns collapse to a rail (2026-11-15)
 
@@ -716,3 +717,17 @@ becoming a real editor node or mark, and written back the same way on export and
 - Not supported: mentions, issue references, relative links, `<picture>`, footnotes, emoji shortcodes,
   `<details>`. Notes are still stored as Tiptap JSON (D10); no rules change. A device running an older build
   may drop these nodes when it saves, so reload after deploying.
+
+## D65 — A note's own background, synced (2026-12-03)
+
+A note can have its own background around the page (the same color, https image URL, opacity and
+darker/lighter as D43). It is stored on the note as an optional `background` map
+(`{color, imageUrl, opacity, brightness}`), so it follows the owner to every device; a note without the field
+shows this device's default from D43, which stays in `localStorage`. The Background… dialog has "This note"
+(the default when it opens) and "All notes (this device)". A note without its own background starts from the
+device default it shows, and its first change gives it one; "Use the default" removes the field
+(`deleteField`). While the dialog changes it, the newest value shows at once and is written 600 ms after the
+last change, when the dialog closes, or when the note is left, so dragging a slider is one write. Like paper
+style it does not bump `updatedAt`, and a locked note can still change it. Security Rules check the map
+(exact keys, `#rrggbb` or null, `https://` or "" up to 2000 characters, 0–100, -100–100); backups carry it
+and import re-checks it. Storing the URL means every device loads the image from that site (D43).

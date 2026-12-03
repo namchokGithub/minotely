@@ -124,6 +124,7 @@ users/
         isPinned
         isLocked
         paperStyle
+        background (optional map: color, imageUrl, opacity, brightness; missing = device default — D65)
         order
         createdAt
         updatedAt

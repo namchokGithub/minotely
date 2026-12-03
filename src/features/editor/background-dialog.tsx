@@ -17,29 +17,122 @@ import {
   type PageBackground,
 } from "./page-background";
 
+type Scope = "note" | "device";
+
 type BackgroundDialogProps = {
   uid: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** The open note's own background; null when it uses the device default. */
+  noteBackground: PageBackground | null;
+  /** Sets the note's own background, or null to use the device default (D65). */
+  onNoteBackgroundChange: (background: PageBackground | null) => void;
 };
 
 /**
- * Settings for the area around the page (D43). Not modal, so there is no dark
+ * Settings for the area around the page (D43): for this note, synced (D65), or
+ * the default for all notes on this device. Not modal, so there is no dark
  * overlay and every change shows behind the dialog at once.
  */
 export function BackgroundDialog({
   uid,
   open,
   onOpenChange,
+  noteBackground,
+  onNoteBackgroundChange,
 }: BackgroundDialogProps) {
-  const background = usePageBackground(uid);
+  const [scope, setScope] = useState<Scope>("note");
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        // Each opening starts on "This note".
+        if (next) setScope("note");
+        onOpenChange(next);
+      }}
+      modal={false}
+    >
+      {/* Not modal: focus moving elsewhere (the menu returning focus to its button,
+          the color picker) must not close it. A click outside still does. */}
+      <DialogContent
+        className="shadow-lg"
+        onFocusOutside={(event) => event.preventDefault()}
+      >
+        <DialogHeader>
+          <DialogTitle>Background</DialogTitle>
+          <DialogDescription>
+            {scope === "note"
+              ? noteBackground
+                ? "The area around the page for this note, on every device."
+                : "This note uses the default for all notes. A change here gives it its own background, on every device."
+              : "The default for all notes on this device. Notes with their own background keep it."}{" "}
+            Shown on screens wider than the page.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div
+          role="group"
+          aria-label="Apply to"
+          className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1"
+        >
+          {(
+            [
+              ["note", "This note"],
+              ["device", "All notes (this device)"],
+            ] as const
+          ).map(([value, label]) => (
+            <Button
+              key={value}
+              type="button"
+              size="sm"
+              variant={scope === value ? "secondary" : "ghost"}
+              className={scope === value ? "bg-background shadow-xs" : ""}
+              aria-pressed={scope === value}
+              onClick={() => setScope(value)}
+            >
+              {label}
+            </Button>
+          ))}
+        </div>
+
+        {/* Keyed by scope so the URL field starts from that scope's value. */}
+        <BackgroundForm
+          key={scope}
+          uid={uid}
+          scope={scope}
+          noteBackground={noteBackground}
+          onNoteBackgroundChange={onNoteBackgroundChange}
+        />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function BackgroundForm({
+  uid,
+  scope,
+  noteBackground,
+  onNoteBackgroundChange,
+}: {
+  uid: string;
+  scope: Scope;
+  noteBackground: PageBackground | null;
+  onNoteBackgroundChange: (background: PageBackground | null) => void;
+}) {
+  const deviceBackground = usePageBackground(uid);
+  // A note without its own background starts from the device default it shows.
+  const background =
+    scope === "note" ? (noteBackground ?? deviceBackground) : deviceBackground;
   const [urlText, setUrlText] = useState(background.imageUrl);
   const id = useId();
   const urlInvalid = urlText.trim() !== "" && httpsUrl(urlText) === null;
   const hasBackground = Boolean(background.color || background.imageUrl);
 
   const update = (changes: Partial<PageBackground>) => {
-    if (!savePageBackground(uid, { ...background, ...changes })) {
+    const next = { ...background, ...changes };
+    if (scope === "note") onNoteBackgroundChange(next);
+    else if (!savePageBackground(uid, next)) {
       toast.error("Could not save the background on this device");
     }
   };
@@ -58,122 +151,107 @@ export function BackgroundDialog({
     update(DEFAULT_PAGE_BACKGROUND);
   };
 
+  const followDefault = () => {
+    setUrlText(deviceBackground.imageUrl);
+    onNoteBackgroundChange(null);
+  };
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} modal={false}>
-      {/* Not modal: focus moving elsewhere (the menu returning focus to its button,
-          the color picker) must not close it. A click outside still does. */}
-      <DialogContent
-        className="shadow-lg"
-        onFocusOutside={(event) => event.preventDefault()}
-      >
-        <DialogHeader>
-          <DialogTitle>Background</DialogTitle>
-          <DialogDescription>
-            The area around the page, for all notes on this device. Shown on
-            screens wider than the page.
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="grid gap-3">
-          <div className="flex items-center justify-between gap-3">
-            <label htmlFor={`${id}-color`}>Color</label>
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-muted-foreground">
-                {background.color ?? "Theme"}
-              </span>
-              <input
-                id={`${id}-color`}
-                type="color"
-                value={background.color ?? "#ffffff"}
-                className="h-8 w-10 cursor-pointer rounded-lg border border-input bg-transparent p-0.5"
-                onChange={(event) => update({ color: event.target.value })}
-              />
-            </div>
-          </div>
-
-          <div className="grid gap-1">
-            <label htmlFor={`${id}-url`}>Image URL</label>
-            <Input
-              id={`${id}-url`}
-              type="url"
-              inputMode="url"
-              value={urlText}
-              placeholder="https://…"
-              maxLength={2000}
-              aria-invalid={urlInvalid}
-              aria-describedby={`${id}-url-hint`}
-              onChange={(event) => editUrl(event.target.value)}
-            />
-            <p
-              id={`${id}-url-hint`}
-              className="text-xs text-muted-foreground"
-              role={urlInvalid ? "alert" : undefined}
-            >
-              {urlInvalid
-                ? "Use a link that starts with https://"
-                : "The image loads from that site each time a note opens."}
-            </p>
-          </div>
-
-          <div className="grid gap-1">
-            <label
-              htmlFor={`${id}-opacity`}
-              className="flex justify-between gap-3"
-            >
-              Opacity
-              <span className="text-xs text-muted-foreground">
-                {background.opacity}%
-              </span>
-            </label>
-            <input
-              id={`${id}-opacity`}
-              type="range"
-              min={0}
-              max={100}
-              value={background.opacity}
-              disabled={!hasBackground}
-              className="w-full accent-primary disabled:opacity-50"
-              onChange={(event) =>
-                update({ opacity: Number(event.target.value) })
-              }
-            />
-          </div>
-
-          <div className="grid gap-1">
-            <label
-              htmlFor={`${id}-brightness`}
-              className="flex justify-between gap-3"
-            >
-              Darker / Lighter
-              <span className="text-xs text-muted-foreground">
-                {background.brightness > 0 ? "+" : ""}
-                {background.brightness}
-              </span>
-            </label>
-            <input
-              id={`${id}-brightness`}
-              type="range"
-              min={-100}
-              max={100}
-              value={background.brightness}
-              disabled={!hasBackground}
-              className="w-full accent-primary disabled:opacity-50"
-              onChange={(event) =>
-                update({ brightness: Number(event.target.value) })
-              }
-            />
-          </div>
-
-          <Button
-            variant="outline"
-            size="sm"
-            className="justify-self-start"
-            onClick={reset}
-          >
-            Reset to theme
-          </Button>
+    <div className="grid gap-3">
+      <div className="flex items-center justify-between gap-3">
+        <label htmlFor={`${id}-color`}>Color</label>
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-muted-foreground">
+            {background.color ?? "Theme"}
+          </span>
+          <input
+            id={`${id}-color`}
+            type="color"
+            value={background.color ?? "#ffffff"}
+            className="h-8 w-10 cursor-pointer rounded-lg border border-input bg-transparent p-0.5"
+            onChange={(event) => update({ color: event.target.value })}
+          />
         </div>
-      </DialogContent>
-    </Dialog>
+      </div>
+
+      <div className="grid gap-1">
+        <label htmlFor={`${id}-url`}>Image URL</label>
+        <Input
+          id={`${id}-url`}
+          type="url"
+          inputMode="url"
+          value={urlText}
+          placeholder="https://…"
+          maxLength={2000}
+          aria-invalid={urlInvalid}
+          aria-describedby={`${id}-url-hint`}
+          onChange={(event) => editUrl(event.target.value)}
+        />
+        <p
+          id={`${id}-url-hint`}
+          className="text-xs text-muted-foreground"
+          role={urlInvalid ? "alert" : undefined}
+        >
+          {urlInvalid
+            ? "Use a link that starts with https://"
+            : "The image loads from that site each time a note opens."}
+        </p>
+      </div>
+
+      <div className="grid gap-1">
+        <label htmlFor={`${id}-opacity`} className="flex justify-between gap-3">
+          Opacity
+          <span className="text-xs text-muted-foreground">
+            {background.opacity}%
+          </span>
+        </label>
+        <input
+          id={`${id}-opacity`}
+          type="range"
+          min={0}
+          max={100}
+          value={background.opacity}
+          disabled={!hasBackground}
+          className="w-full accent-primary disabled:opacity-50"
+          onChange={(event) => update({ opacity: Number(event.target.value) })}
+        />
+      </div>
+
+      <div className="grid gap-1">
+        <label
+          htmlFor={`${id}-brightness`}
+          className="flex justify-between gap-3"
+        >
+          Darker / Lighter
+          <span className="text-xs text-muted-foreground">
+            {background.brightness > 0 ? "+" : ""}
+            {background.brightness}
+          </span>
+        </label>
+        <input
+          id={`${id}-brightness`}
+          type="range"
+          min={-100}
+          max={100}
+          value={background.brightness}
+          disabled={!hasBackground}
+          className="w-full accent-primary disabled:opacity-50"
+          onChange={(event) =>
+            update({ brightness: Number(event.target.value) })
+          }
+        />
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" size="sm" onClick={reset}>
+          Reset to theme
+        </Button>
+        {scope === "note" && noteBackground && (
+          <Button variant="outline" size="sm" onClick={followDefault}>
+            Use the default
+          </Button>
+        )}
+      </div>
+    </div>
   );
 }

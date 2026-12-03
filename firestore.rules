@@ -28,10 +28,21 @@ service cloud.firestore {
         && d.updatedAt is timestamp;
     }
 
+    function validBackground(b) {
+      return b is map
+        && b.keys().hasOnly(["color", "imageUrl", "opacity", "brightness"])
+        && b.keys().hasAll(["color", "imageUrl", "opacity", "brightness"])
+        && (b.color == null || (b.color is string && b.color.matches("^#[0-9a-fA-F]{6}$")))
+        && b.imageUrl is string && b.imageUrl.size() <= 2000
+        && (b.imageUrl == "" || b.imageUrl.matches("^https://.+"))
+        && b.opacity is number && b.opacity >= 0 && b.opacity <= 100
+        && b.brightness is number && b.brightness >= -100 && b.brightness <= 100;
+    }
+
     function validNote(d, noteId) {
       return d.keys().hasOnly([
           "bookId", "parentId", "title", "icon", "content", "plainText", "tags", "isPinned", "isLocked",
-          "paperStyle", "order", "createdAt", "updatedAt", "deletedAt"
+          "paperStyle", "background", "order", "createdAt", "updatedAt", "deletedAt"
         ])
         && d.bookId is string && d.bookId.size() > 0
         // Sub-pages (D49): top-level notes have no `parentId` (it is removed, never null);
@@ -48,6 +59,8 @@ service cloud.firestore {
         // Notes created before M5.6 have no `isLocked`.
         && d.get("isLocked", false) is bool
         && d.paperStyle in ["plain", "margin", "lined", "grid", "dotted"]
+        // Own background around the page (D65); notes using the device default have none.
+        && (!d.keys().hasAny(["background"]) || validBackground(d.background))
         // Notes created before custom sort have no `order`.
         && d.get("order", 0) is number
         && d.createdAt is timestamp

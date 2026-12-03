@@ -11,6 +11,7 @@ import { booksCol, toBook } from "@/features/books/api";
 import { isValidBookColor } from "@/features/books/appearance";
 import { BATCH_LIMIT, EMPTY_DOC, notesCol, toNote } from "@/features/notes/api";
 import { normalizeTag } from "@/features/notes/tags";
+import { toNoteBackground } from "@/features/notes/note-background";
 import { toNoteIcon } from "@/features/notes/note-icon";
 import { effectiveParentId, type TreeLink } from "@/features/notes/tree";
 
@@ -47,6 +48,8 @@ type BackupNote = {
   isPinned: boolean;
   isLocked?: boolean;
   paperStyle: string;
+  /** The note's own background (D65); missing when it uses the device default. */
+  background?: unknown;
   order: number;
   createdAt: string;
   updatedAt: string;
@@ -87,6 +90,7 @@ export async function exportBackup(uid: string): Promise<Backup> {
       isPinned: n.isPinned,
       isLocked: n.isLocked,
       paperStyle: n.paperStyle,
+      ...(n.background ? { background: n.background } : {}),
       order: n.order,
       createdAt: n.createdAt.toISOString(),
       updatedAt: n.updatedAt.toISOString(),
@@ -114,6 +118,12 @@ export function parseBackup(text: string): Backup {
     throw new Error("The backup was made by a newer version of Minotely.");
   }
   return backup as Backup;
+}
+
+/** A valid `background` field, or nothing when the note has none (D65). */
+function backgroundField(value: unknown) {
+  const background = toNoteBackground(value);
+  return background ? { background } : {};
 }
 
 const str = (v: unknown, fallback = "") =>
@@ -198,6 +208,7 @@ export async function importBackup(uid: string, backup: Backup) {
         paperStyle: PAPER_STYLES.includes(str(note.paperStyle))
           ? note.paperStyle
           : "plain",
+        ...backgroundField(note.background),
         order: num(note.order, createdAt.toMillis()),
         createdAt,
         updatedAt: time(note.updatedAt),

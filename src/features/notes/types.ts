@@ -1,3 +1,5 @@
+import type { NoteBackground } from "./note-background";
+
 export type PaperStyle = "plain" | "margin" | "lined" | "grid" | "dotted";
 
 export type Note = {
@@ -17,6 +19,8 @@ export type Note = {
   /** Read-only in the editor until unlocked (M5.6). */
   isLocked: boolean;
   paperStyle: PaperStyle;
+  /** Background around the page for this note; null uses the device default (D65). */
+  background: NoteBackground | null;
   /** Custom sort position, ascending. Falls back to createdAt (ms) for older notes. */
   order: number;
   createdAt: Date;

@@ -36,6 +36,7 @@ import { cn } from "@/lib/utils";
 import { useUid } from "@/features/auth/auth-context";
 import { useSettings } from "@/features/settings/api";
 import {
+  setNoteBackground,
   setNoteLocked,
   setNotePinned,
   useAllNotes,
@@ -46,7 +47,11 @@ import { AppearanceItems, AppearanceMenu } from "./appearance-menu";
 import { BackgroundDialog } from "./background-dialog";
 import { copySelectionAsMarkdown } from "./copy-markdown";
 import { parsePastedMarkdown } from "./paste-markdown";
-import { pageBackgroundStyle, usePageBackground } from "./page-background";
+import {
+  pageBackgroundStyle,
+  usePageBackground,
+  type PageBackground,
+} from "./page-background";
 import { PAGE_WIDTHS } from "./page-width";
 import { useUiStore } from "@/stores/ui-store";
 import { AppContextMenu } from "@/components/app-context-menu";
@@ -172,6 +177,9 @@ function DraftLoader({ note }: { note: Note }) {
   return <NoteEditor note={note} draft={draft} />;
 }
 
+/** Pause after the last background change before it is written (D65). */
+const BACKGROUND_WRITE_DELAY_MS = 600;
+
 function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   const uid = useUid();
   // Sub-pages (D49): breadcrumb and list come from the book's live notes.
@@ -209,7 +217,49 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   /** Set by the right-click menu's Find; the bar opens once the menu has closed. */
   const findAfterMenu = useRef(false);
   const settings = useSettings();
-  const backgroundStyle = pageBackgroundStyle(usePageBackground(uid));
+  const deviceBackground = usePageBackground(uid);
+  // The note's own background (D65). While the dialog changes it, the newest
+  // value shows at once and is written after a pause, so dragging a slider is
+  // one Firestore write, not dozens. The draft is ignored once the note's
+  // stored value has changed (our write, or another device's).
+  const storedBackgroundKey = JSON.stringify(note.background);
+  const [backgroundDraft, setBackgroundDraft] = useState<{
+    basedOn: string;
+    value: PageBackground | null;
+  } | null>(null);
+  const noteBackground =
+    backgroundDraft?.basedOn === storedBackgroundKey
+      ? backgroundDraft.value
+      : note.background;
+  const backgroundStyle = pageBackgroundStyle(
+    noteBackground ?? deviceBackground,
+  );
+  const pendingBackground = useRef<{
+    timer: ReturnType<typeof setTimeout>;
+    value: PageBackground | null;
+  } | null>(null);
+  const writeBackground = useCallback(() => {
+    const pending = pendingBackground.current;
+    if (!pending) return;
+    clearTimeout(pending.timer);
+    pendingBackground.current = null;
+    setNoteBackground(uid, note.id, pending.value).catch((error: unknown) => {
+      console.error("Saving the background failed", error);
+      toast.error("Could not save the background");
+    });
+  }, [uid, note.id]);
+  const changeNoteBackground = (value: PageBackground | null) => {
+    setBackgroundDraft({ basedOn: storedBackgroundKey, value });
+    if (pendingBackground.current) {
+      clearTimeout(pendingBackground.current.timer);
+    }
+    pendingBackground.current = {
+      value,
+      timer: setTimeout(writeBackground, BACKGROUND_WRITE_DELAY_MS),
+    };
+  };
+  // Leaving the note writes a change still waiting.
+  useEffect(() => writeBackground, [writeBackground]);
   const pageMaxWidth =
     PAGE_WIDTHS[useUiStore((state) => state.pageWidth)].maxWidth;
   const codeTheme = useUiStore((state) => state.codeTheme);
@@ -881,7 +931,12 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
       <BackgroundDialog
         uid={uid}
         open={backgroundOpen}
-        onOpenChange={setBackgroundOpen}
+        onOpenChange={(open) => {
+          setBackgroundOpen(open);
+          if (!open) writeBackground();
+        }}
+        noteBackground={noteBackground}
+        onNoteBackgroundChange={changeNoteBackground}
       />
 
       <VersionHistory

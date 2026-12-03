@@ -1,26 +1,22 @@
 import { useSyncExternalStore, type CSSProperties } from "react";
 
-/**
- * Background of the area around the page, one setting for all notes, kept in
- * this browser's localStorage per account (D43).
- */
-export type PageBackground = {
-  /** Hex color; null follows the theme. */
-  color: string | null;
-  /** https image URL, drawn over the color; "" for none. */
-  imageUrl: string;
-  /** 0–100: how strongly the color or image shows over the theme color. */
-  opacity: number;
-  /** -100 (black) to 100 (white); 0 leaves the color or image as is. */
-  brightness: number;
-};
+import {
+  DEFAULT_BACKGROUND,
+  httpsUrl,
+  toNoteBackground,
+  type NoteBackground,
+} from "@/features/notes/note-background";
 
-export const DEFAULT_PAGE_BACKGROUND: PageBackground = {
-  color: null,
-  imageUrl: "",
-  opacity: 100,
-  brightness: 0,
-};
+export { httpsUrl };
+
+/**
+ * Background of the area around the page: this device's default for every
+ * note, kept in localStorage per account (D43). A note's own background,
+ * synced in Firestore, replaces it (D65).
+ */
+export type PageBackground = NoteBackground;
+
+export const DEFAULT_PAGE_BACKGROUND: PageBackground = DEFAULT_BACKGROUND;
 
 const storageKey = (uid: string) => `minotely:page-background:${uid}`;
 const listeners = new Set<() => void>();
@@ -28,38 +24,10 @@ const listeners = new Set<() => void>();
 let cached: { key: string; raw: string | null; value: PageBackground } | null =
   null;
 
-const clamp = (value: unknown, min: number, max: number, fallback: number) =>
-  typeof value === "number" && Number.isFinite(value)
-    ? Math.min(max, Math.max(min, Math.round(value)))
-    : fallback;
-
-/** Returns the normalized https URL, or null when the text is not one. */
-export function httpsUrl(text: string): string | null {
-  try {
-    const url = new URL(text.trim());
-    return url.protocol === "https:" ? url.href : null;
-  } catch {
-    return null;
-  }
-}
-
 function parse(raw: string | null): PageBackground {
   if (!raw) return DEFAULT_PAGE_BACKGROUND;
   try {
-    const stored = JSON.parse(raw) as Partial<PageBackground> | null;
-    if (!stored || typeof stored !== "object") return DEFAULT_PAGE_BACKGROUND;
-    return {
-      color:
-        typeof stored.color === "string" && /^#[0-9a-f]{6}$/i.test(stored.color)
-          ? stored.color
-          : null,
-      imageUrl:
-        typeof stored.imageUrl === "string"
-          ? (httpsUrl(stored.imageUrl) ?? "")
-          : "",
-      opacity: clamp(stored.opacity, 0, 100, 100),
-      brightness: clamp(stored.brightness, -100, 100, 0),
-    };
+    return toNoteBackground(JSON.parse(raw)) ?? DEFAULT_PAGE_BACKGROUND;
   } catch {
     return DEFAULT_PAGE_BACKGROUND;
   }
