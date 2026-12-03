@@ -1,3 +1,4 @@
+import type { Node as PMNode } from "@tiptap/pm/model";
 import { useEffect } from "react";
 
 /**
@@ -52,12 +53,13 @@ const THEME_CSS: Record<
 };
 
 /**
- * Rewrites a Highlight.js theme for our code blocks under `scope`: `.hljs`
- * (colors and background) applies to the `pre`, token classes to spans inside
- * it. The theme's own padding and display rules for `code.hljs` are dropped,
- * so Lined paper rows (D40) and our spacing stay.
+ * Rewrites a Highlight.js theme for the code blocks matched by `pre` (a
+ * selector for the `pre` element): `.hljs` (colors and background) applies to
+ * the `pre`, token classes to spans inside it. The theme's own padding and
+ * display rules for `code.hljs` are dropped, so Lined paper rows (D40) and our
+ * spacing stay.
  */
-function scopeThemeCss(css: string, scope: string): string {
+function scopeThemeCss(css: string, pre: string): string {
   const rules: string[] = [];
   const clean = css.replace(/\/\*[\s\S]*?\*\//g, "");
   for (const match of clean.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
@@ -67,36 +69,46 @@ function scopeThemeCss(css: string, scope: string): string {
       .filter((selector) => selector && !selector.includes("code.hljs"))
       .map((selector) => {
         const rest = selector.replace(/^\.hljs(?![-\w])/, "").trim();
-        return rest ? `${scope} pre ${rest}` : `${scope} pre`;
+        return rest ? `${pre} ${rest}` : pre;
       });
     if (selectors.length) rules.push(`${selectors.join(", ")} {${match[2]}}`);
   }
   return rules.join("\n");
 }
 
-async function themeCss(theme: CodeTheme): Promise<string> {
-  const scope = ".code-hl";
+/** A theme's CSS for the code blocks matched by `pre`. */
+async function themeCss(theme: CodeTheme, pre: string): Promise<string> {
   if (theme !== "auto") {
-    return scopeThemeCss((await THEME_CSS[theme]()).default, scope);
+    return scopeThemeCss((await THEME_CSS[theme]()).default, pre);
   }
   const [light, dark] = await Promise.all([
     THEME_CSS.github(),
     THEME_CSS["github-dark"](),
   ]);
   return [
-    scopeThemeCss(light.default, `:root:not(.dark) ${scope}`),
-    scopeThemeCss(dark.default, `:root.dark ${scope}`),
+    scopeThemeCss(light.default, `:root:not(.dark) ${pre}`),
+    scopeThemeCss(dark.default, `:root.dark ${pre}`),
   ].join("\n");
 }
 
 const STYLE_ID = "minotely-code-theme";
 
-/** Puts the chosen theme's CSS in the page (one `<style>`, replaced on change). */
-export function useCodeTheme(theme: CodeTheme) {
+/**
+ * Puts the code theme CSS in the page (one `<style>`, replaced on change): the
+ * device theme for blocks without their own, and each theme `blockThemes`
+ * (space-separated) names for blocks that set one (D70).
+ */
+export function useCodeTheme(theme: CodeTheme, blockThemes: string) {
   useEffect(() => {
     let active = true;
-    themeCss(theme)
-      .then((css) => {
+    const own = blockThemes.split(" ").filter(isCodeTheme);
+    Promise.all([
+      themeCss(theme, ".code-hl pre:not([data-theme])"),
+      ...own.map((name) =>
+        themeCss(name, `.code-hl pre[data-theme="${name}"]`),
+      ),
+    ])
+      .then((parts) => {
         if (!active) return;
         let style = document.getElementById(STYLE_ID);
         if (!style) {
@@ -104,7 +116,7 @@ export function useCodeTheme(theme: CodeTheme) {
           style.id = STYLE_ID;
           document.head.append(style);
         }
-        style.textContent = css;
+        style.textContent = parts.join("\n");
       })
       .catch((error: unknown) =>
         console.error("Loading the code theme failed", error),
@@ -112,5 +124,17 @@ export function useCodeTheme(theme: CodeTheme) {
     return () => {
       active = false;
     };
-  }, [theme]);
+  }, [theme, blockThemes]);
+}
+
+/** Themes set on code blocks in `doc`, space-separated and sorted (D70). */
+export function blockThemesOf(doc: PMNode): string {
+  const found = new Set<string>();
+  doc.descendants((node) => {
+    if (node.type.name === "codeBlock" && isCodeTheme(node.attrs.theme)) {
+      found.add(node.attrs.theme);
+    }
+    return true;
+  });
+  return [...found].sort().join(" ");
 }

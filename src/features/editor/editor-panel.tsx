@@ -41,7 +41,7 @@ import {
   webFontStack as fontStackOf,
 } from "@/features/settings/fonts";
 import { textFontsOf } from "./text-font";
-import { toCodeTheme, useCodeTheme } from "./code-theme";
+import { blockThemesOf, toCodeTheme, useCodeTheme } from "./code-theme";
 import {
   setNoteBackground,
   setNoteLocked,
@@ -276,7 +276,6 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     PAGE_WIDTHS[useUiStore((state) => state.pageWidth)].maxWidth;
   // Saved themes from before D70 read as Auto.
   const codeTheme = toCodeTheme(useUiStore((state) => state.codeTheme));
-  useCodeTheme(codeTheme);
   const pageOpacity = useUiStore((state) => state.pageOpacity);
   const [backgroundOpen, setBackgroundOpen] = useState(false);
   // "Background…" in either appearance menu: the dialog opens only after that
@@ -367,6 +366,14 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
       change(latest.current);
     },
   });
+  // Code themes (D70): the device's, and those set on code blocks in this note.
+  useCodeTheme(
+    codeTheme,
+    useEditorState({
+      editor,
+      selector: ({ editor: e }) => (e ? blockThemesOf(e.state.doc) : ""),
+    }),
+  );
   // Fonts used in the text (D69): load each web font once it appears.
   useWebFonts(
     useEditorState({

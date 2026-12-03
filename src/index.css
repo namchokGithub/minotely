@@ -515,19 +515,15 @@ body {
   }
 
   /* Code blocks (D70): colors come from the Highlight.js theme (code-theme.ts);
-     the language menu sits at the top right while editing. */
+     the language and theme menu sits at the top right while editing. */
   .minotely-editor pre.code-block {
     @apply relative;
   }
   .minotely-editor .code-language {
-    @apply absolute top-1.5 right-1.5 h-6 max-w-36 cursor-pointer rounded-md border border-current/15 bg-transparent px-1 font-sans text-xs leading-none opacity-0 transition-opacity duration-150 outline-none focus-visible:opacity-100;
+    @apply absolute top-1.5 right-1.5 flex h-6 cursor-pointer items-center gap-1 rounded-md px-1.5 font-sans text-xs leading-none opacity-0 transition-opacity duration-150 outline-none hover:bg-current/10 focus-visible:opacity-100 data-[state=open]:opacity-100;
     color: inherit;
   }
-  .minotely-editor .code-language option {
-    @apply bg-popover text-popover-foreground;
-  }
-  .minotely-editor pre.code-block:hover .code-language,
-  .minotely-editor pre.code-block:focus-within .code-language {
+  .minotely-editor pre.code-block:hover .code-language {
     @apply opacity-70 hover:opacity-100;
   }
   .minotely-editor[contenteditable="false"] .code-language {
