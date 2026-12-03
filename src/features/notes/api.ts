@@ -26,6 +26,7 @@ import { useSnapshotQuery } from "@/lib/use-snapshot-query";
 import { useUid } from "@/features/auth/auth-context";
 import { toNoteBackground, type NoteBackground } from "./note-background";
 import { toNoteIcon } from "./note-icon";
+import { isFontFamily, type FontFamily } from "@/features/settings/fonts";
 import { descendantsOf } from "./tree";
 import type { Note, NoteContentFields, PaperStyle } from "./types";
 
@@ -56,6 +57,8 @@ export function toNote(snap: QueryDocumentSnapshot): Note {
     paperStyle: data.paperStyle ?? "plain",
     // Notes without their own background have no `background` (D65).
     background: toNoteBackground(data.background),
+    // Notes using the font setting have no `fontFamily` (D69).
+    fontFamily: isFontFamily(data.fontFamily) ? data.fontFamily : null,
     order: data.order ?? createdAt.getTime(),
     createdAt,
     updatedAt: toDate(data.updatedAt),
@@ -256,6 +259,20 @@ export function setNoteBackground(
 ) {
   return updateDoc(doc(notesCol(uid), noteId), {
     background: background ?? deleteField(),
+  });
+}
+
+/**
+ * Sets the note's own font, or removes it with null so the font setting for
+ * all notes applies (D69). Like paper style, it does not bump `updatedAt`.
+ */
+export function setNoteFont(
+  uid: string,
+  noteId: string,
+  fontFamily: FontFamily | null,
+) {
+  return updateDoc(doc(notesCol(uid), noteId), {
+    fontFamily: fontFamily ?? deleteField(),
   });
 }
 

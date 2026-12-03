@@ -784,3 +784,18 @@ Google sees the visitor's IP on each load (as with images by URL, D55); offline 
 fallback shows. Pretendard is not on Google Fonts and is left out rather than adding another site (jsDelivr).
 The app UI keeps Geist. The Settings screen lists fonts in a grouped select, and Page appearance has a Font
 submenu.
+
+## D69 — Font of selected text and of one note (2026-12-03)
+
+Two more levels on top of the font setting for all notes (D68); the closest wins: selected text, then the note,
+then the setting.
+
+- Selected text: a Text font menu (Default, then System, Thai, English, Others) in the top and floating
+  toolbars. It is a `font` attribute on the `textStyle` mark (like text color), holding a font key, not CSS,
+  drawn as `data-font` with the font's stack; `font-family` from pasted pages is dropped. Our own extension
+  (`text-font.ts`), not Tiptap's `FontFamily`, which stores raw CSS. Fonts used in the text are found on each
+  change and their Google Fonts load then. Markdown has no fonts, so Raw Markdown, copy as Markdown and Markdown
+  export drop it, like text color. In the note's Tiptap JSON, no rules change.
+- One note: Page appearance → Font (this note), with Default (the setting). Stored as an optional `fontFamily`
+  key on the note, removed for Default (`deleteField`), not bumping `updatedAt`; Security Rules check it with the
+  same key list as the setting (`validFontKey`), so they must be published; backups carry it.

@@ -147,17 +147,43 @@ function stylesheetUrl(web: WebFont) {
   return `https://fonts.googleapis.com/css2?${families}&display=swap`;
 }
 
-/** Adds the chosen web font's stylesheet once; fonts already added stay. */
+/** CSS `font-family` for any font key, system stacks included (text fonts, D69). */
+export function fontStack(value: FontFamily): string {
+  if (value === "serif") {
+    return 'ui-serif, Georgia, Cambria, "Times New Roman", serif';
+  }
+  if (value === "mono") {
+    return "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+  }
+  return webFontStack(value) ?? '"Geist Variable", sans-serif';
+}
+
+/** Adds a web font's stylesheet once; fonts already added stay. */
+export function loadWebFont(value: FontFamily) {
+  const web = OPTIONS.get(value)?.web;
+  if (!web) return;
+  const id = `minotely-font-${value}`;
+  if (document.getElementById(id)) return;
+  const link = document.createElement("link");
+  link.id = id;
+  link.rel = "stylesheet";
+  link.href = stylesheetUrl(web);
+  document.head.append(link);
+}
+
+/** Loads the chosen web font (the editor font setting, D68). */
 export function useWebFont(value: FontFamily) {
+  useEffect(() => loadWebFont(value), [value]);
+}
+
+/**
+ * Loads every web font in `keys`, a space-separated list (stable for React),
+ * such as the fonts used in a note's text (D69).
+ */
+export function useWebFonts(keys: string) {
   useEffect(() => {
-    const web = OPTIONS.get(value)?.web;
-    if (!web) return;
-    const id = `minotely-font-${value}`;
-    if (document.getElementById(id)) return;
-    const link = document.createElement("link");
-    link.id = id;
-    link.rel = "stylesheet";
-    link.href = stylesheetUrl(web);
-    document.head.append(link);
-  }, [value]);
+    for (const key of keys.split(" ")) {
+      if (isFontFamily(key)) loadWebFont(key);
+    }
+  }, [keys]);
 }

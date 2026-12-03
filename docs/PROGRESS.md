@@ -28,6 +28,7 @@ Every item not `Done`. Keep in sync with the sections below.
 | M6.16 | Conflict dialog shows what differs (git-like line diff)                                | In progress |
 | M6.17 | Background per note, synced (falls back to the device default) — publish rules         | In progress |
 | M6.18 | Editor fonts from Google Fonts (Thai, English, CJK) — publish rules                    | In progress |
+| M6.19 | Font of selected text and per note — publish rules                                     | In progress |
 | M7.1  | Note icon (one emoji before the title) — publish rules                                 | In progress |
 | M7.2  | Table of Contents (Document Outline) at the right of the note                          | In progress |
 | M7.3  | Blocks: `/` menu, callout, floating toolbar, block controls, drag, actions, code color | In progress |
@@ -86,6 +87,8 @@ drop, block actions), (3) nested pages. Markdown shortcuts already exist (input 
 
 ### M6 — Sync cost and offline editing (2026-11-03)
 
+- M6.19 (approved, done in code, D69; publish rules; owner to test): Text font menu in both toolbars (a font key
+  on `textStyle`); Font (this note) in Page appearance (`fontFamily` on the note).
 - M6.18 (approved, done in code, D68; publish rules; owner to test): 10 Google Fonts in Settings and the Page
   appearance Font submenu, loaded only when chosen.
 - M6.17 (approved, done in code, D65; publish rules; owner to test): the Background… dialog sets "This note"

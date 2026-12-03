@@ -15,6 +15,7 @@ import {
   Subscript,
   Superscript,
   Table as TableIcon,
+  Type,
   Underline,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -22,6 +23,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -30,6 +32,8 @@ import { shortcut } from "@/lib/shortcuts";
 import { HIGHLIGHT_COLORS, TEXT_COLORS } from "./extensions";
 import { insertOrEditLink } from "./links";
 import { TEXT_ALIGNS, type TextAlign } from "./text-align";
+import { Fragment } from "react";
+import { FONT_GROUPS, isFontFamily } from "@/features/settings/fonts";
 
 const ALIGN_ICON = { left: AlignLeft, center: AlignCenter, right: AlignRight };
 
@@ -55,6 +59,7 @@ export function EditorToolbar({
       kbd: e.isActive("kbd"),
       highlight: e.isActive("highlight"),
       color: e.getAttributes("textStyle").color as string | undefined,
+      font: e.getAttributes("textStyle").font as unknown,
       codeBlock: e.isActive("codeBlock"),
       table: e.isActive("table"),
       taskList: e.isActive("taskList"),
@@ -131,6 +136,40 @@ export function EditorToolbar({
             </ToolButton>
           </>
         )}
+
+        {/* Font of the selected text (D69), in both toolbars. */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <ToolButton
+              menu
+              label="Text font"
+              active={isFontFamily(state.font)}
+            >
+              <Type />
+            </ToolButton>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-auto min-w-56">
+            <DropdownMenuItem onSelect={() => chain().unsetTextFont().run()}>
+              Default (note font)
+              {!isFontFamily(state.font) && " ✓"}
+            </DropdownMenuItem>
+            {FONT_GROUPS.map((group) => (
+              <Fragment key={group.label}>
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel>{group.label}</DropdownMenuLabel>
+                {group.fonts.map((font) => (
+                  <DropdownMenuItem
+                    key={font.value}
+                    onSelect={() => chain().setTextFont(font.value).run()}
+                  >
+                    {font.label}
+                    {state.font === font.value && " ✓"}
+                  </DropdownMenuItem>
+                ))}
+              </Fragment>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

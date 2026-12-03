@@ -125,6 +125,7 @@ users/
         isLocked
         paperStyle
         background (optional map: color, imageUrl, opacity, brightness; missing = device default — D65)
+        fontFamily (optional font key; missing = the font setting — D69)
         order
         createdAt
         updatedAt

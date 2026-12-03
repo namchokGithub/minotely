@@ -12,6 +12,7 @@ import { isValidBookColor } from "@/features/books/appearance";
 import { BATCH_LIMIT, EMPTY_DOC, notesCol, toNote } from "@/features/notes/api";
 import { normalizeTag } from "@/features/notes/tags";
 import { toNoteBackground } from "@/features/notes/note-background";
+import { isFontFamily } from "@/features/settings/fonts";
 import { toNoteIcon } from "@/features/notes/note-icon";
 import { effectiveParentId, type TreeLink } from "@/features/notes/tree";
 
@@ -50,6 +51,8 @@ type BackupNote = {
   paperStyle: string;
   /** The note's own background (D65); missing when it uses the device default. */
   background?: unknown;
+  /** The note's own font key (D69); missing when it uses the font setting. */
+  fontFamily?: string;
   order: number;
   createdAt: string;
   updatedAt: string;
@@ -91,6 +94,7 @@ export async function exportBackup(uid: string): Promise<Backup> {
       isLocked: n.isLocked,
       paperStyle: n.paperStyle,
       ...(n.background ? { background: n.background } : {}),
+      ...(n.fontFamily ? { fontFamily: n.fontFamily } : {}),
       order: n.order,
       createdAt: n.createdAt.toISOString(),
       updatedAt: n.updatedAt.toISOString(),
@@ -209,6 +213,9 @@ export async function importBackup(uid: string, backup: Backup) {
           ? note.paperStyle
           : "plain",
         ...backgroundField(note.background),
+        ...(isFontFamily(note.fontFamily)
+          ? { fontFamily: note.fontFamily }
+          : {}),
         order: num(note.order, createdAt.toMillis()),
         createdAt,
         updatedAt: time(note.updatedAt),

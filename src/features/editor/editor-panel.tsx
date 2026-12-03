@@ -9,7 +9,7 @@ import {
 } from "react";
 import { Spinner } from "@/components/spinner";
 import { Link } from "react-router";
-import { EditorContent, useEditor } from "@tiptap/react";
+import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import { toast } from "sonner";
 import {
   AlertCircle,
@@ -37,8 +37,10 @@ import { useUid } from "@/features/auth/auth-context";
 import { useSettings } from "@/features/settings/api";
 import {
   useWebFont,
+  useWebFonts,
   webFontStack as fontStackOf,
 } from "@/features/settings/fonts";
+import { textFontsOf } from "./text-font";
 import {
   setNoteBackground,
   setNoteLocked,
@@ -222,8 +224,10 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   /** Set by the right-click menu's Find; the bar opens once the menu has closed. */
   const findAfterMenu = useRef(false);
   const settings = useSettings();
-  useWebFont(settings.fontFamily);
-  const webFontStack = fontStackOf(settings.fontFamily);
+  // The note's own font wins over the setting for all notes (D69).
+  const noteFont = note.fontFamily ?? settings.fontFamily;
+  useWebFont(noteFont);
+  const webFontStack = fontStackOf(noteFont);
   const deviceBackground = usePageBackground(uid);
   // The note's own background (D65). While the dialog changes it, the newest
   // value shows at once and is written after a pause, so dragging a slider is
@@ -360,6 +364,13 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
       change(latest.current);
     },
   });
+  // Fonts used in the text (D69): load each web font once it appears.
+  useWebFonts(
+    useEditorState({
+      editor,
+      selector: ({ editor: e }) => (e ? textFontsOf(e.state.doc) : ""),
+    }),
+  );
 
   useEffect(() => {
     let active = true;
@@ -779,7 +790,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
             className={cn(
               "relative min-h-0 flex-1 overflow-y-auto",
               `paper-${note.paperStyle}`,
-              `editor-font-${settings.fontFamily}`,
+              `editor-font-${noteFont}`,
               webFontStack && "editor-font-web",
               `editor-size-${settings.fontSize}`,
               `code-theme-${codeTheme}`,

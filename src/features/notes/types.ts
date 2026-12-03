@@ -1,4 +1,5 @@
 import type { NoteBackground } from "./note-background";
+import type { FontFamily } from "@/features/settings/fonts";
 
 export type PaperStyle = "plain" | "margin" | "lined" | "grid" | "dotted";
 
@@ -21,6 +22,8 @@ export type Note = {
   paperStyle: PaperStyle;
   /** Background around the page for this note; null uses the device default (D65). */
   background: NoteBackground | null;
+  /** This note's font; null uses the font setting for all notes (D69). */
+  fontFamily: FontFamily | null;
   /** Custom sort position, ascending. Falls back to createdAt (ms) for older notes. */
   order: number;
   createdAt: Date;

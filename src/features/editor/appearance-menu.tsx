@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { dropdownKit, type MenuKit } from "@/components/menu-kit";
 import { useUid } from "@/features/auth/auth-context";
-import { setNotePaperStyle } from "@/features/notes/api";
+import { setNoteFont, setNotePaperStyle } from "@/features/notes/api";
 import type { Note, PaperStyle } from "@/features/notes/types";
 import {
   updateSettings,
@@ -16,7 +16,11 @@ import {
   type FontFamily,
   type FontSize,
 } from "@/features/settings/api";
-import { FONT_GROUPS, fontLabel } from "@/features/settings/fonts";
+import {
+  FONT_GROUPS,
+  fontLabel,
+  isFontFamily,
+} from "@/features/settings/fonts";
 import { useUiStore } from "@/stores/ui-store";
 import { PAGE_WIDTHS, type PageWidth } from "./page-width";
 import { CODE_THEMES, type CodeTheme } from "./code-theme";
@@ -98,6 +102,40 @@ export function AppearanceItems({
         ))}
       </k.RadioGroup>
       <k.Separator />
+      {/* This note's font (D69): Default follows the setting for all notes. */}
+      <k.Sub>
+        <k.SubTrigger>
+          Font (this note):{" "}
+          {note.fontFamily ? fontLabel(note.fontFamily) : "Default"}
+        </k.SubTrigger>
+        <k.SubContent>
+          <k.RadioGroup
+            value={note.fontFamily ?? "default"}
+            onValueChange={(value) =>
+              setNoteFont(
+                uid,
+                note.id,
+                isFontFamily(value) ? value : null,
+              ).catch(logError("Note font"))
+            }
+          >
+            <k.RadioItem value="default">
+              Default ({fontLabel(settings.fontFamily)})
+            </k.RadioItem>
+            {FONT_GROUPS.map((group) => (
+              <Fragment key={group.label}>
+                <k.Separator />
+                <k.Label>{group.label}</k.Label>
+                {group.fonts.map((font) => (
+                  <k.RadioItem key={font.value} value={font.value}>
+                    {font.label}
+                  </k.RadioItem>
+                ))}
+              </Fragment>
+            ))}
+          </k.RadioGroup>
+        </k.SubContent>
+      </k.Sub>
       {/* Many fonts (D68): a submenu, grouped like Settings. */}
       <k.Sub>
         <k.SubTrigger>

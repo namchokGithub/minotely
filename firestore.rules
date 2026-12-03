@@ -28,6 +28,14 @@ service cloud.firestore {
         && d.updatedAt is timestamp;
     }
 
+    // System stacks and Google Fonts (D68).
+    function validFontKey(f) {
+      return f in ["sans", "serif", "mono",
+        "ibm-plex-sans-thai", "sarabun", "noto-sans-thai",
+        "inter", "plus-jakarta-sans", "roboto",
+        "noto-sans-sc", "noto-sans-tc", "noto-sans-kr", "zen-kaku-gothic-new"];
+    }
+
     function validBackground(b) {
       return b is map
         && b.keys().hasOnly(["color", "imageUrl", "opacity", "brightness"])
@@ -42,7 +50,7 @@ service cloud.firestore {
     function validNote(d, noteId) {
       return d.keys().hasOnly([
           "bookId", "parentId", "title", "icon", "content", "plainText", "tags", "isPinned", "isLocked",
-          "paperStyle", "background", "order", "createdAt", "updatedAt", "deletedAt"
+          "paperStyle", "background", "fontFamily", "order", "createdAt", "updatedAt", "deletedAt"
         ])
         && d.bookId is string && d.bookId.size() > 0
         // Sub-pages (D49): top-level notes have no `parentId` (it is removed, never null);
@@ -61,6 +69,8 @@ service cloud.firestore {
         && d.paperStyle in ["plain", "margin", "lined", "grid", "dotted"]
         // Own background around the page (D65); notes using the device default have none.
         && (!d.keys().hasAny(["background"]) || validBackground(d.background))
+        // Own font (D69); notes using the font setting have none.
+        && (!d.keys().hasAny(["fontFamily"]) || validFontKey(d.fontFamily))
         // Notes created before custom sort have no `order`.
         && d.get("order", 0) is number
         && d.createdAt is timestamp
@@ -70,11 +80,7 @@ service cloud.firestore {
 
     function validSettings(d) {
       return d.keys().hasOnly(["fontFamily", "fontSize"])
-        // System stacks and Google Fonts (D68).
-        && d.get("fontFamily", "sans") in ["sans", "serif", "mono",
-          "ibm-plex-sans-thai", "sarabun", "noto-sans-thai",
-          "inter", "plus-jakarta-sans", "roboto",
-          "noto-sans-sc", "noto-sans-tc", "noto-sans-kr", "zen-kaku-gothic-new"]
+        && validFontKey(d.get("fontFamily", "sans"))
         && d.get("fontSize", "md") in ["sm", "md", "lg"];
     }
 

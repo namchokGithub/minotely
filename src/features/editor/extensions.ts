@@ -23,6 +23,7 @@ import {
 import { PageLink } from "./page-link";
 import { NoteImage } from "./image";
 import { TextAlignment } from "./text-align";
+import { TextFont } from "./text-font";
 import { LayoutShortcuts } from "./layout-shortcuts";
 import { Extension, type JSONContent } from "@tiptap/react";
 import { insertOrEditLink, openLink } from "./links";
@@ -93,6 +94,8 @@ export const editorExtensions = [
   Highlight.configure({ multicolor: true }),
   TextStyle,
   Color,
+  // Font of selected text (D69).
+  TextFont,
   Table.configure({ resizable: false }),
   TableRow,
   TableHeader,
