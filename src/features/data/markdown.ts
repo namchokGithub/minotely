@@ -115,6 +115,20 @@ function textOf(node: JSONContent): string {
 
 /** Same text the editor stores on save (`getText` with "\n" between blocks). */
 export function plainTextOf(content: JSONContent): string {
-  const node = PMNode.fromJSON(getSchema(editorExtensions), content);
+  const node = PMNode.fromJSON(
+    getSchema(editorExtensions),
+    withoutComments(content),
+  );
   return node.textBetween(0, node.content.size, "\n");
+}
+
+/** Hidden comments (D64) are not part of the search text. */
+function withoutComments(node: JSONContent): JSONContent {
+  if (!node.content) return node;
+  return {
+    ...node,
+    content: node.content
+      .filter((child) => child.type !== "htmlComment")
+      .map(withoutComments),
+  };
 }

@@ -10,7 +10,9 @@ import {
 import { TaskItem, TaskList } from "@tiptap/extension-list";
 import { Placeholder } from "@tiptap/extensions";
 import UniqueID from "@tiptap/extension-unique-id";
-import { Callout } from "./callout";
+import { Callout, CalloutAlertMarkdown } from "./callout";
+import { HtmlComment } from "./html-comment";
+import { Inserted, Kbd, Subscript, Superscript } from "./inline-marks";
 import { PageLink } from "./page-link";
 import { NoteImage } from "./image";
 import { LayoutShortcuts } from "./layout-shortcuts";
@@ -49,6 +51,7 @@ export const BLOCK_TYPES = [
   "horizontalRule",
   "pageLink",
   "image",
+  "htmlComment",
 ];
 
 /**
@@ -86,6 +89,13 @@ export const editorExtensions = [
   TableHeader,
   TableCell,
   Callout,
+  CalloutAlertMarkdown,
+  HtmlComment,
+  // GitHub inline HTML (D64).
+  Subscript,
+  Superscript,
+  Inserted,
+  Kbd,
   PageLink,
   NoteImage,
   // Stable block ids for "Copy link to block" (D48); rendered as data-id.

@@ -695,3 +695,22 @@ above the cursor:
   hides the suggestions; a second ↑ leaves the bar and moves up a line. Typing goes on as usual. A click
   accepts without taking focus from the editor. While a bar is shown, the first ↑ goes to the bar, not the
   line above.
+
+## D64 — GitHub writing syntax in rich text (2026-12-03)
+
+Rich text supports the GitHub "basic writing and formatting" syntax that fits a private notebook. Raw HTML is
+never kept as HTML: only these tags and blocks are read (Markdown mode, paste, Paste as Markdown, import), each
+becoming a real editor node or mark, and written back the same way on export and copy as Markdown.
+
+- Alerts: a callout with `kind` (note, tip, important, warning, caution), written `> [!NOTE]` and so on. Typing
+  `[!NOTE] ` at the start of a quote, the `/` menu (Note, Tip, Important, Warning, Caution) and alerts pasted
+  from a GitHub page make one. Plain callouts stay `:::callout`.
+- Hidden comment: a block of plain text written `<!-- … -->` (own line), shown faint and dashed so it can be
+  edited, left out of the search text and suggestions. `<!-- ` at the start of a line or `/` Hidden comment
+  makes one; Enter leaves it.
+- Inline: `<sub>` (Ctrl/⌘+,), `<sup>` (Ctrl/⌘+.), `<ins>` and `<kbd>` (Ctrl/⌘+Shift+K) as marks; `<u>`
+  stays Ctrl/⌘+U. `<br>`, a trailing `\` or two trailing spaces are line breaks; backslash escapes (`\*`)
+  stay literal. Inline tags are read through the editor schema (DOMParser), so unknown tags stay text.
+- Not supported: mentions, issue references, relative links, `<picture>`, footnotes, emoji shortcodes,
+  `<details>`. Notes are still stored as Tiptap JSON (D10); no rules change. A device running an older build
+  may drop these nodes when it saves, so reload after deploying.

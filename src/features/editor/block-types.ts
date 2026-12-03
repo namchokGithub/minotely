@@ -6,7 +6,12 @@ import {
   Heading2,
   Heading3,
   Image as ImageIcon,
+  Info,
   Lightbulb,
+  MessageSquareDashed,
+  MessageSquareWarning,
+  OctagonAlert,
+  TriangleAlert,
   List,
   ListOrdered,
   Minus,
@@ -104,6 +109,31 @@ export const BLOCK_TYPE_LIST: BlockType[] = [
     icon: Lightbulb,
     turnInto: true,
     apply: (c) => c.setCallout(),
+  },
+  // GitHub alerts (D64): callouts with a kind; `> [!NOTE]` in Markdown.
+  ...(
+    [
+      ["note", "Note", Info, ["alert", "info"]],
+      ["tip", "Tip", Lightbulb, ["alert", "hint"]],
+      ["important", "Important", MessageSquareWarning, ["alert"]],
+      ["warning", "Warning", TriangleAlert, ["alert", "warn"]],
+      ["caution", "Caution", OctagonAlert, ["alert", "danger"]],
+    ] as const
+  ).map(([kind, label, icon, keywords]): BlockType => ({
+    id: `alert-${kind}`,
+    label,
+    keywords: [...keywords, `[!${kind}]`],
+    icon,
+    turnInto: true,
+    apply: (c) => c.setCallout(kind),
+  })),
+  {
+    id: "comment",
+    label: "Hidden comment",
+    keywords: ["comment", "html", "<!--", "hidden"],
+    icon: MessageSquareDashed,
+    turnInto: true,
+    apply: (c) => c.setNode("htmlComment"),
   },
   {
     id: "code",

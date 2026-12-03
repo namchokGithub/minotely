@@ -9,6 +9,9 @@ const MARKDOWN_SIGNS = [
   /^ {0,3}> ?\S/m, // quote
   /^ {0,3}(?:```|~~~)/m, // code fence
   /^:::callout\s*$/m, // callout (D48)
+  /^ {0,3}> ?\[!(?:note|tip|important|warning|caution)\]/im, // alert (D64)
+  /^ {0,3}<!--[\s\S]*?-->/m, // hidden comment (D64)
+  /<(sub|sup|ins|kbd)>[^<\n]+<\/\1>/i, // inline HTML (D64)
   /!\[[^\]\n]*\]\(https?:\/\/[^)\s]+\)/, // image (D55)
   /^ {0,3}\|?(?: *:?-{3,}:? *\|)+/m, // table separator row
   /^ {0,3}(?:-{3,}|\*{3,}|_{3,})\s*$/m, // horizontal rule
