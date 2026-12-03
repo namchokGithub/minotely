@@ -31,7 +31,8 @@ const MANUAL_GAP_MS = 5_000;
  * close and reconnect. Nothing is sent while offline. Each sync checks that the
  * note in Firestore is still the version this edit started from; if another
  * device changed it, syncing stops until the user chooses a version.
- * The draft is deleted only after Firestore confirms the latest change.
+ * The draft is deleted only after Firestore confirms the latest change. An edit
+ * that ends where Firestore already is (typed back, undone) is not sent.
  * Local version history (D42): the content from before the first edit and, at
  * most every 10 min, the content of a successful sync are kept as Auto versions.
  */
@@ -88,6 +89,10 @@ export function useAutoSave(
       }).catch((error) => console.error("Saving local draft failed", error));
     }
 
+    /** Same title and content as Firestore holds (an edit undone or typed back). */
+    const unchanged = (fields: ContentBase) =>
+      fields.title === base.title && fields.content === base.content;
+
     /** One sync at a time; a call during a sync returns that sync's promise. */
     function flush(overwrite = false): Promise<void> {
       if (inFlight) return inFlight;
@@ -103,6 +108,17 @@ export function useAutoSave(
       clearTimeout(manualTimer);
       manualTimer = undefined;
       if (!pending || saving || (blocked && !overwrite)) return;
+      if (!overwrite && unchanged(pending)) {
+        // Nothing to send: Firestore already holds this. No read, no write.
+        pending = null;
+        firstPendingAt = null;
+        clearLocalEdit(noteId);
+        deleteDraft(noteId).catch((error) =>
+          console.error("Deleting local draft failed", error),
+        );
+        setStatus("synced");
+        return;
+      }
       if (!navigator.onLine) {
         setStatus("offline");
         return;
@@ -172,6 +188,11 @@ export function useAutoSave(
       if (blocked) return;
       if (!pending && !saving) {
         setStatus((s) => (s === "idle" ? "synced" : s));
+        return;
+      }
+      // Back to the synced text: settle at once, no write to wait for.
+      if (pending && !saving && unchanged(pending)) {
+        void flush();
         return;
       }
       const wait = lastManualAt + MANUAL_GAP_MS - Date.now();
