@@ -24,6 +24,11 @@ Every item not `Done`. Keep in sync with the sections below.
 | M6.12 | Background around the page (color, image URL, opacity, darker/lighter)                 | In progress |
 | M6.13 | Collapse Library and Notes columns to a rail from their titles                         | In progress |
 | M6.14 | Page width presets (Default, A5, A4, Letter, A3, Full 90%)                             | In progress |
+| M6.15 | Rapid ⌘S and repeat clicks do not multiply Firestore writes                            | In progress |
+| M6.16 | Conflict dialog shows what differs (git-like line diff)                                | In progress |
+| M6.17 | Background per note, synced (falls back to the device default) — publish rules         | In progress |
+| M6.18 | Editor fonts from Google Fonts (Thai, English, CJK) — publish rules                    | In progress |
+| M6.19 | Font of selected text and per note — publish rules                                     | In progress |
 | M7.1  | Note icon (one emoji before the title) — publish rules                                 | In progress |
 | M7.2  | Table of Contents (Document Outline) at the right of the note                          | In progress |
 | M7.3  | Blocks: `/` menu, callout, floating toolbar, block controls, drag, actions, code color | In progress |
@@ -31,6 +36,11 @@ Every item not `Done`. Keep in sync with the sections below.
 | M7.5  | Sub-pages as editable Page lines in the content                                        | In progress |
 | M7.6  | Inline Autocomplete (ghost text from the page, Tab to accept)                          | In progress |
 | M7.7  | Images by URL (paste a URL, resize; no file storage)                                   | In progress |
+| M7.8  | Find and replace in the open note (Ctrl/⌘+F)                                           | In progress |
+| M7.9  | Columns: images and text side by side (2–4 equal columns)                              | In progress |
+| M7.10 | Code blocks: syntax highlighting, language menu, Highlight.js themes                   | In progress |
+| M7.11 | Guide: logo button at the bottom right listing every tool                              | In progress |
+| M7.12 | Secret pages: client-side AES-256-GCM, master password — steps 1–2; publish rules      | In progress |
 
 ## Notes
 
@@ -43,6 +53,17 @@ Owner's list, split into three projects (not images for now): (1) note icon and 
 the editor (`/` menu, callout, code block color, floating toolbar, block `+` and `⠿` controls, block drag and
 drop, block actions), (3) nested pages. Markdown shortcuts already exist (input rules).
 
+- M7.12 (approved, D72; steps 1–2 done in code, owner to test; publish rules): vault in `preferences/vault`
+  (master password, recovery key, idle lock, change password, recovery reset); Make secret / Remove secret
+  (password asked) in the note menus; encrypted `secret` field; locked view; Export all skips Secret pages.
+  Deferred by the owner (step 3, not started): encrypt this device's drafts and versions of Secret pages, skip
+  them in suggestions, include encrypted Secret pages and the vault in backups.
+- M7.11 (approved, done in code, D71; owner to test): Guide panel with filter; phones without shortcuts.
+- M7.10 (approved, done in code, D70; owner to test): lowlight highlighting (`common` languages, no guessing),
+  language menu on each code block, Code theme (8 Highlight.js themes, per device).
+- M7.9 (approved, done in code, D66; owner to test): `/` 2, 3 or 4 columns, Side by side on the image toolbar and
+  `⠿` menu, `⠿` Unwrap columns; Markdown `:::columns` / `:::column`; drag `⠿` to a block's side to make or
+  add a column, and `⠿` on blocks inside columns.
 - M7.1 (approved, done in code, D46; publish rules; owner to test): an icon button before the note title picks
   one emoji (32 suggestions, or type/paste any) or removes it; shown in the note list, search, Trash and the
   phone header. New optional note field `icon` in types, rules, backup and the requirement schema.
@@ -70,8 +91,25 @@ drop, block actions), (3) nested pages. Markdown shortcuts already exist (input 
   resize by handles; "Image unavailable" frame; Lined rows kept. New dependency `@tiptap/extension-image`.
   Uploading image files (Firebase Storage, Blaze plan) is deferred.
 
+- M7.8 (approved, done in code, D59; owner to test): Ctrl/⌘+F opens a find bar over the note (all matches
+  highlighted, n/total, Enter / Shift+Enter, Match case); ⌘⌥F or Ctrl+H, or the bar's arrow, adds Replace and
+  Replace all (one undo step; hidden when locked). Also from a header button and the editor right-click menu.
+  Raw Markdown keeps the browser's find. New dependency `prosemirror-search`.
+
 ### M6 — Sync cost and offline editing (2026-11-03)
 
+- M6.19 (approved, done in code, D69; publish rules; owner to test): Text font menu in both toolbars (a font key
+  on `textStyle`); Font (this note) in Page appearance (`fontFamily` on the note).
+- M6.18 (approved, done in code, D68; publish rules; owner to test): 10 Google Fonts in Settings and the Page
+  appearance Font submenu, loaded only when chosen.
+- M6.17 (approved, done in code, D65; publish rules; owner to test): the Background… dialog sets "This note"
+  (synced `background` field) or "All notes (this device)"; "Use the default" removes the note's own.
+- M6.16 (approved, done in code, D58; owner to test): "This note changed on another device" shows both versions
+  as a Markdown line diff (other device −, this device +, changed words marked, unchanged runs folded, title
+  change on top). New dependency `diff` (jsdiff), loaded only when the dialog opens.
+- M6.15 (approved, done in code, D57; owner to test): Ctrl/⌘+S syncs at most once per 5 s (a press inside
+  that time syncs at its end); New note and Add sub-page (Notes column and `/`) ignore repeats for 1 s; Pin and
+  Move up/down for notes and books ignore repeats within 300 ms.
 - M6.1 (approved, done in code, D32; owner to test): sync a note 30 s after typing stops or at most every 5 min
   instead of 800 ms; nothing is sent while offline; each sync checks Firestore still holds the version the edit
   started from and asks "Keep mine / Use other version" if not. Status shows Saved on this device / Syncing /

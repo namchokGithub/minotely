@@ -1,10 +1,17 @@
 import { useEditorState, type Editor } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
 import { NodeSelection } from "@tiptap/pm/state";
-import { AlignCenter, AlignLeft, AlignRight } from "lucide-react";
+import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
+  Columns2,
+  Link2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { IMAGE_ALIGNS, type ImageAlign } from "./image";
+import { requestImageUrl } from "./image-url-request";
 
 const ALIGN_ICON = { left: AlignLeft, center: AlignCenter, right: AlignRight };
 
@@ -16,12 +23,18 @@ const selectedImage = (editor: Editor) => {
     : null;
 };
 
-/** Left / center / right above a selected image (D55). */
+/** Left / center / right above a selected image (D55), and Side by side (D66). */
 export function ImageToolbar({ editor }: { editor: Editor }) {
   const align = useEditorState({
     editor,
     selector: ({ editor: e }) =>
       (selectedImage(e)?.attrs.align as ImageAlign | undefined) ?? "left",
+  });
+  // Only an image on the page itself, not one already in columns or a list.
+  const topLevel = useEditorState({
+    editor,
+    selector: ({ editor: e }) =>
+      selectedImage(e) !== null && e.state.selection.$from.depth === 0,
   });
 
   return (
@@ -55,6 +68,52 @@ export function ImageToolbar({ editor }: { editor: Editor }) {
           </Button>
         );
       })}
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label="Edit image URL"
+        title="Edit image URL"
+        onClick={() => editImageUrl(editor)}
+      >
+        <Link2 />
+      </Button>
+      {topLevel && (
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Side by side with the next block"
+          title="Side by side with the next block"
+          onClick={() =>
+            editor
+              .chain()
+              .focus()
+              .setSideBySide(editor.state.selection.from)
+              .run()
+          }
+        >
+          <Columns2 />
+        </Button>
+      )}
     </BubbleMenu>
   );
+}
+
+/** Asks for a new https URL for the selected image (D55); the size and alignment stay. */
+function editImageUrl(editor: Editor) {
+  const image = selectedImage(editor);
+  if (!image) return;
+  const pos = editor.state.selection.from;
+  void requestImageUrl("Edit image URL", image.attrs.src ?? "").then((url) => {
+    // The image may have moved or gone while the dialog was open.
+    const node = editor.state.doc.nodeAt(pos);
+    if (!url || node?.type.name !== "image" || url === node.attrs.src) return;
+    editor.view.dispatch(
+      editor.state.tr.setNodeMarkup(pos, undefined, {
+        ...node.attrs,
+        src: url,
+      }),
+    );
+    editor.commands.setNodeSelection(pos);
+    editor.commands.focus();
+  });
 }

@@ -1,6 +1,14 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { ChevronRight, Monitor, Moon, Sun, Trash2 } from "lucide-react";
+import {
+  ChevronRight,
+  EyeOff,
+  Monitor,
+  Moon,
+  Shield,
+  Sun,
+  Trash2,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useUid } from "@/features/auth/auth-context";
 import { useUiStore, type ThemePreference } from "@/stores/ui-store";
@@ -11,28 +19,28 @@ import {
   type FontSize,
 } from "./api";
 import { APP_VERSION, APP_VERSION_TITLE } from "@/lib/app-version";
+import { FONT_GROUPS } from "./fonts";
+import { openVault } from "@/features/vault/vault-request";
 
 const THEMES = [
   { value: "system", label: "System", icon: Monitor },
   { value: "light", label: "Light", icon: Sun },
   { value: "dark", label: "Dark", icon: Moon },
 ] as const;
-const FONTS: { value: FontFamily; label: string }[] = [
-  { value: "sans", label: "Sans" },
-  { value: "serif", label: "Serif" },
-  { value: "mono", label: "Mono" },
-];
 const SIZES: { value: FontSize; label: string }[] = [
   { value: "sm", label: "Small" },
   { value: "md", label: "Medium" },
   { value: "lg", label: "Large" },
 ];
 
-/** Mobile Settings screen (D30): theme, editor font and size, Trash. */
+/** Mobile Settings screen (D30): theme, editor font and size, Secret pages, Trash. */
 export function SettingsPanel() {
   const uid = useUid();
   const theme = useUiStore((state) => state.theme);
   const setTheme = useUiStore((state) => state.setTheme);
+  // Preview off for all notes, this device (D74).
+  const previewHidden = useUiStore((state) => state.previewHidden);
+  const setPreviewHidden = useUiStore((state) => state.setPreviewHidden);
   const settings = useSettings();
   const save = (next: Parameters<typeof updateSettings>[1]) =>
     updateSettings(uid, next).catch((error) =>
@@ -59,13 +67,27 @@ export function SettingsPanel() {
           }))}
           onChange={(value) => setTheme(value as ThemePreference)}
         />
-        <Segmented
-          legend="Editor font"
-          name="font"
-          value={settings.fontFamily}
-          options={FONTS}
-          onChange={(value) => void save({ fontFamily: value as FontFamily })}
-        />
+        {/* Many fonts (D68): a grouped list instead of a segmented control. */}
+        <label className="block">
+          <span className="mb-2 block text-sm font-medium">Editor font</span>
+          <select
+            value={settings.fontFamily}
+            onChange={(event) =>
+              void save({ fontFamily: event.target.value as FontFamily })
+            }
+            className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+          >
+            {FONT_GROUPS.map((group) => (
+              <optgroup key={group.label} label={group.label}>
+                {group.fonts.map((font) => (
+                  <option key={font.value} value={font.value}>
+                    {font.label}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </label>
         <Segmented
           legend="Text size"
           name="size"
@@ -73,7 +95,29 @@ export function SettingsPanel() {
           options={SIZES}
           onChange={(value) => void save({ fontSize: value as FontSize })}
         />
-        <section aria-label="Data">
+        <label className="flex h-12 cursor-pointer items-center gap-3 rounded-lg border px-3 text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring/50">
+          <EyeOff className="size-4" aria-hidden />
+          <span className="flex-1">Hide preview of all notes</span>
+          <input
+            type="checkbox"
+            className="size-4"
+            checked={previewHidden}
+            onChange={(event) => setPreviewHidden(event.target.checked)}
+          />
+        </label>
+        <section aria-label="Data" className="grid gap-2">
+          <button
+            type="button"
+            onClick={() => void openVault()}
+            className="flex h-12 items-center gap-3 rounded-lg border px-3 text-left text-sm transition-colors duration-150 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
+          >
+            <Shield className="size-4" aria-hidden />
+            <span className="flex-1">Secret pages</span>
+            <ChevronRight
+              className="size-4 text-muted-foreground"
+              aria-hidden
+            />
+          </button>
           <Link
             to="/trash"
             className="flex h-12 items-center gap-3 rounded-lg border px-3 text-sm transition-colors duration-150 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"

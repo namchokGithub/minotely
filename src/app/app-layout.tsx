@@ -12,11 +12,14 @@ import { SearchDialog } from "@/features/search/search-dialog";
 import { TrashPanel } from "@/features/trash/trash-panel";
 import { useUiStore } from "@/stores/ui-store";
 import { SettingsPanel } from "@/features/settings/settings-panel";
+import { GuideButton } from "@/features/guide/guide-button";
+import { VaultDialogHost } from "@/features/vault/vault-dialog";
 import { BottomNav } from "./bottom-nav";
 import { LibraryDnd } from "./library-dnd";
 import { fitWidths, LIBRARY_WIDTH, NOTES_WIDTH } from "./panel-sizes";
 import { ResizeHandle } from "./resize-handle";
 import { useRouteIds } from "./use-route-ids";
+import { useLastOpened } from "./use-last-opened";
 
 // Tiptap is the largest dependency; load it with the editor column.
 const EditorPanel = lazy(() =>
@@ -47,6 +50,7 @@ export function AppLayout() {
   useEffect(() => {
     if (bookId) setLastBookId(bookId);
   }, [bookId, setLastBookId]);
+  useLastOpened(bookId, noteId);
 
   const booksSidebarOpen = useUiStore((state) => state.booksSidebarOpen);
   const setSearchOpen = useUiStore((state) => state.setSearchOpen);
@@ -229,11 +233,16 @@ export function AppLayout() {
       )}
 
       <SearchDialog />
+      {/* Guide (D71): what the app can do, bottom right on every screen. */}
+      <GuideButton aboveBottomNav={showBottomNav} />
+      <VaultDialogHost />
       {/* Here, not in the app root, so sonner loads after sign-in (D18). */}
+      {/* Top right, under the header row (D28). */}
       <Toaster
-        position="bottom-right"
+        position="top-right"
         closeButton
-        mobileOffset={{ bottom: showBottomNav ? 72 : 16 }}
+        offset={{ top: 64, right: 16 }}
+        mobileOffset={{ top: 64, right: 16, left: 16 }}
       />
     </div>
   );

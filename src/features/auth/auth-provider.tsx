@@ -8,6 +8,7 @@ import {
   type User,
 } from "firebase/auth";
 import { auth, googleProvider } from "@/lib/firebase";
+import { lockVault } from "@/features/vault/vault-session";
 import { AuthContext, type AuthStatus } from "./auth-context";
 
 const IGNORED_POPUP_ERRORS = new Set([
@@ -40,6 +41,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    // Secret pages lock with the account (D72).
+    lockVault();
     await firebaseSignOut(auth);
   }, []);
 

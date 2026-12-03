@@ -1,4 +1,4 @@
-const isMac =
+export const isMac =
   typeof navigator !== "undefined" &&
   /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -37,6 +37,19 @@ export function isSaveShortcut(event: KeyboardEvent) {
     !event.altKey &&
     shortcutKey(event) === "s"
   );
+}
+
+/**
+ * Find in note (D59): Ctrl/⌘+F finds; ⌘⌥F on macOS or Ctrl+H elsewhere opens
+ * find and replace. Null for other keys.
+ */
+export function findShortcut(event: KeyboardEvent): "find" | "replace" | null {
+  const key = shortcutKey(event);
+  const mod = isMac ? event.metaKey : event.ctrlKey;
+  if (!mod || event.shiftKey) return null;
+  if (key === "f") return event.altKey ? (isMac ? "replace" : null) : "find";
+  if (!isMac && key === "h" && !event.altKey) return "replace";
+  return null;
 }
 
 /** Copy as Markdown in the focused WYSIWYG editor (D52). */

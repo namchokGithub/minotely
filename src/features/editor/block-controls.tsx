@@ -5,23 +5,27 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { isMac } from "@/lib/shortcuts";
 import type { Editor } from "@tiptap/react";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { TextSelection } from "@tiptap/pm/state";
 import {
   AlignCenter,
   ArrowRightLeft,
+  Columns2,
   Copy,
   GripVertical,
   Link2,
   Plus,
   Repeat2,
+  Rows2,
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuShortcut,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -34,6 +38,7 @@ import { useBooks } from "@/features/books/api";
 import { plainTextOf } from "@/features/data/markdown";
 import {
   NoteConflictError,
+  isSecretClosed,
   saveNoteContent,
   useAllNotes,
 } from "@/features/notes/api";
@@ -48,8 +53,14 @@ import {
 import { parseContent } from "./extensions";
 import { IMAGE_ALIGNS } from "./image";
 
-/** The block under the pointer, in page-column coordinates. */
-type Hovered = { pos: number; top: number; left: number };
+/**
+ * The block under the pointer, in page-column coordinates. Blocks in a column
+ * (D66) get the `⠿` handle only, in the gap left of them.
+ */
+type Hovered = { pos: number; top: number; left: number; inColumn: boolean };
+
+/** Width of the `⠿` handle alone, for blocks in a column. */
+const HANDLE_WIDTH = 24;
 
 const CONTROLS_WIDTH = 48;
 /** Room for a bullet or number, so the controls sit left of the list marker. */
@@ -112,18 +123,28 @@ export function BlockControls({
     const onMove = (event: MouseEvent) => {
       if (menuOpenRef.current || !finePointer.matches) return;
       if (!editor.isEditable) return setHovered(null);
+      // On the controls themselves: keep the block they belong to.
+      if (
+        event.target instanceof Element &&
+        event.target.closest("[data-block-controls]")
+      ) {
+        return;
+      }
       const view = editor.view;
       const box = container.getBoundingClientRect();
       // Lists: one line (item) at a time; elsewhere the whole block.
-      const hit = blockAt(view, event.clientY);
+      const hit = blockAt(view, event.clientX, event.clientY);
       let found: Hovered | null = null;
       if (hit) {
         const rect = hit.dom.getBoundingClientRect();
         const marker = hit.node.type.name === "listItem" ? MARKER_WIDTH : 0;
+        const inColumn = hit.column !== null;
+        const width = inColumn ? HANDLE_WIDTH : CONTROLS_WIDTH;
         found = {
           pos: hit.pos,
           top: rect.top - box.top + firstLineOffset(hit.dom),
-          left: rect.left - box.left - marker - CONTROLS_WIDTH - 4,
+          left: rect.left - box.left - marker - width - 4,
+          inColumn,
         };
       }
       clearTimeout(hideTimer.current);
@@ -206,19 +227,26 @@ export function BlockControls({
     <>
       <DropLine container={container} />
       <div
+        data-block-controls=""
         className="absolute z-10 hidden items-center md:flex"
-        style={{ top: hovered.top, left: hovered.left, width: CONTROLS_WIDTH }}
+        style={{
+          top: hovered.top,
+          left: hovered.left,
+          width: hovered.inColumn ? HANDLE_WIDTH : CONTROLS_WIDTH,
+        }}
         onMouseEnter={() => clearTimeout(hideTimer.current)}
       >
-        <button
-          type="button"
-          aria-label="Add block below (Alt/⌥ + click: above)"
-          title="Add block below · Alt/⌥ + click: above"
-          className="flex size-6 items-center justify-center rounded-md text-muted-foreground/70 transition-colors duration-150 hover:bg-muted hover:text-foreground"
-          onClick={(event) => addBlock(event.altKey)}
-        >
-          <Plus className="size-4" />
-        </button>
+        {!hovered.inColumn && (
+          <button
+            type="button"
+            aria-label="Add block below (Alt/⌥ + click: above)"
+            title="Add block below · Alt/⌥ + click: above"
+            className="flex size-6 items-center justify-center rounded-md text-muted-foreground/70 transition-colors duration-150 hover:bg-muted hover:text-foreground"
+            onClick={(event) => addBlock(event.altKey)}
+          >
+            <Plus className="size-4" />
+          </button>
+        )}
 
         <DropdownMenu
           open={menuOpen}
@@ -252,6 +280,10 @@ export function BlockControls({
               noteId={noteId}
               bookId={bookId}
               persist={persist}
+              onClose={() => {
+                setMenuOpen(false);
+                setTarget(null);
+              }}
             />
           )}
         </DropdownMenu>
@@ -265,6 +297,20 @@ function DropLine({ container }: { container: HTMLElement | null }) {
   const line = useSyncExternalStore(dropLineStore.subscribe, dropLineStore.get);
   if (!line || !container) return null;
   const box = container.getBoundingClientRect();
+  // Beside a block: a vertical line, where the new column goes (D66).
+  if (line.height !== undefined) {
+    return (
+      <div
+        aria-hidden="true"
+        className="block-drop-line pointer-events-none absolute z-20 w-[3px] -translate-x-1/2 rounded-full"
+        style={{
+          top: line.top - box.top,
+          left: line.left - box.left,
+          height: line.height,
+        }}
+      />
+    );
+  }
   return (
     <div
       aria-hidden="true"
@@ -285,7 +331,9 @@ function BlockActionMenu({
   noteId,
   bookId,
   persist,
+  onClose,
 }: {
+  onClose: () => void;
   editor: Editor;
   target: { pos: number; node: PMNode };
 } & Omit<BlockControlsProps, "editor" | "container">) {
@@ -295,7 +343,8 @@ function BlockActionMenu({
   const notesByBook = useMemo(() => {
     const byBook = new Map<string, Note[]>();
     for (const note of allNotes ?? []) {
-      if (note.id === noteId) continue;
+      // Not into a Secret page whose text is not available (D72).
+      if (note.id === noteId || isSecretClosed(note)) continue;
       byBook.set(note.bookId, [...(byBook.get(note.bookId) ?? []), note]);
     }
     for (const list of byBook.values()) {
@@ -379,11 +428,53 @@ function BlockActionMenu({
   };
 
   const turnIntoTypes = BLOCK_TYPE_LIST.filter((type) => type.turnInto);
-  const canTurnInto = !["table", "horizontalRule"].includes(node.type.name);
+  const canTurnInto = !["table", "horizontalRule", "columns"].includes(
+    node.type.name,
+  );
+  // Columns (D66): a top-level block and the next side by side; a block in
+  // columns (or the columns block) can put their blocks back on the page.
+  let columnsPos: number | null = null;
+  for (let depth = $pos.depth; depth >= 1; depth -= 1) {
+    if ($pos.node(depth).type.name === "columns") {
+      columnsPos = $pos.before(depth);
+      break;
+    }
+  }
+  if (node.type.name === "columns") columnsPos = pos;
+  const topLevel = $pos.depth === 0 && columnsPos === null;
+  const sideBySide = () => {
+    if (stillThere()) editor.chain().focus().setSideBySide(pos).run();
+  };
+  const unwrapColumns = () => {
+    if (!stillThere() || columnsPos === null) return;
+    const columns = editor.state.doc.nodeAt(columnsPos);
+    if (columns?.type.name !== "columns") return;
+    const blocks: PMNode[] = [];
+    columns.forEach((column) => column.forEach((block) => blocks.push(block)));
+    editor.view.dispatch(
+      editor.state.tr.replaceWith(
+        columnsPos,
+        columnsPos + columns.nodeSize,
+        blocks,
+      ),
+    );
+    editor.commands.focus();
+  };
   const otherBooks = (books ?? []).filter((book) => notesByBook.has(book.id));
 
   return (
-    <DropdownMenuContent align="start" side="bottom" className="w-52">
+    <DropdownMenuContent
+      align="start"
+      side="bottom"
+      className="w-52"
+      // Backspace or Delete while the menu is open deletes the block, like the Delete item.
+      onKeyDown={(event) => {
+        if (event.key !== "Backspace" && event.key !== "Delete") return;
+        event.preventDefault();
+        remove();
+        onClose();
+      }}
+    >
       <DropdownMenuItem onSelect={duplicate}>
         <Copy /> Duplicate
       </DropdownMenuItem>
@@ -446,6 +537,16 @@ function BlockActionMenu({
           ))}
         </DropdownMenuSubContent>
       </DropdownMenuSub>
+      {columnsPos !== null && (
+        <DropdownMenuItem onSelect={unwrapColumns}>
+          <Rows2 /> Unwrap columns
+        </DropdownMenuItem>
+      )}
+      {topLevel && (
+        <DropdownMenuItem onSelect={sideBySide}>
+          <Columns2 /> Side by side with next
+        </DropdownMenuItem>
+      )}
       {node.type.name === "image" && (
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>
@@ -478,6 +579,7 @@ function BlockActionMenu({
       <DropdownMenuSeparator />
       <DropdownMenuItem variant="destructive" onSelect={remove}>
         <Trash2 /> Delete
+        <DropdownMenuShortcut>{isMac ? "⌫" : "Del"}</DropdownMenuShortcut>
       </DropdownMenuItem>
     </DropdownMenuContent>
   );

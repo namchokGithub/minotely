@@ -9,6 +9,25 @@ body {
   margin: 0;
 }
 
+/* Keep native scrollbars available while showing them only during use. */
+* {
+  scrollbar-color: transparent transparent;
+}
+
+*:hover,
+*.is-scrolling {
+  scrollbar-color: color-mix(in oklch, currentColor 40%, transparent)
+    transparent;
+}
+
+@media (forced-colors: active) {
+  *,
+  *:hover,
+  *.is-scrolling {
+    scrollbar-color: auto;
+  }
+}
+
 @theme inline {
   --font-heading: var(--font-sans);
   --font-sans: "Geist Variable", sans-serif;
@@ -295,6 +314,54 @@ body {
     @apply mt-3;
   }
 
+  /* GitHub alerts (D64): a callout with a kind gets a colored edge, mark and title. */
+  .minotely-editor .callout[data-kind] {
+    @apply border-l-4 bg-muted/50 pt-9 pl-4;
+  }
+  .minotely-editor .callout[data-kind]::before {
+    @apply top-2.5 left-4 text-sm leading-6 font-semibold;
+  }
+  .minotely-editor .callout[data-kind="note"] {
+    @apply border-blue-500;
+  }
+  .minotely-editor .callout[data-kind="note"]::before {
+    @apply text-blue-600 content-['ⓘ_Note'] dark:text-blue-400;
+  }
+  .minotely-editor .callout[data-kind="tip"] {
+    @apply border-green-500;
+  }
+  .minotely-editor .callout[data-kind="tip"]::before {
+    @apply text-green-600 content-['💡_Tip'] dark:text-green-400;
+  }
+  .minotely-editor .callout[data-kind="important"] {
+    @apply border-purple-500;
+  }
+  .minotely-editor .callout[data-kind="important"]::before {
+    @apply text-purple-600 content-['❕_Important'] dark:text-purple-400;
+  }
+  .minotely-editor .callout[data-kind="warning"] {
+    @apply border-amber-500;
+  }
+  .minotely-editor .callout[data-kind="warning"]::before {
+    @apply text-amber-600 content-['⚠_Warning'] dark:text-amber-400;
+  }
+  .minotely-editor .callout[data-kind="caution"] {
+    @apply border-red-500;
+  }
+  .minotely-editor .callout[data-kind="caution"]::before {
+    @apply text-red-600 content-['⛔_Caution'] dark:text-red-400;
+  }
+
+  /* Hidden comment (D64): faint, dashed, monospace; the <!-- --> marks show only in Markdown. */
+  .minotely-editor .html-comment {
+    @apply rounded-md border border-dashed border-muted-foreground/40 px-3 font-mono text-sm text-muted-foreground;
+  }
+
+  /* <kbd> (D64): a small key cap. */
+  .minotely-editor kbd {
+    @apply rounded border border-b-2 bg-muted px-1.5 py-px font-mono text-[0.85em];
+  }
+
   /* Dragging a block (D48): the source fades, the drop line is blue. */
   .minotely-editor .block-drag-source {
     opacity: 0.4;
@@ -337,6 +404,51 @@ body {
   /* Inline Autocomplete (D53): faint text after the cursor, not part of the note. */
   .minotely-editor .ghost-suggestion {
     @apply pointer-events-none text-muted-foreground/50 select-none;
+  }
+
+  /* Find in note (D59): every match, and the current one stronger. */
+  .minotely-editor .ProseMirror-search-match {
+    @apply rounded-[2px] bg-yellow-300/50 dark:bg-yellow-400/30;
+  }
+  .minotely-editor .ProseMirror-active-search-match {
+    @apply rounded-[2px] bg-purple-400/100 ring-1 ring-purple-500 dark:bg-purple-500/50;
+  }
+
+  /* Conflict compare (D58): other device in red, this device in green, changed words darker. */
+  .diff-removed {
+    @apply bg-red-500/10 text-red-900 dark:bg-red-500/15 dark:text-red-200;
+  }
+  .diff-added {
+    @apply bg-green-500/10 text-green-900 dark:bg-green-500/15 dark:text-green-200;
+  }
+  .diff-removed .diff-word {
+    @apply rounded-sm bg-red-500/30 text-inherit;
+  }
+  .diff-added .diff-word {
+    @apply rounded-sm bg-green-500/30 text-inherit;
+  }
+  .diff-swatch {
+    @apply inline-block size-3 rounded-sm ring-1 ring-foreground/15;
+  }
+
+  /* Columns (D66): equal columns side by side; stacked below 640px. The wider gap
+     from 768px holds the `⠿` handle of a block in the column to its right. */
+  .minotely-editor .columns {
+    @apply grid grid-flow-col auto-cols-[minmax(0,1fr)] gap-6 max-sm:grid-flow-row md:gap-8;
+  }
+  .minotely-editor .column {
+    @apply min-w-0 rounded-sm;
+  }
+  .minotely-editor .column > * + * {
+    @apply mt-3;
+  }
+  .minotely-editor .column > :first-child {
+    @apply mt-0;
+  }
+  /* While editing, a faint outline shows where each column is. */
+  .minotely-editor[contenteditable="true"] .columns:hover > .column {
+    outline: 1px dashed color-mix(in oklch, var(--foreground) 15%, transparent);
+    outline-offset: 4px;
   }
 
   /* Images by URL (D55): never wider than the page; corner and side handles to resize. */
@@ -402,34 +514,20 @@ body {
     @apply rounded-md bg-primary/10 transition-colors duration-200;
   }
 
-  /* Code block colors, per device (D48). Default keeps the muted theme color. */
-  .code-theme-dark .minotely-editor pre {
-    background-color: #1e1e24;
-    color: #e4e4e7;
+  /* Code blocks (D70): colors come from the Highlight.js theme (code-theme.ts);
+     the language and theme menu sits at the top right while editing. */
+  .minotely-editor pre.code-block {
+    @apply relative;
   }
-  .code-theme-sepia .minotely-editor pre {
-    background-color: #f4ecd8;
-    color: #433422;
+  .minotely-editor .code-language {
+    @apply absolute top-1.5 right-1.5 flex h-6 cursor-pointer items-center gap-1 rounded-md px-1.5 font-sans text-xs leading-none opacity-0 transition-opacity duration-150 outline-none hover:bg-current/10 focus-visible:opacity-100 data-[state=open]:opacity-100;
+    color: inherit;
   }
-  .code-theme-blue .minotely-editor pre {
-    background-color: #e8f0fe;
-    color: #1e3a8a;
+  .minotely-editor pre.code-block:hover .code-language {
+    @apply opacity-70 hover:opacity-100;
   }
-  .code-theme-green .minotely-editor pre {
-    background-color: #e7f6ec;
-    color: #14532d;
-  }
-  .dark .code-theme-sepia .minotely-editor pre {
-    background-color: #3a3023;
-    color: #f3e7cf;
-  }
-  .dark .code-theme-blue .minotely-editor pre {
-    background-color: #172554;
-    color: #dbeafe;
-  }
-  .dark .code-theme-green .minotely-editor pre {
-    background-color: #0f2e1d;
-    color: #dcfce7;
+  .minotely-editor[contenteditable="false"] .code-language {
+    @apply hidden;
   }
 
   /* Typography settings (users/{uid}/preferences/settings). */
@@ -440,6 +538,11 @@ body {
   .editor-font-mono .minotely-editor,
   .editor-font-mono input[aria-label="Note title"] {
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  /* Google Fonts (D68): the stack is set inline as --editor-font. */
+  .editor-font-web .minotely-editor,
+  .editor-font-web input[aria-label="Note title"] {
+    font-family: var(--editor-font);
   }
   .editor-size-sm .minotely-editor {
     font-size: 0.9375rem;
@@ -541,6 +644,13 @@ body {
 .paper-lined .minotely-editor pre code {
   display: block;
 }
+/* Columns (D66): no gap between stacked columns, so rows stay on the lines. */
+.paper-lined .minotely-editor .columns {
+  row-gap: 0;
+}
+.paper-lined .minotely-editor .column > * + * {
+  margin-block: 0;
+}
 /* Callout: padding top and bottom adds one row (D48). */
 .paper-lined .minotely-editor .callout {
   padding-block: calc(var(--paper-row) / 2);
@@ -551,6 +661,14 @@ body {
 }
 .paper-lined .minotely-editor .callout > * + * {
   margin-top: 0;
+}
+/* Alerts: the title takes one row (D64). */
+.paper-lined .minotely-editor .callout[data-kind] {
+  padding-top: calc(var(--paper-row) * 1.5);
+}
+.paper-lined .minotely-editor .html-comment {
+  border-width: 0;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, currentColor 30%, transparent);
 }
 /* Tables: borders drawn as shadows so they add no height; each text line is one row. */
 .paper-lined .minotely-editor table {

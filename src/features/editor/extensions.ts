@@ -10,9 +10,21 @@ import {
 import { TaskItem, TaskList } from "@tiptap/extension-list";
 import { Placeholder } from "@tiptap/extensions";
 import UniqueID from "@tiptap/extension-unique-id";
-import { Callout } from "./callout";
+import { Callout, CalloutAlertMarkdown } from "./callout";
+import { Column, Columns, ColumnsNormalize } from "./columns";
+import { HtmlComment } from "./html-comment";
+import {
+  HtmlTagInputRules,
+  Inserted,
+  Kbd,
+  Subscript,
+  Superscript,
+} from "./inline-marks";
 import { PageLink } from "./page-link";
 import { NoteImage } from "./image";
+import { TextAlignment } from "./text-align";
+import { TextFont } from "./text-font";
+import { CodeBlock } from "./code-block";
 import { LayoutShortcuts } from "./layout-shortcuts";
 import { Extension, type JSONContent } from "@tiptap/react";
 import { insertOrEditLink, openLink } from "./links";
@@ -49,6 +61,8 @@ export const BLOCK_TYPES = [
   "horizontalRule",
   "pageLink",
   "image",
+  "htmlComment",
+  "columns",
 ];
 
 /**
@@ -58,6 +72,8 @@ export const BLOCK_TYPES = [
 export const editorExtensions = [
   StarterKit.configure({
     heading: { levels: [1, 2, 3] },
+    // Replaced by the highlighted code block below (D70).
+    codeBlock: false,
     // Drop line while dragging a block (D48): drawn by the `.block-drop-cursor` class.
     dropcursor: { color: false, width: 3, class: "block-drop-cursor" },
     // Editing: clicks place the cursor; locked notes are not editable, so links open as normal anchors.
@@ -68,6 +84,7 @@ export const editorExtensions = [
       defaultProtocol: "https",
     },
   }),
+  CodeBlock,
   TaskList,
   TaskItem.configure({
     nested: true,
@@ -81,13 +98,29 @@ export const editorExtensions = [
   Highlight.configure({ multicolor: true }),
   TextStyle,
   Color,
+  // Font of selected text (D69).
+  TextFont,
   Table.configure({ resizable: false }),
   TableRow,
   TableHeader,
   TableCell,
   Callout,
+  CalloutAlertMarkdown,
+  HtmlComment,
+  // Columns side by side (D66).
+  Columns,
+  Column,
+  ColumnsNormalize,
+  // GitHub inline HTML (D64).
+  Subscript,
+  Superscript,
+  Inserted,
+  Kbd,
+  HtmlTagInputRules,
   PageLink,
   NoteImage,
+  // Left / center / right for paragraphs and headings (D67).
+  TextAlignment,
   // Stable block ids for "Copy link to block" (D48); rendered as data-id.
   UniqueID.configure({ types: BLOCK_TYPES }),
   Placeholder.configure({ placeholder: "Start writing…  Type / for blocks" }),

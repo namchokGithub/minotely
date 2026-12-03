@@ -24,9 +24,22 @@ import { deleteDraft, deleteVersions } from "@/lib/db";
 import { toDate } from "@/lib/firestore-utils";
 import { useSnapshotQuery } from "@/lib/use-snapshot-query";
 import { useUid } from "@/features/auth/auth-context";
+import { toNoteBackground, type NoteBackground } from "./note-background";
 import { toNoteIcon } from "./note-icon";
+import { isFontFamily, type FontFamily } from "@/features/settings/fonts";
 import { descendantsOf } from "./tree";
 import type { Note, NoteContentFields, PaperStyle } from "./types";
+import { toSealed } from "@/features/vault/crypto";
+import { getVaultKey } from "@/features/vault/vault-session";
+import {
+  closeSecret,
+  decryptNoteFields,
+  encryptNoteFields,
+  forgetSecret,
+  SECRET_TITLE,
+  useDecryptedNotes,
+  VaultLockedError,
+} from "@/features/vault/secret-notes";
 
 export const notesCol = (uid: string) => collection(db, "users", uid, "notes");
 
@@ -38,21 +51,28 @@ export const BATCH_LIMIT = 400;
 export function toNote(snap: QueryDocumentSnapshot): Note {
   const data = snap.data({ serverTimestamps: "estimate" });
   const createdAt = toDate(data.createdAt);
+  const secret = toSealed(data.secret);
   return {
     id: snap.id,
     bookId: data.bookId,
     // Notes created before D49, and top-level notes, have no `parentId`.
     parentId:
       typeof data.parentId === "string" && data.parentId ? data.parentId : null,
-    title: data.title ?? "",
+    // Secret pages (D72) show a placeholder until decrypted (secret-notes.ts).
+    title: secret ? SECRET_TITLE : (data.title ?? ""),
     // Notes created before D46 have no `icon`.
     icon: typeof data.icon === "string" ? data.icon : "",
-    content: data.content ?? EMPTY_DOC,
-    plainText: data.plainText ?? "",
+    content: secret ? EMPTY_DOC : (data.content ?? EMPTY_DOC),
+    plainText: secret ? "" : (data.plainText ?? ""),
     tags: data.tags ?? [],
     isPinned: data.isPinned ?? false,
     isLocked: data.isLocked ?? false,
     paperStyle: data.paperStyle ?? "plain",
+    // Notes without their own background have no `background` (D65).
+    background: toNoteBackground(data.background),
+    // Notes using the font setting have no `fontFamily` (D69).
+    fontFamily: isFontFamily(data.fontFamily) ? data.fontFamily : null,
+    secret: secret && { sealed: secret, status: "locked" },
     order: data.order ?? createdAt.getTime(),
     createdAt,
     updatedAt: toDate(data.updatedAt),
@@ -66,7 +86,7 @@ function useNotesQuery(
   enabled = true,
 ) {
   const uid = useUid();
-  return useSnapshotQuery<Note[]>(
+  const result = useSnapshotQuery<Note[]>(
     ["notes", uid, ...key],
     (onData, onError) =>
       onSnapshot(
@@ -76,6 +96,9 @@ function useNotesQuery(
       ),
     enabled,
   );
+  // Secret pages read decrypted while unlocked (D72).
+  const data = useDecryptedNotes(uid, result.data);
+  return { data, isPending: result.isPending, isError: result.isError };
 }
 
 /**
@@ -202,17 +225,80 @@ export function saveNoteContent(
     const snap = await tx.get(ref);
     if (!snap.exists()) throw new Error("Note not found");
     const data = snap.data();
-    const remote: NoteContentFields = {
+    // A Secret page (D72) is compared and written encrypted.
+    const sealed = toSealed(data.secret);
+    const key = sealed ? getVaultKey(uid) : null;
+    if (sealed && !key) throw new VaultLockedError();
+    const remote: NoteContentFields =
+      sealed && key
+        ? await decryptNoteFields(key, noteId, sealed)
+        : {
+            title: data.title ?? "",
+            content: data.content ?? EMPTY_DOC,
+            plainText: data.plainText ?? "",
+          };
+    if (base && !sameContent(remote, base) && !sameContent(remote, fields)) {
+      throw new NoteConflictError(remote);
+    }
+    tx.update(
+      ref,
+      key
+        ? {
+            ...SECRET_BLANK,
+            secret: await encryptNoteFields(key, noteId, fields),
+            updatedAt: serverTimestamp(),
+          }
+        : { ...fields, updatedAt: serverTimestamp() },
+    );
+  });
+}
+
+/** What a Secret page keeps in its plain fields (D72); Security Rules require it. */
+const SECRET_BLANK = { title: "", content: EMPTY_DOC, plainText: "" };
+
+/**
+ * Makes a note a Secret page or a normal one again (D72), in a transaction
+ * from what Firestore holds. Needs Secret pages unlocked and the server. Like
+ * pin and paper style, it keeps `updatedAt`, so the note stays where it is
+ * in lists sorted by Updated.
+ */
+export function setNoteSecret(uid: string, noteId: string, secret: boolean) {
+  const key = getVaultKey(uid);
+  if (!key) return Promise.reject(new VaultLockedError());
+  const ref = doc(notesCol(uid), noteId);
+  return runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) throw new Error("Note not found");
+    const data = snap.data();
+    const sealed = toSealed(data.secret);
+    if (Boolean(sealed) === secret) return;
+    if (sealed) {
+      const fields = await decryptNoteFields(key, noteId, sealed);
+      tx.update(ref, {
+        ...fields,
+        secret: deleteField(),
+      });
+      return;
+    }
+    const fields: NoteContentFields = {
       title: data.title ?? "",
       content: data.content ?? EMPTY_DOC,
       plainText: data.plainText ?? "",
     };
-    if (base && !sameContent(remote, base) && !sameContent(remote, fields)) {
-      throw new NoteConflictError(remote);
-    }
-    tx.update(ref, { ...fields, updatedAt: serverTimestamp() });
+    tx.update(ref, {
+      ...SECRET_BLANK,
+      secret: await encryptNoteFields(key, noteId, fields),
+    });
+  }).then(() => {
+    // Just made secret: show it locked here, so it is clear it is protected (D72).
+    if (secret) closeSecret(noteId);
+    else forgetSecret(noteId);
   });
 }
+
+/** A Secret page whose text is not available (locked, or failed to decrypt). */
+export const isSecretClosed = (note: Note) =>
+  note.secret !== null && note.secret.status !== "open";
 
 export function setNotePinned(uid: string, noteId: string, isPinned: boolean) {
   return updateDoc(doc(notesCol(uid), noteId), { isPinned });
@@ -240,6 +326,34 @@ export function setNotePaperStyle(
   paperStyle: PaperStyle,
 ) {
   return updateDoc(doc(notesCol(uid), noteId), { paperStyle });
+}
+
+/**
+ * Sets the note's own background around the page, or removes it with null so
+ * the device default shows (D65). Like paper style, it does not bump `updatedAt`.
+ */
+export function setNoteBackground(
+  uid: string,
+  noteId: string,
+  background: NoteBackground | null,
+) {
+  return updateDoc(doc(notesCol(uid), noteId), {
+    background: background ?? deleteField(),
+  });
+}
+
+/**
+ * Sets the note's own font, or removes it with null so the font setting for
+ * all notes applies (D69). Like paper style, it does not bump `updatedAt`.
+ */
+export function setNoteFont(
+  uid: string,
+  noteId: string,
+  fontFamily: FontFamily | null,
+) {
+  return updateDoc(doc(notesCol(uid), noteId), {
+    fontFamily: fontFamily ?? deleteField(),
+  });
 }
 
 type NoteUpdate = { ref: DocumentReference; data: UpdateData<DocumentData> };
@@ -392,6 +506,7 @@ export async function appendPageLink(
   parent: Note,
   child: Pick<Note, "id" | "bookId" | "title">,
 ) {
+  if (isSecretClosed(parent)) throw new VaultLockedError();
   // Loaded on demand: the Tiptap schema and Markdown live with the editor.
   const [{ plainTextOf }, { parseContent }] = await Promise.all([
     import("@/features/data/markdown"),
@@ -419,6 +534,7 @@ export async function appendPageLink(
 
 /** Renames a note from a Page line (D50), with the conflict check of D32. */
 export function renameNote(uid: string, note: Note, title: string) {
+  if (isSecretClosed(note)) return Promise.reject(new VaultLockedError());
   return saveNoteContent(
     uid,
     note.id,

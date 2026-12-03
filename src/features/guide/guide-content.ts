@@ -1,0 +1,354 @@
+/**
+ * What the Guide lists (D71): every tool in the app, grouped, with how to reach
+ * it. Shortcut `keys` use the "Mod+Shift+H" form (shown as ⌘⇧H or Ctrl+Shift+H).
+ * `desktop` items need a mouse or keyboard and are hidden on phones.
+ */
+export type GuideItem = {
+  title: string;
+  detail: string;
+  /** Typed text that triggers it, shown as code (`# `, `/`). */
+  type?: string;
+  keys?: string[];
+  desktop?: boolean;
+};
+
+export type GuideSection = {
+  id: string;
+  title: string;
+  /** Hidden on phones (the keyboard shortcuts list). */
+  desktop?: boolean;
+  items: GuideItem[];
+};
+
+export const GUIDE: GuideSection[] = [
+  {
+    id: "markdown",
+    title: "Type to format",
+    items: [
+      {
+        title: "Headings",
+        detail: "At the start of a line.",
+        type: "# ## ###",
+      },
+      { title: "Bulleted list", detail: "At the start of a line.", type: "- " },
+      {
+        title: "Numbered list",
+        detail: "At the start of a line.",
+        type: "1. ",
+      },
+      { title: "Checklist", detail: "At the start of a line.", type: "[ ] " },
+      { title: "Quote", detail: "At the start of a line.", type: "> " },
+      {
+        title: "Code block",
+        detail: "Add a language after the backticks, e.g. ```js.",
+        type: "``` ",
+      },
+      { title: "Callout", detail: "A tinted box.", type: "!> " },
+      {
+        title: "GitHub alert",
+        detail:
+          "At the start of a line or a quote, then a space: NOTE, TIP, IMPORTANT, WARNING, CAUTION.",
+        type: "[!NOTE] ",
+      },
+      {
+        title: "Hidden comment",
+        detail:
+          "Text kept in the note but left out of search. Enter leaves it.",
+        type: "<!-- ",
+      },
+      {
+        title: "Bold, italic, highlight, inline code",
+        detail: "Wrap the words.",
+        type: "**b** *i* ==h== `c`",
+      },
+      {
+        title: "Keyboard key, sub/superscript, underline",
+        detail: "Typed tags turn into formatting as you close them.",
+        type: "<kbd>Ctrl</kbd> <sub> <sup> <ins> <u>",
+      },
+      { title: "Line break", detail: "Inside a paragraph.", type: "<br>" },
+      { title: "Divider", detail: "On its own line.", type: "---" },
+      {
+        title: "Paste Markdown",
+        detail:
+          "Pasted Markdown becomes rich text; Ctrl/⌘+Shift+V pastes plain text.",
+        keys: ["Mod+Shift+V"],
+      },
+    ],
+  },
+  {
+    id: "blocks",
+    title: "Blocks",
+    items: [
+      {
+        title: "/ menu",
+        detail:
+          "Text, headings, lists, quote, callout, alerts, hidden comment, code, table, image, 2–4 columns, divider, sub-page.",
+        type: "/",
+      },
+      {
+        title: "+ beside a block",
+        detail:
+          "Adds a block below (Alt/⌥ + click: above) and opens the / menu.",
+        desktop: true,
+      },
+      {
+        title: "⠿ beside a block",
+        detail:
+          "Drag to move. Click for Duplicate, Delete, Turn into, Move to another note, Copy link to block, Side by side with next, Unwrap columns. With the menu open, Backspace or Delete deletes the block.",
+        desktop: true,
+      },
+      {
+        title: "Columns",
+        detail:
+          "/ 2, 3 or 4 columns, or drag a block by ⠿ to the left or right edge of another. Blocks in a column have their own ⠿. Backspace at the start of a column joins it to the one before. Columns stack on phones.",
+      },
+      {
+        title: "Table",
+        detail: "Toolbar → Table: insert, add or delete rows and columns.",
+      },
+    ],
+  },
+  {
+    id: "formatting",
+    title: "Formatting",
+    items: [
+      {
+        title: "Toolbar",
+        detail:
+          "Bold, italic, underline, superscript, subscript, keyboard key, text font, color, highlight, alignment, checklist, link, code block, table.",
+      },
+      {
+        title: "Floating toolbar",
+        detail:
+          "Select text: bold, italic, text font, color, highlight, alignment, link.",
+      },
+      {
+        title: "Text font",
+        detail:
+          "Font of the selected text; Default uses the note's font. Kept in Markdown mode; left out of exports.",
+      },
+      {
+        title: "Text alignment",
+        detail:
+          "Left, center or right for paragraphs and headings. Kept in Markdown mode; left out of exports.",
+      },
+      {
+        title: "Right-click in the editor",
+        detail:
+          "Find in note, Save, copy as Markdown or plain text, spell check, suggestions, export.",
+        desktop: true,
+      },
+      {
+        title: "Links",
+        detail: "Ctrl/⌘+K adds or edits a link; Alt/⌥+Enter opens it.",
+        keys: ["Mod+K", "Alt+Enter"],
+      },
+    ],
+  },
+  {
+    id: "images",
+    title: "Images",
+    items: [
+      {
+        title: "Add an image",
+        detail:
+          "Paste an https image link, or / Image. Images load from their site; nothing is uploaded.",
+      },
+      {
+        title: "Resize and align",
+        detail:
+          "Drag the corner or side handles. Select the image for left, center, right.",
+      },
+      {
+        title: "Side by side",
+        detail:
+          "Image toolbar → Side by side: the image and the next block become two columns.",
+      },
+      {
+        title: "Edit image URL",
+        detail: "Image toolbar → link icon. Size and alignment stay.",
+      },
+    ],
+  },
+  {
+    id: "code",
+    title: "Code blocks",
+    items: [
+      {
+        title: "Language",
+        detail:
+          "Menu at the block's top right (hover). No language: plain text, never guessed.",
+      },
+      {
+        title: "Theme",
+        detail:
+          "Same menu → Theme for this block, or Page appearance → Code theme for this device.",
+      },
+    ],
+  },
+  {
+    id: "find",
+    title: "Search and find",
+    items: [
+      {
+        title: "Search all notes",
+        detail: "Titles, text and tags of every book.",
+        keys: ["Mod+K"],
+      },
+      {
+        title: "Find and replace in the note",
+        detail: "Also in the editor's right-click menu: Find in note….",
+        keys: ["Mod+F"],
+      },
+    ],
+  },
+  {
+    id: "suggestions",
+    title: "Suggestions",
+    items: [
+      {
+        title: "Accept",
+        detail:
+          "Tab takes the gray suggestion. Words come from your notes on this device and common Thai words.",
+      },
+      {
+        title: "Choose from three",
+        detail:
+          "↑ enters the suggestion bar, ←/→ move, Enter or Tab take, ↓ or Esc leave.",
+      },
+      {
+        title: "Turn off or clear",
+        detail:
+          "Editor right-click → Suggestions turns them on or off; Data menu → Clear suggestion data… forgets the words.",
+      },
+    ],
+  },
+  {
+    id: "pages",
+    title: "Notes and pages",
+    items: [
+      {
+        title: "Sub-pages",
+        detail:
+          "Up to 3 levels: / Sub-page, or Add sub-page in the Notes column.",
+      },
+      {
+        title: "Icon, tags, pin, lock",
+        detail:
+          "Icon before the title; tags under it; pin and lock in the note header.",
+      },
+      {
+        title: "Save and sync",
+        detail:
+          "Auto Save keeps a local draft and syncs; Ctrl/⌘+S syncs now. Gray = synced.",
+        keys: ["Mod+S"],
+      },
+      {
+        title: "Hide preview",
+        detail:
+          "Eye button in the note header: this note shows only its title and icon, with gray lines for the text. Data menu or Settings → Hide preview of all notes. This device only.",
+      },
+      {
+        title: "Version history",
+        detail:
+          "History button in the note header: Auto and Manual versions on this device.",
+      },
+      {
+        title: "Changed on another device",
+        detail:
+          "A dialog compares both versions (like git) and lets you keep either or both.",
+      },
+      {
+        title: "Trash",
+        detail:
+          "Deleted notes stay in Trash until restored or deleted forever.",
+      },
+    ],
+  },
+  {
+    id: "appearance",
+    title: "Appearance (T menu)",
+    items: [
+      {
+        title: "Paper",
+        detail: "Plain, Margin, Lined, Grid, Dotted, per note.",
+      },
+      {
+        title: "Page width",
+        detail: "Default, A5, A4, Letter, A3, Full, this device.",
+      },
+      {
+        title: "Background…",
+        detail:
+          "Color or image around the page, for this note (synced) or all notes on this device; page opacity.",
+      },
+      {
+        title: "Fonts",
+        detail:
+          "Font (this note) and Font (all notes): system fonts and Google Fonts (Thai, English, Chinese, Korean, Japanese).",
+      },
+      { title: "Size", detail: "Small, Medium, Large for all notes." },
+      { title: "Code theme", detail: "Highlight.js themes, this device." },
+      {
+        title: "Right-click",
+        detail: "Right-click the background around the page for the same menu.",
+        desktop: true,
+      },
+    ],
+  },
+  {
+    id: "data",
+    title: "Data",
+    items: [
+      {
+        title: "Export this page",
+        detail:
+          "T menu or right-click: Export Markdown (.md) or Export plain text (.txt).",
+      },
+      {
+        title: "Backup and import",
+        detail:
+          "Data menu (gear at the bottom of the Library): Export all as a JSON backup, Import….",
+      },
+      {
+        title: "Secret pages",
+        detail:
+          "Note ⋯ or right-click → Make secret: the title and text are encrypted before saving and open only with the master password. Data menu or Settings → Secret pages: password, recovery key, lock. Locks on reload and after 15 minutes idle.",
+      },
+    ],
+  },
+  {
+    id: "keys",
+    title: "Keyboard shortcuts",
+    desktop: true,
+    items: [
+      { title: "Bold", detail: "", keys: ["Mod+B"] },
+      { title: "Italic", detail: "", keys: ["Mod+I"] },
+      { title: "Underline", detail: "", keys: ["Mod+U"] },
+      { title: "Highlight", detail: "", keys: ["Mod+Shift+H"] },
+      {
+        title: "Superscript / subscript",
+        detail: "",
+        keys: ["Mod+.", "Mod+,"],
+      },
+      { title: "Keyboard key", detail: "", keys: ["Mod+Shift+K"] },
+      { title: "Checklist", detail: "", keys: ["Mod+Shift+9"] },
+      { title: "Code block", detail: "", keys: ["Mod+Alt+C"] },
+      { title: "Link", detail: "", keys: ["Mod+K"] },
+      { title: "Find and replace", detail: "", keys: ["Mod+F"] },
+      { title: "Sync now", detail: "", keys: ["Mod+S"] },
+      { title: "Paste as plain text", detail: "", keys: ["Mod+Shift+V"] },
+      { title: "Accept suggestion", detail: "", keys: ["Tab"] },
+    ],
+  },
+];
+
+/** Greetings in the speech bubble by the Guide button; one at random per app open (D71). */
+export const GREETINGS: { en: string; th: string }[] = [
+  { en: "Stuck again?", th: "ติดปัญหาอีกแล้วเหรอ?" },
+  { en: "Skill issue?", th: "ฝีมือไม่ถึงเหรอ?" },
+  { en: "Ctrl+Z your life?", th: "อยาก Undo ชีวิตไหม?" },
+  { en: "Lost, aren't we?", th: "หลงทางแล้วสินะ?" },
+  { en: "Work smarter, not harder.", th: "ใช้สมองหน่อย อย่าใช้แต่แรง" },
+];

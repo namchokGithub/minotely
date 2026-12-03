@@ -1,20 +1,29 @@
 import type { ComponentProps } from "react";
 import { useEditorState, type Editor } from "@tiptap/react";
 import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
   Bold,
   Code2,
   Highlighter,
   Italic,
+  Keyboard,
   Link2,
   ListTodo,
   Palette,
+  Subscript,
+  Superscript,
   Table as TableIcon,
+  Type,
+  Underline,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -22,6 +31,11 @@ import { cn } from "@/lib/utils";
 import { shortcut } from "@/lib/shortcuts";
 import { HIGHLIGHT_COLORS, TEXT_COLORS } from "./extensions";
 import { insertOrEditLink } from "./links";
+import { TEXT_ALIGNS, type TextAlign } from "./text-align";
+import { Fragment } from "react";
+import { FONT_GROUPS, isFontFamily } from "@/features/settings/fonts";
+
+const ALIGN_ICON = { left: AlignLeft, center: AlignCenter, right: AlignRight };
 
 export function EditorToolbar({
   editor,
@@ -39,12 +53,20 @@ export function EditorToolbar({
     selector: ({ editor: e }) => ({
       bold: e.isActive("bold"),
       italic: e.isActive("italic"),
+      underline: e.isActive("underline") || e.isActive("inserted"),
+      superscript: e.isActive("superscript"),
+      subscript: e.isActive("subscript"),
+      kbd: e.isActive("kbd"),
       highlight: e.isActive("highlight"),
       color: e.getAttributes("textStyle").color as string | undefined,
+      font: e.getAttributes("textStyle").font as unknown,
       codeBlock: e.isActive("codeBlock"),
       table: e.isActive("table"),
       taskList: e.isActive("taskList"),
       link: e.isActive("link"),
+      align: (e.getAttributes("paragraph").textAlign ??
+        e.getAttributes("heading").textAlign ??
+        "left") as TextAlign,
     }),
   });
   const chain = () => editor.chain().focus();
@@ -72,6 +94,82 @@ export function EditorToolbar({
         >
           <Italic />
         </ToolButton>
+        {/* GitHub inline HTML (D64): top toolbar only; the floating one stays short. */}
+        {!inline && (
+          <>
+            <ToolButton
+              label="Underline"
+              keys="Mod+U"
+              active={state.underline}
+              onClick={() =>
+                // `<ins>` from GitHub Markdown is underline too: one button clears either.
+                editor.isActive("inserted")
+                  ? chain().unsetMark("inserted").run()
+                  : chain().toggleUnderline().run()
+              }
+            >
+              <Underline />
+            </ToolButton>
+            <ToolButton
+              label="Superscript"
+              keys="Mod+."
+              active={state.superscript}
+              onClick={() => chain().toggleSuperscript().run()}
+            >
+              <Superscript />
+            </ToolButton>
+            <ToolButton
+              label="Subscript"
+              keys="Mod+,"
+              active={state.subscript}
+              onClick={() => chain().toggleSubscript().run()}
+            >
+              <Subscript />
+            </ToolButton>
+            <ToolButton
+              label="Keyboard key"
+              keys="Mod+Shift+K"
+              active={state.kbd}
+              onClick={() => chain().toggleKbd().run()}
+            >
+              <Keyboard />
+            </ToolButton>
+          </>
+        )}
+
+        {/* Font of the selected text (D69), in both toolbars. */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <ToolButton
+              menu
+              label="Text font"
+              active={isFontFamily(state.font)}
+            >
+              <Type />
+            </ToolButton>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-auto min-w-56">
+            <DropdownMenuItem onSelect={() => chain().unsetTextFont().run()}>
+              Default (note font)
+              {!isFontFamily(state.font) && " ✓"}
+            </DropdownMenuItem>
+            {FONT_GROUPS.map((group) => (
+              <Fragment key={group.label}>
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel>{group.label}</DropdownMenuLabel>
+                {group.fonts.map((font) => (
+                  <DropdownMenuItem
+                    key={font.value}
+                    onSelect={() => chain().setTextFont(font.value).run()}
+                  >
+                    {font.label}
+                    {state.font === font.value && " ✓"}
+                  </DropdownMenuItem>
+                ))}
+              </Fragment>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -129,6 +227,36 @@ export function EditorToolbar({
             <DropdownMenuItem onSelect={() => chain().unsetHighlight().run()}>
               None
             </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        {/* Text alignment (D67): in the top and the floating toolbar. */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <ToolButton
+              menu
+              label="Text alignment"
+              active={state.align !== "left"}
+            >
+              {(() => {
+                const Icon = ALIGN_ICON[state.align];
+                return <Icon />;
+              })()}
+            </ToolButton>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-auto min-w-40">
+            {TEXT_ALIGNS.map(({ value, label }) => {
+              const Icon = ALIGN_ICON[value];
+              return (
+                <DropdownMenuItem
+                  key={value}
+                  onSelect={() => chain().setTextAlign(value).run()}
+                >
+                  <Icon /> {label}
+                  {state.align === value && " ✓"}
+                </DropdownMenuItem>
+              );
+            })}
           </DropdownMenuContent>
         </DropdownMenu>
 

@@ -3,6 +3,8 @@ import { deleteDraft, putDraft } from "@/lib/db";
 import { NoteConflictError, saveNoteContent } from "@/features/notes/api";
 import type { NoteContentFields } from "@/features/notes/types";
 import { AUTO_VERSION_GAP_MS, saveVersion } from "@/features/versions/api";
+import { clearLocalEdit, setLocalEdit } from "@/features/notes/local-edits";
+import { recordNoteText } from "./word-stats";
 
 export type SaveStatus =
   "idle" | "local" | "syncing" | "synced" | "offline" | "error" | "conflict";
@@ -19,6 +21,8 @@ const IDLE_DELAY_MS = 30_000;
 /** While typing keeps going, sync at least this often (D32). */
 const MAX_WAIT_MS = 5 * 60_000;
 const RETRY_DELAY_MS = 30_000;
+/** Ctrl/⌘+S writes at most once in this long; a press inside it syncs at its end (D57). */
+const MANUAL_GAP_MS = 5_000;
 
 /**
  * Auto Save for one note (D12, D32). Every change is written to a local Dexie
@@ -27,7 +31,8 @@ const RETRY_DELAY_MS = 30_000;
  * close and reconnect. Nothing is sent while offline. Each sync checks that the
  * note in Firestore is still the version this edit started from; if another
  * device changed it, syncing stops until the user chooses a version.
- * The draft is deleted only after Firestore confirms the latest change.
+ * The draft is deleted only after Firestore confirms the latest change. An edit
+ * that ends where Firestore already is (typed back, undone) is not sent.
  * Local version history (D42): the content from before the first edit and, at
  * most every 10 min, the content of a successful sync are kept as Auto versions.
  */
@@ -51,6 +56,8 @@ export function useAutoSave(
     let firstPendingAt: number | null = null;
     let inFlight: Promise<void> | null = null;
     let keptOriginal = false;
+    let lastManualAt = 0;
+    let manualTimer: ReturnType<typeof setTimeout> | undefined;
 
     const autoVersion = (fields: ContentBase, minGapMs: number) => {
       saveVersion(uid, noteId, fields, "auto", minGapMs).catch((error) =>
@@ -82,6 +89,10 @@ export function useAutoSave(
       }).catch((error) => console.error("Saving local draft failed", error));
     }
 
+    /** Same title and content as Firestore holds (an edit undone or typed back). */
+    const unchanged = (fields: ContentBase) =>
+      fields.title === base.title && fields.content === base.content;
+
     /** One sync at a time; a call during a sync returns that sync's promise. */
     function flush(overwrite = false): Promise<void> {
       if (inFlight) return inFlight;
@@ -94,7 +105,20 @@ export function useAutoSave(
 
     async function sync(overwrite: boolean) {
       clearTimeout(timer);
+      clearTimeout(manualTimer);
+      manualTimer = undefined;
       if (!pending || saving || (blocked && !overwrite)) return;
+      if (!overwrite && unchanged(pending)) {
+        // Nothing to send: Firestore already holds this. No read, no write.
+        pending = null;
+        firstPendingAt = null;
+        clearLocalEdit(noteId);
+        deleteDraft(noteId).catch((error) =>
+          console.error("Deleting local draft failed", error),
+        );
+        setStatus("synced");
+        return;
+      }
       if (!navigator.onLine) {
         setStatus("offline");
         return;
@@ -110,7 +134,12 @@ export function useAutoSave(
         base = fields;
         saving = false;
         autoVersion(fields, AUTO_VERSION_GAP_MS);
+        // Suggestions from every note (D62): count the words this sync added.
+        recordNoteText(uid, noteId, null, fields.plainText).catch((error) =>
+          console.error("Counting words failed", error),
+        );
         if (savedRevision === revision) {
+          clearLocalEdit(noteId);
           await deleteDraft(noteId);
           setStatus("synced");
         } else if (pending) {
@@ -145,15 +174,37 @@ export function useAutoSave(
       revision += 1;
       pending = fields;
       writeDraft(fields);
+      setLocalEdit(noteId, fields.title);
       if (blocked) return;
       setStatus(navigator.onLine ? "local" : "offline");
       scheduleSync();
     }
 
-    /** Ctrl/⌘+S: sync now; with nothing pending, confirm "Synced". */
+    /**
+     * Ctrl/⌘+S: sync now; with nothing pending, confirm "Synced". Rapid presses
+     * write at most once per MANUAL_GAP_MS; the latest change syncs at its end (D57).
+     */
     function saveNow() {
       if (blocked) return;
-      if (!pending && !saving) setStatus((s) => (s === "idle" ? "synced" : s));
+      if (!pending && !saving) {
+        setStatus((s) => (s === "idle" ? "synced" : s));
+        return;
+      }
+      // Back to the synced text: settle at once, no write to wait for.
+      if (pending && !saving && unchanged(pending)) {
+        void flush();
+        return;
+      }
+      const wait = lastManualAt + MANUAL_GAP_MS - Date.now();
+      if (wait > 0) {
+        manualTimer ??= setTimeout(() => {
+          manualTimer = undefined;
+          lastManualAt = Date.now();
+          void flush();
+        }, wait);
+        return;
+      }
+      lastManualAt = Date.now();
       void flush();
     }
 
@@ -190,6 +241,7 @@ export function useAutoSave(
       clearTimeout(timer);
       setConflict(null);
       setStatus("synced");
+      clearLocalEdit(noteId);
       deleteDraft(noteId).catch((error) =>
         console.error("Deleting local draft failed", error),
       );

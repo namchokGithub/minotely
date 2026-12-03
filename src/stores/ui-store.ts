@@ -3,9 +3,30 @@ import { persist } from "zustand/middleware";
 import type { NoteSort } from "@/features/notes/types";
 import { clamp, LIBRARY_WIDTH, NOTES_WIDTH } from "@/app/panel-sizes";
 import { isPageWidth, type PageWidth } from "@/features/editor/page-width";
-import { isCodeTheme, type CodeTheme } from "@/features/editor/code-theme";
+import { toCodeTheme, type CodeTheme } from "@/features/editor/code-theme";
 
 export type ThemePreference = "system" | "light" | "dark";
+
+/** The window corner the Guide button sits in (D71). */
+export type GuideCorner =
+  "bottom-right" | "bottom-left" | "top-right" | "top-left";
+
+const GUIDE_CORNERS: GuideCorner[] = [
+  "bottom-right",
+  "bottom-left",
+  "top-right",
+  "top-left",
+];
+
+/** Anything else (an old or hand-edited value) reads as the bottom right. */
+export const toGuideCorner = (value: unknown): GuideCorner =>
+  GUIDE_CORNERS.find((corner) => corner === value) ?? "bottom-right";
+
+export type LastOpened = {
+  uid: string;
+  bookId: string;
+  noteId: string | null;
+};
 
 type UiState = {
   theme: ThemePreference;
@@ -16,7 +37,15 @@ type UiState = {
   noteSort: NoteSort;
   /** Page column width preset for all notes, this device only (D45). */
   pageWidth: PageWidth;
-  /** Code block colors for all notes, this device only (D48). */
+  /** Page column opacity 0–100 for all notes, this device only; the background around it shows through. */
+  pageOpacity: number;
+  /** Preview off for all notes (this device, Settings, D74): title and gray lines instead of the text. */
+  previewHidden: boolean;
+  /** Notes with their preview off on this device (eye button, D74). */
+  hiddenPreviews: string[];
+  /** The corner the Guide button was dragged to, this device (D71). */
+  guideCorner: GuideCorner;
+  /** Code block theme for all notes, this device only (D70). */
   codeTheme: CodeTheme;
   /** Notes whose sub-pages are hidden in the Notes column, this device (D49). */
   collapsedNotes: string[];
@@ -26,18 +55,25 @@ type UiState = {
   notesWidth: number;
   /** Book opened last; the mobile Notes tab returns to it (D30). */
   lastBookId: string | null;
+  /** Book and page opened last, per account; reopened when a new tab starts at "/" (D56). */
+  lastOpened: LastOpened | null;
   setTheme: (theme: ThemePreference) => void;
   toggleBooksSidebar: () => void;
   setBooksSidebarOpen: (booksSidebarOpen: boolean) => void;
   toggleNotesPanel: () => void;
   setNoteSort: (noteSort: NoteSort) => void;
   setPageWidth: (pageWidth: PageWidth) => void;
+  setPageOpacity: (pageOpacity: number) => void;
+  setPreviewHidden: (previewHidden: boolean) => void;
+  toggleNotePreview: (noteId: string) => void;
+  setGuideCorner: (guideCorner: GuideCorner) => void;
   setCodeTheme: (codeTheme: CodeTheme) => void;
   toggleNoteCollapsed: (noteId: string) => void;
   setSearchOpen: (searchOpen: boolean) => void;
   setLibraryWidth: (width: number) => void;
   setNotesWidth: (width: number) => void;
   setLastBookId: (bookId: string | null) => void;
+  setLastOpened: (lastOpened: LastOpened | null) => void;
 };
 
 export const useUiStore = create<UiState>()(
@@ -48,12 +84,17 @@ export const useUiStore = create<UiState>()(
       notesPanelOpen: true,
       noteSort: "updated",
       pageWidth: "default",
-      codeTheme: "default",
+      pageOpacity: 100,
+      previewHidden: false,
+      hiddenPreviews: [],
+      guideCorner: "bottom-right",
+      codeTheme: "auto",
       collapsedNotes: [],
       searchOpen: false,
       libraryWidth: LIBRARY_WIDTH.default,
       notesWidth: NOTES_WIDTH.default,
       lastBookId: null,
+      lastOpened: null,
       setTheme: (theme) => set({ theme }),
       toggleBooksSidebar: () =>
         set((state) => ({ booksSidebarOpen: !state.booksSidebarOpen })),
@@ -62,17 +103,33 @@ export const useUiStore = create<UiState>()(
       setNoteSort: (noteSort) => set({ noteSort }),
       setPageWidth: (pageWidth) =>
         set({ pageWidth: isPageWidth(pageWidth) ? pageWidth : "default" }),
+      setPreviewHidden: (previewHidden) =>
+        set({ previewHidden: previewHidden === true }),
+      toggleNotePreview: (noteId) =>
+        set((state) => ({
+          hiddenPreviews: state.hiddenPreviews.includes(noteId)
+            ? state.hiddenPreviews.filter((id) => id !== noteId)
+            : [...state.hiddenPreviews, noteId],
+        })),
+      setPageOpacity: (pageOpacity) =>
+        set({
+          pageOpacity: Number.isFinite(pageOpacity)
+            ? clamp(Math.round(pageOpacity), 0, 100)
+            : 100,
+        }),
+      setGuideCorner: (guideCorner) =>
+        set({ guideCorner: toGuideCorner(guideCorner) }),
       toggleNoteCollapsed: (noteId) =>
         set((state) => ({
           collapsedNotes: state.collapsedNotes.includes(noteId)
             ? state.collapsedNotes.filter((id) => id !== noteId)
             : [...state.collapsedNotes, noteId],
         })),
-      setCodeTheme: (codeTheme) =>
-        set({ codeTheme: isCodeTheme(codeTheme) ? codeTheme : "default" }),
+      setCodeTheme: (codeTheme) => set({ codeTheme: toCodeTheme(codeTheme) }),
       setBooksSidebarOpen: (booksSidebarOpen) => set({ booksSidebarOpen }),
       setSearchOpen: (searchOpen) => set({ searchOpen }),
       setLastBookId: (lastBookId) => set({ lastBookId }),
+      setLastOpened: (lastOpened) => set({ lastOpened }),
       setLibraryWidth: (width) =>
         set({
           libraryWidth: clamp(width, LIBRARY_WIDTH.min, LIBRARY_WIDTH.max),
@@ -89,12 +146,26 @@ export const useUiStore = create<UiState>()(
         notesPanelOpen: state.notesPanelOpen,
         noteSort: state.noteSort,
         pageWidth: state.pageWidth,
+        pageOpacity: state.pageOpacity,
+        previewHidden: state.previewHidden,
+        hiddenPreviews: state.hiddenPreviews,
+        guideCorner: state.guideCorner,
         codeTheme: state.codeTheme,
         collapsedNotes: state.collapsedNotes,
         libraryWidth: state.libraryWidth,
         notesWidth: state.notesWidth,
         lastBookId: state.lastBookId,
+        lastOpened: state.lastOpened,
       }),
     },
   ),
 );
+
+/** Whether this note shows only its title (D74): its own eye button, or Settings for all notes. */
+export const usePreviewHidden = (noteId: string) =>
+  useUiStore(
+    (state) =>
+      state.previewHidden ||
+      (Array.isArray(state.hiddenPreviews) &&
+        state.hiddenPreviews.includes(noteId)),
+  );

@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -8,7 +9,7 @@ import {
 } from "react";
 import { Spinner } from "@/components/spinner";
 import { Link } from "react-router";
-import { EditorContent, useEditor } from "@tiptap/react";
+import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import { toast } from "sonner";
 import {
   AlertCircle,
@@ -25,34 +26,54 @@ import {
   LockOpen,
   Pin,
   PinOff,
+  Search,
+  ShieldCheck,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { getDraft, type NoteDraft } from "@/lib/db";
+import { downloadFile, toFileName } from "@/features/data/download";
+import { allowAction, CREATE_GAP_MS, TOGGLE_GAP_MS } from "@/lib/action-gate";
 import { cn } from "@/lib/utils";
 import { useUid } from "@/features/auth/auth-context";
 import { useSettings } from "@/features/settings/api";
-import { setNoteLocked, setNotePinned, useNotes } from "@/features/notes/api";
+import {
+  useWebFont,
+  useWebFonts,
+  webFontStack as fontStackOf,
+} from "@/features/settings/fonts";
+import { textFontsOf } from "./text-font";
+import { blockThemesOf, toCodeTheme, useCodeTheme } from "./code-theme";
+import {
+  setNoteBackground,
+  setNoteLocked,
+  setNotePinned,
+  useAllNotes,
+  useNotes,
+} from "@/features/notes/api";
 import type { Note, NoteContentFields } from "@/features/notes/types";
 import { AppearanceItems, AppearanceMenu } from "./appearance-menu";
 import { BackgroundDialog } from "./background-dialog";
+import { ImageUrlDialog } from "./image-url-dialog";
+import { SecretLocked } from "@/features/vault/secret-locked";
 import { copySelectionAsMarkdown } from "./copy-markdown";
 import { parsePastedMarkdown } from "./paste-markdown";
-import { pageBackgroundStyle, usePageBackground } from "./page-background";
+import {
+  pageBackgroundStyle,
+  usePageBackground,
+  type PageBackground,
+} from "./page-background";
 import { PAGE_WIDTHS } from "./page-width";
-import { useUiStore } from "@/stores/ui-store";
+import { usePreviewHidden, useUiStore } from "@/stores/ui-store";
 import { AppContextMenu } from "@/components/app-context-menu";
 import { contextKit } from "@/components/menu-kit";
-import { isMarkdownCopyShortcut, isSaveShortcut } from "@/lib/shortcuts";
+import {
+  findShortcut,
+  isMarkdownCopyShortcut,
+  isSaveShortcut,
+  shortcut,
+} from "@/lib/shortcuts";
 import { EditorContextItems } from "./editor-context-menu";
 import { EditorToolbar } from "./editor-toolbar";
 import {
@@ -78,20 +99,31 @@ import { BlockControls } from "./block-controls";
 import { BlockDragDrop } from "./block-drag";
 import { GhostSuggest, setGhostSuggestEnabled } from "./ghost-suggest";
 import {
+  loadWordStats,
+  rememberNoteText,
+  seedWordStats,
+  setSuggestionBook,
+} from "./word-stats";
+import {
   getSuggestionsEnabled,
   saveSuggestionsEnabled,
 } from "./suggestions-setting";
 import { FloatingToolbar } from "./floating-toolbar";
 import { ImageToolbar } from "./image-toolbar";
+import { SuggestionBar } from "./suggestion-bar";
 import { SlashCommand, SlashMenuStore, type SlashItem } from "./slash-command";
 import { SlashMenu } from "./slash-menu";
 import { TagEditor } from "./tag-editor";
 import { editorExtensions, parseContent } from "./extensions";
 import { useAutoSave, type SaveStatus } from "./use-auto-save";
 import { VersionHistory } from "@/features/versions/version-history";
+import { ConflictDialog } from "./conflict-dialog";
+import { FindBar } from "./find-bar";
+import { FindReplace, INITIAL_FIND, type FindState } from "./find-replace";
 import {
   contentToMarkdown,
   markdownToContent,
+  noteToMarkdown,
   plainTextOf,
 } from "@/features/data/markdown";
 
@@ -110,7 +142,16 @@ export function EditorPanel({ bookId, noteId }: EditorPanelProps) {
   if (!noteId) body = <PanelMessage>Select a note.</PanelMessage>;
   else if (notes.isPending) body = <LoadingMessage />;
   else if (!note) body = <PanelMessage>Note not found.</PanelMessage>;
-  else body = <DraftLoader key={note.id} note={note} />;
+  // Secret page (D72): the editor mounts only with the decrypted text.
+  else if (note.secret && note.secret.status !== "open") {
+    body = (
+      <SecretLocked
+        key={note.id}
+        noteId={note.id}
+        failed={note.secret.status === "failed"}
+      />
+    );
+  } else body = <DraftLoader key={note.id} note={note} />;
 
   return (
     <div className="flex h-full flex-col">
@@ -157,6 +198,9 @@ function DraftLoader({ note }: { note: Note }) {
   return <NoteEditor note={note} draft={draft} />;
 }
 
+/** Pause after the last background change before it is written (D65). */
+const BACKGROUND_WRITE_DELAY_MS = 600;
+
 function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   const uid = useUid();
   // Sub-pages (D49): breadcrumb and list come from the book's live notes.
@@ -186,11 +230,70 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   );
   const rawTextarea = useRef<HTMLTextAreaElement>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [find, setFind] = useState<FindState>(INITIAL_FIND);
+  const updateFind = useCallback(
+    (patch: Partial<FindState>) => setFind((f) => ({ ...f, ...patch })),
+    [],
+  );
+  /** Set by the right-click menu's Find; the bar opens once the menu has closed. */
+  const findAfterMenu = useRef(false);
   const settings = useSettings();
-  const backgroundStyle = pageBackgroundStyle(usePageBackground(uid));
+  // The note's own font wins over the setting for all notes (D69).
+  const noteFont = note.fontFamily ?? settings.fontFamily;
+  useWebFont(noteFont);
+  const webFontStack = fontStackOf(noteFont);
+  const deviceBackground = usePageBackground(uid);
+  // The note's own background (D65). While the dialog changes it, the newest
+  // value shows at once and is written after a pause, so dragging a slider is
+  // one Firestore write, not dozens. The draft is ignored once the note's
+  // stored value has changed (our write, or another device's).
+  const storedBackgroundKey = JSON.stringify(note.background);
+  const [backgroundDraft, setBackgroundDraft] = useState<{
+    basedOn: string;
+    value: PageBackground | null;
+  } | null>(null);
+  const noteBackground =
+    backgroundDraft?.basedOn === storedBackgroundKey
+      ? backgroundDraft.value
+      : note.background;
+  const backgroundStyle = pageBackgroundStyle(
+    noteBackground ?? deviceBackground,
+  );
+  const pendingBackground = useRef<{
+    timer: ReturnType<typeof setTimeout>;
+    value: PageBackground | null;
+  } | null>(null);
+  const writeBackground = useCallback(() => {
+    const pending = pendingBackground.current;
+    if (!pending) return;
+    clearTimeout(pending.timer);
+    pendingBackground.current = null;
+    setNoteBackground(uid, note.id, pending.value).catch((error: unknown) => {
+      console.error("Saving the background failed", error);
+      toast.error("Could not save the background");
+    });
+  }, [uid, note.id]);
+  const changeNoteBackground = (value: PageBackground | null) => {
+    setBackgroundDraft({ basedOn: storedBackgroundKey, value });
+    if (pendingBackground.current) {
+      clearTimeout(pendingBackground.current.timer);
+    }
+    pendingBackground.current = {
+      value,
+      timer: setTimeout(writeBackground, BACKGROUND_WRITE_DELAY_MS),
+    };
+  };
+  // Leaving the note writes a change still waiting.
+  useEffect(() => writeBackground, [writeBackground]);
   const pageMaxWidth =
     PAGE_WIDTHS[useUiStore((state) => state.pageWidth)].maxWidth;
-  const codeTheme = useUiStore((state) => state.codeTheme);
+  // Saved themes from before D70 read as Auto.
+  const codeTheme = toCodeTheme(useUiStore((state) => state.codeTheme));
+  // Preview off (this device, D74): title only, gray lines for the text.
+  const previewHidden = usePreviewHidden(note.id);
+  const allPreviewsHidden = useUiStore((state) => state.previewHidden);
+  const toggleNotePreview = useUiStore((state) => state.toggleNotePreview);
+  const pageOpacity = useUiStore((state) => state.pageOpacity);
   const [backgroundOpen, setBackgroundOpen] = useState(false);
   // "Background…" in either appearance menu: the dialog opens only after that
   // menu has closed and released focus, so the menu cannot close it again (D43).
@@ -221,6 +324,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
               icon: FilePlus,
               // A Page line at the cursor; the cursor goes to its name (D50).
               run: (e, range) => {
+                if (!allowAction("create", CREATE_GAP_MS)) return;
                 const id = createSubPage(note);
                 focusPageLinkOnMount(id);
                 e.chain()
@@ -245,6 +349,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
       SlashCommand.configure({ store: slashStore }),
       BlockDragDrop,
       GhostSuggest,
+      FindReplace,
     ],
     content: parseContent(initial.content),
     editable: !note.isLocked,
@@ -278,6 +383,21 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
       change(latest.current);
     },
   });
+  // Code themes (D70): the device's, and those set on code blocks in this note.
+  useCodeTheme(
+    codeTheme,
+    useEditorState({
+      editor,
+      selector: ({ editor: e }) => (e ? blockThemesOf(e.state.doc) : ""),
+    }),
+  );
+  // Fonts used in the text (D69): load each web font once it appears.
+  useWebFonts(
+    useEditorState({
+      editor,
+      selector: ({ editor: e }) => (e ? textFontsOf(e.state.doc) : ""),
+    }),
+  );
 
   useEffect(() => {
     let active = true;
@@ -318,6 +438,27 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     );
   }, [editor, suggestionsEnabled, editable]);
 
+  // Suggestions from every note on this device (D62): this note's book ranks
+  // higher; the first time, every loaded note is counted while the browser is idle.
+  const allNotes = useAllNotes();
+  useEffect(() => {
+    setSuggestionBook(note.bookId);
+    rememberNoteText(note.id, note.plainText);
+    // Only the opening text is the starting point for counting.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [note.id]);
+  useEffect(() => {
+    if (!suggestionsEnabled || !window.matchMedia("(pointer: fine)").matches) {
+      return;
+    }
+    void loadWordStats(uid);
+    if (allNotes.data) {
+      seedWordStats(uid, allNotes.data).catch((error: unknown) =>
+        console.error("Counting words failed", error),
+      );
+    }
+  }, [uid, suggestionsEnabled, allNotes.data]);
+
   const toggleSuggestions = () => {
     const next = !suggestionsEnabled;
     if (!saveSuggestionsEnabled(uid, next)) {
@@ -340,8 +481,8 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
 
   // Lock is read-only editing (M5.6). `false`: toggling it is not a content change to save.
   useEffect(() => {
-    editor.setEditable(!note.isLocked, false);
-  }, [editor, note.isLocked]);
+    editor.setEditable(!note.isLocked && !previewHidden, false);
+  }, [editor, note.isLocked, previewHidden]);
 
   useEffect(() => {
     if (mode === "markdown") rawTextarea.current?.focus();
@@ -351,9 +492,14 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     if (mode !== "markdown") return;
     const textarea = rawTextarea.current;
     if (!textarea) return;
+    // Collapsing to "auto" to measure would shrink the page for a moment and make
+    // the scroll area jump (the line being edited moved to the bottom): keep its position.
+    const scroller = scrollParentOf(textarea);
     const resize = () => {
+      const top = scroller?.scrollTop ?? 0;
       textarea.style.height = "auto";
       textarea.style.height = `${textarea.scrollHeight}px`;
+      if (scroller) scroller.scrollTop = top;
     };
     resize();
     const container = textarea.parentElement;
@@ -381,6 +527,48 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [saveNow]);
+
+  /**
+   * Find in note (D59): opens the bar; a selection within one line becomes the
+   * search. Raw Markdown keeps the browser's own find.
+   */
+  const openFind = useCallback(
+    (withReplace: boolean) => {
+      const { from, to, empty, $from, $to } = editor.state.selection;
+      const picked =
+        !empty && $from.sameParent($to)
+          ? editor.state.doc.textBetween(from, to)
+          : "";
+      setFind((f) => ({
+        ...f,
+        open: true,
+        search: picked && picked.length <= 200 ? picked : f.search,
+        showReplace: f.showReplace || withReplace,
+        anchor: from,
+        focusKey: f.focusKey + 1,
+      }));
+    },
+    [editor],
+  );
+
+  useEffect(() => {
+    if (mode !== "wysiwyg" || previewHidden) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      const kind = findShortcut(event);
+      if (!kind) return;
+      // In another dialog (Version history…), leave the key to the browser.
+      if (
+        event.target instanceof Element &&
+        event.target.closest('[role="dialog"], [role="alertdialog"]')
+      ) {
+        return;
+      }
+      event.preventDefault();
+      openFind(kind === "replace");
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mode, openFind, previewHidden]);
 
   // A draft that survived a failed save or a closed tab: sync it now (checks for a newer version, D32).
   useEffect(() => {
@@ -410,6 +598,37 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   }, [editor, note.id, note.bookId]);
 
   // "Copy link to block" (D48): save now so the block ids reach Firestore.
+  /**
+   * Export Markdown (T menu and right-click): this page only, as it is on screen
+   * now (unsynced edits included); sub-pages stay links (Page lines, D50).
+   */
+  const exportMarkdown = () => {
+    try {
+      downloadFile(
+        toFileName(latest.current.title.trim() || "Untitled", "md"),
+        noteToMarkdown(latest.current),
+        "text/markdown",
+      );
+    } catch (error) {
+      logError("Export Markdown")(error);
+      toast.error("Could not export this page");
+    }
+  };
+
+  /**
+   * Export plain text: the title, a blank line, then the text without any
+   * formatting (the same text search uses; hidden comments left out, D64).
+   */
+  const exportText = () => {
+    const title = latest.current.title.trim();
+    const body = latest.current.plainText;
+    downloadFile(
+      toFileName(title || "Untitled", "txt"),
+      `${title ? `${title}\n\n` : ""}${body}\n`,
+      "text/plain",
+    );
+  };
+
   const persistNow = () => {
     change(latest.current);
     saveNow();
@@ -438,6 +657,9 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     return () => clearTimeout(timer);
   }, [editor]);
 
+  // This device's unsynced version, for the conflict compare (D58).
+  const getMine = useCallback(() => latest.current, []);
+
   const applyOtherVersion = (remote: NoteContentFields) => {
     takeTheirs(remote);
     latest.current = remote;
@@ -446,21 +668,32 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
       emitUpdate: false,
     });
     if (mode === "markdown") {
-      setRawMarkdown(contentToMarkdown(parseContent(remote.content)));
+      setRawMarkdown(
+        contentToMarkdown(parseContent(remote.content), { keepStyles: true }),
+      );
     }
   };
 
   const toggleMode = () => {
     if (mode === "wysiwyg") {
-      setRawMarkdown(contentToMarkdown(editor.getJSON()));
+      // Alignment, fonts and code themes survive the switch (D67, D69, D70).
+      setRawMarkdown(contentToMarkdown(editor.getJSON(), { keepStyles: true }));
       setMode("markdown");
       return;
     }
     // When Raw was only viewed, latest still holds the original JSON, including
     // formatting that Markdown cannot represent.
-    editor.commands.setContent(parseContent(latest.current.content), {
-      emitUpdate: false,
-    });
+    try {
+      editor.commands.setContent(parseContent(latest.current.content), {
+        emitUpdate: false,
+      });
+    } catch (error) {
+      console.error("Switching to rich text failed", error);
+      toast.error(
+        "This Markdown could not be shown as rich text. Check the last edit and try again.",
+      );
+      return;
+    }
     setMode("wysiwyg");
   };
 
@@ -479,7 +712,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     <div className="flex min-h-0 flex-1 animate-in flex-col duration-200 fade-in-0">
       <div className="flex shrink-0 items-center gap-2 border-b px-2 py-1.5 sm:px-3">
         <div className="min-w-0 flex-1 overflow-x-auto">
-          {mode === "wysiwyg" && (
+          {mode === "wysiwyg" && !previewHidden && (
             <EditorToolbar editor={editor} disabled={note.isLocked} />
           )}
         </div>
@@ -499,6 +732,18 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
             {mode === "markdown" ? "Rich text" : "Markdown"}
           </span>
         </Button>
+        {mode === "wysiwyg" && !previewHidden && (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="shrink-0"
+            aria-label="Find in note"
+            title={`Find in note (${shortcut("Mod+F").label})`}
+            onClick={() => openFind(false)}
+          >
+            <Search />
+          </Button>
+        )}
         <Button
           variant="ghost"
           size="icon-sm"
@@ -507,11 +752,23 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
           aria-label={note.isPinned ? "Unpin note" : "Pin note"}
           title={note.isPinned ? "Unpin note" : "Pin note"}
           onClick={() =>
+            allowAction(`pin:${note.id}`, TOGGLE_GAP_MS) &&
             setNotePinned(uid, note.id, !note.isPinned).catch(logError("Pin"))
           }
         >
           {note.isPinned ? <PinOff /> : <Pin />}
         </Button>
+        {note.secret && (
+          // Status only (D72): Make secret / Remove secret are in the note's menus.
+          <span
+            role="img"
+            aria-label="Secret page: encrypted on this device before saving"
+            title="Secret page: encrypted on this device before saving"
+            className="flex size-7 shrink-0 items-center justify-center text-emerald-600 dark:text-emerald-400"
+          >
+            <ShieldCheck className="size-4" />
+          </span>
+        )}
         <Button
           variant="ghost"
           size="icon-sm"
@@ -529,6 +786,25 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
           {note.isLocked ? <Lock /> : <LockOpen />}
         </Button>
         <Button
+          variant={previewHidden ? "secondary" : "ghost"}
+          size="icon-sm"
+          className="shrink-0"
+          aria-pressed={previewHidden}
+          aria-label={previewHidden ? "Show preview" : "Hide preview"}
+          title={
+            allPreviewsHidden
+              ? "Preview is off for all notes (Settings)"
+              : previewHidden
+                ? "Show preview"
+                : "Hide preview of this note (on this device)"
+          }
+          // Off for all notes in Settings: turned back on there.
+          disabled={allPreviewsHidden}
+          onClick={() => toggleNotePreview(note.id)}
+        >
+          {previewHidden ? <EyeOff /> : <Eye />}
+        </Button>
+        <Button
           variant="ghost"
           size="icon-sm"
           className="shrink-0"
@@ -541,6 +817,8 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
         <AppearanceMenu
           note={note}
           onBackground={requestBackground}
+          onExportMarkdown={exportMarkdown}
+          onExportText={exportText}
           onCloseAutoFocus={openRequestedBackground}
         />
       </div>
@@ -562,6 +840,8 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
               kit={contextKit}
               note={note}
               onBackground={requestBackground}
+              onExportMarkdown={exportMarkdown}
+              onExportText={exportText}
             />
           }
           onCloseAutoFocus={openRequestedBackground}
@@ -570,10 +850,18 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
             className={cn(
               "relative min-h-0 flex-1 overflow-y-auto",
               `paper-${note.paperStyle}`,
-              `editor-font-${settings.fontFamily}`,
+              `editor-font-${noteFont}`,
+              webFontStack && "editor-font-web",
               `editor-size-${settings.fontSize}`,
-              `code-theme-${codeTheme}`,
+              // Highlight.js theme for code blocks (D70), scoped to `.code-hl`.
+              "code-hl",
             )}
+            // Web font (D68): its stack, used by `.editor-font-web`.
+            style={
+              webFontStack
+                ? ({ "--editor-font": webFontStack } as CSSProperties)
+                : undefined
+            }
           >
             <div
               ref={setPageColumn}
@@ -584,7 +872,15 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                 if (event.pointerType !== "mouse") event.stopPropagation();
               }}
               // Page width preset (D45); the page still shrinks to fit a narrower editor.
-              style={{ "--page-max-w": pageMaxWidth } as CSSProperties}
+              style={
+                {
+                  "--page-max-w": pageMaxWidth,
+                  // Page opacity (this device): the background around the page shows through.
+                  ...(pageOpacity < 100 && {
+                    backgroundColor: `color-mix(in oklch, var(--background) ${pageOpacity}%, transparent)`,
+                  }),
+                } as CSSProperties
+              }
               className={cn(
                 // The page keeps the theme color over any background around it (D43).
                 "relative mx-auto min-h-full w-full max-w-(--page-max-w) bg-background px-4 pt-6 pb-[50dvh] sm:px-6 sm:pt-8",
@@ -626,89 +922,124 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                   }}
                 />
               </div>
-              <TagEditor note={note} readOnly={note.isLocked} />
-              {mode === "markdown" ? (
-                <>
-                  <p className="mb-3 text-xs text-muted-foreground">
-                    Editing Markdown may remove text colors and custom
-                    highlights.
-                  </p>
-                  <textarea
-                    ref={rawTextarea}
-                    value={rawMarkdown}
-                    onChange={(event) => editMarkdown(event.target.value)}
-                    readOnly={note.isLocked}
-                    aria-label="Raw Markdown content"
-                    spellCheck={false}
-                    className="min-h-[50vh] w-full resize-none overflow-hidden border-0 bg-transparent p-0 font-mono text-sm leading-6 shadow-none outline-none placeholder:text-muted-foreground/60 focus-visible:ring-0"
-                    placeholder="Write Markdown…"
-                  />
-                </>
-              ) : (
-                <>
-                  <AppContextMenu
-                    label="Editor actions"
-                    menu={
-                      <EditorContextItems
-                        editor={editor}
-                        spellingTarget={spellingTarget}
-                        spellcheck={spellcheck}
-                        spellcheckEnabled={spellcheckEnabled}
-                        onToggleSpellcheck={toggleSpellcheck}
-                        suggestionsEnabled={suggestionsEnabled}
-                        onToggleSuggestions={toggleSuggestions}
-                        onSpellingAction={() => setSpellingTarget(null)}
-                      />
-                    }
-                  >
-                    <div
-                      onContextMenuCapture={(event) => {
-                        if (!spellcheck || !spellcheckEnabled) {
-                          setSpellingTarget(null);
-                          return;
-                        }
-                        const position =
-                          event.clientX === 0 && event.clientY === 0
-                            ? editor.state.selection.from
-                            : editor.view.posAtCoords({
-                                left: event.clientX,
-                                top: event.clientY,
-                              })?.pos;
-                        setSpellingTarget(
-                          position == null ? null : spellcheck.at(position),
-                        );
-                      }}
-                    >
-                      <EditorContent editor={editor} />
-                    </div>
-                  </AppContextMenu>
-                  <LinkBubble editor={editor} />
-                  <FloatingToolbar editor={editor} />
-                  <ImageToolbar editor={editor} />
-                  <SlashMenu store={slashStore} />
-                  {note.bookId && (
-                    <BlockControls
-                      editor={editor}
-                      container={pageColumn}
-                      uid={uid}
-                      noteId={note.id}
-                      bookId={note.bookId}
-                      persist={persistNow}
+              {previewHidden && <PreviewSkeleton />}
+              {/* Kept mounted while hidden, so the editor and its unsaved state stay. */}
+              <div hidden={previewHidden}>
+                <TagEditor note={note} readOnly={note.isLocked} />
+                {mode === "markdown" ? (
+                  <>
+                    <p className="mb-3 text-xs text-muted-foreground">
+                      Editing Markdown may remove text colors and custom
+                      highlights.
+                    </p>
+                    <textarea
+                      ref={rawTextarea}
+                      value={rawMarkdown}
+                      onChange={(event) => editMarkdown(event.target.value)}
+                      readOnly={note.isLocked}
+                      aria-label="Raw Markdown content"
+                      spellCheck={false}
+                      className="min-h-[50vh] w-full resize-none overflow-hidden border-0 bg-transparent p-0 font-mono text-sm leading-6 shadow-none outline-none placeholder:text-muted-foreground/60 focus-visible:ring-0"
+                      placeholder="Write Markdown…"
                     />
-                  )}
-                </>
-              )}
+                  </>
+                ) : (
+                  <>
+                    <AppContextMenu
+                      label="Editor actions"
+                      onCloseAutoFocus={(event) => {
+                        if (!findAfterMenu.current) return;
+                        findAfterMenu.current = false;
+                        event.preventDefault();
+                        openFind(false);
+                      }}
+                      menu={
+                        <EditorContextItems
+                          editor={editor}
+                          spellingTarget={spellingTarget}
+                          spellcheck={spellcheck}
+                          spellcheckEnabled={spellcheckEnabled}
+                          onToggleSpellcheck={toggleSpellcheck}
+                          suggestionsEnabled={suggestionsEnabled}
+                          onToggleSuggestions={toggleSuggestions}
+                          onSpellingAction={() => setSpellingTarget(null)}
+                          onSave={saveNow}
+                          onExportMarkdown={exportMarkdown}
+                          onExportText={exportText}
+                          canSave={status === "local" || status === "error"}
+                          onFind={() => {
+                            findAfterMenu.current = true;
+                          }}
+                        />
+                      }
+                    >
+                      <div
+                        onContextMenuCapture={(event) => {
+                          if (!spellcheck || !spellcheckEnabled) {
+                            setSpellingTarget(null);
+                            return;
+                          }
+                          const position =
+                            event.clientX === 0 && event.clientY === 0
+                              ? editor.state.selection.from
+                              : editor.view.posAtCoords({
+                                  left: event.clientX,
+                                  top: event.clientY,
+                                })?.pos;
+                          setSpellingTarget(
+                            position == null ? null : spellcheck.at(position),
+                          );
+                        }}
+                      >
+                        <EditorContent editor={editor} />
+                      </div>
+                    </AppContextMenu>
+                    <LinkBubble editor={editor} />
+                    <FloatingToolbar editor={editor} />
+                    <ImageToolbar editor={editor} />
+                    <SuggestionBar editor={editor} />
+                    <SlashMenu store={slashStore} />
+                    {note.bookId && (
+                      <BlockControls
+                        editor={editor}
+                        container={pageColumn}
+                        uid={uid}
+                        noteId={note.id}
+                        bookId={note.bookId}
+                        persist={persistNow}
+                      />
+                    )}
+                  </>
+                )}
+              </div>
             </div>
           </div>
         </AppContextMenu>
         {/* Table of Contents (D47): over the right edge of the editor area, not inside the page. */}
-        {mode === "wysiwyg" && <DocumentOutline editor={editor} />}
+        {mode === "wysiwyg" && !previewHidden && (
+          <DocumentOutline editor={editor} />
+        )}
+        {mode === "wysiwyg" && !previewHidden && find.open && (
+          <FindBar
+            editor={editor}
+            state={find}
+            onChange={updateFind}
+            readOnly={note.isLocked}
+          />
+        )}
       </div>
+
+      <ImageUrlDialog />
 
       <BackgroundDialog
         uid={uid}
         open={backgroundOpen}
-        onOpenChange={setBackgroundOpen}
+        onOpenChange={(open) => {
+          setBackgroundOpen(open);
+          if (!open) writeBackground();
+        }}
+        noteBackground={noteBackground}
+        onNoteBackgroundChange={changeNoteBackground}
       />
 
       <VersionHistory
@@ -719,29 +1050,12 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
         syncNow={syncNow}
       />
 
-      {/* Must choose: Esc and outside clicks do not close it (D32). */}
-      <AlertDialog open={conflict !== null}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              This note changed on another device
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              Your edits here are saved on this device but not synced. Keep
-              yours to replace the other version, or use the other version and
-              discard your unsynced edits.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel
-              onClick={() => conflict && applyOtherVersion(conflict)}
-            >
-              Use other version
-            </AlertDialogCancel>
-            <AlertDialogAction onClick={keepMine}>Keep mine</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConflictDialog
+        remote={conflict}
+        getMine={getMine}
+        onUseOther={applyOtherVersion}
+        onKeepMine={keepMine}
+      />
     </div>
   );
 }
@@ -788,6 +1102,33 @@ function SaveIndicator({ status }: { status: SaveStatus }) {
   );
 }
 
+/** Preview off: gray lines in place of the text; they do not follow its length. */
+const SKELETON_WIDTHS = [
+  "92%",
+  "100%",
+  "84%",
+  "97%",
+  "66%",
+  "100%",
+  "78%",
+  "88%",
+];
+
+function PreviewSkeleton() {
+  return (
+    <div role="img" aria-label="Preview hidden" className="grid gap-3 pt-4">
+      {SKELETON_WIDTHS.map((width, index) => (
+        <span
+          key={index}
+          // Tinted from the text color: visible on light and dark themes and over a see-through page.
+          className="h-3 rounded-full bg-foreground/20 dark:bg-foreground/15"
+          style={{ width }}
+        />
+      ))}
+    </div>
+  );
+}
+
 function LoadingMessage() {
   return (
     <PanelMessage>
@@ -802,4 +1143,13 @@ function PanelMessage({ children }: { children: ReactNode }) {
       {children}
     </div>
   );
+}
+
+/** The nearest ancestor that scrolls vertically. */
+function scrollParentOf(element: HTMLElement): HTMLElement | null {
+  for (let el = element.parentElement; el; el = el.parentElement) {
+    const { overflowY } = getComputedStyle(el);
+    if (overflowY === "auto" || overflowY === "scroll") return el;
+  }
+  return null;
 }

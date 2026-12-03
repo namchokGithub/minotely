@@ -210,7 +210,9 @@ Short, non-blocking feedback uses `sonner` through shadcn's `Toaster` (`src/comp
 generated component used `next-themes`; it now reads the theme from the UI store and `next-themes` was removed.
 The `Toaster` is mounted in `AppLayout`, not the app root, so the sign-in bundle stays small (D18). First use:
 drag and drop (D24) shows "Moved … to …" with an Undo action, and failures show an error toast. Result dialogs
-(`MessageDialog`) stay for imports, where the user should read the outcome.
+(`MessageDialog`) stay for imports, where the user should read the outcome. Toasts show at the top right under the header
+row (64 px down, every size), as a solid card with a border, a deeper shadow and colored icons, so they are
+noticed (2026-12-03; before: bottom right, above the Guide button).
 
 ## D29 — Note count per book, counted in the client (2026-11-02)
 
@@ -227,7 +229,7 @@ leave room for writing and the keyboard. Notes opens the last opened book (`last
 or, if there is none or it was deleted, `/notes` ("Select a book" + Browse books). Settings is phone-only:
 Theme, editor font and size (the synced setting from D13), and a link to Trash; on 768 px and up `/settings`
 redirects to `/`, where the sidebar footer and the Aa menu cover the same controls. Account, sign out and backup
-stay in the Library footer on every size. Toasts sit above the bottom menu on phones.
+stay in the Library footer on every size. Toasts sit at the top right (D28).
 
 ## D31 — Deploy from GitHub Actions on push to `production` (2026-11-02)
 
@@ -380,6 +382,9 @@ has closed, because a closing menu moves focus and a non-modal dialog closes whe
 re-validated on read; the image is loaded from that site on every open, which tells the site the visitor's IP.
 The app has no file storage, so there is no upload. Below 768px the page fills the width and the background is
 not visible.
+Since D65 this is the device default: a note's own synced background replaces it.
+The dialog also sets Page opacity (0–100%, this device, UI store `pageOpacity`): the page column's theme color
+fades so the background shows through; text and paper lines stay as they are.
 
 ## D44 — Side columns collapse to a rail (2026-11-15)
 
@@ -465,7 +470,7 @@ no Image until there is file storage) feeds every entry point:
   opens are not treated as an edit (no write); they are saved with the next change, or at once by Copy link to
   block. A link is `/books/{bookId}/notes/{noteId}#block-{id}`; opening it scrolls to the block and flashes it.
 - **Code block color:** presets Default, Dark, Sepia, Blue, Green (light and dark variants) in Page appearance,
-  per device in the UI store, like page width (D45).
+  per device in the UI store, like page width (D45). Replaced by Highlight.js themes (D70).
 - Markdown shortcuts already existed as input rules; none were added besides `!> `.
 
 ## D49 — Nested pages (sub-pages) (2026-11-15)
@@ -581,3 +586,337 @@ sees the viewer's IP) and breaks when the link dies.
 - An image that cannot load shows a dashed "Image unavailable" frame (URL in its tooltip).
 - Lined paper: each image block's height is rounded up to whole rows (ResizeObserver), so text after it stays on
   the lines (D40).
+
+## D56 — Reopen the last book and page in a new tab (2026-12-02)
+
+The open book and page are remembered on this device as `lastOpened` (`{ uid, bookId, noteId }`) in the persisted
+UI store. When a tab's first route is `/`, the app waits for books and notes, then replaces the URL with the last
+page, or its book when the page is gone (deleted or in Trash), or stays on `/` when the book is gone too, or when
+the value belongs to another account. It runs once per page load (`use-last-opened.ts`): a tab opened on a direct
+link keeps that link, and going back to `/` later (the phone Library) is not redirected. Trash and Settings are
+not remembered; scroll position is not kept. `lastBookId` (D30, the phone Notes tab) is unchanged.
+
+## D57 — Rapid clicks and Ctrl/⌘+S do not multiply Firestore writes (2026-12-02)
+
+Repeated presses are limited in the app, per tab, so a burst of clicks costs one write, not many:
+
+- Ctrl/⌘+S syncs at most once per 5 s. A press inside that time, with a change pending, syncs once when it ends;
+  further presses add nothing. Nothing pending: no write (as before). Typed text is never at risk: every change
+  still goes to the local draft at once (D32). Tab hide, note close, reconnect and Save version are not limited.
+- Creating a note, a sub-page (Notes column) or a Page line (`/` Sub-page) is ignored for 1 s after the last
+  create (`allowAction` in `src/lib/action-gate.ts`), so a double click does not make empty notes.
+- Pin / Unpin (per note) and Move up / Move down (notes and books) ignore repeats within 300 ms; slower repeated
+  moves still work.
+
+Not done: limits in Security Rules (they cannot count requests without extra writes) and limits shared between
+tabs or devices.
+
+## D58 — Conflict dialog shows what differs (2026-12-02)
+
+The "This note changed on another device" dialog (D32) compares the two versions before the user chooses:
+
+- Both contents are converted to Markdown (the same converter as export, D34) and compared line by line with
+  `diff` (jsdiff), like a unified git diff: the other device's lines in red with `−`, this device's in green with
+  `+`. A removed line followed by an added one has its changed words marked; Thai words are split with
+  `Intl.Segmenter`. Two unchanged lines are kept around each change; longer unchanged runs fold into
+  "… N unchanged lines". A different title is shown on top.
+- It is a two-way compare (the other version against this one), so it shows what differs, not which device
+  changed each line. Formatting that Markdown does not keep (image size and alignment, colors) is not compared.
+- The diff code and jsdiff are loaded only when the dialog opens. Choices are unchanged: Use other version or
+  Keep mine; the dialog still cannot be dismissed without choosing.
+
+## D59 — Find and replace in the open note (2026-12-02)
+
+The browser's find (Ctrl/⌘+F) searched the whole screen (note list, books, menus) and could not replace. The
+rich-text editor now has its own find bar, built on `prosemirror-search` (by the ProseMirror author):
+
+- Ctrl/⌘+F opens it at the top right of the editor area, with the selected text (within one line, up to 200
+  characters) as the search. Also from a search button in the note header (phones) and "Find in note…" in the
+  editor right-click menu. Not inside other dialogs. Raw Markdown mode keeps the browser's find.
+- Every match is highlighted; the current match is the editor selection, shown stronger, with "n/total".
+  Typing searches from where the cursor was; Enter / Shift+Enter go to the next / previous match (wrapping);
+  Esc closes the bar and leaves the cursor on the current match. Match case is off by default. There is no
+  whole-word option (Thai has no spaces between words) and no regular expressions.
+- Replace (⌘⌥F on macOS, Ctrl+H elsewhere, or the bar's arrow): Replace changes the current match and moves to
+  the next; Replace all is one undo step. Hidden on a locked note. Replacements go through Auto Save like typing.
+- Matches stay inside one text block (paragraph, heading, list line, table cell); text across lines is not
+  found. The search text is kept while the note stays open; closing the bar clears the highlights.
+
+## D60 — Lists show this device's unsynced edits at once (2026-12-02)
+
+A note's `updatedAt` and title in Firestore change only when Auto Save syncs, 30 s to 5 min after typing (D32),
+so the Notes column sorted by Updated did not move the note being edited. Auto Save now also records each
+local change (title and time) in a small in-memory store (`src/features/notes/local-edits.ts`), filled at
+start from this user's Dexie drafts; the Notes column applies it when it is newer than Firestore's
+`updatedAt`, for the order, the date shown and the title. A confirmed sync or "Use other version" clears the
+entry. Nothing extra is written to Firestore; other devices see the change after the sync, as before. Search
+results and Trash still use Firestore's values.
+
+## D61 — Better Thai suggestions, with common Thai words (2026-12-02)
+
+Inline Autocomplete (D53) for Thai, which has no spaces between words:
+
+- `Intl.Segmenter` often cuts a Thai word still being typed into pieces ("ประเท" → "ประ" + "เท"). The last
+  one to three words before the cursor (joined directly, or by one space) are tried as one prefix, longest
+  first, and the same words are left out of the page's index while they are typed.
+- Ranking: how often a word is used, plus a bonus for words used in or near the cursor's block. A suggestion
+  must add at least two characters; words of one character are not indexed.
+- When the page has nothing that fits, a Thai prefix of three or more characters falls back to the 8,000 most
+  frequent Thai words of the Thai National Corpus (PyThaiNLP `tnc_freq.txt`, CC0-1.0), kept in
+  `src/features/editor/thai-words.ts` (about 40 KB gzipped) and loaded only when suggestions are on. Page words
+  always come first.
+
+## D62 — Suggestions from every note, kept on this device (2026-12-02)
+
+Inline Autocomplete (D53, D61) also suggests words and two-word phrases written in any page of any book:
+
+- A Dexie table `wordStats` (key `[uid+word]`: count, last seen, last book) in this browser only; nothing goes to
+  Firestore. The first time suggestions are on (mouse and keyboard devices), every loaded note is counted once
+  while the browser is idle (no extra Firestore reads: the all-notes listener is already open, D33). After
+  that, each successful sync adds only the words that note gained; counts never go down, so words stay after
+  their note is deleted.
+- At most 30,000 entries (a few MB). Over that, entries are pruned to 29,000 by score: count, halving every 90
+  days unused. The 10 most used words seen 10 times or more are never pruned; a word used more takes the place
+  of the least used of them.
+- Order: words in the open page (D61), then stored words (the open book's ×1.5), then common Thai words.
+  Lookups use a sorted list and binary search.
+- "Clear suggestion data…" in the Library's Import and export menu shows how many entries and about how much
+  space, then deletes them for this account on this device; they are not rebuilt from the notes.
+
+## D63 — Up to three suggestions in a bar, and the next word (2026-12-02)
+
+Like Windows text suggestions, Inline Autocomplete (D53, D61, D62) shows up to three choices in a small bar
+above the cursor:
+
+- While a word is typed: the three best completions (page, then words from every note, then common Thai
+  words; no duplicates). The first still shows as ghost text and Tab accepts it. A phrase shows its last word.
+- After a word and one space: the next word, from the second words of two-word phrases already counted (page
+  and stored). Bar only, no ghost text, and Tab is left alone (list indent). Thai without spaces gets
+  completions only.
+- The bar always floats above the cursor line, over the page and header: fixed to the window from the
+  cursor's coordinates (`coordsAtPos`), measured again on scroll and resize, never flipped below onto the
+  text; near the right edge it ends at the cursor.
+- Keys: ↑ enters the bar (first choice selected), ←/→ move, Enter or Tab accepts, ↓ goes back to typing, Esc
+  hides the suggestions; a second ↑ leaves the bar and moves up a line. Typing goes on as usual. A click
+  accepts without taking focus from the editor. While a bar is shown, the first ↑ goes to the bar, not the
+  line above.
+
+## D64 — GitHub writing syntax in rich text (2026-12-03)
+
+Rich text supports the GitHub "basic writing and formatting" syntax that fits a private notebook. Raw HTML is
+never kept as HTML: only these tags and blocks are read (Markdown mode, paste, Paste as Markdown, import), each
+becoming a real editor node or mark, and written back the same way on export and copy as Markdown.
+
+- Alerts: a callout with `kind` (note, tip, important, warning, caution), written `> [!NOTE]` and so on. Typing
+  `[!NOTE] ` at the start of a quote, the `/` menu (Note, Tip, Important, Warning, Caution) and alerts pasted
+  from a GitHub page make one. Plain callouts stay `:::callout`.
+- Hidden comment: a block of plain text written `<!-- … -->` (own line), shown faint and dashed so it can be
+  edited, left out of the search text and suggestions. `<!-- ` at the start of a line or `/` Hidden comment
+  makes one; Enter leaves it.
+- Inline: `<sub>` (Ctrl/⌘+,), `<sup>` (Ctrl/⌘+.), `<ins>` and `<kbd>` (Ctrl/⌘+Shift+K) as marks; `<u>`
+  stays Ctrl/⌘+U. `<br>`, a trailing `\` or two trailing spaces are line breaks; backslash escapes (`\*`)
+  stay literal. Inline tags are read through the editor schema (DOMParser), so unknown tags stay text.
+- Typing in rich text: a finished `<kbd>Ctrl</kbd>` (also `sub`, `sup`, `ins`, `u`) turns into the mark as
+  the closing `>` is typed, like `**bold**`; a typed `<br>` becomes a line break.
+- Not supported: mentions, issue references, relative links, `<picture>`, footnotes, emoji shortcodes,
+  `<details>`. Notes are still stored as Tiptap JSON (D10); no rules change. A device running an older build
+  may drop these nodes when it saves, so reload after deploying.
+
+Typing `[!NOTE] ` (or TIP, IMPORTANT, WARNING, CAUTION, then a space) at the start of an ordinary line also
+wraps that line in the alert, not only at the start of a quote (2026-12-03).
+
+## D65 — A note's own background, synced (2026-12-03)
+
+A note can have its own background around the page (the same color, https image URL, opacity and
+darker/lighter as D43). It is stored on the note as an optional `background` map
+(`{color, imageUrl, opacity, brightness}`), so it follows the owner to every device; a note without the field
+shows this device's default from D43, which stays in `localStorage`. The Background… dialog has "This note"
+(the default when it opens) and "All notes (this device)". A note without its own background starts from the
+device default it shows, and its first change gives it one; "Use the default" removes the field
+(`deleteField`). While the dialog changes it, the newest value shows at once and is written 600 ms after the
+last change, when the dialog closes, or when the note is left, so dragging a slider is one write. Like paper
+style it does not bump `updatedAt`, and a locked note can still change it. Security Rules check the map
+(exact keys, `#rrggbb` or null, `https://` or "" up to 2000 characters, 0–100, -100–100); backups carry it
+and import re-checks it. Storing the URL means every device loads the image from that site (D43).
+
+## D66 — Columns: images and text side by side (2026-12-03)
+
+A `columns` block holds 2–4 `column` nodes of equal width; each column holds any blocks (images, text, lists),
+so images can sit side by side and text can sit beside an image. Text does not wrap around images (D55 still
+applies). Ways in: `/` 2, 3 or 4 columns (on an empty line it replaces the line, otherwise it goes after
+the block); Side by side on the image toolbar and in the `⠿` menu (that block and the next one become two
+columns; with no next block, an empty one); `⠿` Unwrap columns gives the blocks back to the page. Backspace at
+the start of a column joins it to the one before; when one column is left, its blocks return to the page
+(appendTransaction). Columns as the last block get an empty line after them. Below 640px columns stack. Widths
+are equal (no resize). Markdown: `:::columns` around a
+`:::column` … `:::` per column (Pandoc fences, like `:::callout`); hand-written mistakes are repaired on import
+(a stray `:::column` gives its blocks to the page, a single column unwraps). Lined paper: no gap between stacked
+columns, so rows stay on the lines. Stored in the note's Tiptap JSON (D10), no rules change; a device on an
+older build may drop columns when it saves, so reload after deploying.
+Deleting the only block of a column (a selected image, Backspace or Delete) leaves an empty line, so the column
+stays. A selected image's toolbar also has Edit image URL (https only; size and alignment kept). The `/` Image URL and
+Edit image URL are asked in the app's own dialog, not the browser's prompt.
+Dragging with `⠿` (D48) also makes columns: near the left or right edge of a block (a fifth of its width, at
+most 96px) a vertical blue line shows, and the drop puts the dragged block beside it as two columns, or as a new
+column beside the column it is in (up to 4; at 4 the side drop is not offered). Elsewhere drops land above or
+below, as before, at the level of the block under the pointer, so blocks can move within a column, between
+columns and out to the page. Blocks inside a column have their own `⠿` (no `+`) in the gap left of them (the
+gap is 2rem from 768px); the columns block itself has no handle, and its blocks' menu has Unwrap columns. Moving
+a column's only block out takes the column with it. Side drops are off below 640px, where columns stack.
+Dragging the image itself (not its `⠿`) still uses ProseMirror's own drop.
+
+## D67 — Text alignment (2026-12-03)
+
+Paragraphs and headings can be aligned left (default, not stored), center or right from the Text alignment menu
+in the top toolbar and the floating toolbar over a selection. It is a `textAlign`
+attribute (a small extension of our own, not `@tiptap/extension-text-align`, so no new dependency) drawn as CSS
+`text-align`, and pasted HTML with `text-align` or `align` keeps it. No justify: Thai has no spaces between
+words, so justified Thai spreads badly. No keyboard shortcut: Ctrl/⌘+Shift+R reloads the page in browsers.
+Markdown has no alignment, so switching to Raw Markdown and back, copy as Markdown, Markdown export and Markdown
+import drop it, like image width and alignment (D55). Stored in the note's Tiptap JSON (D10); no rules change.
+
+## D68 — Editor fonts from Google Fonts (2026-12-03)
+
+The editor font setting (note text and title, synced in `preferences/settings`) adds Google Fonts next to Sans,
+Serif and Mono: Thai (IBM Plex Sans Thai, Sarabun, Noto Sans Thai), English (Inter, Plus Jakarta Sans, Roboto)
+and Others (Noto Sans SC, Noto Sans TC, Noto Sans KR, and Zen Kaku Gothic New with Noto Sans JP behind it).
+`fontFamily` stores a short key (`inter`, `noto-sans-thai`, …); Security Rules list the keys, so they must be
+published, and a key this build does not know shows as Sans. Only the chosen font is loaded: a `<link>` to the
+Google Fonts CSS API (weights 400, 600, 700, or those the font has; `display=swap`) is added when it is
+chosen, never on the sign-in screen. The stack ends with the app's sans font, so text a font lacks (Thai under
+Inter) uses the system font. CJK fonts come in unicode-range pieces, so only the characters on the page load.
+Google sees the visitor's IP on each load (as with images by URL, D55); offline before the font is cached the
+fallback shows. Pretendard is not on Google Fonts and is left out rather than adding another site (jsDelivr).
+The app UI keeps Geist. The Settings screen lists fonts in a grouped select, and Page appearance has a Font
+submenu.
+
+## D69 — Font of selected text and of one note (2026-12-03)
+
+Two more levels on top of the font setting for all notes (D68); the closest wins: selected text, then the note,
+then the setting.
+
+- Selected text: a Text font menu (Default, then System, Thai, English, Others) in the top and floating
+  toolbars. It is a `font` attribute on the `textStyle` mark (like text color), holding a font key, not CSS,
+  drawn as `data-font` with the font's stack; `font-family` from pasted pages is dropped. Our own extension
+  (`text-font.ts`), not Tiptap's `FontFamily`, which stores raw CSS. Fonts used in the text are found on each
+  change and their Google Fonts load then. Markdown has no fonts, so Raw Markdown, copy as Markdown and Markdown
+  export drop it, like text color. In the note's Tiptap JSON, no rules change.
+- One note: Page appearance → Font (this note), with Default (the setting). Stored as an optional `fontFamily`
+  key on the note, removed for Default (`deleteField`), not bumping `updatedAt`; Security Rules check it with the
+  same key list as the setting (`validFontKey`), so they must be published; backups carry it.
+
+## D70 — Syntax highlighting and code themes (2026-12-03)
+
+Code blocks use `@tiptap/extension-code-block-lowlight` with `lowlight` (Highlight.js grammars, the `common`
+set of about 37 languages) instead of StarterKit's code block. Highlighting never guesses: a block without a
+known language is plain text (auto-detection is slow and often wrong). A small menu at the block's top right
+(shown on hover while editing, hidden when the note is locked; the app's dropdown in a React node view, not a
+native select) sets the block's language and the code theme. The language is the `language` attribute, still
+the fence's info string in Markdown (` ```js `), and a language from Markdown that is not highlighted
+(` ```mermaid `) stays as it is. Colors come from Highlight.js themes, which replace the five code block
+colors of D48: Auto (GitHub, or GitHub Dark with the dark app theme), GitHub, GitHub Dark, Atom One Light,
+Atom One Dark, Monokai, Tokyo Night Dark, Night Owl. Set from Page appearance → Code theme or the code block
+menu, per device in the UI store (older saved colors read as Auto). Only the chosen theme's CSS loads (Vite
+`?inline`), rewritten under `.code-hl pre` (the theme's `.hljs` colors go on the `pre`, its padding rules are
+dropped so Lined rows (D40) stay) and put in one `<style>`. The grammars sit in the lazily loaded editor chunk,
+not the sign-in screen. New dependencies: `@tiptap/extension-code-block-lowlight`, `lowlight`, `highlight.js`.
+A block can have its own theme (the block menu's Theme, Default = the device theme): a `theme`
+attribute drawn as `data-theme`, so it syncs with the note; the device theme applies to `pre:not([data-theme])`
+and each theme used in the note loads for `pre[data-theme="…"]`. Markdown has no place for it, so Raw Markdown
+and Markdown export drop it. No rules change.
+
+## D71 — Guide at the bottom right (2026-12-03)
+
+A round button with the app logo (`public/Kawaii Gold Slime with Embossed N-64x64.png`) sits at the bottom
+right of every signed-in screen (above the bottom menu on phones) and opens the Guide: every tool in the app,
+grouped (Type to format, Blocks, Formatting, Images, Code blocks, Search and find, Suggestions, Notes and pages,
+Appearance, Data, Keyboard shortcuts), each with how to reach it, and a filter box. It is a reminder only;
+nothing in it runs an action. On phones it is a sheet from the bottom, without the keyboard shortcuts section,
+shortcut keys or mouse-only items (`+`, `⠿`, right-click). The content is one list in
+`src/features/guide/guide-content.ts`; add an entry there when a tool is added or changed. Each time the app opens (new tab or reload), a speech bubble beside the logo shows
+one random greeting (English and Thai, `GREETINGS`) for 7 s; clicking it opens the Guide, × closes it. The logo can be dragged (a mouse after 5 px of movement; touch after a 300 ms hold) and snaps to the
+nearest corner on release (200 ms slide). Wider screens have four corners; phones only the two bottom ones (a
+saved top corner shows at the bottom of the same side), since the header fills the top. Top corners sit 64 px
+down, below the header row. The panel opens in the button's corner (phones keep the bottom sheet), so it never
+appears far from the button; free placement was tried first and dropped for that reason. The corner is a
+per-device UI setting (`guideCorner`, not synced). The bubble opens toward the middle of the window. "Reset
+button position" at the bottom of the Guide puts it back at the bottom right.
+
+## D72 — Secret pages: client-side encryption (2026-12-03)
+
+Some notes can be Secret pages: their text is encrypted in the browser with AES-256-GCM before it is saved, so
+Firestore, Google and anyone with the database see only ciphertext. Built with Web Crypto only (no dependency).
+
+- **One master password per account**, not per note. A random 256-bit data key (DEK) encrypts note text. The
+  DEK is stored in `users/{uid}/preferences/vault` only wrapped (AES-GCM): once by a key derived from the
+  master password (PBKDF2-SHA256, 600,000 iterations, random 16-byte salt), once by a recovery key (32 random
+  bytes, shown once in base32 groups). Changing the password re-wraps the DEK; notes are not re-encrypted. A
+  wrong password fails the GCM check on unwrap, so no verifier or password hash is stored.
+- **Recovery:** the recovery key resets the master password. A new recovery key can be made with the password;
+  the old one stops working. If both are lost, Secret pages cannot be opened by anyone. Setup requires
+  acknowledging this, and the recovery key screen cannot be closed until "I have saved my recovery key".
+- **Session:** the unlocked DEK is a non-extractable `CryptoKey` in the tab's memory only. Reload, closing the
+  tab, signing out, Lock now, or 15 minutes without a key press, click, tap or scroll locks it. Each tab
+  unlocks on its own.
+- **Password fields** are text inputs masked with `-webkit-text-security` (password inputs where it is missing),
+  with autocomplete, spell check and autocorrect off and password-manager ignore attributes, so browsers neither
+  offer saved passwords nor offer to save the master password, and Chrome's enhanced spell check never sees it.
+- **Setup** runs in a transaction and refuses if a vault exists, so a second device never replaces the key.
+  The vault document is never deleted (rules deny it).
+- **Each encrypted value binds its note id** as GCM additional data, so ciphertext cannot be moved to another
+  note.
+- **Not protected:** metadata (icon, tags, background, dates, book); a device left unlocked; malicious
+  extensions or XSS; old JSON backups and other devices' local data from before a note became secret; image
+  hosts still see requests for images in a Secret page.
+- **A Secret page** (step 2) is turned on and off from the note's ⋯ and right-click menus (Make secret /
+  Remove secret), which first open the Secret pages dialog when they are locked or not set up. Title, content
+  and plain text are encrypted together as one JSON value in the note's `secret` field; the plain fields hold
+  `""`, an empty doc and `""` (rules require it). Icon, tags, paper, background, font, pin, read-only lock,
+  book and dates stay plain. Remove secret writes the text back in plain form and always asks for the master password first, even while
+  unlocked, since it lowers protection; Make secret does not. Neither changes `updatedAt`, so the note keeps
+  its place in lists sorted by Updated.
+- **Reading:** the notes listener decrypts Secret pages in the background while unlocked and keeps the text in
+  this tab's memory, dropped on lock. Locked, a Secret page is listed as "Secret page" with "Locked" in place
+  of its first line; the editor shows the master password field instead of the note. Search, sub-page lines
+  and Move to another note see the text only while unlocked; locked Secret pages are not offered as targets.
+  While a newer version decrypts, the previous text stays, so an open editor is not remounted by its own saves.
+- **Just made secret:** the page closes in this tab (shown as "Secret page", Locked, with the password field)
+  even though Secret pages stay unlocked, so it is clear it is protected; the master password opens it again.
+  Other Secret pages stay open. Until it is opened, this device's unsynced title (D60) is not shown for it.
+- **Writing:** `saveNoteContent` (Auto Save, renames, Page lines, moved blocks) decrypts the stored version for
+  the conflict check (D32) and writes the new one encrypted; it refuses while locked. The note header shows a
+  shield while a Secret page is open (status only, no lock action).
+- **Steps:** (1) vault: setup, unlock, lock, change password, recovery; (2) secret page on/off, encrypt the
+  title and content on save, locked view. Step 3 was deferred by the owner (2026-12-03): the server already
+  holds only ciphertext; what remains is local to the device. Until then, this device's drafts and version
+  history of a Secret page and the suggestion words learned from it are plain text in IndexedDB.
+- **Backup:** Export all leaves Secret pages out (not written empty) and says how many; their sub-pages import
+  at the top level. Deferred: encrypted Secret pages and the vault in the backup, re-encrypted on import.
+
+## D73 — Raw Markdown mode keeps alignment, fonts and code themes (2026-12-03)
+
+Switching to Raw Markdown and editing there used to drop what Markdown has no syntax for: text alignment (D67),
+fonts and colors of selected text (D69) and a code block's own theme (D70). The Raw Markdown mode and the
+conflict view now serialize with `keepStyles` (`contentToMarkdown` in `src/features/data/markdown.ts`):
+
+- A paragraph or heading that is centered or right-aligned, or holds text with a font, a text color or a
+  colored highlight, is written as one line of the editor's own HTML (`<p style="text-align: center">…`,
+  `<span data-font="inter" …>`). Reading Markdown parses HTML through the editor schema, so it comes back as
+  the same line. Other lines stay plain Markdown. Lines inside table cells stay Markdown (a table row is one
+  line), so they still lose these there.
+- A code block with its own theme gets `theme=<key>` after its language in the fence (` ```js theme=monokai `,
+  or ` ```theme=monokai ` without one); reading splits it back into language and theme.
+- Export Markdown, Export plain text and Copy as Markdown stay clean Markdown without this HTML or `theme=`, as
+  the owner asked; paste and import read both forms.
+
+## D74 — Hide preview (2026-12-03)
+
+For screen sharing or people nearby, a note can show only its title. The eye button in the note header turns
+the preview off for that note; Data menu → Display → "Hide preview of all notes" (Settings on phones) turns it
+off for every note, and the eye button is then disabled. Both are kept on this device only (`hiddenPreviews`
+note ids and `previewHidden` in the UI store), never synced, so no Security Rules change.
+
+With the preview off, the text is replaced by gray lines of fixed widths (they do not follow its length), and
+tags, the editor toolbar, Table of Contents and Find are hidden. The Notes list shows that note without its first
+line or tags. Note icons (emoji) and the pin, lock and Secret page marks stay; there is no eye mark in the list.
+The editor stays mounted but hidden and read-only, so unsaved edits keep syncing. Search results are not changed.

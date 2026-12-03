@@ -5,6 +5,8 @@ import {
   BookPlus,
   Check,
   ClipboardPaste,
+  FileDown,
+  FileText,
   FileCode2,
   Code2,
   Copy,
@@ -15,6 +17,8 @@ import {
   List,
   ListTodo,
   Scissors,
+  Save,
+  Search,
   Sparkles,
   SpellCheck2,
   TextSelect,
@@ -33,8 +37,8 @@ import { pasteAsMarkdown } from "./paste-markdown";
 import type { NoteSpellcheckController, SpellingTarget } from "./spellcheck";
 
 /**
- * Right-click menu inside the note (M5.9): clipboard, the most used formatting, Select all. A locked note
- * offers only Copy and Select all.
+ * Right-click menu inside the note (M5.9): clipboard, the most used formatting, Select all, Find (D59),
+ * Save. A locked note offers only Copy, Select all, Find and Save.
  */
 export function EditorContextItems({
   editor,
@@ -45,6 +49,11 @@ export function EditorContextItems({
   suggestionsEnabled,
   onToggleSuggestions,
   onSpellingAction,
+  onFind,
+  onSave,
+  canSave,
+  onExportMarkdown,
+  onExportText,
 }: {
   editor: Editor;
   spellingTarget: SpellingTarget | null;
@@ -55,6 +64,16 @@ export function EditorContextItems({
   suggestionsEnabled: boolean;
   onToggleSuggestions: () => void;
   onSpellingAction: () => void;
+  /** Find in note (D59); the bar opens after the menu closes. */
+  onFind: () => void;
+  /** Same as Ctrl/⌘+S: sync now (D32, D57). */
+  onSave: () => void;
+  /** False when there is nothing to sync now (Synced, syncing, offline, conflict): Save is grayed out. */
+  canSave: boolean;
+  /** Downloads this page as Markdown, without its sub-pages. */
+  onExportMarkdown: () => void;
+  /** Downloads this page as plain text (.txt). */
+  onExportText: () => void;
 }) {
   const editable = editor.isEditable;
   const { empty } = editor.state.selection;
@@ -126,6 +145,15 @@ export function EditorContextItems({
           <ContextMenuSeparator />
         </>
       )}
+      <ContextMenuItem disabled={!canSave} onSelect={onSave}>
+        <Save /> Save {hint("Mod+S")}
+      </ContextMenuItem>
+      <ContextMenuItem onSelect={onExportMarkdown}>
+        <FileDown /> Export Markdown
+      </ContextMenuItem>
+      <ContextMenuItem onSelect={onExportText}>
+        <FileText /> Export plain text
+      </ContextMenuItem>
       {editable && (
         <ContextMenuItem disabled={empty} onSelect={cut}>
           <Scissors /> Cut {hint("Mod+X")}
@@ -182,6 +210,9 @@ export function EditorContextItems({
       <ContextMenuSeparator />
       <ContextMenuItem onSelect={() => chain().selectAll().run()}>
         <TextSelect /> Select all {hint("Mod+A")}
+      </ContextMenuItem>
+      <ContextMenuItem onSelect={onFind}>
+        <Search /> Find in note… {hint("Mod+F")}
       </ContextMenuItem>
       <ContextMenuSeparator />
       <ContextMenuCheckboxItem

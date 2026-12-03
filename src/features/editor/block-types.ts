@@ -2,11 +2,19 @@ import type { ChainedCommands, Editor, Range } from "@tiptap/react";
 import {
   CheckSquare,
   Code2,
+  Columns2,
+  Columns3,
+  Columns4,
   Heading1,
   Heading2,
   Heading3,
   Image as ImageIcon,
+  Info,
   Lightbulb,
+  MessageSquareDashed,
+  MessageSquareWarning,
+  OctagonAlert,
+  TriangleAlert,
   List,
   ListOrdered,
   Minus,
@@ -15,6 +23,7 @@ import {
   Table as TableIcon,
   type LucideIcon,
 } from "lucide-react";
+import { requestImageUrl } from "./image-url-request";
 
 /**
  * Block types offered by the `/` menu, the `+` button and "Turn into" (D48).
@@ -105,6 +114,31 @@ export const BLOCK_TYPE_LIST: BlockType[] = [
     turnInto: true,
     apply: (c) => c.setCallout(),
   },
+  // GitHub alerts (D64): callouts with a kind; `> [!NOTE]` in Markdown.
+  ...(
+    [
+      ["note", "Note", Info, ["alert", "info"]],
+      ["tip", "Tip", Lightbulb, ["alert", "hint"]],
+      ["important", "Important", MessageSquareWarning, ["alert"]],
+      ["warning", "Warning", TriangleAlert, ["alert", "warn"]],
+      ["caution", "Caution", OctagonAlert, ["alert", "danger"]],
+    ] as const
+  ).map(([kind, label, icon, keywords]): BlockType => ({
+    id: `alert-${kind}`,
+    label,
+    keywords: [...keywords, `[!${kind}]`],
+    icon,
+    turnInto: true,
+    apply: (c) => c.setCallout(kind),
+  })),
+  {
+    id: "comment",
+    label: "Hidden comment",
+    keywords: ["comment", "html", "<!--", "hidden"],
+    icon: MessageSquareDashed,
+    turnInto: true,
+    apply: (c) => c.setNode("htmlComment"),
+  },
   {
     id: "code",
     label: "Code block",
@@ -127,11 +161,48 @@ export const BLOCK_TYPE_LIST: BlockType[] = [
     keywords: ["picture", "photo", "url", "img"],
     icon: ImageIcon,
     turnInto: false,
-    // Images by URL only (D55); the app does not store files.
-    apply: (c) => {
-      const url = window.prompt("Image URL (https://…)")?.trim();
-      return url && /^https:\/\/\S+$/.test(url) ? c.setImage({ src: url }) : c;
-    },
+    // Images by URL only (D55); the app does not store files. The URL is asked
+    // in the app's dialog, then the image goes where the `/` was.
+    apply: (c) =>
+      c.command(({ editor }) => {
+        const pos = editor.state.selection.from;
+        void requestImageUrl("Insert image").then((url) => {
+          if (!url) return;
+          const at = Math.min(pos, editor.state.doc.content.size);
+          editor
+            .chain()
+            .focus()
+            .setTextSelection(at)
+            .setImage({ src: url })
+            .run();
+        });
+        return true;
+      }),
+  },
+  // Columns side by side (D66): images, or an image with text beside it.
+  {
+    id: "columns-2",
+    label: "2 columns",
+    keywords: ["columns", "side", "layout", "beside"],
+    icon: Columns2,
+    turnInto: false,
+    apply: (c) => c.insertColumns(2),
+  },
+  {
+    id: "columns-3",
+    label: "3 columns",
+    keywords: ["columns", "side", "layout", "beside"],
+    icon: Columns3,
+    turnInto: false,
+    apply: (c) => c.insertColumns(3),
+  },
+  {
+    id: "columns-4",
+    label: "4 columns",
+    keywords: ["columns", "side", "layout", "beside"],
+    icon: Columns4,
+    turnInto: false,
+    apply: (c) => c.insertColumns(4),
   },
   {
     id: "divider",

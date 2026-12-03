@@ -27,18 +27,35 @@ export type NoteVersion = {
   createdAt: number;
 };
 
+/** How often a word or phrase was written, in all notes, on this device (D62). */
+export type WordStat = {
+  uid: string;
+  word: string;
+  count: number;
+  /** Last time it was written (ms). */
+  lastSeen: number;
+  /** Book it was last written in. */
+  bookId: string;
+};
+
 /** Versions kept per note and kind; the oldest is dropped first (D42). */
 export const MAX_VERSIONS_PER_KIND = 10;
 
 const localDb = new Dexie("minotely") as Dexie & {
   drafts: EntityTable<NoteDraft, "noteId">;
   versions: EntityTable<NoteVersion, "id">;
+  wordStats: Dexie.Table<WordStat, [string, string]>;
 };
 
 localDb.version(1).stores({ drafts: "noteId, uid" });
 localDb.version(2).stores({
   drafts: "noteId, uid",
   versions: "++id, noteId, uid",
+});
+localDb.version(3).stores({
+  drafts: "noteId, uid",
+  versions: "++id, noteId, uid",
+  wordStats: "[uid+word], uid",
 });
 
 export function getDraft(noteId: string) {
@@ -47,6 +64,11 @@ export function getDraft(noteId: string) {
 
 export function putDraft(draft: NoteDraft) {
   return localDb.drafts.put(draft);
+}
+
+/** This user's drafts on this device (D60). */
+export function listDrafts(uid: string) {
+  return localDb.drafts.where("uid").equals(uid).toArray();
 }
 
 export function deleteDraft(noteId: string) {
@@ -87,4 +109,25 @@ export function deleteVersionsExcept(uid: string, noteIds: Set<string>) {
     .equals(uid)
     .filter((version) => !noteIds.has(version.noteId))
     .delete();
+}
+
+/** This user's word counts on this device (D62). */
+export function listWordStats(uid: string) {
+  return localDb.wordStats.where("uid").equals(uid).toArray();
+}
+
+export function getWordStats(uid: string, words: string[]) {
+  return localDb.wordStats.bulkGet(words.map((word) => [uid, word]));
+}
+
+export function putWordStats(stats: WordStat[]) {
+  return localDb.wordStats.bulkPut(stats);
+}
+
+export function deleteWordStats(uid: string, words: string[]) {
+  return localDb.wordStats.bulkDelete(words.map((word) => [uid, word]));
+}
+
+export function clearWordStats(uid: string) {
+  return localDb.wordStats.where("uid").equals(uid).delete();
 }

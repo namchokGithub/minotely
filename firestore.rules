@@ -28,10 +28,29 @@ service cloud.firestore {
         && d.updatedAt is timestamp;
     }
 
+    // System stacks and Google Fonts (D68).
+    function validFontKey(f) {
+      return f in ["sans", "serif", "mono",
+        "ibm-plex-sans-thai", "sarabun", "noto-sans-thai",
+        "inter", "plus-jakarta-sans", "roboto",
+        "noto-sans-sc", "noto-sans-tc", "noto-sans-kr", "zen-kaku-gothic-new"];
+    }
+
+    function validBackground(b) {
+      return b is map
+        && b.keys().hasOnly(["color", "imageUrl", "opacity", "brightness"])
+        && b.keys().hasAll(["color", "imageUrl", "opacity", "brightness"])
+        && (b.color == null || (b.color is string && b.color.matches("^#[0-9a-fA-F]{6}$")))
+        && b.imageUrl is string && b.imageUrl.size() <= 2000
+        && (b.imageUrl == "" || b.imageUrl.matches("^https://.+"))
+        && b.opacity is number && b.opacity >= 0 && b.opacity <= 100
+        && b.brightness is number && b.brightness >= -100 && b.brightness <= 100;
+    }
+
     function validNote(d, noteId) {
       return d.keys().hasOnly([
           "bookId", "parentId", "title", "icon", "content", "plainText", "tags", "isPinned", "isLocked",
-          "paperStyle", "order", "createdAt", "updatedAt", "deletedAt"
+          "paperStyle", "background", "fontFamily", "secret", "order", "createdAt", "updatedAt", "deletedAt"
         ])
         && d.bookId is string && d.bookId.size() > 0
         // Sub-pages (D49): top-level notes have no `parentId` (it is removed, never null);
@@ -48,6 +67,13 @@ service cloud.firestore {
         // Notes created before M5.6 have no `isLocked`.
         && d.get("isLocked", false) is bool
         && d.paperStyle in ["plain", "margin", "lined", "grid", "dotted"]
+        // Own background around the page (D65); notes using the device default have none.
+        && (!d.keys().hasAny(["background"]) || validBackground(d.background))
+        // Own font (D69); notes using the font setting have none.
+        && (!d.keys().hasAny(["fontFamily"]) || validFontKey(d.fontFamily))
+        // Secret page (D72): title, content and plain text only encrypted in `secret`.
+        && (!d.keys().hasAny(["secret"]) || (validSealed(d.secret, 1040000)
+          && d.title == "" && d.plainText == "" && d.content == '{"type":"doc","content":[]}'))
         // Notes created before custom sort have no `order`.
         && d.get("order", 0) is number
         && d.createdAt is timestamp
@@ -57,8 +83,29 @@ service cloud.firestore {
 
     function validSettings(d) {
       return d.keys().hasOnly(["fontFamily", "fontSize"])
-        && d.get("fontFamily", "sans") in ["sans", "serif", "mono"]
+        && validFontKey(d.get("fontFamily", "sans"))
         && d.get("fontSize", "md") in ["sm", "md", "lg"];
+    }
+
+    // Data key wrapped with AES-GCM (D72): base64 IV and ciphertext.
+    function validSealed(x, maxData) {
+      return x is map
+        && x.keys().hasOnly(["iv", "data"]) && x.keys().hasAll(["iv", "data"])
+        && x.iv is string && x.iv.size() > 0 && x.iv.size() <= 32
+        && x.data is string && x.data.size() > 0 && x.data.size() <= maxData;
+    }
+
+    // Secret pages (D72): only the salt and the wrapped data key, never a password or key.
+    function validVault(d) {
+      return d.keys().hasOnly(["version", "salt", "iterations", "passwordWrap", "recoveryWrap", "createdAt", "updatedAt"])
+        && d.keys().hasAll(["version", "salt", "iterations", "passwordWrap", "recoveryWrap", "createdAt", "updatedAt"])
+        && d.version == 1
+        && d.salt is string && d.salt.size() > 0 && d.salt.size() <= 64
+        && d.iterations is int && d.iterations >= 100000 && d.iterations <= 10000000
+        && validSealed(d.passwordWrap, 128)
+        && validSealed(d.recoveryWrap, 128)
+        && d.createdAt is timestamp
+        && d.updatedAt is timestamp;
     }
 
     match /users/{uid}/books/{bookId} {
@@ -74,9 +121,14 @@ service cloud.firestore {
     }
 
     match /users/{uid}/preferences/{docId} {
-      allow read: if isUser(uid) && docId == "settings";
+      allow read: if isUser(uid) && docId in ["settings", "vault"];
       allow write: if isUser(uid) && docId == "settings"
         && validSettings(request.resource.data);
+      // Never deleted: Secret pages cannot be opened without it.
+      allow create: if isUser(uid) && docId == "vault"
+        && validVault(request.resource.data);
+      allow update: if isUser(uid) && docId == "vault"
+        && validVault(request.resource.data) && keepsCreatedAt();
     }
   }
 }
