@@ -333,15 +333,9 @@ body {
     @apply text-red-600 content-['⛔_Caution'] dark:text-red-400;
   }
 
-  /* Hidden comment (D64): faint, dashed, monospace; kept in Markdown as <!-- -->. */
+  /* Hidden comment (D64): faint, dashed, monospace; the <!-- --> marks show only in Markdown. */
   .minotely-editor .html-comment {
     @apply rounded-md border border-dashed border-muted-foreground/40 px-3 font-mono text-sm text-muted-foreground;
-  }
-  .minotely-editor .html-comment::before {
-    @apply pr-1 opacity-60 content-['<!--'];
-  }
-  .minotely-editor .html-comment::after {
-    @apply pl-1 opacity-60 content-['-->'];
   }
 
   /* <kbd> (D64): a small key cap. */

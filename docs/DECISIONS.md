@@ -711,6 +711,8 @@ becoming a real editor node or mark, and written back the same way on export and
 - Inline: `<sub>` (Ctrl/⌘+,), `<sup>` (Ctrl/⌘+.), `<ins>` and `<kbd>` (Ctrl/⌘+Shift+K) as marks; `<u>`
   stays Ctrl/⌘+U. `<br>`, a trailing `\` or two trailing spaces are line breaks; backslash escapes (`\*`)
   stay literal. Inline tags are read through the editor schema (DOMParser), so unknown tags stay text.
+- Typing in rich text: a finished `<kbd>Ctrl</kbd>` (also `sub`, `sup`, `ins`, `u`) turns into the mark as
+  the closing `>` is typed, like `**bold**`; a typed `<br>` becomes a line break.
 - Not supported: mentions, issue references, relative links, `<picture>`, footnotes, emoji shortcodes,
   `<details>`. Notes are still stored as Tiptap JSON (D10); no rules change. A device running an older build
   may drop these nodes when it saves, so reload after deploying.

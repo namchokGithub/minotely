@@ -1,4 +1,10 @@
-import { Mark, mergeAttributes } from "@tiptap/core";
+import {
+  Extension,
+  InputRule,
+  Mark,
+  markInputRule,
+  mergeAttributes,
+} from "@tiptap/core";
 
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
@@ -11,11 +17,19 @@ declare module "@tiptap/core" {
 /**
  * GitHub's inline HTML (D64): <sub>, <sup>, <ins> and <kbd> as marks. Markdown
  * keeps them as the same tags; pasted or imported HTML with these tags becomes
- * the mark (anything else in HTML is never kept as HTML).
+ * the mark (anything else in HTML is never kept as HTML). Typing the closing
+ * tag (`<kbd>Ctrl</kbd>`) turns the text into the mark, like `**bold**`.
  */
+/** `<tag>text</tag>` just typed; the last group is the text. */
+const tagPattern = (tag: string) =>
+  new RegExp(`(<${tag}>([^<>\\n]+)</${tag}>)$`, "i");
+
 function htmlTagMark(name: string, tag: string) {
   return Mark.create({
     name,
+    addInputRules() {
+      return [markInputRule({ find: tagPattern(tag), type: this.type })];
+    },
     parseHTML() {
       return [{ tag }];
     },
@@ -74,5 +88,32 @@ export const Kbd = htmlTagMark("kbd", "kbd").extend({
   },
   addKeyboardShortcuts() {
     return { "Mod-Shift-k": () => this.editor.commands.toggleKbd() };
+  },
+});
+
+/**
+ * Typed `<u>text</u>` becomes underline and `<br>` a line break (D64), like
+ * the tags above.
+ */
+export const HtmlTagInputRules = Extension.create({
+  name: "htmlTagInputRules",
+  addInputRules() {
+    const underline = this.editor.schema.marks.underline;
+    const hardBreak = this.editor.schema.nodes.hardBreak;
+    return [
+      ...(underline
+        ? [markInputRule({ find: tagPattern("u"), type: underline })]
+        : []),
+      ...(hardBreak
+        ? [
+            new InputRule({
+              find: /<br\s*\/?>$/i,
+              handler: ({ state, range }) => {
+                state.tr.replaceWith(range.from, range.to, hardBreak.create());
+              },
+            }),
+          ]
+        : []),
+    ];
   },
 });

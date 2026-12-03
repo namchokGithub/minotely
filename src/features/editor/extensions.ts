@@ -12,7 +12,13 @@ import { Placeholder } from "@tiptap/extensions";
 import UniqueID from "@tiptap/extension-unique-id";
 import { Callout, CalloutAlertMarkdown } from "./callout";
 import { HtmlComment } from "./html-comment";
-import { Inserted, Kbd, Subscript, Superscript } from "./inline-marks";
+import {
+  HtmlTagInputRules,
+  Inserted,
+  Kbd,
+  Subscript,
+  Superscript,
+} from "./inline-marks";
 import { PageLink } from "./page-link";
 import { NoteImage } from "./image";
 import { LayoutShortcuts } from "./layout-shortcuts";
@@ -96,6 +102,7 @@ export const editorExtensions = [
   Superscript,
   Inserted,
   Kbd,
+  HtmlTagInputRules,
   PageLink,
   NoteImage,
   // Stable block ids for "Copy link to block" (D48); rendered as data-id.
