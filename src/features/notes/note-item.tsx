@@ -12,6 +12,7 @@ import {
   FileDown,
   FilePlus,
   FolderInput,
+  Info,
   Lock,
   LockOpen,
   MoreHorizontal,
@@ -68,10 +69,14 @@ import {
 } from "@/features/editor/page-background";
 import type { Note, NoteSort, NoteView } from "./types";
 import { requestPageLink } from "./page-link-request";
+import { NoteDetailsDialog } from "./note-details-dialog";
 import { RemoveSecretDialog } from "./remove-secret-dialog";
 import { canAddChild, descendantsOf, moveIntoTargets } from "./tree";
 
-const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
+const dateFormat = new Intl.DateTimeFormat(undefined, {
+  dateStyle: "medium",
+  timeStyle: "short",
+});
 
 function logError(action: string) {
   return (error: unknown) => console.error(`${action} failed`, error);
@@ -117,6 +122,7 @@ export function NoteItem({
   const { noteId: activeNoteId } = useRouteIds();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [removeSecretOpen, setRemoveSecretOpen] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   // Drop on a book in the Library to move the note (D24); "Move to" in the ⋯ menu does the same.
   const { setNodeRef, listeners, isDragging } = useDraggable({
     id: noteDragId(note.id),
@@ -361,6 +367,9 @@ export function NoteItem({
       <k.Item disabled={secretClosed} onSelect={() => void exportMarkdown()}>
         <FileDown /> Export Markdown
       </k.Item>
+      <k.Item onSelect={() => setDetailsOpen(true)}>
+        <Info /> Details
+      </k.Item>
       <k.Separator />
       <k.Item variant="destructive" onSelect={() => setDeleteOpen(true)}>
         <Trash2 /> Delete
@@ -528,6 +537,11 @@ export function NoteItem({
           </DropdownMenuContent>
         </DropdownMenu>
 
+        <NoteDetailsDialog
+          note={note}
+          open={detailsOpen}
+          onOpenChange={setDetailsOpen}
+        />
         <RemoveSecretDialog
           note={note}
           open={removeSecretOpen}

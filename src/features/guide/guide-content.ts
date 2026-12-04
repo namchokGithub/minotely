@@ -250,6 +250,11 @@ export const GUIDE: GuideSection[] = [
           "Notes column ⋯ → View. Gallery and Grid show top-level pages as cards with their sub-page count. This device only.",
       },
       {
+        title: "Page details",
+        detail:
+          "Note ⋯ or right-click → Details: created, last updated, size and character count.",
+      },
+      {
         title: "Hide preview",
         detail:
           "Eye button in the note header: this note shows only its title and icon, with gray lines for the text. Data menu or Settings → Hide preview of all notes. This device only.",
