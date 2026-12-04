@@ -66,8 +66,8 @@ drop, block actions), (3) nested pages. Markdown shortcuts already exist (input 
 - M7.12 (approved, D72; steps 1–2 done in code, owner to test; publish rules): vault in `preferences/vault`
   (master password, recovery key, idle lock, change password, recovery reset); Make secret / Remove secret
   (password asked) in the note menus; encrypted `secret` field; locked view; Export all skips Secret pages.
-  Deferred by the owner (step 3, not started): encrypt this device's drafts and versions of Secret pages, skip
-  them in suggestions, include encrypted Secret pages and the vault in backups.
+  Deferred by the owner (step 3): encrypt this device's drafts and versions of Secret pages, include encrypted
+  Secret pages and the vault in backups. Done: Secret pages are skipped in suggestions (D80).
 - M7.11 (approved, done in code, D71; owner to test): Guide panel with filter; phones without shortcuts.
 - M7.10 (approved, done in code, D70; owner to test): lowlight highlighting (`common` languages, no guessing),
   language menu on each code block, Code theme (8 Highlight.js themes, per device).

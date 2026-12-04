@@ -109,6 +109,7 @@ import { BlockDragDrop } from "./block-drag";
 import { GhostSuggest, setGhostSuggestEnabled } from "./ghost-suggest";
 import {
   loadWordStats,
+  excludeFromWords,
   rememberNoteText,
   seedWordStats,
   setSuggestionBook,
@@ -451,6 +452,11 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   // Suggestions from every note on this device (D62): this note's book ranks
   // higher; the first time, every loaded note is counted while the browser is idle.
   const allNotes = useAllNotes();
+  // Secret pages (D72): their words are never counted.
+  const isSecret = note.secret !== null;
+  useEffect(() => {
+    excludeFromWords(note.id, isSecret);
+  }, [note.id, isSecret]);
   useEffect(() => {
     setSuggestionBook(note.bookId);
     rememberNoteText(note.id, note.plainText);

@@ -235,7 +235,7 @@ export const GUIDE: GuideSection[] = [
       {
         title: "Turn off or clear",
         detail:
-          "Editor right-click → Suggestions turns them on or off; Data menu → Clear suggestion data… forgets the words.",
+          "Editor right-click → Suggestions turns them on or off. Data menu → Suggestion data… lists the words kept on this device; delete one or clear all. Secret pages are not counted.",
       },
     ],
   },

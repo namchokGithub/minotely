@@ -15,6 +15,7 @@ import { SettingsPanel } from "@/features/settings/settings-panel";
 import { GuideButton } from "@/features/guide/guide-button";
 import { VaultDialogHost } from "@/features/vault/vault-dialog";
 import { ImagesDialogHost } from "@/features/images/images-host";
+import { SuggestionDataHost } from "@/features/editor/suggestion-data-host";
 import { BottomNav } from "./bottom-nav";
 import { LibraryDnd } from "./library-dnd";
 import { fitWidths, LIBRARY_WIDTH, NOTES_WIDTH } from "./panel-sizes";
@@ -258,6 +259,7 @@ export function AppLayout() {
       <GuideButton aboveBottomNav={showBottomNav} />
       <VaultDialogHost />
       <ImagesDialogHost />
+      <SuggestionDataHost />
       {/* Here, not in the app root, so sonner loads after sign-in (D18). */}
       {/* Top right, under the header row (D28). */}
       <Toaster

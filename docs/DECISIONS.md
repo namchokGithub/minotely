@@ -1043,3 +1043,19 @@ Data menu → Storage → Images… (Settings → Images on phones) opens a dial
 The cleanup also removes records whose file is no longer on Cloudinary (deleted in its console), only when
 deleting is switched on.
 
+## D80 — Suggestion data view; Secret pages not counted (2026-12-05)
+
+Data menu → Suggestions → **Suggestion data…** (Settings → Suggestion data on phones) replaces "Clear suggestion
+data…". It opens a dialog, loaded on first open, that reads this account's counts on this device (D62):
+
+- Number of entries and their approximate size; how many are single words and how many two-word phrases.
+- Every entry with how often it was written and when last; search, and sort by most used, most recent or A–Z.
+  200 rows at first, then "Show more" (up to 30,000 are kept).
+- Delete an entry (×): it is suggested again only if written again in a note that syncs. Clear all… asks first,
+  as before. The common Thai word list that ships with the app is not stored and is not listed.
+
+Secret pages (D72) are no longer counted: the open note's words are skipped while it is a Secret page, and the
+first-use count of every note skips them. Words counted before a page became secret stay until deleted here or
+cleared. This is the suggestions part of D72 step 3; drafts and local versions of Secret pages are still not
+encrypted.
+
