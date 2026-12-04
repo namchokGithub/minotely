@@ -928,8 +928,8 @@ synced, so no Security Rules change.
 
 - **List** — the rows and sub-page tree as before (D49).
 - **Gallery** — cards with a cover, the first lines of text (3), tags and date. The cover is the note's own
-  background (D65) or a plain tint, with the note icon on it; the device default background is not used, so
-  covers tell notes apart. As many columns as fit (at least 13rem each): one in the default column width, more
+  background (D65), else this device's default background (D43), else a plain tint, with the note icon on it.
+  As many columns as fit (at least 13rem each): one in the default column width, more
   when the column is widened.
 - **Grid** — always two columns of small cards: icon, title, two lines of text, date.
 
