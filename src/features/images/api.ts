@@ -1,6 +1,18 @@
-import { collection, doc, serverTimestamp, setDoc } from "firebase/firestore";
+import {
+  collection,
+  deleteField,
+  doc,
+  onSnapshot,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  type QueryDocumentSnapshot,
+} from "firebase/firestore";
 import { db } from "@/lib/firestore";
-import type { UploadedImageRecord } from "./types";
+import { toDate } from "@/lib/firestore-utils";
+import { useSnapshotQuery } from "@/lib/use-snapshot-query";
+import { useUid } from "@/features/auth/auth-context";
+import type { UploadedImage, UploadedImageRecord } from "./types";
 
 const imagesCol = (uid: string) => collection(db, "users", uid, "images");
 
@@ -25,5 +37,51 @@ export function registerImage(
     height: whole(image.height),
     noteId: image.noteId.slice(0, 128),
     createdAt: serverTimestamp(),
+  });
+}
+
+const num = (value: unknown) =>
+  typeof value === "number" && Number.isFinite(value) ? value : 0;
+const str = (value: unknown) => (typeof value === "string" ? value : "");
+const optionalDate = (value: unknown) => (value ? toDate(value) : undefined);
+
+function toImage(snap: QueryDocumentSnapshot): UploadedImage {
+  const data = snap.data({ serverTimestamps: "estimate" });
+  return {
+    id: snap.id,
+    publicId: str(data.publicId),
+    url: str(data.url),
+    bytes: num(data.bytes),
+    width: num(data.width),
+    height: num(data.height),
+    noteId: str(data.noteId),
+    createdAt: toDate(data.createdAt),
+    unusedSince: optionalDate(data.unusedSince),
+    deleteRequestedAt: optionalDate(data.deleteRequestedAt),
+  };
+}
+
+/** This account's uploaded images, live (D79). */
+export function useImages() {
+  const uid = useUid();
+  return useSnapshotQuery<UploadedImage[]>(["images", uid], (onData, onError) =>
+    onSnapshot(
+      imagesCol(uid),
+      (snap) => onData(snap.docs.map(toImage)),
+      onError,
+    ),
+  );
+}
+
+/** Asks the next cleanup to delete the file (D79); it checks again that no note uses it. */
+export function requestImageDelete(uid: string, imageId: string) {
+  return updateDoc(doc(imagesCol(uid), imageId), {
+    deleteRequestedAt: serverTimestamp(),
+  });
+}
+
+export function cancelImageDelete(uid: string, imageId: string) {
+  return updateDoc(doc(imagesCol(uid), imageId), {
+    deleteRequestedAt: deleteField(),
   });
 }

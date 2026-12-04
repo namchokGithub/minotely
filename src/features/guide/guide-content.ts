@@ -161,6 +161,11 @@ export const GUIDE: GuideSection[] = [
           "Paste or drop an image, or Insert image → Upload from device…. It is made smaller before uploading. Not on Secret pages.",
       },
       {
+        title: "Images and storage",
+        detail:
+          "Data menu (Settings on phones) → Images…: space used, where each image is used, Delete for unused ones (removed at the next daily cleanup).",
+      },
+      {
         title: "Resize and align",
         detail:
           "Drag the corner or side handles. Select the image for left, center, right.",

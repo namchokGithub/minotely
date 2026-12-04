@@ -163,11 +163,14 @@ async function cleanAccount(uid, budget) {
   const limit = Date.now() - UNUSED_DAYS * 24 * 60 * 60 * 1000;
   const batch = writer();
   const expired = [];
+  const requested = [];
+  const seen = new Set();
   let marked = 0;
   let inUse = 0;
 
   for (const file of files) {
     const ref = db.doc(`users/${uid}/images/${docId(file.public_id)}`);
+    seen.add(ref.id);
     const record = records.get(ref.id);
     const used = text.includes(file.public_id);
     if (!record) {
@@ -189,11 +192,19 @@ async function cleanAccount(uid, budget) {
       continue;
     }
     const since = record.get("unusedSince");
+    const asked = record.get("deleteRequestedAt");
     if (used) {
       inUse++;
-      if (since) {
-        batch.update(ref, { unusedSince: FieldValue.delete() });
+      if (since || asked) {
+        // In use again: no longer unused, and a delete asked in Images (D79) is dropped.
+        batch.update(ref, {
+          unusedSince: FieldValue.delete(),
+          deleteRequestedAt: FieldValue.delete(),
+        });
       }
+    } else if (asked) {
+      // Asked in Images (D79): deleted now, without the 30 days.
+      requested.push({ publicId: file.public_id, ref });
     } else if (!since) {
       batch.update(ref, { unusedSince: Timestamp.now() });
       marked++;
@@ -201,6 +212,11 @@ async function cleanAccount(uid, budget) {
       expired.push({ publicId: file.public_id, ref });
     }
   }
+  // Records whose file is gone (deleted in the Cloudinary console): removed when deleting is on.
+  const stale = deleting
+    ? [...records.keys()].filter((id) => !seen.has(id))
+    : [];
+  for (const id of stale) batch.delete(records.get(id).ref);
   await batch.done();
 
   const result = {
@@ -209,19 +225,23 @@ async function cleanAccount(uid, budget) {
     inUse,
     marked,
     expired: expired.length,
+    requested: requested.length,
+    stale: stale.length,
     deleted: 0,
     tripped: false,
   };
-  if (expired.length === 0) return result;
+  // Asked deletions are the owner's choice; only the 30-day ones are capped by share.
+  let candidates = expired;
   if (
     expired.length > SHARE_MIN_FILES &&
     expired.length > files.length * MAX_SHARE
   ) {
     result.tripped = true;
-    return result;
+    candidates = [];
   }
   if (!deleting || budget <= 0) return result;
-  const toDelete = expired.slice(0, budget);
+  const toDelete = [...requested, ...candidates].slice(0, budget);
+  if (toDelete.length === 0) return result;
   await deleteFiles(toDelete.map((e) => e.publicId));
   const remove = writer();
   for (const e of toDelete) remove.delete(e.ref);
@@ -252,7 +272,8 @@ async function main() {
       budget -= r.deleted;
       console.log(
         `account ${r.tag}: ${r.files} files, ${r.inUse} in use, ${r.marked} newly unused, ` +
-          `${r.expired} unused ${UNUSED_DAYS}+ days, ${r.deleted} deleted`,
+          `${r.expired} unused ${UNUSED_DAYS}+ days, ${r.requested} asked to delete, ` +
+          `${r.deleted} deleted, ${r.stale} stale records removed`,
       );
       if (r.tripped) {
         failed = true;

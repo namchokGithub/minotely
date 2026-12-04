@@ -1009,3 +1009,25 @@ Accepted by the owner: Secret pages are encrypted (D72), so an image used only i
 upload into one is blocked) is deleted after 30 days. Local Version History and drafts (D42, D12) are not seen
 either. GitHub runs schedules from the default branch only.
 
+## D79 — Images: storage use and deleting unused images (2026-12-05)
+
+Data menu → Storage → Images… (Settings → Images on phones) opens a dialog, loaded on first open:
+
+- **Storage used**: number of uploaded images, total size, and how much is in use or unused, from the registry
+  (D77). The Cloudinary account's own usage and credits are not shown; the owner checks them in the Cloudinary
+  console (they need the API secret, and the account is the owner's alone).
+- **Each image**: a thumbnail (a Cloudinary `c_fill,w_240,h_240/f_auto,q_auto` copy, made once), size, pixel size,
+  upload date, and either the notes that use it (open from here; Trash opens Trash) or "Unused" with the date the
+  cleanup will delete it. All / In use / Unused; newest or largest first.
+- **In use** is checked here, against every note including Trash, so it is current without waiting for the
+  cleanup. Locked Secret pages cannot be read; the dialog says how many were not checked.
+- **Delete** is offered only for unused images. The browser cannot delete from Cloudinary (D76), so Delete sets
+  `deleteRequestedAt` on the record; the next daily cleanup (D78) deletes the file and the record without the 30
+  days, after checking again that no note uses it (if one does, the request is dropped). Until then the image
+  shows "Deletes at next cleanup" with Undo. The Security Rules let the app change only `deleteRequestedAt`
+  (set to the server time, or removed).
+- No upload limit per account: the app has one user (the owner's choice).
+
+The cleanup also removes records whose file is no longer on Cloudinary (deleted in its console), only when
+deleting is switched on.
+

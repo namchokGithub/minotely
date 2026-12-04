@@ -1,5 +1,12 @@
 import { useRef, useState } from "react";
-import { Download, Eraser, Settings2, Shield, Upload } from "lucide-react";
+import {
+  Download,
+  Eraser,
+  Images,
+  Settings2,
+  Shield,
+  Upload,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MessageDialog, type Message } from "@/components/message-dialog";
 import {
@@ -23,6 +30,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useUid } from "@/features/auth/auth-context";
 import { openVault } from "@/features/vault/vault-request";
+import { openImages } from "@/features/images/images-request";
 import { useUiStore } from "@/stores/ui-store";
 import { exportBackup, importBackup, parseBackup } from "./backup";
 import { downloadFile } from "./download";
@@ -129,6 +137,11 @@ export function DataMenu() {
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => fileInput.current?.click()}>
             <Upload /> Import…
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuLabel>Storage</DropdownMenuLabel>
+          <DropdownMenuItem onSelect={openImages}>
+            <Images /> Images…
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuLabel>Suggestions (this device)</DropdownMenuLabel>

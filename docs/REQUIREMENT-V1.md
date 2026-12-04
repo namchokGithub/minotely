@@ -149,6 +149,8 @@ users/
         height
         noteId (note it was uploaded into)
         createdAt
+        unusedSince (optional; set and cleared only by the cleanup — D78)
+        deleteRequestedAt (optional; Delete in Images, the only field the app may update — D79)
 ```
 
 ## Access & Routing

@@ -111,7 +111,7 @@ service cloud.firestore {
     // Uploaded image (D76, D77): written once after an upload, deleted by cleanup or the owner.
     // The cleanup (Admin SDK, D78) adds `unusedSince`; rules do not apply to it.
     function validImage(d) {
-      // `unusedSince` is written only by the cleanup (D78), never by the app.
+      // `unusedSince` is written only by the cleanup (D78); `deleteRequestedAt` only by update (D79).
       return d.keys().hasOnly(["publicId", "url", "bytes", "width", "height", "noteId", "createdAt"])
         && d.publicId is string && d.publicId.size() > 0 && d.publicId.size() <= 255
         && d.url is string && d.url.size() <= 2000
@@ -138,6 +138,11 @@ service cloud.firestore {
     match /users/{uid}/images/{imageId} {
       allow read, delete: if isUser(uid);
       allow create: if isUser(uid) && validImage(request.resource.data);
+      // Images (D79): only ask for deletion or take the request back.
+      allow update: if isUser(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["deleteRequestedAt"])
+        && (!("deleteRequestedAt" in request.resource.data)
+          || request.resource.data.deleteRequestedAt == request.time);
     }
 
     match /users/{uid}/preferences/{docId} {

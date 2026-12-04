@@ -42,7 +42,7 @@ Every item not `Done`. Keep in sync with the sections below.
 | M7.11 | Guide: logo button at the bottom right listing every tool                              | In progress |
 | M7.12 | Secret pages: client-side AES-256-GCM, master password — steps 1–2; publish rules      | In progress |
 | M7.13 | Notes column views: List, Gallery, Grid (2 columns)                                    | In progress |
-| M7.14 | Image upload (Cloudinary, compression, registry, cleanup); publish rules, set secrets   | In progress |
+| M7.14 | Image upload (Cloudinary, compression, registry, cleanup, Images view); publish rules  | In progress |
 
 ## Notes
 
@@ -59,7 +59,8 @@ drop, block actions), (3) nested pages. Markdown shortcuts already exist (input 
   image → Upload; compress to WebP ≤1920px; upload with spinner, 2 retries and Retry; never saved while
   uploading; blocked on Secret pages. Step 2: each upload is recorded in `users/{uid}/images` (rules, schema;
   not in backups). Step 3 (D78): daily GitHub Actions cleanup, report only until `CLEANUP_DELETE` is `true`;
-  owner to add the service account, Cloudinary secrets and Variables. V2: storage dashboard and image management.
+  owner to add the service account, Cloudinary secrets and Variables. V2 (D79, done in code; publish rules): Data
+  menu → Images…: storage used, where each image is used, Delete for unused images via the next cleanup.
 - M7.13 (approved, done in code, D75; owner to test): ⋯ → View: List, Gallery (cards with cover, as many
   columns as fit) or Grid (2 columns); this device. Cards show top-level pages with a sub-page count.
 - M7.12 (approved, D72; steps 1–2 done in code, owner to test; publish rules): vault in `preferences/vault`
