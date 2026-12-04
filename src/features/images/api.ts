@@ -6,6 +6,7 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
+  writeBatch,
   type QueryDocumentSnapshot,
 } from "firebase/firestore";
 import { db } from "@/lib/firestore";
@@ -78,6 +79,19 @@ export function requestImageDelete(uid: string, imageId: string) {
   return updateDoc(doc(imagesCol(uid), imageId), {
     deleteRequestedAt: serverTimestamp(),
   });
+}
+
+/** Delete all unused (D79): one request per image, written in batches. */
+export async function requestImagesDelete(uid: string, imageIds: string[]) {
+  for (let i = 0; i < imageIds.length; i += 400) {
+    const batch = writeBatch(db);
+    for (const id of imageIds.slice(i, i + 400)) {
+      batch.update(doc(imagesCol(uid), id), {
+        deleteRequestedAt: serverTimestamp(),
+      });
+    }
+    await batch.commit();
+  }
 }
 
 export function cancelImageDelete(uid: string, imageId: string) {

@@ -3,6 +3,7 @@ import {
   deleteDoc,
   deleteField,
   doc,
+  getDoc,
   onSnapshot,
   query,
   runTransaction,
@@ -530,6 +531,44 @@ export async function appendPageLink(
     },
     { title: parent.title, content: parent.content },
   );
+}
+
+/**
+ * An upload that finished after its note was closed (D76): the image goes at
+ * the end of that note. Read fresh, saved with the conflict check of D32; a
+ * note that changed in between is read again once.
+ */
+export async function appendImage(uid: string, noteId: string, src: string) {
+  const [{ plainTextOf }, { parseContent }] = await Promise.all([
+    import("@/features/data/markdown"),
+    import("@/features/editor/extensions"),
+  ]);
+  for (let attempt = 0; ; attempt++) {
+    const snap = await getDoc(doc(notesCol(uid), noteId));
+    if (!snap.exists()) throw new Error("The note no longer exists.");
+    const note = toNote(snap as QueryDocumentSnapshot);
+    if (note.secret) throw new VaultLockedError();
+    const content = parseContent(note.content);
+    content.content = [
+      ...(content.content ?? []),
+      { type: "image", attrs: { src } },
+    ];
+    try {
+      await saveNoteContent(
+        uid,
+        note.id,
+        {
+          title: note.title,
+          content: JSON.stringify(content),
+          plainText: plainTextOf(content),
+        },
+        { title: note.title, content: note.content },
+      );
+      return;
+    } catch (error) {
+      if (!(error instanceof NoteConflictError) || attempt > 0) throw error;
+    }
+  }
 }
 
 /** Renames a note from a Page line (D50), with the conflict check of D32. */

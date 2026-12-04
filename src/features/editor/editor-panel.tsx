@@ -59,7 +59,9 @@ import { ImageUrlDialog } from "./image-url-dialog";
 import {
   dropPosition,
   hasFiles,
+  IMAGE_APPEND_EVENT,
   insertImageFiles,
+  type ImageAppendRequest,
   uploadStorage,
   withoutUploads,
 } from "./image-upload";
@@ -612,6 +614,25 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     window.addEventListener(PAGE_LINK_EVENT, onRequest);
     return () => window.removeEventListener(PAGE_LINK_EVENT, onRequest);
   }, [editor, note.id, note.bookId]);
+
+  // An upload that finished after this note was closed and opened again (D76):
+  // the image goes at the end, through Auto Save.
+  useEffect(() => {
+    const onRequest = (event: Event) => {
+      const request = (event as CustomEvent<ImageAppendRequest>).detail;
+      if (request.noteId !== note.id || !editor.isEditable) return;
+      request.handled = true;
+      editor
+        .chain()
+        .insertContentAt(editor.state.doc.content.size, {
+          type: "image",
+          attrs: { src: request.src },
+        })
+        .run();
+    };
+    window.addEventListener(IMAGE_APPEND_EVENT, onRequest);
+    return () => window.removeEventListener(IMAGE_APPEND_EVENT, onRequest);
+  }, [editor, note.id]);
 
   // "Copy link to block" (D48): save now so the block ids reach Firestore.
   /**

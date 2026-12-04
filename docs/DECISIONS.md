@@ -956,8 +956,10 @@ to Cloudinary. Images are mostly screenshots and not important: losing one is ac
   (incoming transformation, 2560px), because its name is public in the app bundle: anyone could upload with
   it. Signed uploads would need a server (Blaze or another host) and are left for later.
 - **While uploading** the block shows the local file dimmed with a spinner. It is never saved: the saved
-  document leaves out uploading blocks and `blob:` images (`withoutUploads`), so a reload or closing the note
-  during an upload drops it. Network and server errors retry twice (after 2 s and 5 s); then the block shows
+  document leaves out uploading blocks and `blob:` images (`withoutUploads`), so a reload during an upload drops
+  it. Opening another note does not: the upload goes on in this tab and the image is added at the end of its
+  note when done, through that note's editor if it is open again, else written to Firestore with the conflict
+  check (D32). A block removed by the user while uploading is not added back. Network and server errors retry twice (after 2 s and 5 s); then the block shows
   "Upload failed" with Retry on the image toolbar and in the error message. A refused file is not retried.
   When the upload ends, the block takes the `secure_url` and is saved like any image by URL; no new note field.
 - **Secret pages** (D72): no upload, because Cloudinary images are public to anyone with the URL and are not
@@ -1026,6 +1028,12 @@ Data menu → Storage → Images… (Settings → Images on phones) opens a dial
   days, after checking again that no note uses it (if one does, the request is dropped). Until then the image
   shows "Deletes at next cleanup" with Undo. The Security Rules let the app change only `deleteRequestedAt`
   (set to the server time, or removed).
+- **Delete all unused** asks for every unused image at once (batched writes); the cleanup still deletes at most
+  200 a run, so a long list takes several days.
+- **Many images**: each note is read once for its Cloudinary links (`cloudinaryIdsIn`, the public id after
+  `/upload/…/v123/`, the same rule in the cleanup script), so finding where images are used does not grow with
+  images × notes; only images not found that way are searched for in every note. The list shows 60 cards and
+  "Show more"; thumbnails load lazily.
 - No upload limit per account: the app has one user (the owner's choice).
 
 The cleanup also removes records whose file is no longer on Cloudinary (deleted in its console), only when

@@ -9,6 +9,7 @@ import {
   UploadRejectedError,
 } from "@/lib/cloudinary";
 import { registerImage } from "@/features/images/api";
+import { appendImage } from "@/features/notes/api";
 import { requestImage } from "./image-url-request";
 
 /**
@@ -224,7 +225,9 @@ async function runUpload(view: EditorView, id: string) {
     console.error("Image upload failed", error);
     upload.state = "failed";
     setUploadState(view, id, "failed");
-    if (view.isDestroyed || !findUpload(view.state.doc, id)) return;
+    // Removed from the page by the user: nothing to report. A closed note
+    // still gets the message, and Retry adds the image to it when done.
+    if (!view.isDestroyed && !findUpload(view.state.doc, id)) return;
     toast.error(
       error instanceof UploadRejectedError
         ? `Image not uploaded: ${error.message}`
@@ -238,11 +241,46 @@ async function runUpload(view: EditorView, id: string) {
   }
 }
 
-/** Swaps the uploading block for the uploaded image; this change is saved. */
+/** Asks the open editor of a note to add an image at its end (see `finish`). */
+export type ImageAppendRequest = {
+  noteId: string;
+  src: string;
+  handled: boolean;
+};
+
+export const IMAGE_APPEND_EVENT = "minotely:append-image";
+
+/**
+ * Swaps the uploading block for the uploaded image; this change is saved. If
+ * the note was closed during the upload, the image goes at the end of that
+ * note: through its editor when it is open again, else written directly.
+ */
 function finish(view: EditorView, id: string) {
   const upload = uploads.get(id);
-  if (view.isDestroyed || !upload?.url) return;
+  if (!upload?.url) return;
+  if (view.isDestroyed) {
+    URL.revokeObjectURL(upload.blobUrl);
+    const detail: ImageAppendRequest = {
+      noteId: upload.noteId,
+      src: upload.url,
+      handled: false,
+    };
+    window.dispatchEvent(new CustomEvent(IMAGE_APPEND_EVENT, { detail }));
+    if (detail.handled) return;
+    appendImage(upload.uid, upload.noteId, upload.url)
+      .then(() =>
+        toast.success("The uploaded image was added at the end of its note."),
+      )
+      .catch((error: unknown) => {
+        console.error("Adding the uploaded image to its note failed", error);
+        toast.error(
+          "An image finished uploading after its note was closed and could not be added to it.",
+        );
+      });
+    return;
+  }
   const found = findUpload(view.state.doc, id);
+  // Removed from the page while uploading.
   if (!found) return;
   view.dispatch(
     view.state.tr.setNodeMarkup(found.pos, undefined, {

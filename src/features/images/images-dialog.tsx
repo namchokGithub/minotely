@@ -20,6 +20,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { cloudinaryIdsIn } from "@/lib/cloudinary";
 import { formatSize } from "@/lib/format-size";
 import { cn } from "@/lib/utils";
 import { useUid } from "@/features/auth/auth-context";
@@ -29,7 +30,7 @@ import {
   useTrashNotes,
 } from "@/features/notes/api";
 import type { Note } from "@/features/notes/types";
-import { cancelImageDelete, requestImageDelete, useImages } from "./api";
+import { cancelImageDelete, requestImagesDelete, useImages } from "./api";
 import type { UploadedImage } from "./types";
 
 /**
@@ -40,6 +41,8 @@ import type { UploadedImage } from "./types";
 
 const UNUSED_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** Cards shown at first and added by "Show more", so many images stay quick. */
+const PAGE_SIZE = 60;
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 
 type Filter = "all" | "used" | "unused";
@@ -61,7 +64,8 @@ export default function ImagesDialog({ onClose }: { onClose: () => void }) {
   const trash = useTrashNotes();
   const [filter, setFilter] = useState<Filter>("all");
   const [sort, setSort] = useState<Sort>("newest");
-  const [confirm, setConfirm] = useState<UploadedImage | null>(null);
+  const [confirm, setConfirm] = useState<UploadedImage[] | null>(null);
+  const [limit, setLimit] = useState(PAGE_SIZE);
 
   const loading = images.isPending || live.isPending || trash.isPending;
   const notes = useMemo(
@@ -71,17 +75,26 @@ export default function ImagesDialog({ onClose }: { onClose: () => void }) {
   // Locked Secret pages cannot be read here (D72).
   const lockedSecrets = notes.filter(isSecretClosed).length;
 
-  /** Notes that hold each image, by image id. */
+  /**
+   * Notes that hold each image, by image id. Each note is read once for its
+   * Cloudinary links; only images not found that way (a link written without
+   * its version) are searched for in every note.
+   */
   const usedIn = useMemo(() => {
+    const text = (note: Note) =>
+      `${note.content}\n${note.background?.imageUrl ?? ""}`;
+    const byPublicId = new Map<string, Note[]>();
+    for (const note of notes) {
+      for (const id of cloudinaryIdsIn(text(note))) {
+        byPublicId.set(id, [...(byPublicId.get(id) ?? []), note]);
+      }
+    }
     const map = new Map<string, Note[]>();
     for (const image of images.data ?? []) {
       map.set(
         image.id,
-        notes.filter(
-          (note) =>
-            note.content.includes(image.publicId) ||
-            (note.background?.imageUrl ?? "").includes(image.publicId),
-        ),
+        byPublicId.get(image.publicId) ??
+          notes.filter((note) => text(note).includes(image.publicId)),
       );
     }
     return map;
@@ -95,6 +108,9 @@ export default function ImagesDialog({ onClose }: { onClose: () => void }) {
     .filter(used)
     .reduce((sum, image) => sum + image.bytes, 0);
   const unusedCount = all.filter((image) => !used(image)).length;
+  const deletable = all.filter(
+    (image) => !used(image) && !image.deleteRequestedAt,
+  );
 
   const shown = all
     .filter((image) =>
@@ -113,10 +129,13 @@ export default function ImagesDialog({ onClose }: { onClose: () => void }) {
     );
   };
 
-  const askDelete = async (image: UploadedImage) => {
+  const askDelete = async (list: UploadedImage[]) => {
     setConfirm(null);
     try {
-      await requestImageDelete(uid, image.id);
+      await requestImagesDelete(
+        uid,
+        list.map((image) => image.id),
+      );
     } catch (error) {
       console.error("Asking to delete the image failed", error);
       toast.error(
@@ -176,9 +195,19 @@ export default function ImagesDialog({ onClose }: { onClose: () => void }) {
                   }}
                 />
               </div>
-              <p className="flex flex-wrap gap-x-4 text-xs text-muted-foreground">
+              <p className="flex flex-wrap items-center gap-x-4 text-xs text-muted-foreground">
                 <span>In use {formatSize(usedBytes)}</span>
                 <span>Unused {formatSize(totalBytes - usedBytes)}</span>
+                {deletable.length > 0 && (
+                  <Button
+                    variant="ghost"
+                    size="xs"
+                    className="ml-auto text-destructive hover:text-destructive"
+                    onClick={() => setConfirm(deletable)}
+                  >
+                    Delete all unused ({deletable.length})
+                  </Button>
+                )}
               </p>
               {lockedSecrets > 0 && (
                 <p className="text-xs text-muted-foreground">
@@ -193,7 +222,10 @@ export default function ImagesDialog({ onClose }: { onClose: () => void }) {
               <Segmented
                 label="Show"
                 value={filter}
-                onChange={setFilter}
+                onChange={(value) => {
+                  setFilter(value);
+                  setLimit(PAGE_SIZE);
+                }}
                 options={[
                   { value: "all", label: `All ${all.length}` },
                   {
@@ -206,7 +238,10 @@ export default function ImagesDialog({ onClose }: { onClose: () => void }) {
               <Segmented
                 label="Sort"
                 value={sort}
-                onChange={setSort}
+                onChange={(value) => {
+                  setSort(value);
+                  setLimit(PAGE_SIZE);
+                }}
                 className="sm:ml-auto"
                 options={[
                   { value: "newest", label: "Newest" },
@@ -216,16 +251,27 @@ export default function ImagesDialog({ onClose }: { onClose: () => void }) {
             </div>
 
             <ul className="-mx-1 grid min-h-0 grid-cols-2 gap-3 overflow-y-auto px-1 pb-1 sm:grid-cols-3 md:grid-cols-4">
-              {shown.map((image) => (
+              {shown.slice(0, limit).map((image) => (
                 <ImageCard
                   key={image.id}
                   image={image}
                   notes={usedIn.get(image.id) ?? []}
                   onOpenNote={openNote}
-                  onDelete={() => setConfirm(image)}
+                  onDelete={() => setConfirm([image])}
                   onUndo={() => undoDelete(image)}
                 />
               ))}
+              {shown.length > limit && (
+                <li className="col-span-full flex justify-center py-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setLimit((n) => n + PAGE_SIZE)}
+                  >
+                    Show more ({shown.length - limit})
+                  </Button>
+                </li>
+              )}
             </ul>
           </>
         )}
@@ -237,12 +283,17 @@ export default function ImagesDialog({ onClose }: { onClose: () => void }) {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete this image?</AlertDialogTitle>
+            <AlertDialogTitle>
+              {confirm && confirm.length > 1
+                ? `Delete ${confirm.length} unused images?`
+                : "Delete this image?"}
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              No note uses it. It is deleted from storage at the next daily
-              cleanup; until then you can undo.
+              {confirm && confirm.length > 1
+                ? `No note uses them (${formatSize(confirm.reduce((sum, image) => sum + image.bytes, 0))}). They are deleted from storage at the next daily cleanup, at most 200 a day; until then each can be undone.`
+                : "No note uses it. It is deleted from storage at the next daily cleanup; until then you can undo."}
               {lockedSecrets > 0 &&
-                " Locked Secret pages were not checked: if it is in one, it will stop showing there."}
+                " Locked Secret pages were not checked: an image in one will stop showing there."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

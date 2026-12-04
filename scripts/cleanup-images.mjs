@@ -100,6 +100,29 @@ async function accountFiles(uid) {
 }
 
 /** Every string a note can hold an image URL in, Trash included. Secret pages are encrypted (D72). */
+const DELIVERY_URL =
+  /https:\/\/res\.cloudinary\.com\/[^/\s"'\\]+\/image\/upload\/([^\s"'\\<>)]+)/g;
+
+/** Public ids linked in `text`; same rule as `cloudinaryIdsIn` in src/lib/cloudinary.ts. */
+function cloudinaryIdsIn(text) {
+  const ids = new Set();
+  for (const match of text.matchAll(DELIVERY_URL)) {
+    const parts = match[1].split(/[?#]/)[0].split("/");
+    const version = parts.findIndex((part) => /^v\d+$/.test(part));
+    const id = parts
+      .slice(version + 1)
+      .join("/")
+      .replace(/\.[a-z0-9]+$/i, "");
+    if (!id) continue;
+    try {
+      ids.add(decodeURIComponent(id));
+    } catch {
+      ids.add(id);
+    }
+  }
+  return ids;
+}
+
 async function referencedText(uid) {
   const notes = await db.collection(`users/${uid}/notes`).get();
   const parts = [];
@@ -154,6 +177,7 @@ async function cleanAccount(uid, budget) {
   const files = await accountFiles(uid);
   // A failed read must never look like "no references": skip the account.
   const text = await referencedText(uid);
+  const linked = cloudinaryIdsIn(text);
   const records = new Map(
     (await db.collection(`users/${uid}/images`).get()).docs.map((d) => [
       d.id,
@@ -172,7 +196,8 @@ async function cleanAccount(uid, budget) {
     const ref = db.doc(`users/${uid}/images/${docId(file.public_id)}`);
     seen.add(ref.id);
     const record = records.get(ref.id);
-    const used = text.includes(file.public_id);
+    // A link written another way (no version) is still found by a plain search.
+    const used = linked.has(file.public_id) || text.includes(file.public_id);
     if (!record) {
       // Registered by the cleanup: the upload's own write failed (D77).
       batch.set(ref, {

@@ -88,3 +88,32 @@ export async function uploadImage(
     height: typeof body.height === "number" ? body.height : 0,
   };
 }
+
+const DELIVERY_URL =
+  /https:\/\/res\.cloudinary\.com\/[^/\s"'\\]+\/image\/upload\/([^\s"'\\<>)]+)/g;
+
+/**
+ * Public ids of the Cloudinary images linked in `text` (D79): the path after
+ * `/upload/` and its version `v123/`, without the extension. One pass over
+ * the text, so many images and notes stay quick. Same rule as in
+ * scripts/cleanup-images.mjs.
+ */
+export function cloudinaryIdsIn(text: string): Set<string> {
+  const ids = new Set<string>();
+  for (const match of text.matchAll(DELIVERY_URL)) {
+    const path = match[1].split(/[?#]/)[0];
+    const parts = path.split("/");
+    const version = parts.findIndex((part) => /^v\d+$/.test(part));
+    const id = parts
+      .slice(version + 1)
+      .join("/")
+      .replace(/\.[a-z0-9]+$/i, "");
+    if (!id) continue;
+    try {
+      ids.add(decodeURIComponent(id));
+    } catch {
+      ids.add(id);
+    }
+  }
+  return ids;
+}
