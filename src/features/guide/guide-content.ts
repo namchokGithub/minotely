@@ -245,6 +245,11 @@ export const GUIDE: GuideSection[] = [
         keys: ["Mod+S"],
       },
       {
+        title: "List, Gallery, Grid",
+        detail:
+          "Notes column ⋯ → View. Gallery and Grid show top-level pages as cards with their sub-page count. This device only.",
+      },
+      {
         title: "Hide preview",
         detail:
           "Eye button in the note header: this note shows only its title and icon, with gray lines for the text. Data menu or Settings → Hide preview of all notes. This device only.",

@@ -41,6 +41,7 @@ Every item not `Done`. Keep in sync with the sections below.
 | M7.10 | Code blocks: syntax highlighting, language menu, Highlight.js themes                   | In progress |
 | M7.11 | Guide: logo button at the bottom right listing every tool                              | In progress |
 | M7.12 | Secret pages: client-side AES-256-GCM, master password — steps 1–2; publish rules      | In progress |
+| M7.13 | Notes column views: List, Gallery, Grid (2 columns)                                    | In progress |
 
 ## Notes
 
@@ -53,6 +54,8 @@ Owner's list, split into three projects (not images for now): (1) note icon and 
 the editor (`/` menu, callout, code block color, floating toolbar, block `+` and `⠿` controls, block drag and
 drop, block actions), (3) nested pages. Markdown shortcuts already exist (input rules).
 
+- M7.13 (approved, done in code, D75; owner to test): ⋯ → View: List, Gallery (cards with cover, as many
+  columns as fit) or Grid (2 columns); this device. Cards show top-level pages with a sub-page count.
 - M7.12 (approved, D72; steps 1–2 done in code, owner to test; publish rules): vault in `preferences/vault`
   (master password, recovery key, idle lock, change password, recovery reset); Make secret / Remove secret
   (password asked) in the note menus; encrypted `secret` field; locked view; Export all skips Secret pages.

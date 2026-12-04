@@ -920,3 +920,22 @@ With the preview off, the text is replaced by gray lines of fixed widths (they d
 tags, the editor toolbar, Table of Contents and Find are hidden. The Notes list shows that note without its first
 line or tags. Note icons (emoji) and the pin, lock and Secret page marks stay; there is no eye mark in the list.
 The editor stays mounted but hidden and read-only, so unsaved edits keep syncing. Search results are not changed.
+
+## D75 — Notes column views: List, Gallery, Grid (2026-12-04)
+
+Notes column ⋯ → View picks how notes are shown, kept on this device only (`noteView` in the UI store), never
+synced, so no Security Rules change.
+
+- **List** — the rows and sub-page tree as before (D49).
+- **Gallery** — cards with a cover, the first lines of text (3), tags and date. The cover is the note's own
+  background (D65) or a plain tint, with the note icon on it; the device default background is not used, so
+  covers tell notes apart. As many columns as fit (at least 13rem each): one in the default column width, more
+  when the column is widened.
+- **Grid** — always two columns of small cards: icon, title, two lines of text, date.
+
+Cards show top-level pages only, each with its number of sub-pages; sub-pages are reached from the page's Page
+lines (D50) or by switching to List. A tag filter still shows a flat list with paths. Cards are the same
+`NoteItem` with the same ⋯ and right-click menu (D26), drag to a book (D24), status marks, Secret page "Locked"
+text (D72) and hidden preview (D74). Move up / Move down stay in the menu under Custom sort; there is no drag
+to reorder in any view.
+

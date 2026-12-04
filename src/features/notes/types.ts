@@ -40,3 +40,6 @@ export type Note = {
 export type NoteContentFields = Pick<Note, "title" | "content" | "plainText">;
 
 export type NoteSort = "updated" | "created" | "title" | "custom";
+
+/** How the Notes column shows notes, this device (D75). */
+export type NoteView = "list" | "gallery" | "grid";
