@@ -227,6 +227,12 @@ export const NoteImage = Image.extend<
         parseHTML: () => null,
         renderHTML: () => ({}),
       },
+      // Replace image (D76): the link saved while the new file uploads; never saved itself.
+      uploadReplaces: {
+        default: null,
+        parseHTML: () => null,
+        renderHTML: () => ({}),
+      },
       uploadState: {
         default: null,
         parseHTML: () => null,

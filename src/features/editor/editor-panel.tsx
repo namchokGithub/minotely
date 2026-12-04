@@ -622,6 +622,31 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
       const request = (event as CustomEvent<ImageAppendRequest>).detail;
       if (request.noteId !== note.id || !editor.isEditable) return;
       request.handled = true;
+      // Replace image: the image that still has the old link, if any.
+      let at = -1;
+      if (request.replaces) {
+        editor.state.doc.descendants((node, pos) => {
+          if (at >= 0) return false;
+          if (
+            node.type.name === "image" &&
+            node.attrs.src === request.replaces
+          ) {
+            at = pos;
+          }
+          return true;
+        });
+      }
+      if (at >= 0) {
+        const node = editor.state.doc.nodeAt(at)!;
+        editor.view.dispatch(
+          editor.state.tr.setNodeMarkup(at, undefined, {
+            ...node.attrs,
+            src: request.src,
+            height: null,
+          }),
+        );
+        return;
+      }
       editor
         .chain()
         .insertContentAt(editor.state.doc.content.size, {

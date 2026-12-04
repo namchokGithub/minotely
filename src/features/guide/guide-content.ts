@@ -179,6 +179,11 @@ export const GUIDE: GuideSection[] = [
         title: "Edit image URL",
         detail: "Image toolbar → link icon. Size and alignment stay.",
       },
+      {
+        title: "Replace image",
+        detail:
+          "Image toolbar → upload icon: a new file in its place, same width and alignment. Also for an image that no longer loads.",
+      },
     ],
   },
   {

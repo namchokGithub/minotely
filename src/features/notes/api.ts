@@ -20,6 +20,7 @@ import {
   type UpdateData,
 } from "firebase/firestore";
 import { useMemo } from "react";
+import type { JSONContent } from "@tiptap/core";
 import { db } from "@/lib/firestore";
 import { deleteDraft, deleteVersions } from "@/lib/db";
 import { toDate } from "@/lib/firestore-utils";
@@ -535,10 +536,16 @@ export async function appendPageLink(
 
 /**
  * An upload that finished after its note was closed (D76): the image goes at
- * the end of that note. Read fresh, saved with the conflict check of D32; a
- * note that changed in between is read again once.
+ * the end of that note, or, for Replace image, in place of the first image
+ * with the `replaces` link. Read fresh, saved with the conflict check of D32;
+ * a note that changed in between is read again once. True when replaced.
  */
-export async function appendImage(uid: string, noteId: string, src: string) {
+export async function appendImage(
+  uid: string,
+  noteId: string,
+  src: string,
+  replaces?: string,
+): Promise<boolean> {
   const [{ plainTextOf }, { parseContent }] = await Promise.all([
     import("@/features/data/markdown"),
     import("@/features/editor/extensions"),
@@ -549,10 +556,22 @@ export async function appendImage(uid: string, noteId: string, src: string) {
     const note = toNote(snap as QueryDocumentSnapshot);
     if (note.secret) throw new VaultLockedError();
     const content = parseContent(note.content);
-    content.content = [
-      ...(content.content ?? []),
-      { type: "image", attrs: { src } },
-    ];
+    let replaced = false;
+    const swap = (node: JSONContent): JSONContent => {
+      if (replaced) return node;
+      if (node.type === "image" && replaces && node.attrs?.src === replaces) {
+        replaced = true;
+        return { ...node, attrs: { ...node.attrs, src, height: null } };
+      }
+      return node.content ? { ...node, content: node.content.map(swap) } : node;
+    };
+    content.content = (content.content ?? []).map(swap);
+    if (!replaced) {
+      content.content = [
+        ...(content.content ?? []),
+        { type: "image", attrs: { src } },
+      ];
+    }
     try {
       await saveNoteContent(
         uid,
@@ -564,7 +583,7 @@ export async function appendImage(uid: string, noteId: string, src: string) {
         },
         { title: note.title, content: note.content },
       );
-      return;
+      return replaced;
     } catch (error) {
       if (!(error instanceof NoteConflictError) || attempt > 0) throw error;
     }

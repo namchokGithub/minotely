@@ -54,6 +54,8 @@ type Upload = {
   noteId: string;
   state: "uploading" | "failed" | "done";
   url?: string;
+  /** Replace image: the link the block had before, kept in what is saved until the upload ends. */
+  replaces?: string;
 };
 
 /** This tab's uploads by id; lost on reload, like the blocks that show them. */
@@ -245,6 +247,8 @@ async function runUpload(view: EditorView, id: string) {
 export type ImageAppendRequest = {
   noteId: string;
   src: string;
+  /** Replace image: the link to swap for `src`; added at the end when it is gone. */
+  replaces?: string;
   handled: boolean;
 };
 
@@ -263,13 +267,18 @@ function finish(view: EditorView, id: string) {
     const detail: ImageAppendRequest = {
       noteId: upload.noteId,
       src: upload.url,
+      replaces: upload.replaces,
       handled: false,
     };
     window.dispatchEvent(new CustomEvent(IMAGE_APPEND_EVENT, { detail }));
     if (detail.handled) return;
-    appendImage(upload.uid, upload.noteId, upload.url)
-      .then(() =>
-        toast.success("The uploaded image was added at the end of its note."),
+    appendImage(upload.uid, upload.noteId, upload.url, upload.replaces)
+      .then((replaced) =>
+        toast.success(
+          replaced
+            ? "The replaced image was saved in its note."
+            : "The uploaded image was added at the end of its note.",
+        ),
       )
       .catch((error: unknown) => {
         console.error("Adding the uploaded image to its note failed", error);
@@ -288,6 +297,7 @@ function finish(view: EditorView, id: string) {
       src: upload.url,
       uploadId: null,
       uploadState: null,
+      uploadReplaces: null,
     }),
   );
   URL.revokeObjectURL(upload.blobUrl);
@@ -319,6 +329,7 @@ export function imageUploadPlugin(storage: ImageUploadStorage) {
             src: upload.url,
             uploadId: null,
             uploadState: null,
+            uploadReplaces: null,
           });
         }
         return true;
@@ -352,6 +363,52 @@ export function imageUploadPlugin(storage: ImageUploadStorage) {
       },
     },
   });
+}
+
+/**
+ * Replace image (image toolbar): uploads a file in place of the image at
+ * `pos`, keeping its width and alignment; its height follows the new picture.
+ * Until the upload ends, the old link is what is saved.
+ */
+export function replaceImageFile(editor: Editor, pos: number) {
+  const storage = uploadStorage(editor);
+  if (!canUpload(storage)) return;
+  const before = editor.state.doc.nodeAt(pos);
+  if (before?.type.name !== "image" || before.attrs.uploadId) return;
+  const oldSrc = String(before.attrs.src ?? "");
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = ACCEPTED_IMAGE_TYPES.join(",");
+  input.addEventListener("change", () => {
+    const [file] = acceptable(Array.from(input.files ?? []).slice(0, 1));
+    if (!file || editor.isDestroyed) return;
+    const node = editor.state.doc.nodeAt(pos);
+    // The image moved or changed while the file was being picked.
+    if (node?.type.name !== "image" || node.attrs.src !== oldSrc) return;
+    const id = crypto.randomUUID();
+    const blobUrl = URL.createObjectURL(file);
+    uploads.set(id, {
+      file,
+      blobUrl,
+      uid: storage.uid,
+      noteId: storage.noteId,
+      state: "uploading",
+      replaces: oldSrc,
+    });
+    const { view } = editor;
+    view.dispatch(
+      view.state.tr.setNodeMarkup(pos, undefined, {
+        ...node.attrs,
+        src: blobUrl,
+        height: null,
+        uploadId: id,
+        uploadState: "uploading",
+        uploadReplaces: oldSrc,
+      }),
+    );
+    void runUpload(view, id);
+  });
+  input.click();
 }
 
 /** A drag that carries files from the device. */
@@ -417,6 +474,13 @@ export function withoutUploads(doc: JSONContent): JSONContent {
   const clean = (node: JSONContent): JSONContent | null => {
     if (node.type === "image") {
       const src = node.attrs?.src;
+      const replaces = node.attrs?.uploadReplaces;
+      if (node.attrs?.uploadId && typeof replaces === "string" && replaces) {
+        // Replace image in progress: the old link stays saved until the new one is up.
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        const { uploadId, uploadState, uploadReplaces, ...attrs } = node.attrs;
+        return { ...node, attrs: { ...attrs, src: replaces } };
+      }
       if (
         node.attrs?.uploadId ||
         (typeof src === "string" && src.startsWith("blob:"))
@@ -425,10 +489,12 @@ export function withoutUploads(doc: JSONContent): JSONContent {
       }
       if (
         node.attrs &&
-        ("uploadId" in node.attrs || "uploadState" in node.attrs)
+        ("uploadId" in node.attrs ||
+          "uploadState" in node.attrs ||
+          "uploadReplaces" in node.attrs)
       ) {
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        const { uploadId, uploadState, ...attrs } = node.attrs;
+        const { uploadId, uploadState, uploadReplaces, ...attrs } = node.attrs;
         return { ...node, attrs };
       }
       return node;

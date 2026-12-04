@@ -541,7 +541,7 @@ body {
     @apply hidden;
   }
   .minotely-editor .image-unavailable::after {
-    content: "Image unavailable";
+    content: "Image unavailable · select it to replace or remove";
   }
 
   /* A block opened from a "Copy link to block" link (D48). */

@@ -962,6 +962,10 @@ to Cloudinary. Images are mostly screenshots and not important: losing one is ac
   check (D32). A block removed by the user while uploading is not added back. Network and server errors retry twice (after 2 s and 5 s); then the block shows
   "Upload failed" with Retry on the image toolbar and in the error message. A refused file is not retried.
   When the upload ends, the block takes the `secure_url` and is saved like any image by URL; no new note field.
+- **Replace image** (image toolbar, also for an "Image unavailable" frame, e.g. a file deleted in the Cloudinary
+  console): uploads a file in place of the selected image, keeping its width and alignment; the height follows
+  the new picture. Until the upload ends, the old link is what is saved (`uploadReplaces`), so a reload keeps the
+  old image. If the note was closed meanwhile, the image with the old link is swapped in that note.
 - **Secret pages** (D72): no upload, because Cloudinary images are public to anyone with the URL and are not
   encrypted. Image links still work there.
 - **Deleting**: Cloudinary deletion needs the API secret, so the browser never deletes. Removing an image from

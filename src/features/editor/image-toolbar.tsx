@@ -6,6 +6,7 @@ import {
   AlignLeft,
   AlignRight,
   Columns2,
+  ImageUp,
   Link2,
   RotateCw,
 } from "lucide-react";
@@ -13,7 +14,13 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { IMAGE_ALIGNS, type ImageAlign } from "./image";
 import { requestImageUrl } from "./image-url-request";
-import { failedUploadId, retryUpload } from "./image-upload";
+import { isUploadConfigured } from "@/lib/cloudinary";
+import {
+  failedUploadId,
+  replaceImageFile,
+  retryUpload,
+  uploadStorage,
+} from "./image-upload";
 
 const ALIGN_ICON = { left: AlignLeft, center: AlignCenter, right: AlignRight };
 
@@ -107,6 +114,17 @@ export function ImageToolbar({ editor }: { editor: Editor }) {
           onClick={() => editImageUrl(editor)}
         >
           <Link2 />
+        </Button>
+      )}
+      {!uploading && isUploadConfigured() && !uploadStorage(editor).blocked && (
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Replace image"
+          title="Replace image (upload a file)"
+          onClick={() => replaceImageFile(editor, editor.state.selection.from)}
+        >
+          <ImageUp />
         </Button>
       )}
       {!uploading && topLevel && (
