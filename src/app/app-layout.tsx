@@ -14,6 +14,8 @@ import { useUiStore } from "@/stores/ui-store";
 import { SettingsPanel } from "@/features/settings/settings-panel";
 import { GuideButton } from "@/features/guide/guide-button";
 import { VaultDialogHost } from "@/features/vault/vault-dialog";
+import { ImagesDialogHost } from "@/features/images/images-host";
+import { SuggestionDataHost } from "@/features/editor/suggestion-data-host";
 import { BottomNav } from "./bottom-nav";
 import { LibraryDnd } from "./library-dnd";
 import { fitWidths, LIBRARY_WIDTH, NOTES_WIDTH } from "./panel-sizes";
@@ -51,6 +53,26 @@ export function AppLayout() {
     if (bookId) setLastBookId(bookId);
   }, [bookId, setLastBookId]);
   useLastOpened(bookId, noteId);
+
+  // A file dropped where nothing accepts it must not open in the browser and
+  // leave the app; the editor takes image files itself (D76).
+  useEffect(() => {
+    const refuse = (event: DragEvent) => {
+      if (
+        event.defaultPrevented ||
+        !event.dataTransfer?.types.includes("Files")
+      )
+        return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "none";
+    };
+    window.addEventListener("dragover", refuse);
+    window.addEventListener("drop", refuse);
+    return () => {
+      window.removeEventListener("dragover", refuse);
+      window.removeEventListener("drop", refuse);
+    };
+  }, []);
 
   const booksSidebarOpen = useUiStore((state) => state.booksSidebarOpen);
   const setSearchOpen = useUiStore((state) => state.setSearchOpen);
@@ -236,6 +258,8 @@ export function AppLayout() {
       {/* Guide (D71): what the app can do, bottom right on every screen. */}
       <GuideButton aboveBottomNav={showBottomNav} />
       <VaultDialogHost />
+      <ImagesDialogHost />
+      <SuggestionDataHost />
       {/* Here, not in the app root, so sonner loads after sign-in (D18). */}
       {/* Top right, under the header row (D28). */}
       <Toaster

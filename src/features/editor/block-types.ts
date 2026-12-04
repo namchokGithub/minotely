@@ -23,7 +23,7 @@ import {
   Table as TableIcon,
   type LucideIcon,
 } from "lucide-react";
-import { requestImageUrl } from "./image-url-request";
+import { insertImage } from "./image-upload";
 
 /**
  * Block types offered by the `/` menu, the `+` button and "Turn into" (D48).
@@ -158,24 +158,14 @@ export const BLOCK_TYPE_LIST: BlockType[] = [
   {
     id: "image",
     label: "Image",
-    keywords: ["picture", "photo", "url", "img"],
+    keywords: ["picture", "photo", "url", "img", "upload"],
     icon: ImageIcon,
     turnInto: false,
-    // Images by URL only (D55); the app does not store files. The URL is asked
-    // in the app's dialog, then the image goes where the `/` was.
+    // A link (D55) or an upload (D76), asked in the app's dialog; the image
+    // goes where the `/` was.
     apply: (c) =>
       c.command(({ editor }) => {
-        const pos = editor.state.selection.from;
-        void requestImageUrl("Insert image").then((url) => {
-          if (!url) return;
-          const at = Math.min(pos, editor.state.doc.content.size);
-          editor
-            .chain()
-            .focus()
-            .setTextSelection(at)
-            .setImage({ src: url })
-            .run();
-        });
+        insertImage(editor, editor.state.selection.from);
         return true;
       }),
   },

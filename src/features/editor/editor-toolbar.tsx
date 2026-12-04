@@ -15,6 +15,7 @@ import {
   Subscript,
   Superscript,
   Table as TableIcon,
+  Image as ImageIcon,
   Type,
   Underline,
 } from "lucide-react";
@@ -31,6 +32,7 @@ import { cn } from "@/lib/utils";
 import { shortcut } from "@/lib/shortcuts";
 import { HIGHLIGHT_COLORS, TEXT_COLORS } from "./extensions";
 import { insertOrEditLink } from "./links";
+import { insertImage } from "./image-upload";
 import { TEXT_ALIGNS, type TextAlign } from "./text-align";
 import { Fragment } from "react";
 import { FONT_GROUPS, isFontFamily } from "@/features/settings/fonts";
@@ -287,6 +289,14 @@ export function EditorToolbar({
               onClick={() => chain().toggleCodeBlock().run()}
             >
               <Code2 />
+            </ToolButton>
+
+            <ToolButton
+              label="Insert image"
+              active={false}
+              onClick={() => insertImage(editor, editor.state.selection.from)}
+            >
+              <ImageIcon />
             </ToolButton>
 
             <DropdownMenu>

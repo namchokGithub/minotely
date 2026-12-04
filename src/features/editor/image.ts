@@ -2,6 +2,7 @@ import Image from "@tiptap/extension-image";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 import { toast } from "sonner";
+import { imageUploadPlugin, type ImageUploadStorage } from "./image-upload";
 
 /**
  * Images by URL (D55): an image block that can be resized from its corners
@@ -156,7 +157,8 @@ const imageFrames = new Plugin({
           continue;
         }
         const img = box.querySelector("img");
-        const height = img?.getBoundingClientRect().height ?? 0;
+        // Layout height, not screen height: the same at any page zoom (D81).
+        const height = img?.offsetHeight ?? 0;
         box.style.minHeight = height
           ? `${Math.ceil(height / row) * row}px`
           : "";
@@ -210,10 +212,36 @@ export const IMAGE_ALIGNS: { value: ImageAlign; label: string }[] = [
   { value: "right", label: "Align right" },
 ];
 
-export const NoteImage = Image.extend({
+export const NoteImage = Image.extend<
+  Parameters<typeof Image.configure>[0] & object,
+  ImageUploadStorage
+>({
+  addStorage() {
+    return { uid: "", noteId: "", blocked: false };
+  },
   addAttributes() {
     return {
       ...this.parent?.(),
+      // Upload in progress in this tab (D76); never read from HTML, never saved.
+      uploadId: {
+        default: null,
+        parseHTML: () => null,
+        renderHTML: () => ({}),
+      },
+      // Replace image (D76): the link saved while the new file uploads; never saved itself.
+      uploadReplaces: {
+        default: null,
+        parseHTML: () => null,
+        renderHTML: () => ({}),
+      },
+      uploadState: {
+        default: null,
+        parseHTML: () => null,
+        renderHTML: (attributes) =>
+          attributes.uploadState
+            ? { "data-upload": attributes.uploadState }
+            : {},
+      },
       // Left, center or right in the page (D55); not kept in Markdown.
       align: {
         default: "left",
@@ -229,7 +257,12 @@ export const NoteImage = Image.extend({
     };
   },
   addProseMirrorPlugins() {
-    return [...(this.parent?.() ?? []), imageUrlPaste, imageFrames];
+    return [
+      ...(this.parent?.() ?? []),
+      imageUploadPlugin(this.storage),
+      imageUrlPaste,
+      imageFrames,
+    ];
   },
 }).configure({
   // Hotlinked images: send no Referer, which some sites require.

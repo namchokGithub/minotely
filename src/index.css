@@ -498,6 +498,41 @@ body {
   .minotely-editor .ProseMirror-selectednode img {
     @apply ring-2 ring-primary/60;
   }
+  /* Upload in progress or failed (D76): the local copy, dimmed, with a spinner or a note. */
+  .minotely-editor img[data-upload] {
+    opacity: 0.5;
+  }
+  .minotely-editor
+    [data-resize-wrapper]:has(> img[data-upload="uploading"])::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 1.75rem;
+    height: 1.75rem;
+    margin: -0.875rem 0 0 -0.875rem;
+    border-radius: 9999px;
+    border: 3px solid color-mix(in oklch, var(--foreground) 20%, transparent);
+    border-top-color: var(--foreground);
+    animation: var(--animate-spin);
+    pointer-events: none;
+  }
+  .minotely-editor
+    [data-resize-wrapper]:has(> img[data-upload="failed"])::after {
+    content: "Upload failed · select to retry";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.375rem;
+    background: var(--background);
+    color: var(--destructive);
+    font-size: 0.75rem;
+    line-height: 1rem;
+    white-space: nowrap;
+    pointer-events: none;
+  }
   .minotely-editor .image-unavailable {
     @apply flex h-16 items-center rounded-md border border-dashed px-3 text-sm text-muted-foreground;
   }
@@ -506,7 +541,7 @@ body {
     @apply hidden;
   }
   .minotely-editor .image-unavailable::after {
-    content: "Image unavailable";
+    content: "Image unavailable · select it to replace or remove";
   }
 
   /* A block opened from a "Copy link to block" link (D48). */
@@ -581,25 +616,25 @@ body {
 .paper-lined .minotely-editor .page-link-line {
   height: var(--paper-row);
 }
-/* Tags row. */
-.paper-lined .note-title-row + div {
+/* Tags row (first child of the note body, D74). */
+.paper-lined .note-body > div:first-child {
   row-gap: 0;
   min-height: var(--paper-row);
   margin-bottom: var(--paper-row);
 }
-.paper-lined .note-title-row + div > span {
+.paper-lined .note-body > div:first-child > span {
   box-sizing: border-box;
   height: var(--paper-row);
   padding-block: 0;
   border-block: 0.25rem solid transparent;
   background-clip: padding-box;
 }
-.paper-lined .note-title-row + div > input {
+.paper-lined .note-body > div:first-child > input {
   min-height: var(--paper-row);
   padding-block: 0;
 }
 /* Raw Markdown mode: hint and textarea. */
-.paper-lined > div > p {
+.paper-lined .note-body > p {
   margin-bottom: 0;
   line-height: var(--paper-row);
 }

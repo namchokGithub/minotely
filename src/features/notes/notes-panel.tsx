@@ -5,6 +5,9 @@ import {
   ArrowUpDown,
   ChevronLeft,
   FileUp,
+  GalleryVerticalEnd,
+  LayoutGrid,
+  List,
   MoreHorizontal,
   NotebookText,
   Plus,
@@ -45,7 +48,7 @@ import {
 import { sortNotes } from "./sort";
 import { useLocalEdits, withLocalEdits } from "./local-edits";
 import { collectTags } from "./tags";
-import type { NoteSort } from "./types";
+import type { NoteSort, NoteView } from "./types";
 
 const SORT_LABELS: Record<NoteSort, string> = {
   updated: "Last updated",
@@ -54,6 +57,12 @@ const SORT_LABELS: Record<NoteSort, string> = {
   custom: "Custom",
 };
 
+const VIEWS: { value: NoteView; label: string; icon: ReactNode }[] = [
+  { value: "list", label: "List", icon: <List /> },
+  { value: "gallery", label: "Gallery", icon: <GalleryVerticalEnd /> },
+  { value: "grid", label: "Grid", icon: <LayoutGrid /> },
+];
+
 export function NotesPanel({ bookId }: { bookId: string | undefined }) {
   const uid = useUid();
   const navigate = useNavigate();
@@ -61,6 +70,10 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
   const toggleCollapsed = useUiStore((state) => state.toggleNotesPanel);
   const noteSort = useUiStore((state) => state.noteSort);
   const setNoteSort = useUiStore((state) => state.setNoteSort);
+  const storedView = useUiStore((state) => state.noteView);
+  const setNoteView = useUiStore((state) => state.setNoteView);
+  const view = VIEWS.find((v) => v.value === storedView) ?? VIEWS[0];
+  const cards = view.value !== "list";
   const markdownInput = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<Message | null>(null);
   // Tag filter belongs to one book; switching books clears it.
@@ -81,19 +94,24 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
     ? pathOf(openNoteId, bookNotes).map((n) => n.id)
     : [];
   // Sub-pages (D49): a tree, or a flat list with paths while a tag filter is on.
+  // Gallery and Grid (D75) show top-level pages only, each with its sub-page count.
   const rows: TreeNode[] = tagFilter
     ? sortNotes(
         bookNotes.filter((n) => n.tags.includes(tagFilter)),
         noteSort,
       ).map((note) => ({ note, depth: 1, children: [] }))
-    : flattenTree(
-        buildNoteTree(bookNotes, noteSort),
-        // The open note is never hidden under a collapsed parent.
-        new Set(collapsedNotes.filter((id) => !openPath.includes(id))),
-      );
+    : cards
+      ? buildNoteTree(bookNotes, noteSort)
+      : flattenTree(
+          buildNoteTree(bookNotes, noteSort),
+          // The open note is never hidden under a collapsed parent.
+          new Set(collapsedNotes.filter((id) => !openPath.includes(id))),
+        );
   const visible = rows.map((row) => row.note);
   const hasTree =
-    !tagFilter && bookNotes.some((n) => effectiveParentId(n.id, bookNotes));
+    !tagFilter &&
+    !cards &&
+    bookNotes.some((n) => effectiveParentId(n.id, bookNotes));
 
   const importMarkdown = async (files: File[]) => {
     if (!book) return;
@@ -201,6 +219,25 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
                     </DropdownMenuSubContent>
                   </DropdownMenuSub>
                   <DropdownMenuSub>
+                    <DropdownMenuSubTrigger>
+                      {view.icon} View: {view.label}
+                    </DropdownMenuSubTrigger>
+                    <DropdownMenuSubContent>
+                      <DropdownMenuRadioGroup
+                        value={view.value}
+                        onValueChange={(value) =>
+                          setNoteView(value as NoteView)
+                        }
+                      >
+                        {VIEWS.map((v) => (
+                          <DropdownMenuRadioItem key={v.value} value={v.value}>
+                            {v.label}
+                          </DropdownMenuRadioItem>
+                        ))}
+                      </DropdownMenuRadioGroup>
+                    </DropdownMenuSubContent>
+                  </DropdownMenuSub>
+                  <DropdownMenuSub>
                     <DropdownMenuSubTrigger disabled={tags.length === 0}>
                       <Tag /> Filter by tag
                     </DropdownMenuSubTrigger>
@@ -300,7 +337,16 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
               {tagFilter ? "No notes with this tag." : "No notes yet."}
             </PanelMessage>
           ) : (
-            <ul className="grid gap-0.5">
+            <ul
+              className={cn(
+                "grid",
+                view.value === "list" && "gap-0.5",
+                // Gallery: as many columns as fit; one in the default column width.
+                view.value === "gallery" &&
+                  "grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-2",
+                view.value === "grid" && "grid-cols-2 gap-2",
+              )}
+            >
               {rows.map((row) => {
                 const { note } = row;
                 const canReorder = noteSort === "custom";
@@ -319,6 +365,7 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
                 return (
                   <NoteItem
                     key={note.id}
+                    view={view.value}
                     note={note}
                     books={books ?? []}
                     previous={sibling(siblings[at - 1])}

@@ -108,6 +108,21 @@ service cloud.firestore {
         && d.updatedAt is timestamp;
     }
 
+    // Uploaded image (D76, D77): written once after an upload, deleted by cleanup or the owner.
+    // The cleanup (Admin SDK, D78) adds `unusedSince`; rules do not apply to it.
+    function validImage(d) {
+      // `unusedSince` is written only by the cleanup (D78); `deleteRequestedAt` only by update (D79).
+      return d.keys().hasOnly(["publicId", "url", "bytes", "width", "height", "noteId", "createdAt"])
+        && d.publicId is string && d.publicId.size() > 0 && d.publicId.size() <= 255
+        && d.url is string && d.url.size() <= 2000
+        && d.url.matches("^https://res[.]cloudinary[.]com/.+")
+        && d.bytes is int && d.bytes >= 0 && d.bytes <= 10485760
+        && d.width is int && d.width >= 0 && d.width <= 20000
+        && d.height is int && d.height >= 0 && d.height <= 20000
+        && d.noteId is string && d.noteId.size() <= 128
+        && d.createdAt == request.time;
+    }
+
     match /users/{uid}/books/{bookId} {
       allow read, delete: if isUser(uid);
       allow create: if isUser(uid) && validBook(request.resource.data);
@@ -118,6 +133,16 @@ service cloud.firestore {
       allow read, delete: if isUser(uid);
       allow create: if isUser(uid) && validNote(request.resource.data, noteId);
       allow update: if isUser(uid) && validNote(request.resource.data, noteId) && keepsCreatedAt();
+    }
+
+    match /users/{uid}/images/{imageId} {
+      allow read, delete: if isUser(uid);
+      allow create: if isUser(uid) && validImage(request.resource.data);
+      // Images (D79): only ask for deletion or take the request back.
+      allow update: if isUser(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["deleteRequestedAt"])
+        && (!("deleteRequestedAt" in request.resource.data)
+          || request.resource.data.deleteRequestedAt == request.time);
     }
 
     match /users/{uid}/preferences/{docId} {

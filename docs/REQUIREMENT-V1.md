@@ -140,6 +140,17 @@ users/
         createdAt
         updatedAt
         deletedAt
+    images/
+      {imageId}/ (an uploaded image — D76, D77; id = last segment of publicId; created once, never updated)
+        publicId (Cloudinary public id)
+        url (secure_url placed in the note, https://res.cloudinary.com/…)
+        bytes
+        width
+        height
+        noteId (note it was uploaded into)
+        createdAt
+        unusedSince (optional; set and cleared only by the cleanup — D78)
+        deleteRequestedAt (optional; Delete in Images, the only field the app may update — D79)
 ```
 
 ## Access & Routing

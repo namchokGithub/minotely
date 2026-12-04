@@ -920,3 +920,157 @@ With the preview off, the text is replaced by gray lines of fixed widths (they d
 tags, the editor toolbar, Table of Contents and Find are hidden. The Notes list shows that note without its first
 line or tags. Note icons (emoji) and the pin, lock and Secret page marks stay; there is no eye mark in the list.
 The editor stays mounted but hidden and read-only, so unsaved edits keep syncing. Search results are not changed.
+
+## D75 — Notes column views: List, Gallery, Grid (2026-12-04)
+
+Notes column ⋯ → View picks how notes are shown, kept on this device only (`noteView` in the UI store), never
+synced, so no Security Rules change.
+
+- **List** — the rows and sub-page tree as before (D49).
+- **Gallery** — cards with a cover, the first lines of text (3), tags and date. The cover is the note's own
+  background (D65), else this device's default background (D43), else a plain tint, with the note icon on it.
+  As many columns as fit (at least 13rem each): one in the default column width, more
+  when the column is widened.
+- **Grid** — always two columns of small cards: icon, title, two lines of text, date.
+
+Cards show top-level pages only, each with its number of sub-pages; sub-pages are reached from the page's Page
+lines (D50) or by switching to List. A tag filter still shows a flat list with paths. Cards are the same
+`NoteItem` with the same ⋯ and right-click menu (D26), drag to a book (D24), status marks, Secret page "Locked"
+text (D72) and hidden preview (D74). Move up / Move down stay in the menu under Custom sort; there is no drag
+to reorder in any view.
+
+## D76 — Image upload to Cloudinary (2026-12-05)
+
+Images by URL (D55) stay as they are. Image files can now also be added: paste, drag and drop onto the page, or
+Insert image (`/` menu or toolbar) → Upload from device…. Firebase Storage still needs the Blaze plan, so files go
+to Cloudinary. Images are mostly screenshots and not important: losing one is acceptable, wasting quota is not.
+
+- **Before upload, in the browser** (`browser-image-compression`, in a Web Worker loaded from the app's own
+  assets, not a CDN; the code is loaded only when an image is uploaded): at most 1920px on the long side,
+  WebP at quality 0.85, lowered further only to reach about 1 MB. Re-drawing drops EXIF (GPS, camera). A
+  PNG or WebP that would come out larger is sent as it is; a JPEG always uses the re-drawn copy. Animated GIFs
+  are sent as they are. Accepted: PNG, JPEG, WebP, GIF; at most 25 MB in, 5 MB after compressing.
+- **Upload**: unsigned upload preset, into folder `minotely/{uid}`. Settings in `.env.local`
+  (`VITE_CLOUDINARY_CLOUD_NAME`, `VITE_CLOUDINARY_UPLOAD_PRESET`); without them upload is hidden and pasting a
+  file says it is not set up. The preset must limit formats (jpg, png, webp, gif), size (5 MB) and dimensions
+  (incoming transformation, 2560px), because its name is public in the app bundle: anyone could upload with
+  it. Signed uploads would need a server (Blaze or another host) and are left for later.
+- **While uploading** the block shows the local file dimmed with a spinner. It is never saved: the saved
+  document leaves out uploading blocks and `blob:` images (`withoutUploads`), so a reload during an upload drops
+  it. Opening another note does not: the upload goes on in this tab and the image is added at the end of its
+  note when done, through that note's editor if it is open again, else written to Firestore with the conflict
+  check (D32). A block removed by the user while uploading is not added back. Network and server errors retry twice (after 2 s and 5 s); then the block shows
+  "Upload failed" with Retry on the image toolbar and in the error message. A refused file is not retried.
+  When the upload ends, the block takes the `secure_url` and is saved like any image by URL; no new note field.
+- **Replace image** (image toolbar, also for an "Image unavailable" frame, e.g. a file deleted in the Cloudinary
+  console): uploads a file in place of the selected image, keeping its width and alignment; the height follows
+  the new picture. Until the upload ends, the old link is what is saved (`uploadReplaces`), so a reload keeps the
+  old image. If the note was closed meanwhile, the image with the old link is swapped in that note.
+- **Secret pages** (D72): no upload, because Cloudinary images are public to anyone with the URL and are not
+  encrypted. Image links still work there.
+- **Deleting**: Cloudinary deletion needs the API secret, so the browser never deletes. Removing an image from
+  a note leaves the file (undo keeps working). Unused files are to be removed by a scheduled cleanup outside the
+  browser after 30 days without a reference (D78); local Version History (D42) cannot be seen by it, so an
+  image only in an older local version may stop showing.
+
+## D77 — Uploaded image registry (2026-12-05)
+
+Each upload (D76) writes `users/{uid}/images/{imageId}`: `publicId`, `url` (the `secure_url` in the note),
+`bytes`, `width`, `height`, `noteId` (the note it went into) and `createdAt`. The document id is the last segment
+of the public id. It is written once, right after the upload, and never updated; the owner may delete it.
+Security Rules check the fields, that `url` is on `res.cloudinary.com`, the size limits and that `createdAt` is
+the server time; unknown fields are denied.
+
+It serves the cleanup (step 3: a file whose `url` no live or trashed note contains for 30 days is deleted from
+Cloudinary and from here) and the storage view (V2). The image works without it: a failed write is only logged,
+and the cleanup also lists the account's Cloudinary folder, so a missing record does not keep a file forever.
+
+The registry is not in the JSON backup: it describes files in this account's Cloudinary folder, not note data,
+and importing it elsewhere would mean nothing. A note's image URLs are in its content and are backed up with it.
+
+## D78 — Cleanup of unused uploaded images (2026-12-05)
+
+Deleting from Cloudinary needs the API secret, and Cloud Functions need the Blaze plan, so a GitHub Actions
+workflow (`.github/workflows/image-cleanup.yml`, daily at 03:00 UTC, or by hand) runs
+`scripts/cleanup-images.mjs` with the Firebase Admin SDK (`firebase-admin`, a dev dependency, never in the app
+bundle) and the Cloudinary Admin API.
+
+For each account folder `minotely/{uid}`: list its images; read all of the account's notes, Trash included
+(`content` and `background.imageUrl`); a file whose public id appears there is in use. A file not in use gets
+`unusedSince` in its registry record (D77); being used again clears it; after 30 days unused it is deleted from
+Cloudinary, then its record. Files without a record get one. `unusedSince` is written only by the Admin SDK; the
+app never writes it, and the Security Rules need no change.
+
+Safety:
+- Report only until the repository Variable `CLEANUP_DELETE` is `true`; a manual run also needs its "delete"
+  box. Report-only runs still set and clear `unusedSince`, so the 30 days start counting.
+- An account whose notes cannot be read is skipped, never treated as having no references.
+- An account where a run would delete more than half of its files (and more than 20) deletes nothing and fails
+  the job for a look. At most 200 deletions per run.
+- Logs show counts and an 8-character hash of the uid, no URLs or note text.
+- Separate service account with only Cloud Datastore User (`FIREBASE_SERVICE_ACCOUNT_CLEANUP`); Cloudinary key and
+  secret in repository Secrets.
+
+Accepted by the owner: Secret pages are encrypted (D72), so an image used only inside a Secret page (copied there;
+upload into one is blocked) is deleted after 30 days. Local Version History and drafts (D42, D12) are not seen
+either. GitHub runs schedules from the default branch only.
+
+## D79 — Images: storage use and deleting unused images (2026-12-05)
+
+Data menu → Storage → Images… (Settings → Images on phones) opens a dialog, loaded on first open:
+
+- **Storage used**: number of uploaded images, total size, and how much is in use or unused, from the registry
+  (D77). The Cloudinary account's own usage and credits are not shown; the owner checks them in the Cloudinary
+  console (they need the API secret, and the account is the owner's alone).
+- **Each image**: a thumbnail (a Cloudinary `c_fill,w_240,h_240/f_auto,q_auto` copy, made once), size, pixel size,
+  upload date, and either the notes that use it (open from here; Trash opens Trash) or "Unused" with the date the
+  cleanup will delete it. All / In use / Unused; newest or largest first.
+- **In use** is checked here, against every note including Trash, so it is current without waiting for the
+  cleanup. Locked Secret pages cannot be read; the dialog says how many were not checked.
+- **Delete** is offered only for unused images. The browser cannot delete from Cloudinary (D76), so Delete sets
+  `deleteRequestedAt` on the record; the next daily cleanup (D78) deletes the file and the record without the 30
+  days, after checking again that no note uses it (if one does, the request is dropped). Until then the image
+  shows "Deletes at next cleanup" with Undo. The Security Rules let the app change only `deleteRequestedAt`
+  (set to the server time, or removed).
+- **Delete all unused** asks for every unused image at once (batched writes); the cleanup still deletes at most
+  200 a run, so a long list takes several days.
+- **Many images**: each note is read once for its Cloudinary links (`cloudinaryIdsIn`, the public id after
+  `/upload/…/v123/`, the same rule in the cleanup script), so finding where images are used does not grow with
+  images × notes; only images not found that way are searched for in every note. The list shows 60 cards and
+  "Show more"; thumbnails load lazily.
+- No upload limit per account: the app has one user (the owner's choice).
+
+The cleanup also removes records whose file is no longer on Cloudinary (deleted in its console), only when
+deleting is switched on.
+
+## D80 — Suggestion data view; Secret pages not counted (2026-12-05)
+
+Data menu → Suggestions → **Suggestion data…** (Settings → Suggestion data on phones) replaces "Clear suggestion
+data…". It opens a dialog, loaded on first open, that reads this account's counts on this device (D62):
+
+- Number of entries and their approximate size; how many are single words and how many two-word phrases.
+- Every entry with how often it was written and when last; search, and sort by most used, most recent or A–Z.
+  200 rows at first, then "Show more" (up to 30,000 are kept).
+- Delete an entry (×): it is suggested again only if written again in a note that syncs. Clear all… asks first,
+  as before. The common Thai word list that ships with the app is not stored and is not listed.
+
+Secret pages (D72) are no longer counted: the open note's words are skipped while it is a Secret page, and the
+first-use count of every note skips them. Words counted before a page became secret stay until deleted here or
+cleared. This is the suggestions part of D72 step 3; drafts and local versions of Secret pages are still not
+encrypted.
+
+## D81 — Page zoom (2026-12-05)
+
+`− 100% +` in the note header, before the T menu (768px and up), zooms the whole page: text, images, tables,
+code and paper lines together, unlike Size (text only) and Page width (D45). Levels 50, 75, 90, 100, 110,
+125, 150 and 200%; the percentage opens the list and "Reset to 100%". One value for all notes, this device only
+(`pageZoom` in the UI store). Phones have no control and no zoom; they pinch. Browser zoom keys are left alone and
+work on top.
+
+It is CSS `zoom` on the page column, so the page lays out again at the new size (no gaps as with `transform`),
+and Lined paper stays aligned because its rows and lines scale together. Things placed by screen position inside
+the page (block `+`/`⠿` controls, the drop line) divide by the page's zoom (`cssZoom`); image rows on Lined paper
+use the layout height. Floating toolbars stay inside the page and scale with it (Floating UI reads the scale).
+Known limit: dragging an image's resize handle at a zoom other than 100% changes its size faster or slower than
+the pointer moves (Tiptap's resize mixes screen and layout pixels).
+

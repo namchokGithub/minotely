@@ -153,7 +153,17 @@ export const GUIDE: GuideSection[] = [
       {
         title: "Add an image",
         detail:
-          "Paste an https image link, or / Image. Images load from their site; nothing is uploaded.",
+          "Paste an https image link, or / Image or the toolbar's image button. Linked images load from their site.",
+      },
+      {
+        title: "Upload an image",
+        detail:
+          "Paste or drop an image, or Insert image → Upload from device…. It is made smaller before uploading. Not on Secret pages.",
+      },
+      {
+        title: "Images and storage",
+        detail:
+          "Data menu (Settings on phones) → Images…: space used, where each image is used, Delete for unused ones (removed at the next daily cleanup).",
       },
       {
         title: "Resize and align",
@@ -168,6 +178,11 @@ export const GUIDE: GuideSection[] = [
       {
         title: "Edit image URL",
         detail: "Image toolbar → link icon. Size and alignment stay.",
+      },
+      {
+        title: "Replace image",
+        detail:
+          "Image toolbar → upload icon: a new file in its place, same width and alignment. Also for an image that no longer loads.",
       },
     ],
   },
@@ -220,7 +235,7 @@ export const GUIDE: GuideSection[] = [
       {
         title: "Turn off or clear",
         detail:
-          "Editor right-click → Suggestions turns them on or off; Data menu → Clear suggestion data… forgets the words.",
+          "Editor right-click → Suggestions turns them on or off. Data menu → Suggestion data… lists the words kept on this device; delete one or clear all. Secret pages are not counted.",
       },
     ],
   },
@@ -243,6 +258,16 @@ export const GUIDE: GuideSection[] = [
         detail:
           "Auto Save keeps a local draft and syncs; Ctrl/⌘+S syncs now. Gray = synced.",
         keys: ["Mod+S"],
+      },
+      {
+        title: "List, Gallery, Grid",
+        detail:
+          "Notes column ⋯ → View. Gallery and Grid show top-level pages as cards with their sub-page count. This device only.",
+      },
+      {
+        title: "Page details",
+        detail:
+          "Note ⋯ or right-click → Details: created, last updated, size and character count.",
       },
       {
         title: "Hide preview",
@@ -289,6 +314,12 @@ export const GUIDE: GuideSection[] = [
           "Font (this note) and Font (all notes): system fonts and Google Fonts (Thai, English, Chinese, Korean, Japanese).",
       },
       { title: "Size", detail: "Small, Medium, Large for all notes." },
+      {
+        title: "Zoom",
+        detail:
+          "− 100% + in the note header: the whole page larger or smaller, 50–200%, this device.",
+        desktop: true,
+      },
       { title: "Code theme", detail: "Highlight.js themes, this device." },
       {
         title: "Right-click",

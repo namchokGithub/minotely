@@ -77,6 +77,18 @@ let loading: Promise<void> | null = null;
 let currentBook: string | null = null;
 /** Each note's text as last counted, so a sync counts only what it added. */
 const noteTexts = new Map<string, string>();
+/** Secret pages (D72): their words are never counted. */
+const excluded = new Set<string>();
+
+/** Marks the open note as a Secret page (or not), so its words are not counted. */
+export function excludeFromWords(noteId: string, exclude: boolean) {
+  if (exclude) {
+    excluded.add(noteId);
+    noteTexts.delete(noteId);
+  } else {
+    excluded.delete(noteId);
+  }
+}
 
 /** Loads this account's counts into memory (once). */
 export function loadWordStats(uid: string): Promise<void> {
@@ -106,6 +118,7 @@ export function setSuggestionBook(bookId: string | null) {
 
 /** The note's text when it opened: the starting point for its next count. */
 export function rememberNoteText(noteId: string, text: string) {
+  if (excluded.has(noteId)) return;
   if (!noteTexts.has(noteId)) noteTexts.set(noteId, text);
 }
 
@@ -116,6 +129,7 @@ export async function recordNoteText(
   bookId: string | null,
   text: string,
 ) {
+  if (excluded.has(noteId)) return;
   const before = noteTexts.get(noteId);
   noteTexts.set(noteId, text);
   if (before === undefined || before === text) return;
@@ -137,7 +151,7 @@ const seededKey = (uid: string) => `minotely:word-stats-seeded:${uid}`;
  */
 export async function seedWordStats(
   uid: string,
-  notes: { id: string; bookId: string; plainText: string }[],
+  notes: { id: string; bookId: string; plainText: string; secret: unknown }[],
 ) {
   try {
     if (localStorage.getItem(seededKey(uid))) return;
@@ -147,6 +161,8 @@ export async function seedWordStats(
   }
   const byBook = new Map<string, Map<string, number>>();
   for (const note of notes) {
+    // Secret pages are not counted (D72).
+    if (note.secret) continue;
     await idle();
     noteTexts.set(note.id, note.plainText);
     const counts = byBook.get(note.bookId) ?? new Map<string, number>();
@@ -266,14 +282,40 @@ export function topStoredWords(
     .map((f) => f.word);
 }
 
-/** How many entries are kept for this account, and about how many bytes. */
-export async function wordStatsInfo(uid: string) {
-  const list = await listWordStats(uid);
-  const bytes = list.reduce(
+/** About how many bytes `stats` take in IndexedDB. */
+export const wordStatsBytes = (stats: WordStat[]) =>
+  stats.reduce(
     (sum, stat) => sum + stat.word.length * 3 + ENTRY_OVERHEAD_BYTES,
     0,
   );
-  return { count: list.length, bytes };
+
+/** How many entries are kept for this account, and about how many bytes. */
+export async function wordStatsInfo(uid: string) {
+  const list = await listWordStats(uid);
+  return { count: list.length, bytes: wordStatsBytes(list) };
+}
+
+/** Every stored entry of this account (Suggestion data, D80). */
+export function listWordEntries(uid: string): Promise<WordStat[]> {
+  return listWordStats(uid);
+}
+
+/** True for a two-word phrase, false for one word. */
+export function isPhrase(entry: string) {
+  let count = 0;
+  for (const part of words.segment(entry)) {
+    if (part.isWordLike && ++count > 1) return true;
+  }
+  return false;
+}
+
+/** Deletes entries (Suggestion data, D80); written again only when typed in a synced note. */
+export async function deleteWordEntries(uid: string, entries: string[]) {
+  await deleteWordStats(uid, entries);
+  if (store?.uid === uid) {
+    for (const word of entries) store.stats.delete(word);
+    store.sorted = null;
+  }
 }
 
 /** Deletes this account's counts on this device; they are not rebuilt from notes. */

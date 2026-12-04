@@ -12,6 +12,7 @@ import {
   FileDown,
   FilePlus,
   FolderInput,
+  Info,
   Lock,
   LockOpen,
   MoreHorizontal,
@@ -62,18 +63,28 @@ import {
 } from "./api";
 import { getVaultKey } from "@/features/vault/vault-session";
 import { openVault } from "@/features/vault/vault-request";
-import type { Note, NoteSort } from "./types";
+import {
+  pageBackgroundStyle,
+  usePageBackground,
+} from "@/features/editor/page-background";
+import type { Note, NoteSort, NoteView } from "./types";
 import { requestPageLink } from "./page-link-request";
+import { NoteDetailsDialog } from "./note-details-dialog";
 import { RemoveSecretDialog } from "./remove-secret-dialog";
 import { canAddChild, descendantsOf, moveIntoTargets } from "./tree";
 
-const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
+const dateFormat = new Intl.DateTimeFormat(undefined, {
+  dateStyle: "medium",
+  timeStyle: "short",
+});
 
 function logError(action: string) {
   return (error: unknown) => console.error(`${action} failed`, error);
 }
 
 type NoteItemProps = {
+  /** List row, or a Gallery / Grid card (D75). */
+  view?: NoteView;
   note: Note;
   books: Book[];
   /** Neighbors for Move up / Move down (custom sort only). */
@@ -93,6 +104,7 @@ type NoteItemProps = {
 };
 
 export function NoteItem({
+  view = "list",
   note,
   books,
   previous,
@@ -110,6 +122,7 @@ export function NoteItem({
   const { noteId: activeNoteId } = useRouteIds();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [removeSecretOpen, setRemoveSecretOpen] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   // Drop on a book in the Library to move the note (D24); "Move to" in the ⋯ menu does the same.
   const { setNodeRef, listeners, isDragging } = useDraggable({
     id: noteDragId(note.id),
@@ -125,7 +138,14 @@ export function NoteItem({
     : secretClosed
       ? "Locked"
       : note.plainText.trim().split("\n")[0];
+  // Cards show more of the text: the first lines joined, cut long before the clamp.
+  const cardSnippet = previewHidden
+    ? ""
+    : secretClosed
+      ? "Locked"
+      : note.plainText.trim().replace(/\s+/g, " ").slice(0, 300);
   const otherBooks = books.filter((b) => b.id !== note.bookId);
+  const card = view !== "list";
 
   // Sub-pages (D49): structure is read from all live notes.
   const { data: allNotes = [] } = useAllNotes();
@@ -347,6 +367,9 @@ export function NoteItem({
       <k.Item disabled={secretClosed} onSelect={() => void exportMarkdown()}>
         <FileDown /> Export Markdown
       </k.Item>
+      <k.Item onSelect={() => setDetailsOpen(true)}>
+        <Info /> Details
+      </k.Item>
       <k.Separator />
       <k.Item variant="destructive" onSelect={() => setDeleteOpen(true)}>
         <Trash2 /> Delete
@@ -366,7 +389,7 @@ export function NoteItem({
           } as CSSProperties
         }
       >
-        {childCount > 0 && (
+        {!card && childCount > 0 && (
           <button
             type="button"
             aria-expanded={!collapsed}
@@ -390,68 +413,109 @@ export function NoteItem({
             />
           </button>
         )}
-        <NavLink
-          to={`/books/${note.bookId}/notes/${note.id}`}
-          {...listeners}
-          className={({ isActive }) =>
-            cn(
-              "grid touch-manipulation select-none [-webkit-touch-callout:none] grid-cols-[minmax(0,1fr)] gap-0.5 rounded-md py-2 pr-9 pl-[calc(0.75rem+var(--indent)+var(--toggle))] transition-colors duration-150 hover:bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
-              isActive && "bg-muted",
-            )
-          }
-        >
-          <span className="flex min-w-0 items-center gap-1.5 text-sm font-medium">
-            {note.secret && (
-              <Shield
-                className="size-3 shrink-0 text-muted-foreground"
-                aria-label="Secret page"
-              />
-            )}
-            {note.isLocked && (
-              <Lock
-                className="size-3 shrink-0 text-muted-foreground"
-                aria-label="Locked"
-              />
-            )}
-            {note.isPinned && (
-              <Pin
-                className="size-3 shrink-0 text-muted-foreground"
-                aria-label="Pinned"
-              />
-            )}
-            {note.icon && (
-              <span aria-hidden="true" className="shrink-0">
-                {note.icon}
+        {card ? (
+          <NavLink
+            to={`/books/${note.bookId}/notes/${note.id}`}
+            {...listeners}
+            className={({ isActive }) =>
+              cn(
+                "flex h-full touch-manipulation select-none [-webkit-touch-callout:none] flex-col overflow-hidden rounded-lg border bg-background transition-colors duration-150 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50",
+                isActive && "border-foreground/30 bg-muted",
+              )
+            }
+          >
+            {view === "gallery" && <NoteCover note={note} />}
+            <span className="grid min-w-0 flex-1 content-start gap-1 p-3">
+              {view === "grid" && (
+                <span aria-hidden="true" className="h-6 text-lg leading-6">
+                  {note.icon}
+                </span>
+              )}
+              <span className="flex min-w-0 items-center gap-1.5 pr-6 text-sm font-medium">
+                <StatusIcons note={note} />
+                <span className={view === "grid" ? "line-clamp-2" : "truncate"}>
+                  {title}
+                </span>
+              </span>
+              {path.length > 0 && (
+                <span className="truncate text-xs text-muted-foreground">
+                  {path.map((n) => n.title.trim() || "Untitled").join(" / ")}
+                </span>
+              )}
+              {cardSnippet && (
+                <span
+                  className={cn(
+                    "text-xs break-words text-muted-foreground",
+                    view === "gallery" ? "line-clamp-3" : "line-clamp-2",
+                  )}
+                >
+                  {cardSnippet}
+                </span>
+              )}
+              {view === "gallery" && note.tags.length > 0 && !previewHidden && (
+                <span className="truncate text-xs text-muted-foreground">
+                  {note.tags.map((tag) => `#${tag}`).join(" ")}
+                </span>
+              )}
+              <span className="mt-auto flex min-w-0 items-center gap-1.5 pt-1 text-xs text-muted-foreground">
+                <span className="truncate">
+                  {dateFormat.format(note.updatedAt)}
+                </span>
+                {childCount > 0 && (
+                  <span className="shrink-0">
+                    · {childCount} sub-page{childCount > 1 ? "s" : ""}
+                  </span>
+                )}
+              </span>
+            </span>
+          </NavLink>
+        ) : (
+          <NavLink
+            to={`/books/${note.bookId}/notes/${note.id}`}
+            {...listeners}
+            className={({ isActive }) =>
+              cn(
+                "grid touch-manipulation select-none [-webkit-touch-callout:none] grid-cols-[minmax(0,1fr)] gap-0.5 rounded-md py-2 pr-9 pl-[calc(0.75rem+var(--indent)+var(--toggle))] transition-colors duration-150 hover:bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                isActive && "bg-muted",
+              )
+            }
+          >
+            <span className="flex min-w-0 items-center gap-1.5 text-sm font-medium">
+              <StatusIcons note={note} />
+              {note.icon && (
+                <span aria-hidden="true" className="shrink-0">
+                  {note.icon}
+                </span>
+              )}
+              <span className="truncate">{title}</span>
+              {collapsed && childCount > 0 && (
+                <span className="shrink-0 text-xs font-normal text-muted-foreground">
+                  {childCount}
+                </span>
+              )}
+            </span>
+            {path.length > 0 && (
+              <span className="truncate text-xs text-muted-foreground">
+                {path.map((n) => n.title.trim() || "Untitled").join(" / ")}
               </span>
             )}
-            <span className="truncate">{title}</span>
-            {collapsed && childCount > 0 && (
-              <span className="shrink-0 text-xs font-normal text-muted-foreground">
-                {childCount}
+            {snippet && (
+              <span className="truncate text-xs text-muted-foreground">
+                {snippet}
               </span>
             )}
-          </span>
-          {path.length > 0 && (
-            <span className="truncate text-xs text-muted-foreground">
-              {path.map((n) => n.title.trim() || "Untitled").join(" / ")}
-            </span>
-          )}
-          {snippet && (
-            <span className="truncate text-xs text-muted-foreground">
-              {snippet}
-            </span>
-          )}
-          <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-            <span className="shrink-0">
-              {dateFormat.format(note.updatedAt)}
-            </span>
-            {note.tags.length > 0 && !previewHidden && (
-              <span className="truncate">
-                {note.tags.map((tag) => `#${tag}`).join(" ")}
+            <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+              <span className="shrink-0">
+                {dateFormat.format(note.updatedAt)}
               </span>
-            )}
-          </span>
-        </NavLink>
+              {note.tags.length > 0 && !previewHidden && (
+                <span className="truncate">
+                  {note.tags.map((tag) => `#${tag}`).join(" ")}
+                </span>
+              )}
+            </span>
+          </NavLink>
+        )}
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -459,7 +523,11 @@ export function NoteItem({
               variant="ghost"
               size="icon-xs"
               aria-label={`Actions for ${title}`}
-              className="absolute top-2 right-1.5 opacity-100 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 [@media(hover:hover)]:opacity-0"
+              className={cn(
+                "absolute top-2 right-1.5 opacity-100 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 [@media(hover:hover)]:opacity-0",
+                // Readable over a Gallery cover.
+                card && "bg-background/80 backdrop-blur-sm hover:bg-background",
+              )}
             >
               <MoreHorizontal />
             </Button>
@@ -469,6 +537,11 @@ export function NoteItem({
           </DropdownMenuContent>
         </DropdownMenu>
 
+        <NoteDetailsDialog
+          note={note}
+          open={detailsOpen}
+          onOpenChange={setDetailsOpen}
+        />
         <RemoveSecretDialog
           note={note}
           open={removeSecretOpen}
@@ -532,5 +605,51 @@ function MoveIntoItems({
         </k.Item>
       ))}
     </>
+  );
+}
+
+function StatusIcons({ note }: { note: Note }) {
+  return (
+    <>
+      {note.secret && (
+        <Shield
+          className="size-3 shrink-0 text-muted-foreground"
+          aria-label="Secret page"
+        />
+      )}
+      {note.isLocked && (
+        <Lock
+          className="size-3 shrink-0 text-muted-foreground"
+          aria-label="Locked"
+        />
+      )}
+      {note.isPinned && (
+        <Pin
+          className="size-3 shrink-0 text-muted-foreground"
+          aria-label="Pinned"
+        />
+      )}
+    </>
+  );
+}
+
+/** Gallery cover (D75): the note's own background, else this device's default, else a plain tint. */
+function NoteCover({ note }: { note: Note }) {
+  const deviceBackground = usePageBackground(useUid());
+  const style = pageBackgroundStyle(note.background ?? deviceBackground);
+  return (
+    <span className="relative block h-20 shrink-0 bg-muted">
+      {style && (
+        <span aria-hidden="true" className="absolute inset-0" style={style} />
+      )}
+      {note.icon && (
+        <span
+          aria-hidden="true"
+          className="absolute bottom-1.5 left-3 text-2xl leading-none"
+        >
+          {note.icon}
+        </span>
+      )}
+    </span>
   );
 }

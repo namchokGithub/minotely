@@ -1,9 +1,10 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { NoteSort } from "@/features/notes/types";
+import type { NoteSort, NoteView } from "@/features/notes/types";
 import { clamp, LIBRARY_WIDTH, NOTES_WIDTH } from "@/app/panel-sizes";
 import { isPageWidth, type PageWidth } from "@/features/editor/page-width";
 import { toCodeTheme, type CodeTheme } from "@/features/editor/code-theme";
+import { toZoom } from "@/features/editor/page-zoom";
 
 export type ThemePreference = "system" | "light" | "dark";
 
@@ -35,8 +36,12 @@ type UiState = {
   /** Notes column expanded; collapsed it is a narrow rail (768px and up, D44). */
   notesPanelOpen: boolean;
   noteSort: NoteSort;
+  /** List, Gallery or Grid in the Notes column, this device (D75). */
+  noteView: NoteView;
   /** Page column width preset for all notes, this device only (D45). */
   pageWidth: PageWidth;
+  /** Page zoom in percent for all notes, this device only (D81). */
+  pageZoom: number;
   /** Page column opacity 0–100 for all notes, this device only; the background around it shows through. */
   pageOpacity: number;
   /** Preview off for all notes (this device, Settings, D74): title and gray lines instead of the text. */
@@ -62,8 +67,10 @@ type UiState = {
   setBooksSidebarOpen: (booksSidebarOpen: boolean) => void;
   toggleNotesPanel: () => void;
   setNoteSort: (noteSort: NoteSort) => void;
+  setNoteView: (noteView: NoteView) => void;
   setPageWidth: (pageWidth: PageWidth) => void;
   setPageOpacity: (pageOpacity: number) => void;
+  setPageZoom: (pageZoom: number) => void;
   setPreviewHidden: (previewHidden: boolean) => void;
   toggleNotePreview: (noteId: string) => void;
   setGuideCorner: (guideCorner: GuideCorner) => void;
@@ -83,8 +90,10 @@ export const useUiStore = create<UiState>()(
       booksSidebarOpen: true,
       notesPanelOpen: true,
       noteSort: "updated",
+      noteView: "list",
       pageWidth: "default",
       pageOpacity: 100,
+      pageZoom: 100,
       previewHidden: false,
       hiddenPreviews: [],
       guideCorner: "bottom-right",
@@ -101,6 +110,11 @@ export const useUiStore = create<UiState>()(
       toggleNotesPanel: () =>
         set((state) => ({ notesPanelOpen: !state.notesPanelOpen })),
       setNoteSort: (noteSort) => set({ noteSort }),
+      setNoteView: (noteView) =>
+        set({
+          noteView:
+            noteView === "gallery" || noteView === "grid" ? noteView : "list",
+        }),
       setPageWidth: (pageWidth) =>
         set({ pageWidth: isPageWidth(pageWidth) ? pageWidth : "default" }),
       setPreviewHidden: (previewHidden) =>
@@ -111,6 +125,7 @@ export const useUiStore = create<UiState>()(
             ? state.hiddenPreviews.filter((id) => id !== noteId)
             : [...state.hiddenPreviews, noteId],
         })),
+      setPageZoom: (pageZoom) => set({ pageZoom: toZoom(pageZoom) }),
       setPageOpacity: (pageOpacity) =>
         set({
           pageOpacity: Number.isFinite(pageOpacity)
@@ -145,8 +160,10 @@ export const useUiStore = create<UiState>()(
         booksSidebarOpen: state.booksSidebarOpen,
         notesPanelOpen: state.notesPanelOpen,
         noteSort: state.noteSort,
+        noteView: state.noteView,
         pageWidth: state.pageWidth,
         pageOpacity: state.pageOpacity,
+        pageZoom: state.pageZoom,
         previewHidden: state.previewHidden,
         hiddenPreviews: state.hiddenPreviews,
         guideCorner: state.guideCorner,

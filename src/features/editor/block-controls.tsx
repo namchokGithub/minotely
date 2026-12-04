@@ -5,6 +5,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { cssZoom } from "./page-zoom";
 import { isMac } from "@/lib/shortcuts";
 import type { Editor } from "@tiptap/react";
 import type { Node as PMNode } from "@tiptap/pm/model";
@@ -132,6 +133,8 @@ export function BlockControls({
       }
       const view = editor.view;
       const box = container.getBoundingClientRect();
+      // Page zoom (D81): screen distances to distances inside the page.
+      const zoom = cssZoom(container);
       // Lists: one line (item) at a time; elsewhere the whole block.
       const hit = blockAt(view, event.clientX, event.clientY);
       let found: Hovered | null = null;
@@ -142,8 +145,8 @@ export function BlockControls({
         const width = inColumn ? HANDLE_WIDTH : CONTROLS_WIDTH;
         found = {
           pos: hit.pos,
-          top: rect.top - box.top + firstLineOffset(hit.dom),
-          left: rect.left - box.left - marker - width - 4,
+          top: (rect.top - box.top) / zoom + firstLineOffset(hit.dom),
+          left: (rect.left - box.left) / zoom - marker - width - 4,
           inColumn,
         };
       }
@@ -297,6 +300,8 @@ function DropLine({ container }: { container: HTMLElement | null }) {
   const line = useSyncExternalStore(dropLineStore.subscribe, dropLineStore.get);
   if (!line || !container) return null;
   const box = container.getBoundingClientRect();
+  // Page zoom (D81): screen distances to distances inside the page.
+  const zoom = cssZoom(container);
   // Beside a block: a vertical line, where the new column goes (D66).
   if (line.height !== undefined) {
     return (
@@ -304,9 +309,9 @@ function DropLine({ container }: { container: HTMLElement | null }) {
         aria-hidden="true"
         className="block-drop-line pointer-events-none absolute z-20 w-[3px] -translate-x-1/2 rounded-full"
         style={{
-          top: line.top - box.top,
-          left: line.left - box.left,
-          height: line.height,
+          top: (line.top - box.top) / zoom,
+          left: (line.left - box.left) / zoom,
+          height: (line.height ?? 0) / zoom,
         }}
       />
     );
@@ -316,9 +321,9 @@ function DropLine({ container }: { container: HTMLElement | null }) {
       aria-hidden="true"
       className="block-drop-line pointer-events-none absolute z-20 h-[3px] -translate-y-1/2 rounded-full"
       style={{
-        top: line.top - box.top,
-        left: line.left - box.left,
-        width: line.width,
+        top: (line.top - box.top) / zoom,
+        left: (line.left - box.left) / zoom,
+        width: line.width / zoom,
       }}
     />
   );

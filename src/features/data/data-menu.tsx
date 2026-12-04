@@ -1,5 +1,12 @@
 import { useRef, useState } from "react";
-import { Download, Eraser, Settings2, Shield, Upload } from "lucide-react";
+import {
+  Download,
+  BookText,
+  Images,
+  Settings2,
+  Shield,
+  Upload,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MessageDialog, type Message } from "@/components/message-dialog";
 import {
@@ -11,18 +18,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { useUid } from "@/features/auth/auth-context";
 import { openVault } from "@/features/vault/vault-request";
+import { openImages } from "@/features/images/images-request";
+import { openSuggestionData } from "@/features/editor/suggestion-data-request";
 import { useUiStore } from "@/stores/ui-store";
 import { exportBackup, importBackup, parseBackup } from "./backup";
 import { downloadFile } from "./download";
@@ -35,36 +34,6 @@ export function DataMenu() {
   const [message, setMessage] = useState<Message | null>(null);
   const previewHidden = useUiStore((state) => state.previewHidden);
   const setPreviewHidden = useUiStore((state) => state.setPreviewHidden);
-  /** Suggestion data on this device (D62), shown before clearing it. */
-  const [wordInfo, setWordInfo] = useState<{
-    count: number;
-    bytes: number;
-  } | null>(null);
-
-  const askClearWords = async () => {
-    try {
-      const { wordStatsInfo } = await import("@/features/editor/word-stats");
-      setWordInfo(await wordStatsInfo(uid));
-    } catch (error) {
-      console.error("Reading suggestion data failed", error);
-    }
-  };
-
-  const clearWords = async () => {
-    setWordInfo(null);
-    try {
-      const { clearWordStats } = await import("@/features/editor/word-stats");
-      await clearWordStats(uid);
-      setMessage({
-        title: "Suggestion data cleared",
-        body: "Words from your notes are no longer suggested on this device until you write them again.",
-      });
-    } catch (error) {
-      console.error("Clearing suggestion data failed", error);
-      setMessage({ title: "Could not clear", body: "Please try again." });
-    }
-  };
-
   const handleExport = async () => {
     setBusy(true);
     try {
@@ -131,9 +100,14 @@ export function DataMenu() {
             <Upload /> Import…
           </DropdownMenuItem>
           <DropdownMenuSeparator />
+          <DropdownMenuLabel>Storage</DropdownMenuLabel>
+          <DropdownMenuItem onSelect={openImages}>
+            <Images /> Images…
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
           <DropdownMenuLabel>Suggestions (this device)</DropdownMenuLabel>
-          <DropdownMenuItem onSelect={() => void askClearWords()}>
-            <Eraser /> Clear suggestion data…
+          <DropdownMenuItem onSelect={openSuggestionData}>
+            <BookText /> Suggestion data…
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuLabel>Display (this device)</DropdownMenuLabel>
@@ -164,32 +138,6 @@ export function DataMenu() {
       />
 
       <MessageDialog message={message} onClose={() => setMessage(null)} />
-
-      <AlertDialog
-        open={wordInfo !== null}
-        onOpenChange={(open) => !open && setWordInfo(null)}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Clear suggestion data?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {wordInfo &&
-                `${wordInfo.count.toLocaleString()} words and phrases (about ${formatBytes(wordInfo.bytes)}) kept in this browser will be deleted. Your notes are not changed. This cannot be undone.`}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={() => void clearWords()}>
-              Clear
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </>
   );
-}
-
-function formatBytes(bytes: number) {
-  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }

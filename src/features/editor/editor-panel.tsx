@@ -54,8 +54,19 @@ import {
 } from "@/features/notes/api";
 import type { Note, NoteContentFields } from "@/features/notes/types";
 import { AppearanceItems, AppearanceMenu } from "./appearance-menu";
+import { ZoomControl } from "./zoom-control";
+import { toZoom } from "./page-zoom";
 import { BackgroundDialog } from "./background-dialog";
 import { ImageUrlDialog } from "./image-url-dialog";
+import {
+  dropPosition,
+  hasFiles,
+  IMAGE_APPEND_EVENT,
+  insertImageFiles,
+  type ImageAppendRequest,
+  uploadStorage,
+  withoutUploads,
+} from "./image-upload";
 import { SecretLocked } from "@/features/vault/secret-locked";
 import { copySelectionAsMarkdown } from "./copy-markdown";
 import { parsePastedMarkdown } from "./paste-markdown";
@@ -100,6 +111,7 @@ import { BlockDragDrop } from "./block-drag";
 import { GhostSuggest, setGhostSuggestEnabled } from "./ghost-suggest";
 import {
   loadWordStats,
+  excludeFromWords,
   rememberNoteText,
   seedWordStats,
   setSuggestionBook,
@@ -287,6 +299,8 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   useEffect(() => writeBackground, [writeBackground]);
   const pageMaxWidth =
     PAGE_WIDTHS[useUiStore((state) => state.pageWidth)].maxWidth;
+  // Page zoom (D81), 768px and up.
+  const pageZoom = toZoom(useUiStore((state) => state.pageZoom));
   // Saved themes from before D70 read as Auto.
   const codeTheme = toCodeTheme(useUiStore((state) => state.codeTheme));
   // Preview off (this device, D74): title only, gray lines for the text.
@@ -374,7 +388,8 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     onUpdate: ({ editor: e, transaction }) => {
       latest.current = {
         ...latest.current,
-        content: JSON.stringify(e.getJSON()),
+        // Images still uploading are not saved (D76).
+        content: JSON.stringify(withoutUploads(e.getJSON())),
         plainText: e.getText({ blockSeparator: "\n" }),
       };
       // Block ids added when a note opens (D48) are not an edit: they are saved
@@ -441,6 +456,11 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   // Suggestions from every note on this device (D62): this note's book ranks
   // higher; the first time, every loaded note is counted while the browser is idle.
   const allNotes = useAllNotes();
+  // Secret pages (D72): their words are never counted.
+  const isSecret = note.secret !== null;
+  useEffect(() => {
+    excludeFromWords(note.id, isSecret);
+  }, [note.id, isSecret]);
   useEffect(() => {
     setSuggestionBook(note.bookId);
     rememberNoteText(note.id, note.plainText);
@@ -478,6 +498,14 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     spellcheck?.setEnabled(next);
     if (!next) setSpellingTarget(null);
   };
+
+  // Image upload (D76): into this account's folder; never into a Secret page.
+  useEffect(() => {
+    const storage = uploadStorage(editor);
+    storage.uid = uid;
+    storage.noteId = note.id;
+    storage.blocked = note.secret !== null;
+  }, [editor, uid, note.id, note.secret]);
 
   // Lock is read-only editing (M5.6). `false`: toggling it is not a content change to save.
   useEffect(() => {
@@ -597,6 +625,50 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     return () => window.removeEventListener(PAGE_LINK_EVENT, onRequest);
   }, [editor, note.id, note.bookId]);
 
+  // An upload that finished after this note was closed and opened again (D76):
+  // the image goes at the end, through Auto Save.
+  useEffect(() => {
+    const onRequest = (event: Event) => {
+      const request = (event as CustomEvent<ImageAppendRequest>).detail;
+      if (request.noteId !== note.id || !editor.isEditable) return;
+      request.handled = true;
+      // Replace image: the image that still has the old link, if any.
+      let at = -1;
+      if (request.replaces) {
+        editor.state.doc.descendants((node, pos) => {
+          if (at >= 0) return false;
+          if (
+            node.type.name === "image" &&
+            node.attrs.src === request.replaces
+          ) {
+            at = pos;
+          }
+          return true;
+        });
+      }
+      if (at >= 0) {
+        const node = editor.state.doc.nodeAt(at)!;
+        editor.view.dispatch(
+          editor.state.tr.setNodeMarkup(at, undefined, {
+            ...node.attrs,
+            src: request.src,
+            height: null,
+          }),
+        );
+        return;
+      }
+      editor
+        .chain()
+        .insertContentAt(editor.state.doc.content.size, {
+          type: "image",
+          attrs: { src: request.src },
+        })
+        .run();
+    };
+    window.addEventListener(IMAGE_APPEND_EVENT, onRequest);
+    return () => window.removeEventListener(IMAGE_APPEND_EVENT, onRequest);
+  }, [editor, note.id]);
+
   // "Copy link to block" (D48): save now so the block ids reach Firestore.
   /**
    * Export Markdown (T menu and right-click): this page only, as it is on screen
@@ -677,7 +749,11 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   const toggleMode = () => {
     if (mode === "wysiwyg") {
       // Alignment, fonts and code themes survive the switch (D67, D69, D70).
-      setRawMarkdown(contentToMarkdown(editor.getJSON(), { keepStyles: true }));
+      setRawMarkdown(
+        contentToMarkdown(withoutUploads(editor.getJSON()), {
+          keepStyles: true,
+        }),
+      );
       setMode("markdown");
       return;
     }
@@ -814,6 +890,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
         >
           <History />
         </Button>
+        <ZoomControl />
         <AppearanceMenu
           note={note}
           onBackground={requestBackground}
@@ -847,6 +924,31 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
           onCloseAutoFocus={openRequestedBackground}
         >
           <div
+            // Image files dropped beside the text (title, margins, empty space
+            // below): added at the nearest place instead of opening in the browser (D76).
+            onDragOver={(event) => {
+              if (!hasFiles(event.dataTransfer)) return;
+              event.preventDefault();
+              event.dataTransfer.dropEffect =
+                mode === "wysiwyg" && editor.isEditable ? "copy" : "none";
+            }}
+            onDrop={(event) => {
+              // Dropped on the text itself: the editor already handled it.
+              if (
+                !hasFiles(event.dataTransfer) ||
+                event.nativeEvent.defaultPrevented
+              ) {
+                return;
+              }
+              event.preventDefault();
+              if (mode !== "wysiwyg" || !editor.isEditable) return;
+              insertImageFiles(
+                editor.view,
+                uploadStorage(editor),
+                Array.from(event.dataTransfer.files),
+                dropPosition(editor, event.clientX, event.clientY),
+              );
+            }}
             className={cn(
               "relative min-h-0 flex-1 overflow-y-auto",
               `paper-${note.paperStyle}`,
@@ -875,6 +977,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
               style={
                 {
                   "--page-max-w": pageMaxWidth,
+                  "--page-zoom": pageZoom / 100,
                   // Page opacity (this device): the background around the page shows through.
                   ...(pageOpacity < 100 && {
                     backgroundColor: `color-mix(in oklch, var(--background) ${pageOpacity}%, transparent)`,
@@ -884,6 +987,8 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
               className={cn(
                 // The page keeps the theme color over any background around it (D43).
                 "relative mx-auto min-h-full w-full max-w-(--page-max-w) bg-background px-4 pt-6 pb-[50dvh] sm:px-6 sm:pt-8",
+                // Page zoom (D81): the whole page, phones excepted (they pinch).
+                pageZoom !== 100 && "md:[zoom:var(--page-zoom)]",
                 // Lined and Margin paper: red margin line left of the text, full height (D13).
                 (note.paperStyle === "lined" || note.paperStyle === "margin") &&
                   "relative min-h-full pl-14 before:absolute before:inset-y-0 before:left-9 before:w-0.5 before:bg-red-500/75 sm:pl-20 sm:before:left-12 dark:before:bg-red-400/60",
@@ -924,7 +1029,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
               </div>
               {previewHidden && <PreviewSkeleton />}
               {/* Kept mounted while hidden, so the editor and its unsaved state stay. */}
-              <div hidden={previewHidden}>
+              <div className="note-body" hidden={previewHidden}>
                 <TagEditor note={note} readOnly={note.isLocked} />
                 {mode === "markdown" ? (
                   <>
