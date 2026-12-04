@@ -109,7 +109,9 @@ service cloud.firestore {
     }
 
     // Uploaded image (D76, D77): written once after an upload, deleted by cleanup or the owner.
+    // The cleanup (Admin SDK, D78) adds `unusedSince`; rules do not apply to it.
     function validImage(d) {
+      // `unusedSince` is written only by the cleanup (D78), never by the app.
       return d.keys().hasOnly(["publicId", "url", "bytes", "width", "height", "noteId", "createdAt"])
         && d.publicId is string && d.publicId.size() > 0 && d.publicId.size() <= 255
         && d.url is string && d.url.size() <= 2000

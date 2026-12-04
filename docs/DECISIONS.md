@@ -964,7 +964,7 @@ to Cloudinary. Images are mostly screenshots and not important: losing one is ac
   encrypted. Image links still work there.
 - **Deleting**: Cloudinary deletion needs the API secret, so the browser never deletes. Removing an image from
   a note leaves the file (undo keeps working). Unused files are to be removed by a scheduled cleanup outside the
-  browser after 30 days without a reference (step 3); local Version History (D42) cannot be seen by it, so an
+  browser after 30 days without a reference (D78); local Version History (D42) cannot be seen by it, so an
   image only in an older local version may stop showing.
 
 ## D77 — Uploaded image registry (2026-12-05)
@@ -981,4 +981,31 @@ and the cleanup also lists the account's Cloudinary folder, so a missing record 
 
 The registry is not in the JSON backup: it describes files in this account's Cloudinary folder, not note data,
 and importing it elsewhere would mean nothing. A note's image URLs are in its content and are backed up with it.
+
+## D78 — Cleanup of unused uploaded images (2026-12-05)
+
+Deleting from Cloudinary needs the API secret, and Cloud Functions need the Blaze plan, so a GitHub Actions
+workflow (`.github/workflows/image-cleanup.yml`, daily at 03:00 UTC, or by hand) runs
+`scripts/cleanup-images.mjs` with the Firebase Admin SDK (`firebase-admin`, a dev dependency, never in the app
+bundle) and the Cloudinary Admin API.
+
+For each account folder `minotely/{uid}`: list its images; read all of the account's notes, Trash included
+(`content` and `background.imageUrl`); a file whose public id appears there is in use. A file not in use gets
+`unusedSince` in its registry record (D77); being used again clears it; after 30 days unused it is deleted from
+Cloudinary, then its record. Files without a record get one. `unusedSince` is written only by the Admin SDK; the
+app never writes it, and the Security Rules need no change.
+
+Safety:
+- Report only until the repository Variable `CLEANUP_DELETE` is `true`; a manual run also needs its "delete"
+  box. Report-only runs still set and clear `unusedSince`, so the 30 days start counting.
+- An account whose notes cannot be read is skipped, never treated as having no references.
+- An account where a run would delete more than half of its files (and more than 20) deletes nothing and fails
+  the job for a look. At most 200 deletions per run.
+- Logs show counts and an 8-character hash of the uid, no URLs or note text.
+- Separate service account with only Cloud Datastore User (`FIREBASE_SERVICE_ACCOUNT_CLEANUP`); Cloudinary key and
+  secret in repository Secrets.
+
+Accepted by the owner: Secret pages are encrypted (D72), so an image used only inside a Secret page (copied there;
+upload into one is blocked) is deleted after 30 days. Local Version History and drafts (D42, D12) are not seen
+either. GitHub runs schedules from the default branch only.
 

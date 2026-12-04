@@ -1,0 +1,42 @@
+# Removes uploaded images that no note has used for 30 days (D78).
+# Report only until the repository Variable CLEANUP_DELETE is "true"; a manual run
+# deletes only when "delete" is ticked as well.
+name: Image cleanup
+
+on:
+  schedule:
+    - cron: "0 3 * * *" # 10:00 in Thailand
+  workflow_dispatch:
+    inputs:
+      delete:
+        description: Delete files (otherwise report only)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-cleanup
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Clean up unused images
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_CLEANUP }}
+          CLOUDINARY_CLOUD_NAME: ${{ vars.VITE_CLOUDINARY_CLOUD_NAME }}
+          CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARY_API_KEY }}
+          CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET }}
+          CLEANUP_DELETE: ${{ vars.CLEANUP_DELETE == 'true' && (github.event_name == 'schedule' || inputs.delete) && 'true' || 'false' }}
+        run: node scripts/cleanup-images.mjs

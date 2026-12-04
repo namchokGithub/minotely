@@ -13,4 +13,6 @@ export type UploadedImageRecord = {
   /** The note it was uploaded into; it may have moved or been copied since. */
   noteId: string;
   createdAt: Date;
+  /** Set by the cleanup (D78) while no note uses it; deleted after 30 days. */
+  unusedSince?: Date;
 };
