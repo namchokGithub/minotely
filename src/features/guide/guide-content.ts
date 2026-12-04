@@ -153,7 +153,12 @@ export const GUIDE: GuideSection[] = [
       {
         title: "Add an image",
         detail:
-          "Paste an https image link, or / Image. Images load from their site; nothing is uploaded.",
+          "Paste an https image link, or / Image or the toolbar's image button. Linked images load from their site.",
+      },
+      {
+        title: "Upload an image",
+        detail:
+          "Paste or drop an image, or Insert image → Upload from device…. It is made smaller before uploading. Not on Secret pages.",
       },
       {
         title: "Resize and align",

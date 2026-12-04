@@ -56,6 +56,13 @@ import type { Note, NoteContentFields } from "@/features/notes/types";
 import { AppearanceItems, AppearanceMenu } from "./appearance-menu";
 import { BackgroundDialog } from "./background-dialog";
 import { ImageUrlDialog } from "./image-url-dialog";
+import {
+  dropPosition,
+  hasFiles,
+  insertImageFiles,
+  uploadStorage,
+  withoutUploads,
+} from "./image-upload";
 import { SecretLocked } from "@/features/vault/secret-locked";
 import { copySelectionAsMarkdown } from "./copy-markdown";
 import { parsePastedMarkdown } from "./paste-markdown";
@@ -374,7 +381,8 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     onUpdate: ({ editor: e, transaction }) => {
       latest.current = {
         ...latest.current,
-        content: JSON.stringify(e.getJSON()),
+        // Images still uploading are not saved (D76).
+        content: JSON.stringify(withoutUploads(e.getJSON())),
         plainText: e.getText({ blockSeparator: "\n" }),
       };
       // Block ids added when a note opens (D48) are not an edit: they are saved
@@ -478,6 +486,13 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     spellcheck?.setEnabled(next);
     if (!next) setSpellingTarget(null);
   };
+
+  // Image upload (D76): into this account's folder; never into a Secret page.
+  useEffect(() => {
+    const storage = uploadStorage(editor);
+    storage.uid = uid;
+    storage.blocked = note.secret !== null;
+  }, [editor, uid, note.secret]);
 
   // Lock is read-only editing (M5.6). `false`: toggling it is not a content change to save.
   useEffect(() => {
@@ -677,7 +692,11 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   const toggleMode = () => {
     if (mode === "wysiwyg") {
       // Alignment, fonts and code themes survive the switch (D67, D69, D70).
-      setRawMarkdown(contentToMarkdown(editor.getJSON(), { keepStyles: true }));
+      setRawMarkdown(
+        contentToMarkdown(withoutUploads(editor.getJSON()), {
+          keepStyles: true,
+        }),
+      );
       setMode("markdown");
       return;
     }
@@ -847,6 +866,31 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
           onCloseAutoFocus={openRequestedBackground}
         >
           <div
+            // Image files dropped beside the text (title, margins, empty space
+            // below): added at the nearest place instead of opening in the browser (D76).
+            onDragOver={(event) => {
+              if (!hasFiles(event.dataTransfer)) return;
+              event.preventDefault();
+              event.dataTransfer.dropEffect =
+                mode === "wysiwyg" && editor.isEditable ? "copy" : "none";
+            }}
+            onDrop={(event) => {
+              // Dropped on the text itself: the editor already handled it.
+              if (
+                !hasFiles(event.dataTransfer) ||
+                event.nativeEvent.defaultPrevented
+              ) {
+                return;
+              }
+              event.preventDefault();
+              if (mode !== "wysiwyg" || !editor.isEditable) return;
+              insertImageFiles(
+                editor.view,
+                uploadStorage(editor),
+                Array.from(event.dataTransfer.files),
+                dropPosition(editor, event.clientX, event.clientY),
+              );
+            }}
             className={cn(
               "relative min-h-0 flex-1 overflow-y-auto",
               `paper-${note.paperStyle}`,

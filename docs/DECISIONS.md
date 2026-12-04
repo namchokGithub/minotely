@@ -939,3 +939,31 @@ lines (D50) or by switching to List. A tag filter still shows a flat list with p
 text (D72) and hidden preview (D74). Move up / Move down stay in the menu under Custom sort; there is no drag
 to reorder in any view.
 
+## D76 — Image upload to Cloudinary (2026-12-05)
+
+Images by URL (D55) stay as they are. Image files can now also be added: paste, drag and drop onto the page, or
+Insert image (`/` menu or toolbar) → Upload from device…. Firebase Storage still needs the Blaze plan, so files go
+to Cloudinary. Images are mostly screenshots and not important: losing one is acceptable, wasting quota is not.
+
+- **Before upload, in the browser** (`browser-image-compression`, in a Web Worker loaded from the app's own
+  assets, not a CDN; the code is loaded only when an image is uploaded): at most 1920px on the long side,
+  WebP at quality 0.85, lowered further only to reach about 1 MB. Re-drawing drops EXIF (GPS, camera). A
+  PNG or WebP that would come out larger is sent as it is; a JPEG always uses the re-drawn copy. Animated GIFs
+  are sent as they are. Accepted: PNG, JPEG, WebP, GIF; at most 25 MB in, 5 MB after compressing.
+- **Upload**: unsigned upload preset, into folder `minotely/{uid}`. Settings in `.env.local`
+  (`VITE_CLOUDINARY_CLOUD_NAME`, `VITE_CLOUDINARY_UPLOAD_PRESET`); without them upload is hidden and pasting a
+  file says it is not set up. The preset must limit formats (jpg, png, webp, gif), size (5 MB) and dimensions
+  (incoming transformation, 2560px), because its name is public in the app bundle: anyone could upload with
+  it. Signed uploads would need a server (Blaze or another host) and are left for later.
+- **While uploading** the block shows the local file dimmed with a spinner. It is never saved: the saved
+  document leaves out uploading blocks and `blob:` images (`withoutUploads`), so a reload or closing the note
+  during an upload drops it. Network and server errors retry twice (after 2 s and 5 s); then the block shows
+  "Upload failed" with Retry on the image toolbar and in the error message. A refused file is not retried.
+  When the upload ends, the block takes the `secure_url` and is saved like any image by URL; no new note field.
+- **Secret pages** (D72): no upload, because Cloudinary images are public to anyone with the URL and are not
+  encrypted. Image links still work there.
+- **Deleting**: Cloudinary deletion needs the API secret, so the browser never deletes. Removing an image from
+  a note leaves the file (undo keeps working). Unused files are to be removed by a scheduled cleanup outside the
+  browser after 30 days without a reference (step 3); local Version History (D42) cannot be seen by it, so an
+  image only in an older local version may stop showing.
+

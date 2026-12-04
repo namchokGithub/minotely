@@ -7,11 +7,13 @@ import {
   AlignRight,
   Columns2,
   Link2,
+  RotateCw,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { IMAGE_ALIGNS, type ImageAlign } from "./image";
 import { requestImageUrl } from "./image-url-request";
+import { failedUploadId, retryUpload } from "./image-upload";
 
 const ALIGN_ICON = { left: AlignLeft, center: AlignCenter, right: AlignRight };
 
@@ -37,47 +39,77 @@ export function ImageToolbar({ editor }: { editor: Editor }) {
       selectedImage(e) !== null && e.state.selection.$from.depth === 0,
   });
 
+  // A failed upload (D76): Retry in place of the other tools.
+  const failedId = useEditorState({
+    editor,
+    selector: ({ editor: e }) => failedUploadId(selectedImage(e)),
+  });
+  const uploading = useEditorState({
+    editor,
+    selector: ({ editor: e }) => selectedImage(e)?.attrs.uploadId != null,
+  });
+
   return (
     <BubbleMenu
       editor={editor}
       pluginKey="imageToolbar"
-      shouldShow={({ editor: e }) => e.isEditable && selectedImage(e) !== null}
+      shouldShow={({ editor: e }) => {
+        const image = selectedImage(e);
+        // Nothing to do while an upload runs; a failed one offers Retry.
+        return (
+          e.isEditable &&
+          image !== null &&
+          (image.attrs.uploadId == null || failedUploadId(image) !== null)
+        );
+      }}
       options={{ placement: "top", offset: 8, flip: true }}
       className="z-40 flex gap-0.5 rounded-lg border bg-popover p-0.5 shadow-md"
     >
-      {IMAGE_ALIGNS.map(({ value, label }) => {
-        const Icon = ALIGN_ICON[value];
-        return (
-          <Button
-            key={value}
-            variant="ghost"
-            size="icon-sm"
-            aria-label={label}
-            title={label}
-            aria-pressed={align === value}
-            className={cn(align === value && "bg-muted text-foreground")}
-            onClick={() =>
-              editor
-                .chain()
-                .focus()
-                .updateAttributes("image", { align: value })
-                .run()
-            }
-          >
-            <Icon />
-          </Button>
-        );
-      })}
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-label="Edit image URL"
-        title="Edit image URL"
-        onClick={() => editImageUrl(editor)}
-      >
-        <Link2 />
-      </Button>
-      {topLevel && (
+      {failedId && (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => retryUpload(editor.view, failedId)}
+        >
+          <RotateCw /> Retry upload
+        </Button>
+      )}
+      {!uploading &&
+        IMAGE_ALIGNS.map(({ value, label }) => {
+          const Icon = ALIGN_ICON[value];
+          return (
+            <Button
+              key={value}
+              variant="ghost"
+              size="icon-sm"
+              aria-label={label}
+              title={label}
+              aria-pressed={align === value}
+              className={cn(align === value && "bg-muted text-foreground")}
+              onClick={() =>
+                editor
+                  .chain()
+                  .focus()
+                  .updateAttributes("image", { align: value })
+                  .run()
+              }
+            >
+              <Icon />
+            </Button>
+          );
+        })}
+      {!uploading && (
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Edit image URL"
+          title="Edit image URL"
+          onClick={() => editImageUrl(editor)}
+        >
+          <Link2 />
+        </Button>
+      )}
+      {!uploading && topLevel && (
         <Button
           variant="ghost"
           size="icon-sm"

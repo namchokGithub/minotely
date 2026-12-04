@@ -42,6 +42,7 @@ Every item not `Done`. Keep in sync with the sections below.
 | M7.11 | Guide: logo button at the bottom right listing every tool                              | In progress |
 | M7.12 | Secret pages: client-side AES-256-GCM, master password — steps 1–2; publish rules      | In progress |
 | M7.13 | Notes column views: List, Gallery, Grid (2 columns)                                    | In progress |
+| M7.14 | Image upload (Cloudinary, client-side compression) — step 1 of 3                       | In progress |
 
 ## Notes
 
@@ -54,6 +55,10 @@ Owner's list, split into three projects (not images for now): (1) note icon and 
 the editor (`/` menu, callout, code block color, floating toolbar, block `+` and `⠿` controls, block drag and
 drop, block actions), (3) nested pages. Markdown shortcuts already exist (input rules).
 
+- M7.14 (approved, D76; step 1 done in code, owner to set up Cloudinary and test): paste, drop and Insert
+  image → Upload; compress to WebP ≤1920px; upload with spinner, 2 retries and Retry; never saved while
+  uploading; blocked on Secret pages. Next: step 2, image registry in `users/{uid}/images` and rules; step 3,
+  scheduled cleanup of unused files (GitHub Actions, 30 days). V2: storage dashboard and image management.
 - M7.13 (approved, done in code, D75; owner to test): ⋯ → View: List, Gallery (cards with cover, as many
   columns as fit) or Grid (2 columns); this device. Cards show top-level pages with a sub-page count.
 - M7.12 (approved, D72; steps 1–2 done in code, owner to test; publish rules): vault in `preferences/vault`

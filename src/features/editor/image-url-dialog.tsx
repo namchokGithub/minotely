@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -51,7 +52,9 @@ function ImageUrlForm({ request }: { request: Request }) {
       <DialogHeader>
         <DialogTitle>{request.title}</DialogTitle>
         <DialogDescription>
-          The image loads from that site each time the note opens.
+          {request.allowUpload
+            ? "Paste an image link, or upload an image from this device."
+            : "The image loads from that site each time the note opens."}
         </DialogDescription>
       </DialogHeader>
       <div className="grid gap-1">
@@ -79,6 +82,16 @@ function ImageUrlForm({ request }: { request: Request }) {
         )}
       </div>
       <DialogFooter>
+        {request.allowUpload && (
+          <Button
+            type="button"
+            variant="outline"
+            className="sm:mr-auto"
+            onClick={() => finish("upload")}
+          >
+            <Upload /> Upload from device…
+          </Button>
+        )}
         <Button type="button" variant="outline" onClick={() => finish(null)}>
           Cancel
         </Button>

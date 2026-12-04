@@ -52,6 +52,26 @@ export function AppLayout() {
   }, [bookId, setLastBookId]);
   useLastOpened(bookId, noteId);
 
+  // A file dropped where nothing accepts it must not open in the browser and
+  // leave the app; the editor takes image files itself (D76).
+  useEffect(() => {
+    const refuse = (event: DragEvent) => {
+      if (
+        event.defaultPrevented ||
+        !event.dataTransfer?.types.includes("Files")
+      )
+        return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "none";
+    };
+    window.addEventListener("dragover", refuse);
+    window.addEventListener("drop", refuse);
+    return () => {
+      window.removeEventListener("dragover", refuse);
+      window.removeEventListener("drop", refuse);
+    };
+  }, []);
+
   const booksSidebarOpen = useUiStore((state) => state.booksSidebarOpen);
   const setSearchOpen = useUiStore((state) => state.setSearchOpen);
   const isTablet = useMediaQuery(
