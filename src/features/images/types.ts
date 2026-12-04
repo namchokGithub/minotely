@@ -1,0 +1,16 @@
+/**
+ * An image uploaded to Cloudinary (D76), registered in `users/{uid}/images`
+ * (D77) so unused files can be found and removed later, and storage shown.
+ */
+export type UploadedImageRecord = {
+  /** Cloudinary public id; the document id is its last path segment. */
+  publicId: string;
+  /** The `secure_url` placed in the note. */
+  url: string;
+  bytes: number;
+  width: number;
+  height: number;
+  /** The note it was uploaded into; it may have moved or been copied since. */
+  noteId: string;
+  createdAt: Date;
+};

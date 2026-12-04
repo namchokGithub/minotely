@@ -967,3 +967,18 @@ to Cloudinary. Images are mostly screenshots and not important: losing one is ac
   browser after 30 days without a reference (step 3); local Version History (D42) cannot be seen by it, so an
   image only in an older local version may stop showing.
 
+## D77 — Uploaded image registry (2026-12-05)
+
+Each upload (D76) writes `users/{uid}/images/{imageId}`: `publicId`, `url` (the `secure_url` in the note),
+`bytes`, `width`, `height`, `noteId` (the note it went into) and `createdAt`. The document id is the last segment
+of the public id. It is written once, right after the upload, and never updated; the owner may delete it.
+Security Rules check the fields, that `url` is on `res.cloudinary.com`, the size limits and that `createdAt` is
+the server time; unknown fields are denied.
+
+It serves the cleanup (step 3: a file whose `url` no live or trashed note contains for 30 days is deleted from
+Cloudinary and from here) and the storage view (V2). The image works without it: a failed write is only logged,
+and the cleanup also lists the account's Cloudinary folder, so a missing record does not keep a file forever.
+
+The registry is not in the JSON backup: it describes files in this account's Cloudinary folder, not note data,
+and importing it elsewhere would mean nothing. A note's image URLs are in its content and are backed up with it.
+

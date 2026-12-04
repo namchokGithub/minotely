@@ -216,7 +216,7 @@ export const NoteImage = Image.extend<
   ImageUploadStorage
 >({
   addStorage() {
-    return { uid: "", blocked: false };
+    return { uid: "", noteId: "", blocked: false };
   },
   addAttributes() {
     return {

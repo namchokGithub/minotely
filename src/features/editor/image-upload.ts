@@ -8,6 +8,7 @@ import {
   uploadImage,
   UploadRejectedError,
 } from "@/lib/cloudinary";
+import { registerImage } from "@/features/images/api";
 import { requestImage } from "./image-url-request";
 
 /**
@@ -34,7 +35,11 @@ const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 const RETRY_DELAYS_MS = [2_000, 5_000];
 
 /** Set by the editor panel: who uploads, and whether this note allows it. */
-export type ImageUploadStorage = { uid: string; blocked: boolean };
+export type ImageUploadStorage = {
+  uid: string;
+  noteId: string;
+  blocked: boolean;
+};
 
 export const uploadStorage = (editor: Editor) =>
   (editor.storage as unknown as { image: ImageUploadStorage }).image;
@@ -45,6 +50,7 @@ type Upload = {
   ready?: File;
   blobUrl: string;
   uid: string;
+  noteId: string;
   state: "uploading" | "failed" | "done";
   url?: string;
 };
@@ -102,7 +108,13 @@ export function insertImageFiles(
   const nodes = images.map((file) => {
     const id = crypto.randomUUID();
     const blobUrl = URL.createObjectURL(file);
-    uploads.set(id, { file, blobUrl, uid: storage.uid, state: "uploading" });
+    uploads.set(id, {
+      file,
+      blobUrl,
+      uid: storage.uid,
+      noteId: storage.noteId,
+      state: "uploading",
+    });
     ids.push(id);
     return schema.nodes.image.create({
       src: blobUrl,
@@ -181,6 +193,17 @@ async function runUpload(view: EditorView, id: string) {
       try {
         const result = await uploadImage(upload.ready, upload.uid);
         upload.url = result.secureUrl;
+        // Registry for cleanup and storage use (D77); the image works without it.
+        registerImage(upload.uid, {
+          publicId: result.publicId,
+          url: result.secureUrl,
+          bytes: result.bytes,
+          width: result.width,
+          height: result.height,
+          noteId: upload.noteId,
+        }).catch((error: unknown) =>
+          console.error("Registering the uploaded image failed", error),
+        );
         break;
       } catch (error) {
         if (

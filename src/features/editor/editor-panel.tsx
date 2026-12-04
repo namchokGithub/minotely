@@ -491,8 +491,9 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   useEffect(() => {
     const storage = uploadStorage(editor);
     storage.uid = uid;
+    storage.noteId = note.id;
     storage.blocked = note.secret !== null;
-  }, [editor, uid, note.secret]);
+  }, [editor, uid, note.id, note.secret]);
 
   // Lock is read-only editing (M5.6). `false`: toggling it is not a content change to save.
   useEffect(() => {
