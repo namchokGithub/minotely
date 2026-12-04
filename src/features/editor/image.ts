@@ -157,7 +157,8 @@ const imageFrames = new Plugin({
           continue;
         }
         const img = box.querySelector("img");
-        const height = img?.getBoundingClientRect().height ?? 0;
+        // Layout height, not screen height: the same at any page zoom (D81).
+        const height = img?.offsetHeight ?? 0;
         box.style.minHeight = height
           ? `${Math.ceil(height / row) * row}px`
           : "";

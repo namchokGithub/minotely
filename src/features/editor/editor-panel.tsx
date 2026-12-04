@@ -54,6 +54,8 @@ import {
 } from "@/features/notes/api";
 import type { Note, NoteContentFields } from "@/features/notes/types";
 import { AppearanceItems, AppearanceMenu } from "./appearance-menu";
+import { ZoomControl } from "./zoom-control";
+import { toZoom } from "./page-zoom";
 import { BackgroundDialog } from "./background-dialog";
 import { ImageUrlDialog } from "./image-url-dialog";
 import {
@@ -297,6 +299,8 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   useEffect(() => writeBackground, [writeBackground]);
   const pageMaxWidth =
     PAGE_WIDTHS[useUiStore((state) => state.pageWidth)].maxWidth;
+  // Page zoom (D81), 768px and up.
+  const pageZoom = toZoom(useUiStore((state) => state.pageZoom));
   // Saved themes from before D70 read as Auto.
   const codeTheme = toCodeTheme(useUiStore((state) => state.codeTheme));
   // Preview off (this device, D74): title only, gray lines for the text.
@@ -886,6 +890,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
         >
           <History />
         </Button>
+        <ZoomControl />
         <AppearanceMenu
           note={note}
           onBackground={requestBackground}
@@ -972,6 +977,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
               style={
                 {
                   "--page-max-w": pageMaxWidth,
+                  "--page-zoom": pageZoom / 100,
                   // Page opacity (this device): the background around the page shows through.
                   ...(pageOpacity < 100 && {
                     backgroundColor: `color-mix(in oklch, var(--background) ${pageOpacity}%, transparent)`,
@@ -981,6 +987,8 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
               className={cn(
                 // The page keeps the theme color over any background around it (D43).
                 "relative mx-auto min-h-full w-full max-w-(--page-max-w) bg-background px-4 pt-6 pb-[50dvh] sm:px-6 sm:pt-8",
+                // Page zoom (D81): the whole page, phones excepted (they pinch).
+                pageZoom !== 100 && "md:[zoom:var(--page-zoom)]",
                 // Lined and Margin paper: red margin line left of the text, full height (D13).
                 (note.paperStyle === "lined" || note.paperStyle === "margin") &&
                   "relative min-h-full pl-14 before:absolute before:inset-y-0 before:left-9 before:w-0.5 before:bg-red-500/75 sm:pl-20 sm:before:left-12 dark:before:bg-red-400/60",

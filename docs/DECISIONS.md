@@ -1059,3 +1059,18 @@ first-use count of every note skips them. Words counted before a page became sec
 cleared. This is the suggestions part of D72 step 3; drafts and local versions of Secret pages are still not
 encrypted.
 
+## D81 — Page zoom (2026-12-05)
+
+`− 100% +` in the note header, before the T menu (768px and up), zooms the whole page: text, images, tables,
+code and paper lines together, unlike Size (text only) and Page width (D45). Levels 50, 75, 90, 100, 110,
+125, 150 and 200%; the percentage opens the list and "Reset to 100%". One value for all notes, this device only
+(`pageZoom` in the UI store). Phones have no control and no zoom; they pinch. Browser zoom keys are left alone and
+work on top.
+
+It is CSS `zoom` on the page column, so the page lays out again at the new size (no gaps as with `transform`),
+and Lined paper stays aligned because its rows and lines scale together. Things placed by screen position inside
+the page (block `+`/`⠿` controls, the drop line) divide by the page's zoom (`cssZoom`); image rows on Lined paper
+use the layout height. Floating toolbars stay inside the page and scale with it (Floating UI reads the scale).
+Known limit: dragging an image's resize handle at a zoom other than 100% changes its size faster or slower than
+the pointer moves (Tiptap's resize mixes screen and layout pixels).
+

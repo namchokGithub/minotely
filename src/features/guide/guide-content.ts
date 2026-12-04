@@ -314,6 +314,12 @@ export const GUIDE: GuideSection[] = [
           "Font (this note) and Font (all notes): system fonts and Google Fonts (Thai, English, Chinese, Korean, Japanese).",
       },
       { title: "Size", detail: "Small, Medium, Large for all notes." },
+      {
+        title: "Zoom",
+        detail:
+          "− 100% + in the note header: the whole page larger or smaller, 50–200%, this device.",
+        desktop: true,
+      },
       { title: "Code theme", detail: "Highlight.js themes, this device." },
       {
         title: "Right-click",
