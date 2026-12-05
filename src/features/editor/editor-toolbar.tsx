@@ -202,8 +202,8 @@ export function EditorToolbar({
         >
           <Italic />
         </ToolButton>
-        {/* Extra inline marks: direct buttons on top toolbar; compact menu on floating toolbar. */}
-        {!inline ? (
+        {/* Extra inline marks: direct buttons on top toolbar; compact menu at the end of floating toolbar. */}
+        {!inline && (
           <>
             <ToolButton
               label="Underline"
@@ -254,53 +254,6 @@ export function EditorToolbar({
               <Keyboard />
             </ToolButton>
           </>
-        ) : (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <ToolButton menu label="More formatting" active={moreActive}>
-                <MoreHorizontal />
-              </ToolButton>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-52">
-              <DropdownMenuItem onSelect={toggleUnderline}>
-                <Underline /> Underline{state.underline && " ✓"}
-                <DropdownMenuShortcut>
-                  {shortcut("Mod+U").label}
-                </DropdownMenuShortcut>
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={toggleStrike}>
-                <Strikethrough /> Strikethrough{state.strike && " ✓"}
-                <DropdownMenuShortcut>
-                  {shortcut("Mod+Shift+S").label}
-                </DropdownMenuShortcut>
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={toggleInlineCode}>
-                <Code /> Inline code{state.code && " ✓"}
-                <DropdownMenuShortcut>
-                  {shortcut("Mod+E").label}
-                </DropdownMenuShortcut>
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={toggleKbd}>
-                <Keyboard /> Keyboard key{state.kbd && " ✓"}
-                <DropdownMenuShortcut>
-                  {shortcut("Mod+Shift+K").label}
-                </DropdownMenuShortcut>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={toggleSuperscript}>
-                <Superscript /> Superscript{state.superscript && " ✓"}
-                <DropdownMenuShortcut>
-                  {shortcut("Mod+.").label}
-                </DropdownMenuShortcut>
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={toggleSubscript}>
-                <Subscript /> Subscript{state.subscript && " ✓"}
-                <DropdownMenuShortcut>
-                  {shortcut("Mod+,").label}
-                </DropdownMenuShortcut>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
         )}
 
         {/* Font of the selected text (D69), in both toolbars. */}
@@ -514,6 +467,54 @@ export function EditorToolbar({
         >
           <Link2 />
         </ToolButton>
+        {inline && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <ToolButton menu label="More formatting" active={moreActive}>
+                <MoreHorizontal />
+              </ToolButton>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-52">
+              <DropdownMenuItem onSelect={toggleUnderline}>
+                <Underline /> Underline{state.underline && " ✓"}
+                <DropdownMenuShortcut>
+                  {shortcut("Mod+U").label}
+                </DropdownMenuShortcut>
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={toggleStrike}>
+                <Strikethrough /> Strikethrough{state.strike && " ✓"}
+                <DropdownMenuShortcut>
+                  {shortcut("Mod+Shift+S").label}
+                </DropdownMenuShortcut>
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={toggleInlineCode}>
+                <Code /> Inline code{state.code && " ✓"}
+                <DropdownMenuShortcut>
+                  {shortcut("Mod+E").label}
+                </DropdownMenuShortcut>
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={toggleKbd}>
+                <Keyboard /> Keyboard key{state.kbd && " ✓"}
+                <DropdownMenuShortcut>
+                  {shortcut("Mod+Shift+K").label}
+                </DropdownMenuShortcut>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={toggleSuperscript}>
+                <Superscript /> Superscript{state.superscript && " ✓"}
+                <DropdownMenuShortcut>
+                  {shortcut("Mod+.").label}
+                </DropdownMenuShortcut>
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={toggleSubscript}>
+                <Subscript /> Subscript{state.subscript && " ✓"}
+                <DropdownMenuShortcut>
+                  {shortcut("Mod+,").label}
+                </DropdownMenuShortcut>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
         {!inline && (
           <>
             <ToolButton
