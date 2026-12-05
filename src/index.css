@@ -203,6 +203,11 @@ body {
   .dark .minotely-editor a {
     background-color: rgb(255 242 0 / 0.16);
   }
+  /* A globe before each link's text (drawn only, not stored); inline-block keeps the underline off it. */
+  .minotely-editor a[href]::before {
+    @apply mr-0.5 inline-block no-underline;
+    content: "\1F310\FE0E";
+  }
   /* Checklists (M5.5). */
   .minotely-editor ul[data-type="taskList"] {
     @apply list-none pl-0;
