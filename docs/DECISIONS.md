@@ -513,7 +513,9 @@ changes, as a non-edit transaction (saved with the next real change, like block 
 - Deleting a line leaves the page (it stays in the Notes column); Backspace in an empty name removes the line.
   Pages without a line are shown only in the Notes column. Copying or moving a line elsewhere keeps it a link to
   the same page; it does not change the page's parent. A line whose page is gone shows its last title crossed out.
-- Icon click or Ctrl/⌘+Enter opens the page; Enter moves below the line.
+- Icon or title click opens the page. Hovering reveals a Rename button (visible on touch devices) that switches
+  the title into an inline field; `/` → Sub-page starts in that inline field right away. While renaming, Enter
+  saves and moves below the line, Ctrl/⌘+Enter saves and opens the page, and Escape cancels.
 - Markdown: `[Title](<origin>/books/{bookId}/notes/{pageId})` on its own line; a tokenizer turns such a line back
   into a Page line, so Raw mode, copy and paste keep it. Lined paper: one row.
 
