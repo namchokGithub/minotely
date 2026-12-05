@@ -44,6 +44,9 @@ Every item not `Done`. Keep in sync with the sections below.
 | M7.13 | Notes column views: List, Gallery, Grid (2 columns)                                    | In progress |
 | M7.14 | Image upload (Cloudinary, compression, registry, cleanup, Images view); publish rules  | In progress |
 | M7.15 | Cover from URL; position and zoom for cover and background — publish rules             | In progress |
+| M7.16 | Multi-block selection (marquee, Shift/⌘+click, Esc), group drag & group styling        | In progress |
+| M7.17 | Contextual GFM table editor (row/column drag, duplicate, column align, cell selection) | In progress |
+| M7.18 | Inline images in document flow (auto-wrap, resize, drag, align, Block ↔ Inline toggle) | In progress |
 
 ## Notes
 
@@ -56,6 +59,14 @@ Owner's list, split into three projects (not images for now): (1) note icon and 
 the editor (`/` menu, callout, code block color, floating toolbar, block `+` and `⠿` controls, block drag and
 drop, block actions), (3) nested pages. Markdown shortcuts already exist (input rules).
 
+- M7.18 (approved, D86; done in code; owner to test): `inlineImage` node in document flow (`/ Inline image` and
+  Block ↔ Inline toggle on image toolbar), auto-wrap, independent resize, drag-and-drop reorder, alignment, upload
+  and Markdown support without affecting block images or columns.
+- M7.17 (approved, D85; done in code; owner to test): contextual GFM table controls on hover/focus (column/row
+  drag handles, insert/duplicate/delete, GFM `:---`/`:---:`/`---:` column alignment, quick `+` bars, cell selection).
+- M7.16 (approved, D84; done in code; owner to test): multi-block selection (marquee from background/gutter,
+  Shift/⌘+click on `⠿`, Esc from text selection) with group drag-and-drop, floating bar & toolbar group formatting,
+  and group Turn into/Duplicate/Move/Delete.
 - M7.15 (approved, D83; done in code; publish rules before the app; owner to test): cover from an https link
   at the top of the page with Change, Reposition and Remove; position and zoom for covers and backgrounds; Gallery
   shows the cover first.

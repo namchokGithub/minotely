@@ -14,7 +14,8 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
 
 - Library → Books → Notes; each account sees only its own data (Google sign-in).
 - Books: color (preset or any color), icon, drag to reorder, live note count.
-- Pages: sub-pages up to 3 levels, shown as a tree in the Notes column and as Page lines in the content.
+- Pages: sub-pages up to 3 levels, shown as a tree in the Notes column and as Page lines in the content (click icon
+  or title to open; hover Rename button to rename inline).
 - Note icon (one emoji), tags with filter, pin, lock (read-only).
 - Sort: Updated, Created, A–Z, Custom (drag or Move up / Move down).
 - Move notes to another book by drag and drop or the block / note menu.
@@ -29,22 +30,33 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
 - Inline WYSIWYG (Tiptap) with live Markdown shortcuts; switch to editable Raw Markdown.
 - Headings, bulleted / numbered lists, checklists, quotes, callouts, GitHub alerts, hidden comments, tables,
   dividers, line breaks.
-- Bold, italic, underline, highlight, inline code, keyboard key, sub/superscript, text color, text font,
-  alignment, paragraph indent (Tab / Shift+Tab), links with an edit bar.
+- Bold, italic, underline, strikethrough, inline code, highlight, keyboard key, sub/superscript, text color, text
+  font, alignment, paragraph indent (Tab / Shift+Tab), links with an edit bar; hover tooltips on toolbar and floating
+  menu buttons.
 - Blocks: `/` menu, `+` to add, `⠿` to drag or open actions (duplicate, delete, turn into, move to another note,
   copy link to block, side by side, unwrap columns).
+- Multi-block selection: marquee drag from the background or page gutter, `Shift+Click` / `Cmd/Ctrl+Click` on `⠿`,
+  or `Esc` from a multi-block text selection — drag the whole group, format text across all selected blocks
+  (floating bar or top toolbar), Turn into, duplicate, move to another note, or delete in one Undo step.
+- Tables (GFM): hover or focus a table for contextual column/row handles (drag to reorder columns or body rows;
+  click to insert, duplicate, align column `:---`/`:---:`/`---:`, or delete), quick `+` row/column bars, multi-cell
+  selection, and auto-fit content with horizontal scroll.
 - Columns: 2–4 side by side; they stack on phones.
 - Code blocks: syntax highlighting, language menu, Highlight.js theme per block or per device, Copy and
   Delete buttons.
 - Pasted Markdown becomes rich text; Ctrl/⌘+Shift+V pastes plain text.
-- Copy as Markdown (right-click or Ctrl/⌘+Alt+Shift+C); paste as text or as Markdown from the right-click menu.
+- Right-click menu: `Format` and `Turn into` submenus, copy as Markdown (Ctrl/⌘+Alt+Shift+C), paste as text or as
+  Markdown, find in note, save, spell check, suggestions, export.
 - Find and replace in the note; Table of Contents of the note's headings.
 
 ### Images
 
-- Add by https link (paste, `/` Image, toolbar).
+- Add by https link (paste, `/` Image, `/` Inline image, toolbar).
 - Upload by paste, drop or **Upload from device…**: compressed to WebP (up to 1920 px), uploaded to Cloudinary,
   retried twice, and finished even after the note is closed. Not on Secret pages.
+- Inline images: flow side by side in the same line with automatic wrapping, independent aspect-ratio-locked resize,
+  drag-and-drop reordering, Left/Center/Right alignment, and one-click Block ↔ Inline toggle without affecting
+  block images or Column Layout.
 - Resize by handles, align left / center / right, side by side with the next block.
 - Edit image URL; Replace image with a new file (also when the old link no longer loads).
 - **Images view**: storage used, where each image is used (notes and Trash), filter All / In use / Unused, sort
@@ -168,30 +180,34 @@ version.
 
 ### Blocks
 
-- `/` menu: text, headings, lists, quote, callout, alerts, hidden comment, code, table, image, 2–4 columns,
-  divider, sub-page.
+- `/` menu: text, headings, lists, quote, callout, alerts, hidden comment, code, table, image, inline image, 2–4
+  columns, divider, sub-page.
 - `+` beside a block _(desktop)_: adds a block below (Alt/⌥ + click: above) and opens the `/` menu.
-- `⠿` beside a block _(desktop)_: drag to move; click for the block menu. With the menu open, Backspace or Delete
-  deletes the block.
+- `⠿` beside a block _(desktop)_: drag to move; click for the block menu; `Shift+Click` selects a range,
+  `Mod+Click` toggles individual blocks. Dragging from the background or page gutter draws a marquee box to select
+  multiple blocks (or press `Esc` from a multi-block text selection) to move, format, Turn into, duplicate, move to
+  another note, or delete as a group.
 - Columns: `/` 2, 3 or 4 columns, or drag a block by `⠿` to the left or right edge of another. Backspace at the
   start of a column joins it to the one before.
-- Table: toolbar → Table to insert, add or delete rows and columns.
+- Table: hover or focus a table for column/row drag handles, menus (insert, duplicate, GFM column alignment,
+  delete), quick `+` row/column bars, and multi-cell selection.
 
 ### Formatting
 
-- Toolbar: bold, italic, underline, superscript, subscript, keyboard key, text font, color, highlight,
-  alignment, checklist, link, code block, table, image.
-- Select text for the floating toolbar.
-- Right-click in the editor _(desktop)_: find in note, save, copy as Markdown, paste as text, spell check,
-  suggestions, export.
+- Toolbar: bold, italic, underline, strikethrough, inline code, superscript, subscript, keyboard key, text font,
+  color, highlight, alignment, checklist, link, code block, table, image (with hover tooltips).
+- Select text for the floating toolbar (includes a `⋯` More formatting menu at the end for underline,
+  strikethrough, inline code, keyboard key, sub/superscript).
+- Right-click in the editor _(desktop)_: `Format` and `Turn into` submenus, find in note, save, copy as Markdown,
+  paste as text or Markdown, spell check, suggestions, export.
 - Links: Mod+K adds or edits; Alt/⌥+Enter opens.
 
 ### Images
 
-- Paste an https link, or `/` Image, or the toolbar's image button.
+- Paste an https link, or `/` Image, `/` Inline image, or the toolbar's image button.
 - Paste or drop an image file, or Insert image → **Upload from device…**.
-- Select an image: align, Edit image URL (link icon), Replace image (upload icon), Side by side; failed uploads
-  show **Retry upload**.
+- Select an image: align, Block ↔ Inline toggle, Edit image URL (link icon), Replace image (upload icon), Side by
+  side (block images); failed uploads show **Retry upload**.
 - Data menu → **Images…** to see storage and delete unused images (removed at the next daily cleanup).
 
 ### Code blocks
@@ -218,8 +234,11 @@ version.
 | Action                    | Keys                  |
 | ------------------------- | --------------------- |
 | Bold / Italic / Underline | Mod+B / Mod+I / Mod+U |
+| Strikethrough             | Mod+Shift+S           |
+| Inline code               | Mod+E                 |
 | Highlight                 | Mod+Shift+H           |
 | Keyboard key              | Mod+Shift+K           |
+| Superscript / Subscript   | Mod+. / Mod+,         |
 | Checklist                 | Mod+Shift+9           |
 | Code block                | Mod+Alt+C             |
 | Link                      | Mod+K (in the editor) |

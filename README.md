@@ -18,15 +18,19 @@ Detailed features, settings and guide: `docs/FEATURES.md`. How to use each tool:
 - **Notes column views** — List (with last-updated time), Gallery and Grid (2 columns) cards with cover and
   sub-page count; Page details (created, last updated, size, character count); Hide preview per note or for all.
 - **Editor** — inline WYSIWYG (Tiptap) with live Markdown shortcuts and a Raw Markdown toggle; headings, lists,
-  checklists, quotes, callouts, GitHub alerts, hidden comments, tables, dividers, keyboard keys, sub/superscript,
-  text color, highlight, text font and alignment, links with an edit bar; pasted Markdown becomes rich text.
+  checklists, quotes, callouts, GitHub alerts, hidden comments, contextual GFM tables (row/column drag-and-drop,
+  duplicate, column alignment, multi-cell selection), dividers, strikethrough, inline code, keyboard keys,
+  sub/superscript, text color, highlight, text font and alignment, links with an edit bar, hover tooltips; pasted
+  Markdown becomes rich text.
 - **Blocks** — `/` block menu, `+` and `⠿` block controls (drag, duplicate, turn into, move to another note, copy
-  link to block), 2–4 columns side by side, floating toolbar on selections.
+  link to block), multi-block selection (marquee, Shift/⌘+click, Esc) for group drag and group formatting, 2–4
+  columns side by side, floating toolbar on selections, `Format` and `Turn into` right-click submenus.
 - **Code blocks** — syntax highlighting, language menu, Highlight.js themes per block or device.
-- **Images** — by https link, or upload by paste, drop or file picker (compressed to WebP, uploaded to
-  Cloudinary, retry on failure, finishes after the note is closed); resize, align, side by side, edit URL,
-  replace a file (also when its link no longer loads). Images view: storage use, where each image is used,
-  delete unused; a daily GitHub Actions cleanup removes images no note uses.
+- **Images** — block images and flowing inline images (`/ Inline image`, Block ↔ Inline toggle) by https link or
+  upload (compressed to WebP, uploaded to Cloudinary, retry on failure, finishes after the note is closed);
+  independent aspect-ratio-locked resize, drag-and-drop reorder, align, side by side, edit URL, replace a file
+  (also when its link no longer loads). Images view: storage use, where each image is used, delete unused; a daily
+  GitHub Actions cleanup removes images no note uses.
 - **Writing help** — inline suggestions from your own notes and common Thai words (Tab to accept, choose from
   three); Suggestion data view to browse and delete kept words; English and Thai spell check in the right-click
   menu with personal words.

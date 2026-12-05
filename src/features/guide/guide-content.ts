@@ -83,7 +83,7 @@ export const GUIDE: GuideSection[] = [
       {
         title: "/ menu",
         detail:
-          "Text, headings, lists, quote, callout, alerts, hidden comment, code, table, image, 2–4 columns, divider, sub-page.",
+          "Text, headings, lists, quote, callout, alerts, hidden comment, code, table, image, inline image, 2–4 columns, divider, sub-page.",
         type: "/",
       },
       {
@@ -93,9 +93,9 @@ export const GUIDE: GuideSection[] = [
         desktop: true,
       },
       {
-        title: "⠿ beside a block",
+        title: "⠿ beside a block & multi-block select",
         detail:
-          "Drag to move. Click for Duplicate, Delete, Turn into, Move to another note, Copy link to block, Side by side with next, Unwrap columns. With the menu open, Backspace or Delete deletes the block.",
+          "Drag to move; click for actions. Shift+click selects a range, Mod+click toggles blocks, or drag a box from the background/gutter (or press Esc from a multi-block text selection) to move, format, Turn into, duplicate or delete a group in one Undo step.",
         desktop: true,
       },
       {
@@ -105,7 +105,8 @@ export const GUIDE: GuideSection[] = [
       },
       {
         title: "Table",
-        detail: "Toolbar → Table: insert, add or delete rows and columns.",
+        detail:
+          "Hover or focus a table for column/row drag handles, menus (insert, duplicate, GFM column alignment, delete), quick + row/column bars, and multi-cell selection.",
       },
     ],
   },
@@ -116,12 +117,12 @@ export const GUIDE: GuideSection[] = [
       {
         title: "Toolbar",
         detail:
-          "Bold, italic, underline, superscript, subscript, keyboard key, text font, color, highlight, alignment, checklist, link, code block, table.",
+          "Bold, italic, underline, strikethrough, inline code, superscript, subscript, keyboard key, text font, color, highlight, alignment, checklist, link, code block, table, image (with hover tooltips).",
       },
       {
         title: "Floating toolbar",
         detail:
-          "Select text: bold, italic, text font, color, highlight, alignment, link.",
+          "Select text: bold, italic, text font, color, highlight, alignment, link, and ⋯ More formatting (underline, strikethrough, inline code, keyboard key, sub/superscript).",
       },
       {
         title: "Text font",
@@ -143,7 +144,7 @@ export const GUIDE: GuideSection[] = [
       {
         title: "Right-click in the editor",
         detail:
-          "Find in note, Save, copy as Markdown or plain text, spell check, suggestions, export.",
+          "Format and Turn into submenus, Find in note, Save, copy as Markdown or plain text, spell check, suggestions, export.",
         desktop: true,
       },
       {
@@ -160,7 +161,7 @@ export const GUIDE: GuideSection[] = [
       {
         title: "Add an image",
         detail:
-          "Paste an https image link, or / Image or the toolbar's image button. Linked images load from their site.",
+          "Paste an https image link, or / Image, / Inline image, or the toolbar's image button. Inline images flow side by side with auto-wrap and independent resize.",
       },
       {
         title: "Upload an image",
@@ -173,9 +174,9 @@ export const GUIDE: GuideSection[] = [
           "Data menu (Settings on phones) → Images…: space used, where each image is used, Delete for unused ones (removed at the next daily cleanup).",
       },
       {
-        title: "Resize and align",
+        title: "Resize, align & Block ↔ Inline",
         detail:
-          "Drag the corner or side handles. Select the image for left, center, right.",
+          "Drag the corner or side handles. Select the image for left, center, right alignment or to convert between Block and Inline image.",
       },
       {
         title: "Side by side",
@@ -258,7 +259,7 @@ export const GUIDE: GuideSection[] = [
       {
         title: "Sub-pages",
         detail:
-          "Up to 3 levels: / Sub-page, or Add sub-page in the Notes column.",
+          "Up to 3 levels: / Sub-page, or Add sub-page in the Notes column. Click the icon or title on a Page line to open; hover Rename to edit inline.",
       },
       {
         title: "Icon, tags, pin, lock",
