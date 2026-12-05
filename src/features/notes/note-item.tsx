@@ -63,10 +63,8 @@ import {
 } from "./api";
 import { getVaultKey } from "@/features/vault/vault-session";
 import { openVault } from "@/features/vault/vault-request";
-import {
-  pageBackgroundStyle,
-  usePageBackground,
-} from "@/features/editor/page-background";
+import { usePageBackground } from "@/features/editor/page-background";
+import { BackgroundLayer, FramedImage } from "@/features/editor/framed-image";
 import type { Note, NoteSort, NoteView } from "./types";
 import { requestPageLink } from "./page-link-request";
 import { NoteDetailsDialog } from "./note-details-dialog";
@@ -633,14 +631,18 @@ function StatusIcons({ note }: { note: Note }) {
   );
 }
 
-/** Gallery cover (D75): the note's own background, else this device's default, else a plain tint. */
+/**
+ * Gallery cover (D75, D83): the note's cover, else its own background, else
+ * this device's default, else a plain tint; each with its position and zoom.
+ */
 function NoteCover({ note }: { note: Note }) {
   const deviceBackground = usePageBackground(useUid());
-  const style = pageBackgroundStyle(note.background ?? deviceBackground);
   return (
-    <span className="relative block h-20 shrink-0 bg-muted">
-      {style && (
-        <span aria-hidden="true" className="absolute inset-0" style={style} />
+    <span className="relative block h-20 shrink-0 overflow-hidden bg-muted">
+      {note.cover ? (
+        <FramedImage url={note.cover.imageUrl} frame={note.cover} />
+      ) : (
+        <BackgroundLayer background={note.background ?? deviceBackground} />
       )}
       {note.icon && (
         <span

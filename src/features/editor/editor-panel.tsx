@@ -30,6 +30,7 @@ import {
   ShieldCheck,
   Eye,
   EyeOff,
+  Image as ImageIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getDraft, type NoteDraft } from "@/lib/db";
@@ -47,6 +48,7 @@ import { textFontsOf } from "./text-font";
 import { blockThemesOf, toCodeTheme, useCodeTheme } from "./code-theme";
 import {
   setNoteBackground,
+  setNoteCover,
   setNoteLocked,
   setNotePinned,
   useAllNotes,
@@ -70,11 +72,11 @@ import {
 import { SecretLocked } from "@/features/vault/secret-locked";
 import { copySelectionAsMarkdown } from "./copy-markdown";
 import { parsePastedMarkdown } from "./paste-markdown";
-import {
-  pageBackgroundStyle,
-  usePageBackground,
-  type PageBackground,
-} from "./page-background";
+import { usePageBackground, type PageBackground } from "./page-background";
+import { BackgroundLayer } from "./framed-image";
+import { CoverBanner } from "./cover-banner";
+import { askCoverUrl } from "./cover-request";
+import type { NoteCover } from "@/features/notes/note-cover";
 import { PAGE_WIDTHS } from "./page-width";
 import { usePreviewHidden, useUiStore } from "@/stores/ui-store";
 import { AppContextMenu } from "@/components/app-context-menu";
@@ -268,9 +270,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     backgroundDraft?.basedOn === storedBackgroundKey
       ? backgroundDraft.value
       : note.background;
-  const backgroundStyle = pageBackgroundStyle(
-    noteBackground ?? deviceBackground,
-  );
+  const shownBackground = noteBackground ?? deviceBackground;
   const pendingBackground = useRef<{
     timer: ReturnType<typeof setTimeout>;
     value: PageBackground | null;
@@ -315,7 +315,27 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   const requestBackground = () => {
     backgroundRequested.current = true;
   };
+  // "Add cover…" / "Change cover…" (D83): the URL dialog opens the same way.
+  const coverRequested = useRef(false);
+  const requestCover = () => {
+    coverRequested.current = true;
+  };
+  const saveCover = (cover: NoteCover | null) => {
+    setNoteCover(uid, note.id, cover).catch((error: unknown) => {
+      console.error("Saving the cover failed", error);
+      toast.error("Could not save the cover");
+    });
+  };
+  const askCover = () => {
+    void askCoverUrl(note.cover).then((cover) => cover && saveCover(cover));
+  };
   const openRequestedBackground = (event: Event) => {
+    if (coverRequested.current) {
+      coverRequested.current = false;
+      event.preventDefault();
+      askCover();
+      return;
+    }
     if (!backgroundRequested.current) return;
     backgroundRequested.current = false;
     event.preventDefault();
@@ -894,6 +914,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
         <AppearanceMenu
           note={note}
           onBackground={requestBackground}
+          onCover={requestCover}
           onExportMarkdown={exportMarkdown}
           onExportText={exportText}
           onCloseAutoFocus={openRequestedBackground}
@@ -902,13 +923,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
 
       {/* Background around the page (D43): a fixed layer behind the scrolling page. */}
       <div className="relative flex min-h-0 flex-1 flex-col">
-        {backgroundStyle && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0"
-            style={backgroundStyle}
-          />
-        )}
+        <BackgroundLayer background={shownBackground} />
         {/* Right-click on the background around the page: the appearance menu (D26, D43). */}
         <AppContextMenu
           label="Page appearance"
@@ -917,6 +932,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
               kit={contextKit}
               note={note}
               onBackground={requestBackground}
+              onCover={requestCover}
               onExportMarkdown={exportMarkdown}
               onExportText={exportText}
             />
@@ -994,9 +1010,28 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                   "relative min-h-full pl-14 before:absolute before:inset-y-0 before:left-9 before:w-0.5 before:bg-red-500/75 sm:pl-20 sm:before:left-12 dark:before:bg-red-400/60",
               )}
             >
+              {note.cover && (
+                <CoverBanner
+                  key={note.cover.imageUrl}
+                  cover={note.cover}
+                  readOnly={note.isLocked}
+                  onChange={saveCover}
+                />
+              )}
               <PageBreadcrumb note={note} notes={bookNotes} />
               {/* Icon and title (D46). Lined paper sizes this row in CSS (D40). */}
-              <div className="note-title-row mb-2 flex items-center gap-2">
+              <div className="note-title-row group/title relative mb-2 flex items-center gap-2">
+                {!note.cover && !note.isLocked && (
+                  // Cover (D83): on hover above the title; also in the T menu.
+                  <Button
+                    variant="ghost"
+                    size="xs"
+                    className="absolute -top-6 right-0 text-muted-foreground opacity-0 transition-opacity duration-150 group-hover/title:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:hidden"
+                    onClick={askCover}
+                  >
+                    <ImageIcon /> Add cover
+                  </Button>
+                )}
                 <NoteIconPicker
                   uid={uid}
                   noteId={note.id}

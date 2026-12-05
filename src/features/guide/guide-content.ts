@@ -274,7 +274,7 @@ export const GUIDE: GuideSection[] = [
       {
         title: "List, Gallery, Grid",
         detail:
-          "Notes column ⋯ → View. Gallery and Grid show top-level pages as cards with their sub-page count. This device only.",
+          "Notes column ⋯ → View. Gallery and Grid show top-level pages as cards with their sub-page count; Gallery shows the cover, else the background. This device only.",
       },
       {
         title: "Page details",
@@ -318,7 +318,12 @@ export const GUIDE: GuideSection[] = [
       {
         title: "Background…",
         detail:
-          "Color or image around the page, for this note (synced) or all notes on this device; page opacity.",
+          "Color or image around the page, for this note (synced) or all notes on this device; drag the preview and zoom to choose the part of the image; page opacity.",
+      },
+      {
+        title: "Cover",
+        detail:
+          "Add cover above the title (hover) or in this menu: an https image link. On the cover: Change, Reposition (drag and zoom, then Save) and Remove. Gallery cards show it.",
       },
       {
         title: "Fonts",

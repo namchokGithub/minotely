@@ -18,8 +18,8 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
 - Note icon (one emoji), tags with filter, pin, lock (read-only).
 - Sort: Updated, Created, A–Z, Custom (drag or Move up / Move down).
 - Move notes to another book by drag and drop or the block / note menu.
-- Notes column views: **List** (with last-updated time), **Gallery**, **Grid** (2 columns); cards show a cover
-  and sub-page count.
+- Notes column views: **List** (with last-updated time), **Gallery**, **Grid** (2 columns); Gallery cards show the
+  note's cover, else its background; cards show the sub-page count.
 - Page details: created, last updated, size, characters (with and without spaces).
 - Hide preview: per note or for all notes; the list shows gray lines instead of text.
 - Trash: deleted notes stay until restored or deleted forever.
@@ -78,7 +78,10 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
 - Page width: Default, A5, A4, Letter, A3, Full.
 - Fonts per note, per selection or for all notes: system fonts and Google Fonts (Thai, English, Chinese,
   Korean, Japanese); size Small / Medium / Large.
-- Background around the page: color or image, per note (synced) or for all notes on this device; page opacity.
+- Cover: an https image at the top of the page, as wide as the page; Change, Reposition (drag and zoom
+  100–300%) and Remove.
+- Background around the page: color or image, per note (synced) or for all notes on this device; image position
+  and zoom; page opacity.
 - Page zoom 50–200% (desktop and tablet).
 - Light, Dark or System theme.
 
@@ -107,6 +110,7 @@ Where each setting is and whether it follows you to other devices.
 | Font (all notes), Size                       | T menu in the note header; Settings on phones |
 | Font (this note), Paper                      | T menu                                        |
 | Background (this note)                       | T menu → Background…                          |
+| Cover (position and zoom included)           | Hover above the title, or T menu → Add cover… |
 | Text font, alignment, code theme of a block  | In the content itself                         |
 | Secret pages (master password, recovery key) | Data menu or Settings → Secret pages…         |
 

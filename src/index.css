@@ -625,6 +625,35 @@ body {
 .paper-lined > div {
   padding-top: var(--paper-row);
 }
+/*
+ * Cover (D83): as wide as the page, over its padding, and 4 or 6 rows tall so
+ * Lined paper keeps its text on the lines (D40). Above the red margin line.
+ */
+.note-cover {
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  height: 8rem;
+  margin: -1.5rem -1rem 1rem;
+}
+.paper-lined .note-cover,
+.paper-margin .note-cover {
+  margin-left: -3.5rem;
+}
+@media (width >= 40rem) {
+  .note-cover {
+    height: 12rem;
+    margin: -2rem -1.5rem 1.5rem;
+  }
+  .paper-lined .note-cover,
+  .paper-margin .note-cover {
+    margin-left: -5rem;
+  }
+}
+.paper-lined .note-cover {
+  margin-top: calc(var(--paper-row) * -1);
+  margin-bottom: var(--paper-row);
+}
 /* Icon and title row (D46): two rows tall; the title fills it so its text keeps its place on the lines. */
 .paper-lined .note-title-row {
   box-sizing: border-box;

@@ -27,6 +27,7 @@ import { toDate } from "@/lib/firestore-utils";
 import { useSnapshotQuery } from "@/lib/use-snapshot-query";
 import { useUid } from "@/features/auth/auth-context";
 import { toNoteBackground, type NoteBackground } from "./note-background";
+import { toNoteCover, type NoteCover } from "./note-cover";
 import { toNoteIcon } from "./note-icon";
 import { isFontFamily, type FontFamily } from "@/features/settings/fonts";
 import { descendantsOf } from "./tree";
@@ -72,6 +73,8 @@ export function toNote(snap: QueryDocumentSnapshot): Note {
     paperStyle: data.paperStyle ?? "plain",
     // Notes without their own background have no `background` (D65).
     background: toNoteBackground(data.background),
+    // Notes without a cover have no `cover` (D83).
+    cover: toNoteCover(data.cover),
     // Notes using the font setting have no `fontFamily` (D69).
     fontFamily: isFontFamily(data.fontFamily) ? data.fontFamily : null,
     secret: secret && { sealed: secret, status: "locked" },
@@ -341,6 +344,20 @@ export function setNoteBackground(
 ) {
   return updateDoc(doc(notesCol(uid), noteId), {
     background: background ?? deleteField(),
+  });
+}
+
+/**
+ * Sets the note's cover, or removes it with null (D83). Like the background,
+ * it does not bump `updatedAt`.
+ */
+export function setNoteCover(
+  uid: string,
+  noteId: string,
+  cover: NoteCover | null,
+) {
+  return updateDoc(doc(notesCol(uid), noteId), {
+    cover: cover ?? deleteField(),
   });
 }
 

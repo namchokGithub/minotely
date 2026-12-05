@@ -1086,3 +1086,21 @@ The keymap runs after the suggestion, `/` menu, table and list keymaps, so Tab s
 from the menu, moves between cells and nests a list item. In an editable note Tab is always taken, even with
 nothing to indent (the first item of a list, a code block), so focus no longer jumps out of the editor; a locked
 note leaves Tab to the browser.
+
+## D83 — Cover, and position and zoom for covers and backgrounds (2026-12-05)
+
+A note can have a cover: an https image link (no upload) shown at the top of the page, above the breadcrumb, icon
+and title. It is as wide as the page (Page width, D45; Page zoom, D81) and 8rem tall on phones, 12rem from 640px,
+so on Lined paper it is 4 or 6 rows and the text stays on the lines (D40). Stored as `cover: { imageUrl, x, y, zoom }`
+on the note, synced; notes without one have no field. Like the background it is not encrypted on Secret pages.
+Added from "Add cover" above the title on hover or the T menu; on the cover, Change, Reposition and Remove (with
+Undo). Locked notes show it without buttons.
+
+Covers and background images share one frame: `x`/`y` (0–100 %) is the point kept in view and `zoom` (100–300 %)
+enlarges the image around it (CSS `background-position` plus `scale` with the same origin). It is chosen by
+dragging (Reposition on the cover; a preview in the Background dialog) or with arrow keys. The background fields are
+optional in the rules, so backgrounds saved before D83 stay valid and show centered at 100 %; the app writes them
+from now on, so the rules must be published before the app.
+
+Gallery cards (D75) show the cover, else the note's background, else the device background, else a tint, each with
+its frame. Images (D79) and the daily cleanup (D78) count a cover link as a use of an uploaded image.

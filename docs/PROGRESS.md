@@ -43,6 +43,7 @@ Every item not `Done`. Keep in sync with the sections below.
 | M7.12 | Secret pages: client-side AES-256-GCM, master password — steps 1–2; publish rules      | In progress |
 | M7.13 | Notes column views: List, Gallery, Grid (2 columns)                                    | In progress |
 | M7.14 | Image upload (Cloudinary, compression, registry, cleanup, Images view); publish rules  | In progress |
+| M7.15 | Cover from URL; position and zoom for cover and background — publish rules             | In progress |
 
 ## Notes
 
@@ -55,6 +56,9 @@ Owner's list, split into three projects (not images for now): (1) note icon and 
 the editor (`/` menu, callout, code block color, floating toolbar, block `+` and `⠿` controls, block drag and
 drop, block actions), (3) nested pages. Markdown shortcuts already exist (input rules).
 
+- M7.15 (approved, D83; done in code; publish rules before the app; owner to test): cover from an https link
+  at the top of the page with Change, Reposition and Remove; position and zoom for covers and backgrounds; Gallery
+  shows the cover first.
 - M7.14 (approved, D76, D77; steps 1–2 done in code; publish rules; owner to test): paste, drop and Insert
   image → Upload; compress to WebP ≤1920px; upload with spinner, 2 retries and Retry; never saved while
   uploading; blocked on Secret pages. Step 2: each upload is recorded in `users/{uid}/images` (rules, schema;

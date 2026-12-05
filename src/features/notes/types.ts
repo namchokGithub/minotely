@@ -1,4 +1,5 @@
 import type { NoteBackground } from "./note-background";
+import type { NoteCover } from "./note-cover";
 import type { FontFamily } from "@/features/settings/fonts";
 import type { Sealed } from "@/features/vault/crypto";
 
@@ -23,6 +24,8 @@ export type Note = {
   paperStyle: PaperStyle;
   /** Background around the page for this note; null uses the device default (D65). */
   background: NoteBackground | null;
+  /** Image at the top of the page; null for none (D83). */
+  cover: NoteCover | null;
   /** This note's font; null uses the font setting for all notes (D69). */
   fontFamily: FontFamily | null;
   /**

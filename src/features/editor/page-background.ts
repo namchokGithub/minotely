@@ -1,4 +1,4 @@
-import { useSyncExternalStore, type CSSProperties } from "react";
+import { useSyncExternalStore } from "react";
 
 import {
   DEFAULT_BACKGROUND,
@@ -73,27 +73,4 @@ function subscribe(notify: () => void) {
 
 export function usePageBackground(uid: string): PageBackground {
   return useSyncExternalStore(subscribe, () => read(uid));
-}
-
-/** Style of the layer behind the page, or null when the theme color is used. */
-export function pageBackgroundStyle(
-  background: PageBackground,
-): CSSProperties | null {
-  const image = httpsUrl(background.imageUrl);
-  if (!background.color && !image) return null;
-  const layers: string[] = [];
-  if (background.brightness !== 0) {
-    const tone = background.brightness > 0 ? "255 255 255" : "0 0 0";
-    const shade = `rgb(${tone} / ${Math.abs(background.brightness) / 100})`;
-    layers.push(`linear-gradient(${shade}, ${shade})`);
-  }
-  // `URL.href` is percent-encoded, so it cannot close the quoted string.
-  if (image) layers.push(`url(${JSON.stringify(image)})`);
-  return {
-    backgroundColor: background.color ?? undefined,
-    backgroundImage: layers.length ? layers.join(", ") : undefined,
-    backgroundSize: "cover",
-    backgroundPosition: "center",
-    opacity: background.opacity / 100,
-  };
 }

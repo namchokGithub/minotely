@@ -17,6 +17,9 @@ import {
   usePageBackground,
   type PageBackground,
 } from "./page-background";
+import { FrameZoom, FramedImage } from "./framed-image";
+import { useFrameDrag } from "./frame-drag";
+import type { ImageFrame } from "@/features/notes/note-background";
 
 type Scope = "note" | "device";
 
@@ -201,6 +204,14 @@ function BackgroundForm({
         </p>
       </div>
 
+      {httpsUrl(background.imageUrl) && (
+        <BackgroundFrame
+          url={httpsUrl(background.imageUrl) ?? ""}
+          frame={background}
+          onChange={(frame) => update(frame)}
+        />
+      )}
+
       <div className="grid gap-1">
         <label htmlFor={`${id}-opacity`} className="flex justify-between gap-3">
           Opacity
@@ -255,6 +266,35 @@ function BackgroundForm({
           </Button>
         )}
       </div>
+    </div>
+  );
+}
+
+/** Position and zoom of the background image (D83): drag the preview, or use the arrow keys. */
+function BackgroundFrame({
+  url,
+  frame,
+  onChange,
+}: {
+  url: string;
+  frame: ImageFrame;
+  onChange: (frame: ImageFrame) => void;
+}) {
+  const drag = useFrameDrag(frame, onChange);
+  return (
+    <div className="grid gap-1.5">
+      <span>Position and zoom</span>
+      <div className="relative aspect-[16/7] overflow-hidden rounded-lg border bg-muted">
+        <FramedImage url={url} frame={frame} />
+        <div
+          role="application"
+          tabIndex={0}
+          aria-label={`Background position, ${frame.x}% across, ${frame.y}% down. Drag or use the arrow keys.`}
+          className="absolute inset-0 cursor-move touch-none rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset"
+          {...drag}
+        />
+      </div>
+      <FrameZoom frame={frame} onChange={onChange} />
     </div>
   );
 }

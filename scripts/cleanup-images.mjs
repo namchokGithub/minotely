@@ -3,7 +3,7 @@
 //
 // For every account folder `minotely/{uid}` on Cloudinary:
 //   1. list its image files;
-//   2. read all of the account's notes (Trash included): content and background URL;
+//   2. read all of the account's notes (Trash included): content, background and cover URLs;
 //   3. a file whose public id appears there is in use: its `unusedSince` is cleared;
 //      otherwise `unusedSince` is set the first time, and after UNUSED_DAYS the file is
 //      deleted from Cloudinary and its record from users/{uid}/images.
@@ -129,8 +129,10 @@ async function referencedText(uid) {
   for (const note of notes.docs) {
     const data = note.data();
     if (typeof data.content === "string") parts.push(data.content);
-    const imageUrl = data.background?.imageUrl;
-    if (typeof imageUrl === "string") parts.push(imageUrl);
+    // Background (D65) and cover (D83) image links.
+    for (const imageUrl of [data.background?.imageUrl, data.cover?.imageUrl]) {
+      if (typeof imageUrl === "string") parts.push(imageUrl);
+    }
   }
   return parts.join("\n");
 }

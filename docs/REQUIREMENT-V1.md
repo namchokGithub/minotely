@@ -134,7 +134,9 @@ users/
         secret { iv, data } (Secret page — D72: title, content and plainText encrypted together with AES-GCM;
           the plain fields are then "", an empty doc and ""; missing = normal note)
         paperStyle
-        background (optional map: color, imageUrl, opacity, brightness; missing = device default — D65)
+        background (optional map: color, imageUrl, opacity, brightness, and optional x, y (0–100), zoom (100–300);
+                    missing = device default — D65, D83)
+        cover (optional map: imageUrl (https), x, y (0–100), zoom (100–300); missing = no cover — D83)
         fontFamily (optional font key; missing = the font setting — D69)
         order
         createdAt

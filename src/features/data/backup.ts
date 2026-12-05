@@ -12,6 +12,7 @@ import { isValidBookColor } from "@/features/books/appearance";
 import { BATCH_LIMIT, EMPTY_DOC, notesCol, toNote } from "@/features/notes/api";
 import { normalizeTag } from "@/features/notes/tags";
 import { toNoteBackground } from "@/features/notes/note-background";
+import { toNoteCover } from "@/features/notes/note-cover";
 import { isFontFamily } from "@/features/settings/fonts";
 import { toNoteIcon } from "@/features/notes/note-icon";
 import { effectiveParentId, type TreeLink } from "@/features/notes/tree";
@@ -51,6 +52,8 @@ type BackupNote = {
   paperStyle: string;
   /** The note's own background (D65); missing when it uses the device default. */
   background?: unknown;
+  /** The note's cover (D83); missing when it has none. */
+  cover?: unknown;
   /** The note's own font key (D69); missing when it uses the font setting. */
   fontFamily?: string;
   order: number;
@@ -102,6 +105,7 @@ export async function exportBackup(
       isLocked: n.isLocked,
       paperStyle: n.paperStyle,
       ...(n.background ? { background: n.background } : {}),
+      ...(n.cover ? { cover: n.cover } : {}),
       ...(n.fontFamily ? { fontFamily: n.fontFamily } : {}),
       order: n.order,
       createdAt: n.createdAt.toISOString(),
@@ -131,6 +135,12 @@ export function parseBackup(text: string): Backup {
     throw new Error("The backup was made by a newer version of Minotely.");
   }
   return backup as Backup;
+}
+
+/** A valid `cover` field, or nothing when the note has none (D83). */
+function coverField(value: unknown) {
+  const cover = toNoteCover(value);
+  return cover ? { cover } : {};
 }
 
 /** A valid `background` field, or nothing when the note has none (D65). */
@@ -222,6 +232,7 @@ export async function importBackup(uid: string, backup: Backup) {
           ? note.paperStyle
           : "plain",
         ...backgroundField(note.background),
+        ...coverField(note.cover),
         ...(isFontFamily(note.fontFamily)
           ? { fontFamily: note.fontFamily }
           : {}),
