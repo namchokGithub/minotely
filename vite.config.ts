@@ -9,6 +9,9 @@ const pkg = JSON.parse(
   readFileSync(path.resolve(__dirname, "package.json"), "utf8"),
 ) as { version: string };
 
+process.env.BROWSER ??=
+  process.platform === "win32" ? "chrome" : "google chrome";
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   // Shown in the app so a deploy can be identified (D54). GitHub Actions sets
