@@ -1,0 +1,672 @@
+import { useEffect, useRef, useState } from "react";
+import { useEditorState, type Editor } from "@tiptap/react";
+import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
+  ArrowDownToLine,
+  ArrowLeftToLine,
+  ArrowRightToLine,
+  ArrowUpToLine,
+  Copy,
+  GripHorizontal,
+  GripVertical,
+  Plus,
+  Trash2,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
+import { cssZoom } from "./page-zoom";
+import {
+  deleteColumnAt,
+  deleteRowAt,
+  deleteTableAt,
+  duplicateColumnAt,
+  duplicateRowAt,
+  getColumnAlign,
+  getTableInfoAtPos,
+  insertColumnAt,
+  insertRowAt,
+  moveColumn,
+  moveRow,
+  selectTableColumn,
+  selectTableRow,
+  setColumnAlign,
+  type TableAlign,
+} from "./table-actions";
+
+type TableCursor = {
+  tablePos: number;
+  rowIndex: number;
+  colIndex: number;
+};
+
+type DragState =
+  | {
+      kind: "row";
+      tablePos: number;
+      fromIndex: number;
+      toIndex: number;
+      lineTop: number;
+      lineLeft: number;
+      lineWidth: number;
+    }
+  | {
+      kind: "col";
+      tablePos: number;
+      fromIndex: number;
+      toIndex: number;
+      lineTop: number;
+      lineLeft: number;
+      lineHeight: number;
+    };
+
+const ALIGN_OPTIONS: Array<{
+  value: TableAlign;
+  label: string;
+  icon: typeof AlignLeft;
+}> = [
+  { value: "left", label: "Align left", icon: AlignLeft },
+  { value: "center", label: "Align center", icon: AlignCenter },
+  { value: "right", label: "Align right", icon: AlignRight },
+];
+
+type TableControlsProps = {
+  editor: Editor;
+  /** The page column; controls are positioned inside it using `cssZoom`. */
+  container: HTMLElement | null;
+};
+
+/**
+ * Contextual Table Controls (D85): shown only when hovering or focusing a
+ * table. Offers column & row drag-to-reorder handles, action menus (insert,
+ * duplicate, GFM column alignment, delete), quick `+` row/column bars, and a
+ * compact top-right alignment/delete bar.
+ */
+export function TableControls({ editor, container }: TableControlsProps) {
+  const [hovered, setHovered] = useState<TableCursor | null>(null);
+  const [openMenu, setOpenMenu] = useState<"row" | "col" | null>(null);
+  const [drag, setDrag] = useState<DragState | null>(null);
+  const hideTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
+  const openMenuRef = useRef<"row" | "col" | null>(null);
+  const dragRef = useRef<DragState | null>(null);
+
+  useEffect(() => {
+    openMenuRef.current = openMenu;
+  }, [openMenu]);
+
+  useEffect(() => {
+    dragRef.current = drag;
+  }, [drag]);
+
+  // Focused cell inside a table (also triggers re-render when table content/structure changes).
+  const focusedState = useEditorState({
+    editor,
+    selector: ({ editor: e }) => {
+      if (!e.isEditable) return null;
+      const info = getTableInfoAtPos(e.state.doc, e.state.selection.$from.pos);
+      if (!info) return null;
+      return {
+        tablePos: info.tablePos,
+        rowIndex: info.rowIndex,
+        colIndex: info.colIndex,
+        rowCount: info.rowCount,
+        colCount: info.colCount,
+      };
+    },
+  });
+
+  // Track hovered table cell on fine-pointer devices.
+  useEffect(() => {
+    if (!container) return;
+    const finePointer = window.matchMedia("(pointer: fine)");
+
+    const onMove = (event: MouseEvent) => {
+      if (openMenuRef.current || dragRef.current || !finePointer.matches) {
+        return;
+      }
+      if (!editor.isEditable) {
+        setHovered(null);
+        return;
+      }
+      if (
+        event.target instanceof Element &&
+        event.target.closest("[data-table-controls]")
+      ) {
+        clearTimeout(hideTimer.current);
+        return;
+      }
+      const cellEl =
+        event.target instanceof Element ? event.target.closest("td, th") : null;
+      if (cellEl && editor.view.dom.contains(cellEl)) {
+        try {
+          const pos = editor.view.posAtDOM(cellEl, 0);
+          const info = getTableInfoAtPos(editor.state.doc, pos);
+          if (info) {
+            clearTimeout(hideTimer.current);
+            setHovered((prev) =>
+              prev &&
+              prev.tablePos === info.tablePos &&
+              prev.rowIndex === info.rowIndex &&
+              prev.colIndex === info.colIndex
+                ? prev
+                : {
+                    tablePos: info.tablePos,
+                    rowIndex: info.rowIndex,
+                    colIndex: info.colIndex,
+                  },
+            );
+            return;
+          }
+        } catch {
+          // Ignore transient DOM states while ProseMirror updates.
+        }
+      }
+      clearTimeout(hideTimer.current);
+      hideTimer.current = setTimeout(() => {
+        if (!openMenuRef.current && !dragRef.current) setHovered(null);
+      }, 250);
+    };
+
+    const onLeave = () => {
+      clearTimeout(hideTimer.current);
+      hideTimer.current = setTimeout(() => {
+        if (!openMenuRef.current && !dragRef.current) setHovered(null);
+      }, 250);
+    };
+
+    container.addEventListener("mousemove", onMove);
+    container.addEventListener("mouseleave", onLeave);
+    return () => {
+      clearTimeout(hideTimer.current);
+      container.removeEventListener("mousemove", onMove);
+      container.removeEventListener("mouseleave", onLeave);
+    };
+  }, [container, editor]);
+
+  // Clear hover if the editor updates and the hovered table is gone.
+  useEffect(() => {
+    const onUpdate = () => {
+      if (openMenuRef.current || dragRef.current) return;
+      setHovered((prev) => {
+        if (!prev) return null;
+        const node = editor.state.doc.nodeAt(prev.tablePos);
+        if (!node || node.type.name !== "table") return null;
+        const rowCount = node.childCount;
+        const colCount = node.firstChild?.childCount ?? 0;
+        if (rowCount === 0 || colCount === 0) return null;
+        return {
+          tablePos: prev.tablePos,
+          rowIndex: Math.min(prev.rowIndex, rowCount - 1),
+          colIndex: Math.min(prev.colIndex, colCount - 1),
+        };
+      });
+    };
+    editor.on("update", onUpdate);
+    return () => {
+      editor.off("update", onUpdate);
+    };
+  }, [editor]);
+
+  if (!container || !editor.isEditable) return null;
+
+  const cursor: TableCursor | null = hovered ?? focusedState;
+  if (!cursor) return null;
+
+  const tableNode = editor.state.doc.nodeAt(cursor.tablePos);
+  if (!tableNode || tableNode.type.name !== "table") return null;
+  const rowCount = tableNode.childCount;
+  const colCount = tableNode.firstChild?.childCount ?? 0;
+  if (rowCount === 0 || colCount === 0) return null;
+
+  const rowIndex = Math.min(cursor.rowIndex, rowCount - 1);
+  const colIndex = Math.min(cursor.colIndex, colCount - 1);
+
+  const wrapperDom = editor.view.nodeDOM(cursor.tablePos);
+  if (!(wrapperDom instanceof HTMLElement)) return null;
+  const tableEl =
+    wrapperDom instanceof HTMLTableElement
+      ? wrapperDom
+      : wrapperDom.querySelector("table");
+  if (!(tableEl instanceof HTMLTableElement)) return null;
+
+  const rowEl = tableEl.rows[rowIndex];
+  const headerCellEl = tableEl.rows[0]?.cells[colIndex];
+  if (!rowEl || !headerCellEl) return null;
+
+  const box = container.getBoundingClientRect();
+  const zoom = cssZoom(container);
+  const wrapperRect = wrapperDom.getBoundingClientRect();
+  const tableRect = tableEl.getBoundingClientRect();
+  const rowRect = rowEl.getBoundingClientRect();
+  const colRect = headerCellEl.getBoundingClientRect();
+
+  // Visible horizontal bounds of the table (clamped to .tableWrapper when scrolled).
+  const visLeft =
+    (Math.max(tableRect.left, wrapperRect.left) - box.left) / zoom;
+  const visRight =
+    (Math.min(tableRect.right, wrapperRect.right) - box.left) / zoom;
+  const visWidth = Math.max(0, visRight - visLeft);
+  const tableTop = (tableRect.top - box.top) / zoom;
+  const tableBottom = (tableRect.bottom - box.top) / zoom;
+  const tableHeight = tableRect.height / zoom;
+
+  const colCenterX = Math.max(
+    visLeft + 14,
+    Math.min(
+      visRight - 14,
+      (colRect.left + colRect.width / 2 - box.left) / zoom,
+    ),
+  );
+  const rowCenterY = (rowRect.top + rowRect.height / 2 - box.top) / zoom;
+  const activeAlign = getColumnAlign(tableNode, colIndex);
+
+  const startColPointer = (event: React.PointerEvent) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const startX = event.clientX;
+    const startY = event.clientY;
+    const tablePos = cursor.tablePos;
+    const fromIndex = colIndex;
+    let dragging = false;
+    let latestTo = fromIndex;
+
+    const onMove = (e: PointerEvent) => {
+      if (!dragging && Math.hypot(e.clientX - startX, e.clientY - startY) < 4) {
+        return;
+      }
+      dragging = true;
+      const cells = Array.from(tableEl.rows[0]?.cells ?? []);
+      if (cells.length === 0) return;
+      let targetIdx = cells.length;
+      let lineViewportX = cells[cells.length - 1].getBoundingClientRect().right;
+      for (let i = 0; i < cells.length; i += 1) {
+        const r = cells[i].getBoundingClientRect();
+        if (e.clientX < r.left + r.width / 2) {
+          targetIdx = i;
+          lineViewportX = r.left;
+          break;
+        }
+      }
+      // Adjust destination index when dragging rightwards past the source column.
+      latestTo = Math.max(
+        0,
+        Math.min(
+          cells.length - 1,
+          targetIdx > fromIndex ? targetIdx - 1 : targetIdx,
+        ),
+      );
+      const currentBox = container.getBoundingClientRect();
+      const currentZoom = cssZoom(container);
+      const tRect = tableEl.getBoundingClientRect();
+      setDrag({
+        kind: "col",
+        tablePos,
+        fromIndex,
+        toIndex: latestTo,
+        lineTop: (tRect.top - currentBox.top) / currentZoom,
+        lineLeft: (lineViewportX - currentBox.left) / currentZoom,
+        lineHeight: tRect.height / currentZoom,
+      });
+    };
+
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      if (dragging) {
+        setDrag(null);
+        if (latestTo !== fromIndex) {
+          moveColumn(editor.view, tablePos, fromIndex, latestTo);
+          setHovered({ tablePos, rowIndex, colIndex: latestTo });
+        }
+      } else {
+        selectTableColumn(editor.view, tablePos, fromIndex);
+        setOpenMenu("col");
+      }
+    };
+
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  };
+
+  const startRowPointer = (event: React.PointerEvent) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const startX = event.clientX;
+    const startY = event.clientY;
+    const tablePos = cursor.tablePos;
+    const fromIndex = rowIndex;
+    const canDragRow = fromIndex >= 1 && rowCount > 2;
+    let dragging = false;
+    let latestTo = fromIndex;
+
+    const onMove = (e: PointerEvent) => {
+      if (!canDragRow) return;
+      if (!dragging && Math.hypot(e.clientX - startX, e.clientY - startY) < 4) {
+        return;
+      }
+      dragging = true;
+      const rows = Array.from(tableEl.rows);
+      if (rows.length < 2) return;
+      // Only drop among body rows (index 1..rows.length-1) to keep GFM header row 0.
+      let targetIdx = rows.length;
+      let lineViewportY = rows[rows.length - 1].getBoundingClientRect().bottom;
+      for (let i = 1; i < rows.length; i += 1) {
+        const r = rows[i].getBoundingClientRect();
+        if (e.clientY < r.top + r.height / 2) {
+          targetIdx = i;
+          lineViewportY = r.top;
+          break;
+        }
+      }
+      latestTo = Math.max(
+        1,
+        Math.min(
+          rows.length - 1,
+          targetIdx > fromIndex ? targetIdx - 1 : targetIdx,
+        ),
+      );
+      const currentBox = container.getBoundingClientRect();
+      const currentZoom = cssZoom(container);
+      const wRect = wrapperDom.getBoundingClientRect();
+      const tRect = tableEl.getBoundingClientRect();
+      const leftPx = Math.max(tRect.left, wRect.left);
+      const rightPx = Math.min(tRect.right, wRect.right);
+      setDrag({
+        kind: "row",
+        tablePos,
+        fromIndex,
+        toIndex: latestTo,
+        lineTop: (lineViewportY - currentBox.top) / currentZoom,
+        lineLeft: (leftPx - currentBox.left) / currentZoom,
+        lineWidth: Math.max(0, rightPx - leftPx) / currentZoom,
+      });
+    };
+
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      if (dragging) {
+        setDrag(null);
+        if (latestTo !== fromIndex) {
+          moveRow(editor.view, tablePos, fromIndex, latestTo);
+          setHovered({ tablePos, rowIndex: latestTo, colIndex });
+        }
+      } else {
+        selectTableRow(editor.view, tablePos, fromIndex);
+        setOpenMenu("row");
+      }
+    };
+
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  };
+
+  return (
+    <div
+      data-table-controls=""
+      onMouseEnter={() => clearTimeout(hideTimer.current)}
+      onMouseDown={(event) => event.stopPropagation()}
+    >
+      {/* Blue drop indicator while dragging a row or column. */}
+      {drag?.kind === "col" && (
+        <div
+          aria-hidden="true"
+          className="block-drop-line pointer-events-none absolute z-30 w-[3px] -translate-x-1/2 rounded-full"
+          style={{
+            top: drag.lineTop,
+            left: drag.lineLeft,
+            height: drag.lineHeight,
+          }}
+        />
+      )}
+      {drag?.kind === "row" && (
+        <div
+          aria-hidden="true"
+          className="block-drop-line pointer-events-none absolute z-30 h-[3px] -translate-y-1/2 rounded-full"
+          style={{
+            top: drag.lineTop,
+            left: drag.lineLeft,
+            width: drag.lineWidth,
+          }}
+        />
+      )}
+
+      {/* Compact top-right contextual bar: column alignment + delete table. */}
+      <div
+        className="absolute z-20 flex items-center gap-0.5 rounded-md border bg-popover/95 px-1 py-0.5 shadow-xs backdrop-blur-xs"
+        style={{
+          top: Math.max(2, tableTop - 32),
+          left: Math.max(visLeft, visRight - 116),
+        }}
+      >
+        {ALIGN_OPTIONS.map(({ value, label, icon: Icon }) => (
+          <Button
+            key={value}
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={label}
+            title={label}
+            aria-pressed={activeAlign === value}
+            className={cn(
+              "size-6 text-muted-foreground",
+              activeAlign === value && "bg-muted text-foreground",
+            )}
+            onClick={() =>
+              setColumnAlign(editor.view, cursor.tablePos, colIndex, value)
+            }
+          >
+            <Icon className="size-3.5" />
+          </Button>
+        ))}
+        <span aria-hidden="true" className="mx-0.5 h-3.5 w-px bg-border" />
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Delete table"
+          title="Delete table"
+          className="size-6 text-muted-foreground hover:text-destructive"
+          onClick={() => deleteTableAt(editor.view, cursor.tablePos)}
+        >
+          <Trash2 className="size-3.5" />
+        </Button>
+      </div>
+
+      {/* Column Handle: drag to reorder column, click for column menu. */}
+      <DropdownMenu
+        open={openMenu === "col"}
+        onOpenChange={(open) => setOpenMenu(open ? "col" : null)}
+      >
+        <DropdownMenuTrigger asChild>
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute h-4 w-7 -translate-x-1/2 -translate-y-1/2"
+            style={{ top: tableTop, left: colCenterX }}
+          />
+        </DropdownMenuTrigger>
+        <button
+          type="button"
+          aria-label={`Column ${colIndex + 1} actions (drag to reorder)`}
+          title="Drag to reorder column · Click for actions"
+          className="absolute z-20 flex h-4 w-7 -translate-x-1/2 -translate-y-1/2 cursor-grab items-center justify-center rounded-full border bg-background text-muted-foreground shadow-xs transition-colors duration-150 hover:border-primary/40 hover:bg-muted hover:text-foreground active:cursor-grabbing"
+          style={{ top: tableTop, left: colCenterX }}
+          onPointerDown={startColPointer}
+        >
+          <GripHorizontal className="size-3" />
+        </button>
+        <DropdownMenuContent align="center" side="top" className="w-48">
+          <DropdownMenuLabel>Column {colIndex + 1}</DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            onSelect={() =>
+              insertColumnAt(editor.view, cursor.tablePos, colIndex)
+            }
+          >
+            <ArrowLeftToLine /> Insert left
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onSelect={() =>
+              insertColumnAt(editor.view, cursor.tablePos, colIndex + 1)
+            }
+          >
+            <ArrowRightToLine /> Insert right
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onSelect={() =>
+              duplicateColumnAt(editor.view, cursor.tablePos, colIndex)
+            }
+          >
+            <Copy /> Duplicate column
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          {ALIGN_OPTIONS.map(({ value, label, icon: Icon }) => (
+            <DropdownMenuItem
+              key={value}
+              onSelect={() =>
+                setColumnAlign(editor.view, cursor.tablePos, colIndex, value)
+              }
+            >
+              <Icon /> {label}
+              {activeAlign === value && " ✓"}
+            </DropdownMenuItem>
+          ))}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            variant="destructive"
+            onSelect={() =>
+              deleteColumnAt(editor.view, cursor.tablePos, colIndex)
+            }
+          >
+            <Trash2 /> Delete column
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      {/* Row Handle: drag body rows to reorder, click for row menu. */}
+      <DropdownMenu
+        open={openMenu === "row"}
+        onOpenChange={(open) => setOpenMenu(open ? "row" : null)}
+      >
+        <DropdownMenuTrigger asChild>
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute h-7 w-4 -translate-x-1/2 -translate-y-1/2"
+            style={{ top: rowCenterY, left: visLeft }}
+          />
+        </DropdownMenuTrigger>
+        <button
+          type="button"
+          aria-label={
+            rowIndex === 0
+              ? "Header row actions"
+              : `Row ${rowIndex + 1} actions (drag to reorder)`
+          }
+          title={
+            rowIndex === 0
+              ? "Header row · Click for actions"
+              : "Drag to reorder row · Click for actions"
+          }
+          className={cn(
+            "absolute z-20 flex h-7 w-4 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border bg-background text-muted-foreground shadow-xs transition-colors duration-150 hover:border-primary/40 hover:bg-muted hover:text-foreground",
+            rowIndex >= 1 && rowCount > 2
+              ? "cursor-grab active:cursor-grabbing"
+              : "cursor-pointer",
+          )}
+          style={{ top: rowCenterY, left: visLeft }}
+          onPointerDown={startRowPointer}
+        >
+          <GripVertical className="size-3" />
+        </button>
+        <DropdownMenuContent align="start" side="left" className="w-48">
+          <DropdownMenuLabel>
+            {rowIndex === 0 ? "Header row" : `Row ${rowIndex + 1}`}
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          {rowIndex >= 1 && (
+            <DropdownMenuItem
+              onSelect={() =>
+                insertRowAt(editor.view, cursor.tablePos, rowIndex)
+              }
+            >
+              <ArrowUpToLine /> Insert above
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem
+            onSelect={() =>
+              insertRowAt(editor.view, cursor.tablePos, rowIndex + 1)
+            }
+          >
+            <ArrowDownToLine /> Insert below
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onSelect={() =>
+              duplicateRowAt(editor.view, cursor.tablePos, rowIndex)
+            }
+          >
+            <Copy /> Duplicate row
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            variant="destructive"
+            disabled={rowIndex === 0}
+            onSelect={() => deleteRowAt(editor.view, cursor.tablePos, rowIndex)}
+          >
+            <Trash2 /> Delete row
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            variant="destructive"
+            onSelect={() => deleteTableAt(editor.view, cursor.tablePos)}
+          >
+            <Trash2 /> Delete table
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      {/* Quick + Add Row button along bottom edge. */}
+      <button
+        type="button"
+        aria-label="Add row"
+        title="Add row"
+        className="absolute z-10 flex h-4 items-center justify-center rounded-sm border border-transparent bg-muted/60 text-muted-foreground transition-colors duration-150 hover:border-border hover:bg-muted hover:text-foreground"
+        style={{
+          top: tableBottom + 4,
+          left: visLeft,
+          width: visWidth,
+        }}
+        onClick={() => insertRowAt(editor.view, cursor.tablePos, rowCount)}
+      >
+        <Plus className="size-3" />
+      </button>
+
+      {/* Quick + Add Column button along right edge. */}
+      <button
+        type="button"
+        aria-label="Add column"
+        title="Add column"
+        className="absolute z-10 flex w-4 items-center justify-center rounded-sm border border-transparent bg-muted/60 text-muted-foreground transition-colors duration-150 hover:border-border hover:bg-muted hover:text-foreground"
+        style={{
+          top: tableTop,
+          left: visRight + 4,
+          height: tableHeight,
+        }}
+        onClick={() => insertColumnAt(editor.view, cursor.tablePos, colCount)}
+      >
+        <Plus className="size-3" />
+      </button>
+    </div>
+  );
+}

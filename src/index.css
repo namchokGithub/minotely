@@ -242,9 +242,9 @@ body {
   .minotely-editor mark {
     @apply rounded-sm px-0.5 text-inherit;
   }
-  /* Tables fill the width but scroll inside .tableWrapper when columns need more room. */
+  /* Tables auto-fit content and scroll inside .tableWrapper when wider than the page (D85). */
   .minotely-editor table {
-    @apply min-w-full border-collapse text-sm;
+    @apply w-auto min-w-full table-auto border-collapse text-sm;
   }
   .minotely-editor th,
   .minotely-editor td {
@@ -254,10 +254,19 @@ body {
     @apply bg-muted text-left font-semibold;
   }
   .minotely-editor .tableWrapper {
-    @apply overflow-x-auto;
+    @apply my-4 overflow-x-auto;
   }
   .minotely-editor .selectedCell::after {
-    @apply pointer-events-none absolute inset-0 bg-primary/10 content-[''];
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-color: rgb(59 130 246 / 0.14);
+    box-shadow: inset 0 0 0 1px rgb(59 130 246 / 0.45);
+  }
+  .dark .minotely-editor .selectedCell::after {
+    background-color: rgb(96 165 250 / 0.18);
+    box-shadow: inset 0 0 0 1px rgb(96 165 250 / 0.5);
   }
   .minotely-editor p.is-editor-empty:first-child::before {
     @apply pointer-events-none float-left h-0 text-muted-foreground/60 content-[attr(data-placeholder)];

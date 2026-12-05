@@ -90,7 +90,7 @@ const CONTROLS_WIDTH = 48;
 const MARKER_WIDTH = 24;
 
 const MARQUEE_IGNORE =
-  'button, input, textarea, select, a, [role="menu"], [role="dialog"], [data-block-controls], [data-block-selection-bar], .note-title-row';
+  'button, input, textarea, select, a, [role="menu"], [role="dialog"], [data-block-controls], [data-block-selection-bar], [data-table-controls], .note-title-row';
 
 /** Focuses the editor for keyboard shortcuts without letting the browser jump scroll. */
 function focusEditorWithoutScroll(

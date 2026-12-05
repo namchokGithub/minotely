@@ -1126,3 +1126,20 @@ competes with block selection.
   Duplicate, Move to, Delete). Both the top toolbar and a floating selection bar above the group apply inline
   formatting (Bold, Italic, Underline, Font, Text color, Highlight, Alignment) across every selected block in one
   undoable transaction; `Backspace`/`Delete`, `Mod+B/I/U`, and `Mod+D` act on the group.
+
+## D85 — Contextual GFM table editor (2026-12-06)
+
+Tables get contextual controls shown only when hovering or focusing a table in an editable note, staying strictly
+within standard GFM pipe-table Markdown so Raw Markdown and Export Markdown never lose formatting:
+
+- Included GFM-safe features: insert table, add/delete/duplicate row & column, drag-and-drop reorder of body rows
+  (header row 0 stays fixed for valid GFM) and columns in one Undo step, multi-cell `CellSelection`, column text
+  alignment (`left` / `center` / `right`), and auto-fit content (`table-auto`, horizontal scroll inside
+  `.tableWrapper`).
+- Excluded non-GFM features (column/row resize, merge/split cells, header column, toggling header row off, vertical
+  alignment, table caption) because standard GFM pipe tables cannot represent them without data loss.
+- Serialize & parse: column alignment is stored on `cell.attrs.align` (`@tiptap/extension-table` v3) so
+  `:---` / `:---:` / `---:` round-trips cleanly in both Raw Markdown and Export Markdown. Text alignment from the
+  top/floating toolbar also updates column alignment when the cursor is inside a table.
+- Positioning uses `pageColumn` + `cssZoom` (like `BlockControls`, D81) and Radix `DropdownMenu`, adding no new
+  dependencies.

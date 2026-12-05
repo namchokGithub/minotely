@@ -109,6 +109,7 @@ import { useCreateSubPage } from "./use-create-sub-page";
 import { canAddChild } from "@/features/notes/tree";
 import { DocumentOutline } from "./document-outline";
 import { BlockControls } from "./block-controls";
+import { TableControls } from "./table-controls";
 import { BlockDragDrop } from "./block-drag";
 import { BlockSelection } from "./block-selection";
 import { GhostSuggest, setGhostSuggestEnabled } from "./ghost-suggest";
@@ -1143,6 +1144,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                     <ImageToolbar editor={editor} />
                     <SuggestionBar editor={editor} />
                     <SlashMenu store={slashStore} />
+                    <TableControls editor={editor} container={pageColumn} />
                     {note.bookId && (
                       <BlockControls
                         editor={editor}

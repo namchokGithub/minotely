@@ -45,6 +45,11 @@ import {
   turnSelectedBlocksInto,
 } from "./block-selection";
 import { BLOCK_TYPE_LIST } from "./block-types";
+import {
+  getColumnAlign,
+  getTableInfoAtPos,
+  setColumnAlign,
+} from "./table-actions";
 import { Fragment } from "react";
 import { FONT_GROUPS, isFontFamily } from "@/features/settings/fonts";
 
@@ -97,9 +102,18 @@ export function EditorToolbar({
         link: e.isActive("link"),
         align: hasBlocks
           ? blocksTextAlign(e.state)
-          : ((e.getAttributes("paragraph").textAlign ??
-              e.getAttributes("heading").textAlign ??
-              "left") as TextAlign),
+          : (() => {
+              const tableInfo = getTableInfoAtPos(
+                e.state.doc,
+                e.state.selection.$from.pos,
+              );
+              if (tableInfo) {
+                return getColumnAlign(tableInfo.tableNode, tableInfo.colIndex);
+              }
+              return (e.getAttributes("paragraph").textAlign ??
+                e.getAttributes("heading").textAlign ??
+                "left") as TextAlign;
+            })(),
       };
     },
   });
@@ -364,11 +378,26 @@ export function EditorToolbar({
               return (
                 <DropdownMenuItem
                   key={value}
-                  onSelect={() =>
-                    hasBlocks()
-                      ? applyTextAlignToSelectedBlocks(editor, value)
-                      : chain().setTextAlign(value).run()
-                  }
+                  onSelect={() => {
+                    if (hasBlocks()) {
+                      applyTextAlignToSelectedBlocks(editor, value);
+                      return;
+                    }
+                    const tableInfo = getTableInfoAtPos(
+                      editor.state.doc,
+                      editor.state.selection.$from.pos,
+                    );
+                    if (tableInfo) {
+                      setColumnAlign(
+                        editor.view,
+                        tableInfo.tablePos,
+                        tableInfo.colIndex,
+                        value,
+                      );
+                      return;
+                    }
+                    chain().setTextAlign(value).run();
+                  }}
                 >
                   <Icon /> {label}
                   {state.align === value && " ✓"}
