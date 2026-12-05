@@ -2,6 +2,7 @@ import { Extension } from "@tiptap/react";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
+import { blockSelectionKey, deletionRangesForBlocks } from "./block-selection";
 import { MAX_COLUMNS } from "./columns";
 
 /**
@@ -164,12 +165,19 @@ export function blockAt(
   };
 }
 
-/** The node being dragged, and its list when it is a list line. */
-type ActiveDrag = {
+/** One dragged block (or list line), and its list when it is a list line. */
+type DragItem = {
   pos: number;
   node: PMNode;
   list: PMNode | null;
   listPos: number | null;
+};
+
+/** One or more blocks being dragged together (D48, D84). */
+type ActiveDrag = {
+  items: DragItem[];
+  /** True when dragging a multi-block selection, so dropped blocks stay selected. */
+  multi: boolean;
 };
 
 let activeDrag: ActiveDrag | null = null;
@@ -211,53 +219,102 @@ function endDrag() {
 }
 
 /**
- * Starts dragging the block (or list line) at `pos` from the handle. False
+ * Starts dragging one or more blocks (or list lines) from the handle. False
  * when there is nothing to drag.
  */
+export function startBlocksDrag(
+  view: EditorView,
+  positions: number[],
+  event: React.DragEvent,
+) {
+  const sorted = Array.from(new Set(positions)).sort((a, b) => a - b);
+  const items: DragItem[] = [];
+  const doms: HTMLElement[] = [];
+  for (const pos of sorted) {
+    const node = view.state.doc.nodeAt(pos);
+    const dom = view.nodeDOM(pos);
+    if (!node || !(dom instanceof HTMLElement)) continue;
+    const $pos = view.state.doc.resolve(pos);
+    const inList = isListItem(node);
+    items.push({
+      pos,
+      node,
+      list: inList ? $pos.parent : null,
+      listPos: inList ? $pos.before() : null,
+    });
+    doms.push(dom);
+  }
+  if (items.length === 0) return false;
+
+  activeDrag = { items, multi: items.length > 1 };
+  event.dataTransfer.effectAllowed = "move";
+  event.dataTransfer.setData(
+    "text/plain",
+    doms.map((d) => d.textContent ?? "").join("\n"),
+  );
+
+  // What the pointer carries: a copy of the block (or a compact group preview).
+  const holder = document.createElement("div");
+  holder.className = "minotely-editor block-drag-holder";
+  if (doms.length === 1) {
+    const preview = doms[0].cloneNode(true) as HTMLElement;
+    preview.classList.add("block-drag-preview");
+    preview.style.width = `${doms[0].getBoundingClientRect().width}px`;
+    holder.append(preview);
+    document.body.append(holder);
+    event.dataTransfer.setDragImage(preview, 16, 16);
+  } else {
+    const stack = document.createElement("div");
+    stack.className = "block-drag-preview block-drag-group-preview";
+    const width = Math.min(
+      Math.max(...doms.map((d) => d.getBoundingClientRect().width)),
+      420,
+    );
+    stack.style.width = `${width}px`;
+    const badge = document.createElement("div");
+    badge.className = "block-drag-count";
+    badge.textContent = `${doms.length} blocks`;
+    stack.append(badge);
+    for (const dom of doms.slice(0, 3)) {
+      const clone = dom.cloneNode(true) as HTMLElement;
+      clone.classList.remove("block-selected");
+      stack.append(clone);
+    }
+    if (doms.length > 3) {
+      const more = document.createElement("div");
+      more.className = "block-drag-more";
+      more.textContent = `+ ${doms.length - 3} more`;
+      stack.append(more);
+    }
+    holder.append(stack);
+    document.body.append(holder);
+    event.dataTransfer.setDragImage(stack, 16, 16);
+  }
+  // The browser takes its picture right away; the copy is not needed after that.
+  setTimeout(() => holder.remove(), 0);
+
+  // The blocks stay in place, faded, until they are dropped.
+  for (const dom of doms) dom.classList.add("block-drag-source");
+  document.body.classList.add("block-dragging");
+  document.addEventListener("dragend", endDrag, { once: true });
+  return true;
+}
+
+/** Starts dragging a single block at `pos` from the handle. */
 export function startBlockDrag(
   view: EditorView,
   pos: number,
   event: React.DragEvent,
 ) {
-  const node = view.state.doc.nodeAt(pos);
-  const dom = view.nodeDOM(pos);
-  if (!node || !(dom instanceof HTMLElement)) return false;
-  const $pos = view.state.doc.resolve(pos);
-  const inList = isListItem(node);
-  activeDrag = {
-    pos,
-    node,
-    list: inList ? $pos.parent : null,
-    listPos: inList ? $pos.before() : null,
-  };
-  event.dataTransfer.effectAllowed = "move";
-  event.dataTransfer.setData("text/plain", dom.textContent ?? "");
-
-  // What the pointer carries: a copy of the block on the page color with a shadow.
-  const preview = dom.cloneNode(true) as HTMLElement;
-  preview.classList.add("block-drag-preview");
-  preview.style.width = `${dom.getBoundingClientRect().width}px`;
-  const holder = document.createElement("div");
-  holder.className = "minotely-editor block-drag-holder";
-  holder.append(preview);
-  document.body.append(holder);
-  event.dataTransfer.setDragImage(preview, 16, 16);
-  // The browser takes its picture right away; the copy is not needed after that.
-  setTimeout(() => holder.remove(), 0);
-
-  // The block stays in place, faded, until it is dropped.
-  dom.classList.add("block-drag-source");
-  document.body.classList.add("block-dragging");
-  document.addEventListener("dragend", endDrag, { once: true });
-  return true;
+  return startBlocksDrag(view, [pos], event);
 }
 
 type DropPlan = {
   /** The range replaced, in the document before the move; equal for an insert. */
   from: number;
   to: number;
-  /** What goes there (the dragged node, converted or wrapped to fit). */
-  insert: PMNode;
+  /** What goes there (the dragged nodes, converted or wrapped to fit). */
+  insert: PMNode[];
   line: NonNullable<DropLine>;
 };
 
@@ -267,9 +324,32 @@ const SIDE_MAX = 96;
 /** Columns stack below 640px (D66), so side drops are off there. */
 const sideBySideShown = () => window.matchMedia("(min-width: 640px)").matches;
 
-/** The dragged node as a block that can stand on its own (a list line in a one-line list). */
-const standalone = (drag: ActiveDrag) =>
-  drag.list ? drag.list.type.create(drag.list.attrs, drag.node) : drag.node;
+/**
+ * Converts dragged items into standalone blocks, grouping consecutive list
+ * items from the same list back into a single list node.
+ */
+function standaloneNodes(items: DragItem[]): PMNode[] {
+  const out: PMNode[] = [];
+  let i = 0;
+  while (i < items.length) {
+    const item = items[i];
+    if (item.list && item.listPos !== null) {
+      const group: PMNode[] = [item.node];
+      const list = item.list;
+      const listPos = item.listPos;
+      i += 1;
+      while (i < items.length && items[i].listPos === listPos) {
+        group.push(items[i].node);
+        i += 1;
+      }
+      out.push(list.type.create(list.attrs, group));
+    } else {
+      out.push(item.node);
+      i += 1;
+    }
+  }
+  return out;
+}
 
 /**
  * A drop near the left or right edge of a block (D66): two columns with that
@@ -281,18 +361,30 @@ function planSideDrop(
   hit: BlockHit,
   clientX: number,
 ): DropPlan | null {
-  if (!sideBySideShown() || drag.node.type.name === "columns") return null;
+  if (
+    !sideBySideShown() ||
+    drag.items.some((item) => item.node.type.name === "columns")
+  ) {
+    return null;
+  }
   const rect = hit.topDom.getBoundingClientRect();
   const zone = Math.min(rect.width * SIDE_SHARE, SIDE_MAX);
   const left = clientX < rect.left + zone;
   if (!left && clientX <= rect.right - zone) return null;
-  // Beside itself, or beside the list it is a line of: nothing to make.
+  // Beside any of the dragged blocks (or the list one is a line of): nothing to make.
   const unitEnd = hit.topPos + hit.topNode.nodeSize;
-  if (drag.pos >= hit.topPos && drag.pos + drag.node.nodeSize <= unitEnd) {
+  if (
+    drag.items.some(
+      (item) =>
+        item.pos >= hit.topPos && item.pos + item.node.nodeSize <= unitEnd,
+    )
+  ) {
     return null;
   }
   const { schema } = view.state;
-  const column = (block: PMNode) => schema.nodes.column.create(null, block);
+  const draggedBlocks = standaloneNodes(drag.items);
+  const column = (blocks: PMNode | PMNode[]) =>
+    schema.nodes.column.create(null, blocks);
 
   if (hit.column && hit.columns) {
     if (hit.columns.node.childCount >= MAX_COLUMNS) return null;
@@ -305,7 +397,7 @@ function planSideDrop(
     return {
       from: at,
       to: at,
-      insert: column(standalone(drag)),
+      insert: [column(draggedBlocks)],
       line: {
         top: box.top,
         left: left ? box.left - gap / 2 : box.right + gap / 2,
@@ -315,11 +407,11 @@ function planSideDrop(
     };
   }
 
-  const pair = [column(standalone(drag)), column(hit.topNode)];
+  const pair = [column(draggedBlocks), column(hit.topNode)];
   return {
     from: hit.topPos,
     to: unitEnd,
-    insert: schema.nodes.columns.create(null, left ? pair : pair.reverse()),
+    insert: [schema.nodes.columns.create(null, left ? pair : pair.reverse())],
     line: {
       top: rect.top,
       left: left ? rect.left - 6 : rect.right + 6,
@@ -341,12 +433,16 @@ function planDrop(
   const side = planSideDrop(view, drag, hit, clientX);
   if (side) return side;
   const { schema } = view.state;
-  const dragged = drag.node;
+  const allListItems = drag.items.every((item) => isListItem(item.node));
+  const hasColumns = drag.items.some(
+    (item) => item.node.type.name === "columns",
+  );
 
-  // A list line lands between lines; any other block lands between blocks at
-  // its level (top level, or inside a column). Columns never go inside columns.
-  const onLine = isListItem(dragged) && isListItem(hit.node);
-  const outer = dragged.type.name === "columns" ? hit.columns : null;
+  // List lines land between lines when all dragged items are list lines;
+  // any other block lands between blocks at its level (top level, or inside a
+  // column). Columns never go inside columns.
+  const onLine = allListItems && isListItem(hit.node);
+  const outer = hasColumns ? hit.columns : null;
   const pos = onLine ? hit.pos : (outer?.pos ?? hit.topPos);
   const node = onLine ? hit.node : (outer?.node ?? hit.topNode);
   const dom = onLine ? hit.dom : (outer?.dom ?? hit.topDom);
@@ -354,18 +450,19 @@ function planDrop(
   const after = clientY > rect.top + rect.height / 2;
   const at = after ? pos + node.nodeSize : pos;
 
-  let insert = dragged;
+  let insert: PMNode[];
   if (onLine) {
-    // A line takes the kind of the list it lands in (bullet line into a checklist, and back).
-    if (node.type !== dragged.type) {
-      insert = node.type.create(
-        node.type === schema.nodes.taskItem ? { checked: false } : null,
-        dragged.content,
-      );
-    }
-  } else if (isListItem(dragged) && drag.list) {
-    // A line dropped between other blocks becomes a one-line list of its old kind.
-    insert = standalone(drag);
+    // Lines take the kind of the list they land in (bullet line into a checklist, and back).
+    insert = drag.items.map((item) =>
+      node.type === item.node.type
+        ? item.node
+        : node.type.create(
+            node.type === schema.nodes.taskItem ? { checked: false } : null,
+            item.node.content,
+          ),
+    );
+  } else {
+    insert = standaloneNodes(drag.items);
   }
 
   return {
@@ -381,25 +478,60 @@ function planDrop(
 }
 
 function performDrop(view: EditorView, drag: ActiveDrag, plan: DropPlan) {
-  const { pos, node, list, listPos } = drag;
-  const end = pos + node.nodeSize;
-  // On itself, inside itself or right beside itself: nothing to do.
-  if (plan.from === plan.to && plan.from >= pos && plan.from <= end) return;
-  // The last line of a list takes the list with it.
-  const lastLine = list && listPos !== null && list.childCount === 1;
-  let from = lastLine ? listPos : pos;
-  let to = lastLine ? listPos + list.nodeSize : end;
-  // The only block of a column takes the column with it (D66); a single
-  // column left over goes back to the page (ColumnsNormalize).
-  const $from = view.state.doc.resolve(from);
-  if ($from.parent.type.name === "column" && $from.parent.childCount === 1) {
-    from = $from.before();
-    to = $from.after();
+  const positions = drag.items.map((item) => item.pos);
+  // Single block dropped on itself, inside itself or right beside itself: nothing to do.
+  if (drag.items.length === 1 && plan.from === plan.to) {
+    const only = drag.items[0];
+    if (plan.from >= only.pos && plan.from <= only.pos + only.node.nodeSize) {
+      return;
+    }
   }
+  const ranges = deletionRangesForBlocks(view.state.doc, positions);
+  if (ranges.length === 0) return;
+
   try {
-    const tr = view.state.tr.delete(from, to);
+    const tr = view.state.tr;
+    for (let i = ranges.length - 1; i >= 0; i -= 1) {
+      tr.delete(ranges[i].from, ranges[i].to);
+    }
     const at = tr.mapping.map(plan.from);
-    tr.replaceWith(at, tr.mapping.map(plan.to), plan.insert);
+    const to = tr.mapping.map(plan.to);
+    tr.replaceWith(at, to, plan.insert);
+
+    if (drag.multi) {
+      // Keep the moved group selected so the user can drag or format again right away.
+      const movedPositions: number[] = [];
+      let cursor = at;
+      for (const inserted of plan.insert) {
+        if (LIST_TYPES.has(inserted.type.name)) {
+          inserted.forEach((_item, offset) => {
+            movedPositions.push(cursor + 1 + offset);
+          });
+        } else if (inserted.type.name === "columns") {
+          // Dropped beside a block into a new column: clear block selection.
+        } else if (inserted.type.name === "column") {
+          inserted.forEach((child, offset) => {
+            const childPos = cursor + 1 + offset;
+            if (LIST_TYPES.has(child.type.name)) {
+              child.forEach((_item, itemOffset) => {
+                movedPositions.push(childPos + 1 + itemOffset);
+              });
+            } else {
+              movedPositions.push(childPos);
+            }
+          });
+        } else {
+          movedPositions.push(cursor);
+        }
+        cursor += inserted.nodeSize;
+      }
+      tr.setMeta(blockSelectionKey, {
+        positions: movedPositions,
+        anchor: movedPositions[0] ?? null,
+      });
+      tr.setMeta("keepBlockSelection", true);
+    }
+
     const inside = Math.min(at + 1, tr.doc.content.size);
     tr.setSelection(TextSelection.near(tr.doc.resolve(inside)));
     view.dispatch(tr.scrollIntoView());

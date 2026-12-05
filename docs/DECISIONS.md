@@ -1106,3 +1106,23 @@ from now on, so the rules must be published before the app.
 
 Gallery cards (D75) show the cover, else the note's background, else the device background, else a tint, each with
 its frame. Images (D79) and the daily cleanup (D78) count a cover link as a use of an uploaded image.
+
+## D84 — Multi-block selection, group drag and group styling (2026-12-06)
+
+Multiple blocks (including individual list lines and blocks inside columns) can be selected together without
+interfering with normal text selection. Selection is stored as sorted non-overlapping block positions in a
+ProseMirror plugin (`blockSelection`) and highlighted with `.block-selected` node decorations rather than
+stretching a native `TextSelection`, so non-contiguous blocks are supported and browser text selection never
+competes with block selection.
+
+- Selection methods: drag a marquee box starting from the background around the page or the empty gutter/space
+  outside the text (dragging inside text stays normal text selection); `Shift+Click` on `⠿` selects a range;
+  `Cmd/Ctrl+Click` on `⠿` toggles individual blocks; `Esc` from a multi-block text selection promotes it to
+  block selection (`Esc` again clears it).
+- Group drag: dragging `⠿` on any selected block moves the whole group in one undoable transaction (grouping
+  consecutive list lines from the same list, supporting list drops and side-by-side column drops) and keeps the
+  moved blocks selected.
+- Group styling & actions: clicking `⠿` on a selected group opens the Block Action Menu for the group (Turn into,
+  Duplicate, Move to, Delete). Both the top toolbar and a floating selection bar above the group apply inline
+  formatting (Bold, Italic, Underline, Font, Text color, Highlight, Alignment) across every selected block in one
+  undoable transaction; `Backspace`/`Delete`, `Mod+B/I/U`, and `Mod+D` act on the group.

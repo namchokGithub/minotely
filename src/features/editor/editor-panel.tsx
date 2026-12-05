@@ -110,6 +110,7 @@ import { canAddChild } from "@/features/notes/tree";
 import { DocumentOutline } from "./document-outline";
 import { BlockControls } from "./block-controls";
 import { BlockDragDrop } from "./block-drag";
+import { BlockSelection } from "./block-selection";
 import { GhostSuggest, setGhostSuggestEnabled } from "./ghost-suggest";
 import {
   loadWordStats,
@@ -375,12 +376,14 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     );
   });
   const [pageColumn, setPageColumn] = useState<HTMLDivElement | null>(null);
+  const [scrollArea, setScrollArea] = useState<HTMLDivElement | null>(null);
   const editor = useEditor({
     // Copied plain text: one line break between blocks, like Copy as text was (D52).
     coreExtensionOptions: { clipboardTextSerializer: { blockSeparator: "\n" } },
     extensions: [
       ...spellingExtensions,
       SlashCommand.configure({ store: slashStore }),
+      BlockSelection,
       BlockDragDrop,
       GhostSuggest,
       FindReplace,
@@ -940,6 +943,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
           onCloseAutoFocus={openRequestedBackground}
         >
           <div
+            ref={setScrollArea}
             // Image files dropped beside the text (title, margins, empty space
             // below): added at the nearest place instead of opening in the browser (D76).
             onDragOver={(event) => {
@@ -1143,6 +1147,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                       <BlockControls
                         editor={editor}
                         container={pageColumn}
+                        scrollContainer={scrollArea}
                         uid={uid}
                         noteId={note.id}
                         bookId={note.bookId}

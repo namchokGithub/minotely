@@ -1,13 +1,14 @@
 import type { Editor } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
 import { NodeSelection } from "@tiptap/pm/state";
+import { getSelectedBlockPositions } from "./block-selection";
 import { EditorToolbar } from "./editor-toolbar";
 
 /**
  * Floating toolbar over a text selection (D48): Bold, Italic, Text color,
  * Highlight and Link, the same controls as the top toolbar. Not shown for an
- * empty selection, a whole selected block, inside code blocks, or on a link
- * (the link bar shows there).
+ * empty selection, a whole selected block, a multi-block selection, inside
+ * code blocks, or on a link (the link bar shows there).
  */
 export function FloatingToolbar({ editor }: { editor: Editor }) {
   return (
@@ -18,6 +19,7 @@ export function FloatingToolbar({ editor }: { editor: Editor }) {
         e.isEditable &&
         !state.selection.empty &&
         !(state.selection instanceof NodeSelection) &&
+        getSelectedBlockPositions(state).length === 0 &&
         !e.isActive("codeBlock") &&
         !e.isActive("link")
       }

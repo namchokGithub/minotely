@@ -34,6 +34,17 @@ import { HIGHLIGHT_COLORS, TEXT_COLORS } from "./extensions";
 import { insertOrEditLink } from "./links";
 import { insertImage } from "./image-upload";
 import { TEXT_ALIGNS, type TextAlign } from "./text-align";
+import {
+  applyMarkToSelectedBlocks,
+  applyTextAlignToSelectedBlocks,
+  applyTextStyleToSelectedBlocks,
+  blocksHaveMark,
+  blocksTextAlign,
+  blocksTextStyleAttr,
+  getSelectedBlockPositions,
+  turnSelectedBlocksInto,
+} from "./block-selection";
+import { BLOCK_TYPE_LIST } from "./block-types";
 import { Fragment } from "react";
 import { FONT_GROUPS, isFontFamily } from "@/features/settings/fonts";
 
@@ -52,26 +63,48 @@ export function EditorToolbar({
 }) {
   const state = useEditorState({
     editor,
-    selector: ({ editor: e }) => ({
-      bold: e.isActive("bold"),
-      italic: e.isActive("italic"),
-      underline: e.isActive("underline") || e.isActive("inserted"),
-      superscript: e.isActive("superscript"),
-      subscript: e.isActive("subscript"),
-      kbd: e.isActive("kbd"),
-      highlight: e.isActive("highlight"),
-      color: e.getAttributes("textStyle").color as string | undefined,
-      font: e.getAttributes("textStyle").font as unknown,
-      codeBlock: e.isActive("codeBlock"),
-      table: e.isActive("table"),
-      taskList: e.isActive("taskList"),
-      link: e.isActive("link"),
-      align: (e.getAttributes("paragraph").textAlign ??
-        e.getAttributes("heading").textAlign ??
-        "left") as TextAlign,
-    }),
+    selector: ({ editor: e }) => {
+      const hasBlocks = getSelectedBlockPositions(e.state).length > 0;
+      return {
+        hasBlocks,
+        bold: hasBlocks ? blocksHaveMark(e.state, "bold") : e.isActive("bold"),
+        italic: hasBlocks
+          ? blocksHaveMark(e.state, "italic")
+          : e.isActive("italic"),
+        underline: hasBlocks
+          ? blocksHaveMark(e.state, "underline") ||
+            blocksHaveMark(e.state, "inserted")
+          : e.isActive("underline") || e.isActive("inserted"),
+        superscript: hasBlocks
+          ? blocksHaveMark(e.state, "superscript")
+          : e.isActive("superscript"),
+        subscript: hasBlocks
+          ? blocksHaveMark(e.state, "subscript")
+          : e.isActive("subscript"),
+        kbd: hasBlocks ? blocksHaveMark(e.state, "kbd") : e.isActive("kbd"),
+        highlight: hasBlocks
+          ? blocksHaveMark(e.state, "highlight")
+          : e.isActive("highlight"),
+        color: hasBlocks
+          ? blocksTextStyleAttr(e.state, "color")
+          : (e.getAttributes("textStyle").color as string | undefined),
+        font: hasBlocks
+          ? blocksTextStyleAttr(e.state, "font")
+          : (e.getAttributes("textStyle").font as unknown),
+        codeBlock: e.isActive("codeBlock"),
+        table: e.isActive("table"),
+        taskList: e.isActive("taskList"),
+        link: e.isActive("link"),
+        align: hasBlocks
+          ? blocksTextAlign(e.state)
+          : ((e.getAttributes("paragraph").textAlign ??
+              e.getAttributes("heading").textAlign ??
+              "left") as TextAlign),
+      };
+    },
   });
   const chain = () => editor.chain().focus();
+  const hasBlocks = () => getSelectedBlockPositions(editor.state).length > 0;
 
   return (
     <fieldset disabled={disabled} className="contents">
@@ -84,7 +117,11 @@ export function EditorToolbar({
           label="Bold"
           keys="Mod+B"
           active={state.bold}
-          onClick={() => chain().toggleBold().run()}
+          onClick={() =>
+            hasBlocks()
+              ? applyMarkToSelectedBlocks(editor, "bold")
+              : chain().toggleBold().run()
+          }
         >
           <Bold />
         </ToolButton>
@@ -92,7 +129,11 @@ export function EditorToolbar({
           label="Italic"
           keys="Mod+I"
           active={state.italic}
-          onClick={() => chain().toggleItalic().run()}
+          onClick={() =>
+            hasBlocks()
+              ? applyMarkToSelectedBlocks(editor, "italic")
+              : chain().toggleItalic().run()
+          }
         >
           <Italic />
         </ToolButton>
@@ -103,12 +144,27 @@ export function EditorToolbar({
               label="Underline"
               keys="Mod+U"
               active={state.underline}
-              onClick={() =>
+              onClick={() => {
+                if (hasBlocks()) {
+                  if (blocksHaveMark(editor.state, "inserted")) {
+                    applyMarkToSelectedBlocks(
+                      editor,
+                      "inserted",
+                      undefined,
+                      "unset",
+                    );
+                  } else {
+                    applyMarkToSelectedBlocks(editor, "underline");
+                  }
+                  return;
+                }
                 // `<ins>` from GitHub Markdown is underline too: one button clears either.
-                editor.isActive("inserted")
-                  ? chain().unsetMark("inserted").run()
-                  : chain().toggleUnderline().run()
-              }
+                if (editor.isActive("inserted")) {
+                  chain().unsetMark("inserted").run();
+                } else {
+                  chain().toggleUnderline().run();
+                }
+              }}
             >
               <Underline />
             </ToolButton>
@@ -116,7 +172,11 @@ export function EditorToolbar({
               label="Superscript"
               keys="Mod+."
               active={state.superscript}
-              onClick={() => chain().toggleSuperscript().run()}
+              onClick={() =>
+                hasBlocks()
+                  ? applyMarkToSelectedBlocks(editor, "superscript")
+                  : chain().toggleSuperscript().run()
+              }
             >
               <Superscript />
             </ToolButton>
@@ -124,7 +184,11 @@ export function EditorToolbar({
               label="Subscript"
               keys="Mod+,"
               active={state.subscript}
-              onClick={() => chain().toggleSubscript().run()}
+              onClick={() =>
+                hasBlocks()
+                  ? applyMarkToSelectedBlocks(editor, "subscript")
+                  : chain().toggleSubscript().run()
+              }
             >
               <Subscript />
             </ToolButton>
@@ -132,7 +196,11 @@ export function EditorToolbar({
               label="Keyboard key"
               keys="Mod+Shift+K"
               active={state.kbd}
-              onClick={() => chain().toggleKbd().run()}
+              onClick={() =>
+                hasBlocks()
+                  ? applyMarkToSelectedBlocks(editor, "kbd")
+                  : chain().toggleKbd().run()
+              }
             >
               <Keyboard />
             </ToolButton>
@@ -151,7 +219,13 @@ export function EditorToolbar({
             </ToolButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-auto min-w-56">
-            <DropdownMenuItem onSelect={() => chain().unsetTextFont().run()}>
+            <DropdownMenuItem
+              onSelect={() =>
+                hasBlocks()
+                  ? applyTextStyleToSelectedBlocks(editor, "font", null)
+                  : chain().unsetTextFont().run()
+              }
+            >
               Default (note font)
               {!isFontFamily(state.font) && " ✓"}
             </DropdownMenuItem>
@@ -162,7 +236,15 @@ export function EditorToolbar({
                 {group.fonts.map((font) => (
                   <DropdownMenuItem
                     key={font.value}
-                    onSelect={() => chain().setTextFont(font.value).run()}
+                    onSelect={() =>
+                      hasBlocks()
+                        ? applyTextStyleToSelectedBlocks(
+                            editor,
+                            "font",
+                            font.value,
+                          )
+                        : chain().setTextFont(font.value).run()
+                    }
                   >
                     {font.label}
                     {state.font === font.value && " ✓"}
@@ -185,7 +267,11 @@ export function EditorToolbar({
             {TEXT_COLORS.map((c) => (
               <DropdownMenuItem
                 key={c.value}
-                onSelect={() => chain().setColor(c.value).run()}
+                onSelect={() =>
+                  hasBlocks()
+                    ? applyTextStyleToSelectedBlocks(editor, "color", c.value)
+                    : chain().setColor(c.value).run()
+                }
               >
                 <span
                   className="size-3 rounded-full"
@@ -195,7 +281,13 @@ export function EditorToolbar({
               </DropdownMenuItem>
             ))}
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => chain().unsetColor().run()}>
+            <DropdownMenuItem
+              onSelect={() =>
+                hasBlocks()
+                  ? applyTextStyleToSelectedBlocks(editor, "color", null)
+                  : chain().unsetColor().run()
+              }
+            >
               Default
             </DropdownMenuItem>
           </DropdownMenuContent>
@@ -216,7 +308,16 @@ export function EditorToolbar({
             {HIGHLIGHT_COLORS.map((c) => (
               <DropdownMenuItem
                 key={c.value}
-                onSelect={() => chain().setHighlight({ color: c.value }).run()}
+                onSelect={() =>
+                  hasBlocks()
+                    ? applyMarkToSelectedBlocks(
+                        editor,
+                        "highlight",
+                        { color: c.value },
+                        "set",
+                      )
+                    : chain().setHighlight({ color: c.value }).run()
+                }
               >
                 <span
                   className="size-3 rounded-sm"
@@ -226,7 +327,18 @@ export function EditorToolbar({
               </DropdownMenuItem>
             ))}
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => chain().unsetHighlight().run()}>
+            <DropdownMenuItem
+              onSelect={() =>
+                hasBlocks()
+                  ? applyMarkToSelectedBlocks(
+                      editor,
+                      "highlight",
+                      undefined,
+                      "unset",
+                    )
+                  : chain().unsetHighlight().run()
+              }
+            >
               None
             </DropdownMenuItem>
           </DropdownMenuContent>
@@ -252,7 +364,11 @@ export function EditorToolbar({
               return (
                 <DropdownMenuItem
                   key={value}
-                  onSelect={() => chain().setTextAlign(value).run()}
+                  onSelect={() =>
+                    hasBlocks()
+                      ? applyTextAlignToSelectedBlocks(editor, value)
+                      : chain().setTextAlign(value).run()
+                  }
                 >
                   <Icon /> {label}
                   {state.align === value && " ✓"}
@@ -267,7 +383,14 @@ export function EditorToolbar({
             label="Checklist"
             keys="Mod+Shift+9"
             active={state.taskList}
-            onClick={() => chain().toggleTaskList().run()}
+            onClick={() => {
+              if (hasBlocks()) {
+                const todo = BLOCK_TYPE_LIST.find((t) => t.id === "todo");
+                if (todo) turnSelectedBlocksInto(editor, todo);
+                return;
+              }
+              chain().toggleTaskList().run();
+            }}
           >
             <ListTodo />
           </ToolButton>
@@ -286,7 +409,14 @@ export function EditorToolbar({
               label="Code block"
               keys="Mod+Alt+C"
               active={state.codeBlock}
-              onClick={() => chain().toggleCodeBlock().run()}
+              onClick={() => {
+                if (hasBlocks()) {
+                  const code = BLOCK_TYPE_LIST.find((t) => t.id === "code");
+                  if (code) turnSelectedBlocksInto(editor, code);
+                  return;
+                }
+                chain().toggleCodeBlock().run();
+              }}
             >
               <Code2 />
             </ToolButton>
