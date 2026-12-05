@@ -30,7 +30,7 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
 - Headings, bulleted / numbered lists, checklists, quotes, callouts, GitHub alerts, hidden comments, tables,
   dividers, line breaks.
 - Bold, italic, underline, highlight, inline code, keyboard key, sub/superscript, text color, text font,
-  alignment, links with an edit bar.
+  alignment, paragraph indent (Tab / Shift+Tab), links with an edit bar.
 - Blocks: `/` menu, `+` to add, `⠿` to drag or open actions (duplicate, delete, turn into, move to another note,
   copy link to block, side by side, unwrap columns).
 - Columns: 2–4 side by side; they stack on phones.
@@ -222,6 +222,7 @@ version.
 | Sync now                  | Mod+S                 |
 | Paste as plain text       | Mod+Shift+V           |
 | Copy as Markdown          | Mod+Alt+Shift+C       |
+| Indent / outdent          | Tab / Shift+Tab       |
 | Accept suggestion         | Tab                   |
 
 ---

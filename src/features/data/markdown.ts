@@ -12,7 +12,7 @@ const getManager = () =>
 /**
  * Convert only the note body; the title stays in its own field. With
  * `keepStyles` (Raw Markdown mode and the conflict view), what Markdown has
- * no syntax for is kept so switching back restores it: aligned lines and
+ * no syntax for is kept so switching back restores it: aligned or indented lines and
  * lines with a text font or color are written as HTML, a code block's own
  * theme as `theme=…` after its language. Exports and copies leave it out.
  */
@@ -34,10 +34,11 @@ const RAW_PLACEHOLDER = /MINOTELYRAWBLOCK(\d+)X/g;
 const TEXT_BLOCKS = new Set(["paragraph", "heading"]);
 const CELLS = new Set(["tableCell", "tableHeader"]);
 
-/** A line whose look Markdown cannot write: alignment, or a text font or color. */
+/** A line whose look Markdown cannot write: alignment, indent, or a text font or color. */
 function needsHtml(node: JSONContent): boolean {
   const align = node.attrs?.textAlign;
   if (align === "center" || align === "right") return true;
+  if (Number(node.attrs?.indent) > 0) return true;
   const styled = (child: JSONContent): boolean =>
     (child.marks ?? []).some(
       (mark) =>

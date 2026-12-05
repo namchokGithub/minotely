@@ -1002,6 +1002,7 @@ Cloudinary, then its record. Files without a record get one. `unusedSince` is wr
 app never writes it, and the Security Rules need no change.
 
 Safety:
+
 - Report only until the repository Variable `CLEANUP_DELETE` is `true`; a manual run also needs its "delete"
   box. Report-only runs still set and clear `unusedSince`, so the 30 days start counting.
 - An account whose notes cannot be read is skipped, never treated as having no references.
@@ -1074,3 +1075,14 @@ use the layout height. Floating toolbars stay inside the page and scale with it 
 Known limit: dragging an image's resize handle at a zoom other than 100% changes its size faster or slower than
 the pointer moves (Tiptap's resize mixes screen and layout pixels).
 
+## D82 — Paragraph indent with Tab (2026-12-05)
+
+Tab indents the selected paragraphs one level (2rem, up to 4), Shift+Tab moves them back. It is an `indent`
+attribute on paragraphs only (not headings), stored in the note content and drawn by CSS from `data-indent`; it is
+horizontal, so Lined paper rows stay (D40). Like alignment (D67), Raw Markdown mode keeps it by writing the line as
+HTML (D73), and copy as Markdown and exports leave it out. No Firestore field, so no rules change.
+
+The keymap runs after the suggestion, `/` menu, table and list keymaps, so Tab still accepts a suggestion, picks
+from the menu, moves between cells and nests a list item. In an editable note Tab is always taken, even with
+nothing to indent (the first item of a list, a code block), so focus no longer jumps out of the editor; a locked
+note leaves Tab to the browser.

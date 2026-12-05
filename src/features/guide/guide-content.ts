@@ -134,6 +134,13 @@ export const GUIDE: GuideSection[] = [
           "Left, center or right for paragraphs and headings. Kept in Markdown mode; left out of exports.",
       },
       {
+        title: "Indent",
+        detail:
+          "Tab indents the paragraph (up to 4 levels), Shift+Tab moves it back. In a list, Tab nests the item under the one above. Kept in Markdown mode; left out of exports.",
+        keys: ["Tab", "Shift+Tab"],
+        desktop: true,
+      },
+      {
         title: "Right-click in the editor",
         detail:
           "Find in note, Save, copy as Markdown or plain text, spell check, suggestions, export.",

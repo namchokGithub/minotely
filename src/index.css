@@ -257,6 +257,19 @@ body {
   .minotely-editor p.is-editor-empty:first-child::before {
     @apply pointer-events-none float-left h-0 text-muted-foreground/60 content-[attr(data-placeholder)];
   }
+  /* Paragraph indent (D82): 2rem per level, horizontal only, so Lined rows stay. */
+  .minotely-editor p[data-indent="1"] {
+    padding-inline-start: 2rem;
+  }
+  .minotely-editor p[data-indent="2"] {
+    padding-inline-start: 4rem;
+  }
+  .minotely-editor p[data-indent="3"] {
+    padding-inline-start: 6rem;
+  }
+  .minotely-editor p[data-indent="4"] {
+    padding-inline-start: 8rem;
+  }
 }
 
 /*
