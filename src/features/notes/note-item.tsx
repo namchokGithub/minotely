@@ -65,6 +65,7 @@ import { getVaultKey } from "@/features/vault/vault-session";
 import { openVault } from "@/features/vault/vault-request";
 import { usePageBackground } from "@/features/editor/page-background";
 import { BackgroundLayer, FramedImage } from "@/features/editor/framed-image";
+import { httpsUrl } from "./note-background";
 import type { Note, NoteSort, NoteView } from "./types";
 import { requestPageLink } from "./page-link-request";
 import { NoteDetailsDialog } from "./note-details-dialog";
@@ -637,17 +638,21 @@ function StatusIcons({ note }: { note: Note }) {
  */
 function NoteCover({ note }: { note: Note }) {
   const deviceBackground = usePageBackground(useUid());
+  const background = note.background ?? deviceBackground;
+  const bgImage = httpsUrl(background.imageUrl);
   return (
     <span className="relative block h-20 shrink-0 overflow-hidden bg-muted">
       {note.cover ? (
         <FramedImage url={note.cover.imageUrl} frame={note.cover} />
+      ) : bgImage ? (
+        <FramedImage url={bgImage} frame={background} />
       ) : (
-        <BackgroundLayer background={note.background ?? deviceBackground} />
+        <BackgroundLayer background={background} />
       )}
       {note.icon && (
         <span
           aria-hidden="true"
-          className="absolute bottom-1.5 left-3 text-2xl leading-none"
+          className="absolute bottom-1.5 left-2.5 flex size-9 items-center justify-center rounded-full bg-background text-xl leading-none shadow-xs ring-1 ring-border/50"
         >
           {note.icon}
         </span>
