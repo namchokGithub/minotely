@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { HintTooltip } from "@/components/ui/tooltip";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -529,26 +530,28 @@ function BlockSelectionBar({
       <span aria-hidden="true" className="h-4 w-px bg-border" />
       <EditorToolbar editor={editor} inline />
       <span aria-hidden="true" className="h-4 w-px bg-border" />
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-label="Delete selected blocks"
-        title={`Delete (${isMac ? "⌫" : "Del"})`}
-        className="text-muted-foreground hover:text-destructive"
-        onClick={() => deleteSelectedBlocks(editor.view)}
-      >
-        <Trash2 />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-label="Clear block selection"
-        title="Clear selection (Esc)"
-        className="text-muted-foreground"
-        onClick={() => clearBlockSelection(editor.view)}
-      >
-        <X />
-      </Button>
+      <HintTooltip label="Delete selected blocks" side="top">
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Delete selected blocks"
+          className="text-muted-foreground hover:text-destructive"
+          onClick={() => deleteSelectedBlocks(editor.view)}
+        >
+          <Trash2 />
+        </Button>
+      </HintTooltip>
+      <HintTooltip label="Clear selection (Esc)" side="top">
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Clear block selection"
+          className="text-muted-foreground"
+          onClick={() => clearBlockSelection(editor.view)}
+        >
+          <X />
+        </Button>
+      </HintTooltip>
     </div>
   );
 }

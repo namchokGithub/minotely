@@ -15,6 +15,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { HintTooltip } from "@/components/ui/tooltip";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -453,37 +454,38 @@ export function TableControls({ editor, container }: TableControlsProps) {
         }}
       >
         {ALIGN_OPTIONS.map(({ value, label, icon: Icon }) => (
+          <HintTooltip key={value} label={label} side="top">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label={label}
+              aria-pressed={activeAlign === value}
+              className={cn(
+                "size-6 text-muted-foreground",
+                activeAlign === value && "bg-muted text-foreground",
+              )}
+              onClick={() =>
+                setColumnAlign(editor.view, cursor.tablePos, colIndex, value)
+              }
+            >
+              <Icon className="size-3.5" />
+            </Button>
+          </HintTooltip>
+        ))}
+        <span aria-hidden="true" className="mx-0.5 h-3.5 w-px bg-border" />
+        <HintTooltip label="Delete table" side="top">
           <Button
-            key={value}
             type="button"
             variant="ghost"
             size="icon-sm"
-            aria-label={label}
-            title={label}
-            aria-pressed={activeAlign === value}
-            className={cn(
-              "size-6 text-muted-foreground",
-              activeAlign === value && "bg-muted text-foreground",
-            )}
-            onClick={() =>
-              setColumnAlign(editor.view, cursor.tablePos, colIndex, value)
-            }
+            aria-label="Delete table"
+            className="size-6 text-muted-foreground hover:text-destructive"
+            onClick={() => deleteTableAt(editor.view, cursor.tablePos)}
           >
-            <Icon className="size-3.5" />
+            <Trash2 className="size-3.5" />
           </Button>
-        ))}
-        <span aria-hidden="true" className="mx-0.5 h-3.5 w-px bg-border" />
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Delete table"
-          title="Delete table"
-          className="size-6 text-muted-foreground hover:text-destructive"
-          onClick={() => deleteTableAt(editor.view, cursor.tablePos)}
-        >
-          <Trash2 className="size-3.5" />
-        </Button>
+        </HintTooltip>
       </div>
 
       {/* Column Handle: drag to reorder column, click for column menu. */}

@@ -13,6 +13,7 @@ import {
   WrapText,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { HintTooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { isUploadConfigured } from "@/lib/cloudinary";
 import { IMAGE_ALIGNS, type ImageAlign } from "./image";
@@ -127,79 +128,86 @@ export function ImageToolbar({ editor }: { editor: Editor }) {
         IMAGE_ALIGNS.map(({ value, label }) => {
           const Icon = ALIGN_ICON[value];
           return (
-            <Button
-              key={value}
-              variant="ghost"
-              size="icon-sm"
-              aria-label={label}
-              title={label}
-              aria-pressed={align === value}
-              className={cn(align === value && "bg-muted text-foreground")}
-              onClick={() => setAlign(value)}
-            >
-              <Icon />
-            </Button>
+            <HintTooltip key={value} label={label} side="top">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={label}
+                aria-pressed={align === value}
+                className={cn(align === value && "bg-muted text-foreground")}
+                onClick={() => setAlign(value)}
+              >
+                <Icon />
+              </Button>
+            </HintTooltip>
           );
         })}
       {!uploading && (
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={
+        <HintTooltip
+          label={
             isInline ? "Convert to block image" : "Convert to inline image"
           }
-          title={
-            isInline
-              ? "Convert to block image"
-              : "Convert to inline image (flow side by side)"
-          }
-          onClick={() =>
-            isInline
-              ? convertInlineToBlock(editor)
-              : convertBlockToInline(editor)
-          }
+          side="top"
         >
-          {isInline ? <RectangleHorizontal /> : <WrapText />}
-        </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={
+              isInline ? "Convert to block image" : "Convert to inline image"
+            }
+            onClick={() =>
+              isInline
+                ? convertInlineToBlock(editor)
+                : convertBlockToInline(editor)
+            }
+          >
+            {isInline ? <RectangleHorizontal /> : <WrapText />}
+          </Button>
+        </HintTooltip>
       )}
       {!uploading && (
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Edit image URL"
-          title="Edit image URL"
-          onClick={() => editImageUrl(editor)}
-        >
-          <Link2 />
-        </Button>
+        <HintTooltip label="Edit image URL" side="top">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Edit image URL"
+            onClick={() => editImageUrl(editor)}
+          >
+            <Link2 />
+          </Button>
+        </HintTooltip>
       )}
       {!uploading && isUploadConfigured() && !uploadStorage(editor).blocked && (
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Replace image"
-          title="Replace image (upload a file)"
-          onClick={() => replaceImageFile(editor, editor.state.selection.from)}
-        >
-          <ImageUp />
-        </Button>
+        <HintTooltip label="Replace image" side="top">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Replace image"
+            onClick={() =>
+              replaceImageFile(editor, editor.state.selection.from)
+            }
+          >
+            <ImageUp />
+          </Button>
+        </HintTooltip>
       )}
       {!uploading && topLevel && (
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Side by side with the next block"
-          title="Side by side with the next block"
-          onClick={() =>
-            editor
-              .chain()
-              .focus()
-              .setSideBySide(editor.state.selection.from)
-              .run()
-          }
-        >
-          <Columns2 />
-        </Button>
+        <HintTooltip label="Side by side with next" side="top">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Side by side with the next block"
+            onClick={() =>
+              editor
+                .chain()
+                .focus()
+                .setSideBySide(editor.state.selection.from)
+                .run()
+            }
+          >
+            <Columns2 />
+          </Button>
+        </HintTooltip>
       )}
     </BubbleMenu>
   );

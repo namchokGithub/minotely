@@ -23,6 +23,7 @@ import {
   Underline,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { HintTooltip } from "@/components/ui/tooltip";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -181,6 +182,7 @@ export function EditorToolbar({
         <ToolButton
           label="Bold"
           keys="Mod+B"
+          side={inline ? "top" : "bottom"}
           active={state.bold}
           onClick={() =>
             hasBlocks()
@@ -193,6 +195,7 @@ export function EditorToolbar({
         <ToolButton
           label="Italic"
           keys="Mod+I"
+          side={inline ? "top" : "bottom"}
           active={state.italic}
           onClick={() =>
             hasBlocks()
@@ -258,15 +261,17 @@ export function EditorToolbar({
 
         {/* Font of the selected text (D69), in both toolbars. */}
         <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <ToolButton
-              menu
-              label="Text font"
-              active={isFontFamily(state.font)}
-            >
-              <Type />
-            </ToolButton>
-          </DropdownMenuTrigger>
+          <HintTooltip label="Text font" side={inline ? "top" : "bottom"}>
+            <DropdownMenuTrigger asChild>
+              <ToolButton
+                menu
+                label="Text font"
+                active={isFontFamily(state.font)}
+              >
+                <Type />
+              </ToolButton>
+            </DropdownMenuTrigger>
+          </HintTooltip>
           <DropdownMenuContent align="start" className="w-auto min-w-56">
             <DropdownMenuItem
               onSelect={() =>
@@ -305,13 +310,15 @@ export function EditorToolbar({
         </DropdownMenu>
 
         <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <ToolButton menu label="Text color" active={Boolean(state.color)}>
-              <Palette
-                style={state.color ? { color: state.color } : undefined}
-              />
-            </ToolButton>
-          </DropdownMenuTrigger>
+          <HintTooltip label="Text color" side={inline ? "top" : "bottom"}>
+            <DropdownMenuTrigger asChild>
+              <ToolButton menu label="Text color" active={Boolean(state.color)}>
+                <Palette
+                  style={state.color ? { color: state.color } : undefined}
+                />
+              </ToolButton>
+            </DropdownMenuTrigger>
+          </HintTooltip>
           <DropdownMenuContent align="start" className="w-auto min-w-44">
             {TEXT_COLORS.map((c) => (
               <DropdownMenuItem
@@ -343,16 +350,22 @@ export function EditorToolbar({
         </DropdownMenu>
 
         <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <ToolButton
-              menu
-              label="Highlight"
-              keys="Mod+Shift+H"
-              active={state.highlight}
-            >
-              <Highlighter />
-            </ToolButton>
-          </DropdownMenuTrigger>
+          <HintTooltip
+            label="Highlight"
+            keys="Mod+Shift+H"
+            side={inline ? "top" : "bottom"}
+          >
+            <DropdownMenuTrigger asChild>
+              <ToolButton
+                menu
+                label="Highlight"
+                keys="Mod+Shift+H"
+                active={state.highlight}
+              >
+                <Highlighter />
+              </ToolButton>
+            </DropdownMenuTrigger>
+          </HintTooltip>
           <DropdownMenuContent align="start" className="w-auto min-w-44">
             {HIGHLIGHT_COLORS.map((c) => (
               <DropdownMenuItem
@@ -395,18 +408,20 @@ export function EditorToolbar({
 
         {/* Text alignment (D67): in the top and the floating toolbar. */}
         <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <ToolButton
-              menu
-              label="Text alignment"
-              active={state.align !== "left"}
-            >
-              {(() => {
-                const Icon = ALIGN_ICON[state.align];
-                return <Icon />;
-              })()}
-            </ToolButton>
-          </DropdownMenuTrigger>
+          <HintTooltip label="Text alignment" side={inline ? "top" : "bottom"}>
+            <DropdownMenuTrigger asChild>
+              <ToolButton
+                menu
+                label="Text alignment"
+                active={state.align !== "left"}
+              >
+                {(() => {
+                  const Icon = ALIGN_ICON[state.align];
+                  return <Icon />;
+                })()}
+              </ToolButton>
+            </DropdownMenuTrigger>
+          </HintTooltip>
           <DropdownMenuContent align="start" className="w-auto min-w-40">
             {TEXT_ALIGNS.map(({ value, label }) => {
               const Icon = ALIGN_ICON[value];
@@ -462,6 +477,7 @@ export function EditorToolbar({
         <ToolButton
           label="Link"
           keys="Mod+K"
+          side={inline ? "top" : "bottom"}
           active={state.link}
           onClick={() => insertOrEditLink(editor)}
         >
@@ -469,11 +485,13 @@ export function EditorToolbar({
         </ToolButton>
         {inline && (
           <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <ToolButton menu label="More formatting" active={moreActive}>
-                <MoreHorizontal />
-              </ToolButton>
-            </DropdownMenuTrigger>
+            <HintTooltip label="More formatting" side="top">
+              <DropdownMenuTrigger asChild>
+                <ToolButton menu label="More formatting" active={moreActive}>
+                  <MoreHorizontal />
+                </ToolButton>
+              </DropdownMenuTrigger>
+            </HintTooltip>
             <DropdownMenuContent align="end" className="w-52">
               <DropdownMenuItem onSelect={toggleUnderline}>
                 <Underline /> Underline{state.underline && " ✓"}
@@ -542,11 +560,13 @@ export function EditorToolbar({
             </ToolButton>
 
             <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <ToolButton menu label="Table" active={state.table}>
-                  <TableIcon />
-                </ToolButton>
-              </DropdownMenuTrigger>
+              <HintTooltip label="Table" side="bottom">
+                <DropdownMenuTrigger asChild>
+                  <ToolButton menu label="Table" active={state.table}>
+                    <TableIcon />
+                  </ToolButton>
+                </DropdownMenuTrigger>
+              </HintTooltip>
               <DropdownMenuContent align="start" className="w-auto min-w-44">
                 <DropdownMenuItem
                   onSelect={() =>
@@ -604,26 +624,33 @@ function ToolButton({
   className,
   menu = false,
   keys,
+  side = "bottom",
   ...props
 }: ComponentProps<typeof Button> & {
   label: string;
   active: boolean;
-  /** Opens a menu: no pressed state. */
+  /** Opens a menu: no pressed state (tooltip wraps the DropdownMenuTrigger instead). */
   menu?: boolean;
   /** Keyboard shortcut, e.g. "Mod+B" (shown in the tooltip and aria-keyshortcuts). */
   keys?: string;
+  side?: "top" | "bottom";
 }) {
   const hint = keys ? shortcut(keys) : null;
-  return (
+  const button = (
     <Button
       variant="ghost"
       size="icon-sm"
       aria-label={label}
       aria-keyshortcuts={hint?.aria}
-      title={hint ? `${label} (${hint.label})` : label}
       aria-pressed={menu ? undefined : active}
       className={cn(active && "bg-muted text-foreground", className)}
       {...props}
     />
+  );
+  if (menu) return button;
+  return (
+    <HintTooltip label={label} keys={keys} side={side}>
+      {button}
+    </HintTooltip>
   );
 }
