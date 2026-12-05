@@ -214,7 +214,8 @@ const railLinkClass = ({ isActive }: { isActive: boolean }) =>
   );
 
 /**
- * Collapsed Library (D44): one icon per book, in Library order, then Trash.
+ * Collapsed Library (D44): one icon per book, in Library order, then Trash
+ * and the Data and security menu (the footer's gear).
  * A click opens the book without expanding the column; hovering shows its name.
  */
 function BookRailLinks({
@@ -255,6 +256,9 @@ function BookRailLinks({
         >
           <Trash2 className="size-4" />
         </NavLink>
+        <div className="mt-0.5 flex justify-center">
+          <DataMenu side="right" />
+        </div>
       </div>
     </>
   );

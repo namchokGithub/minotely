@@ -27,7 +27,8 @@ import { exportBackup, importBackup, parseBackup } from "./backup";
 import { downloadFile } from "./download";
 
 /** Library-wide JSON backup: export everything, import as new books and notes. */
-export function DataMenu() {
+/** `side="right"` opens it beside the collapsed Library rail (D44); the footer opens it upward. */
+export function DataMenu({ side = "top" }: { side?: "top" | "right" }) {
   const uid = useUid();
   const fileInput = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -91,7 +92,11 @@ export function DataMenu() {
             <Settings2 />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" side="top" className="w-auto min-w-44">
+        <DropdownMenuContent
+          align="end"
+          side={side}
+          className="w-auto min-w-44"
+        >
           <DropdownMenuLabel>Backup (JSON)</DropdownMenuLabel>
           <DropdownMenuItem onSelect={() => void handleExport()}>
             <Download /> Export all
