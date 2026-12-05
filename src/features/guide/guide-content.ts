@@ -207,6 +207,11 @@ export const GUIDE: GuideSection[] = [
         detail:
           "Same menu → Theme for this block, or Page appearance → Code theme for this device.",
       },
+      {
+        title: "Copy and delete",
+        detail:
+          "Buttons at the block's top right (hover): copy the code, or delete the block (Ctrl/⌘+Z brings it back). Copy also works in locked notes.",
+      },
     ],
   },
   {

@@ -34,7 +34,8 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
 - Blocks: `/` menu, `+` to add, `⠿` to drag or open actions (duplicate, delete, turn into, move to another note,
   copy link to block, side by side, unwrap columns).
 - Columns: 2–4 side by side; they stack on phones.
-- Code blocks: syntax highlighting, language menu, Highlight.js theme per block or per device.
+- Code blocks: syntax highlighting, language menu, Highlight.js theme per block or per device, Copy and
+  Delete buttons.
 - Pasted Markdown becomes rich text; Ctrl/⌘+Shift+V pastes plain text.
 - Copy as Markdown (right-click or Ctrl/⌘+Alt+Shift+C); paste as text or as Markdown from the right-click menu.
 - Find and replace in the note; Table of Contents of the note's headings.
@@ -193,6 +194,7 @@ version.
 
 - Language: menu at the block's top right on hover; no language = plain text.
 - Theme: same menu for this block, or T menu → Code theme for this device.
+- Copy and Delete: buttons beside the language menu; Copy also in locked notes, Ctrl/⌘+Z undoes Delete.
 
 ### Search and suggestions
 

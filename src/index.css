@@ -563,18 +563,29 @@ body {
   }
 
   /* Code blocks (D70): colors come from the Highlight.js theme (code-theme.ts);
-     the language and theme menu sits at the top right while editing. */
+     the language and theme menu, Copy and Delete sit at the top right on hover. */
   .minotely-editor pre.code-block {
     @apply relative;
   }
-  .minotely-editor .code-language {
-    @apply absolute top-1.5 right-1.5 flex h-6 cursor-pointer items-center gap-1 rounded-md px-1.5 font-sans text-xs leading-none opacity-0 transition-opacity duration-150 outline-none hover:bg-current/10 focus-visible:opacity-100 data-[state=open]:opacity-100;
+  .minotely-editor .code-tools {
+    @apply absolute top-1.5 right-1.5 flex items-center gap-0.5 font-sans text-xs leading-none;
+  }
+  .minotely-editor .code-tool {
+    @apply flex h-6 min-w-6 cursor-pointer items-center justify-center gap-1 rounded-md px-1.5 opacity-0 transition-opacity duration-150 outline-none hover:bg-current/10 focus-visible:opacity-100 data-[state=open]:opacity-100;
     color: inherit;
   }
-  .minotely-editor pre.code-block:hover .code-language {
+  .minotely-editor pre.code-block:hover .code-tool {
     @apply opacity-70 hover:opacity-100;
   }
-  .minotely-editor[contenteditable="false"] .code-language {
+  /* Touch screens have no hover: the tools stay faintly visible. */
+  @media (hover: none) {
+    .minotely-editor .code-tool {
+      @apply opacity-60;
+    }
+  }
+  /* Locked notes: Copy only. */
+  .minotely-editor[contenteditable="false"] .code-language,
+  .minotely-editor[contenteditable="false"] .code-delete {
     @apply hidden;
   }
 
