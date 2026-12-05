@@ -5,13 +5,16 @@ import {
   AlignLeft,
   AlignRight,
   Bold,
+  Code,
   Code2,
   Highlighter,
   Italic,
   Keyboard,
   Link2,
   ListTodo,
+  MoreHorizontal,
   Palette,
+  Strikethrough,
   Subscript,
   Superscript,
   Table as TableIcon,
@@ -26,6 +29,7 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
+  DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
@@ -80,6 +84,10 @@ export function EditorToolbar({
           ? blocksHaveMark(e.state, "underline") ||
             blocksHaveMark(e.state, "inserted")
           : e.isActive("underline") || e.isActive("inserted"),
+        strike: hasBlocks
+          ? blocksHaveMark(e.state, "strike")
+          : e.isActive("strike"),
+        code: hasBlocks ? blocksHaveMark(e.state, "code") : e.isActive("code"),
         superscript: hasBlocks
           ? blocksHaveMark(e.state, "superscript")
           : e.isActive("superscript"),
@@ -119,6 +127,49 @@ export function EditorToolbar({
   });
   const chain = () => editor.chain().focus();
   const hasBlocks = () => getSelectedBlockPositions(editor.state).length > 0;
+  const toggleUnderline = () => {
+    if (hasBlocks()) {
+      if (blocksHaveMark(editor.state, "inserted")) {
+        applyMarkToSelectedBlocks(editor, "inserted", undefined, "unset");
+      } else {
+        applyMarkToSelectedBlocks(editor, "underline");
+      }
+      return;
+    }
+    // `<ins>` from GitHub Markdown is underline too: one button clears either.
+    if (editor.isActive("inserted")) {
+      chain().unsetMark("inserted").run();
+    } else {
+      chain().toggleUnderline().run();
+    }
+  };
+  const toggleStrike = () =>
+    hasBlocks()
+      ? applyMarkToSelectedBlocks(editor, "strike")
+      : chain().toggleStrike().run();
+  const toggleInlineCode = () =>
+    hasBlocks()
+      ? applyMarkToSelectedBlocks(editor, "code")
+      : chain().toggleCode().run();
+  const toggleSuperscript = () =>
+    hasBlocks()
+      ? applyMarkToSelectedBlocks(editor, "superscript")
+      : chain().toggleSuperscript().run();
+  const toggleSubscript = () =>
+    hasBlocks()
+      ? applyMarkToSelectedBlocks(editor, "subscript")
+      : chain().toggleSubscript().run();
+  const toggleKbd = () =>
+    hasBlocks()
+      ? applyMarkToSelectedBlocks(editor, "kbd")
+      : chain().toggleKbd().run();
+  const moreActive =
+    state.underline ||
+    state.strike ||
+    state.code ||
+    state.kbd ||
+    state.superscript ||
+    state.subscript;
 
   return (
     <fieldset disabled={disabled} className="contents">
@@ -151,46 +202,38 @@ export function EditorToolbar({
         >
           <Italic />
         </ToolButton>
-        {/* GitHub inline HTML (D64): top toolbar only; the floating one stays short. */}
-        {!inline && (
+        {/* Extra inline marks: direct buttons on top toolbar; compact menu on floating toolbar. */}
+        {!inline ? (
           <>
             <ToolButton
               label="Underline"
               keys="Mod+U"
               active={state.underline}
-              onClick={() => {
-                if (hasBlocks()) {
-                  if (blocksHaveMark(editor.state, "inserted")) {
-                    applyMarkToSelectedBlocks(
-                      editor,
-                      "inserted",
-                      undefined,
-                      "unset",
-                    );
-                  } else {
-                    applyMarkToSelectedBlocks(editor, "underline");
-                  }
-                  return;
-                }
-                // `<ins>` from GitHub Markdown is underline too: one button clears either.
-                if (editor.isActive("inserted")) {
-                  chain().unsetMark("inserted").run();
-                } else {
-                  chain().toggleUnderline().run();
-                }
-              }}
+              onClick={toggleUnderline}
             >
               <Underline />
+            </ToolButton>
+            <ToolButton
+              label="Strikethrough"
+              keys="Mod+Shift+S"
+              active={state.strike}
+              onClick={toggleStrike}
+            >
+              <Strikethrough />
+            </ToolButton>
+            <ToolButton
+              label="Inline code"
+              keys="Mod+E"
+              active={state.code}
+              onClick={toggleInlineCode}
+            >
+              <Code />
             </ToolButton>
             <ToolButton
               label="Superscript"
               keys="Mod+."
               active={state.superscript}
-              onClick={() =>
-                hasBlocks()
-                  ? applyMarkToSelectedBlocks(editor, "superscript")
-                  : chain().toggleSuperscript().run()
-              }
+              onClick={toggleSuperscript}
             >
               <Superscript />
             </ToolButton>
@@ -198,11 +241,7 @@ export function EditorToolbar({
               label="Subscript"
               keys="Mod+,"
               active={state.subscript}
-              onClick={() =>
-                hasBlocks()
-                  ? applyMarkToSelectedBlocks(editor, "subscript")
-                  : chain().toggleSubscript().run()
-              }
+              onClick={toggleSubscript}
             >
               <Subscript />
             </ToolButton>
@@ -210,15 +249,58 @@ export function EditorToolbar({
               label="Keyboard key"
               keys="Mod+Shift+K"
               active={state.kbd}
-              onClick={() =>
-                hasBlocks()
-                  ? applyMarkToSelectedBlocks(editor, "kbd")
-                  : chain().toggleKbd().run()
-              }
+              onClick={toggleKbd}
             >
               <Keyboard />
             </ToolButton>
           </>
+        ) : (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <ToolButton menu label="More formatting" active={moreActive}>
+                <MoreHorizontal />
+              </ToolButton>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-52">
+              <DropdownMenuItem onSelect={toggleUnderline}>
+                <Underline /> Underline{state.underline && " ✓"}
+                <DropdownMenuShortcut>
+                  {shortcut("Mod+U").label}
+                </DropdownMenuShortcut>
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={toggleStrike}>
+                <Strikethrough /> Strikethrough{state.strike && " ✓"}
+                <DropdownMenuShortcut>
+                  {shortcut("Mod+Shift+S").label}
+                </DropdownMenuShortcut>
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={toggleInlineCode}>
+                <Code /> Inline code{state.code && " ✓"}
+                <DropdownMenuShortcut>
+                  {shortcut("Mod+E").label}
+                </DropdownMenuShortcut>
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={toggleKbd}>
+                <Keyboard /> Keyboard key{state.kbd && " ✓"}
+                <DropdownMenuShortcut>
+                  {shortcut("Mod+Shift+K").label}
+                </DropdownMenuShortcut>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={toggleSuperscript}>
+                <Superscript /> Superscript{state.superscript && " ✓"}
+                <DropdownMenuShortcut>
+                  {shortcut("Mod+.").label}
+                </DropdownMenuShortcut>
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={toggleSubscript}>
+                <Subscript /> Subscript{state.subscript && " ✓"}
+                <DropdownMenuShortcut>
+                  {shortcut("Mod+,").label}
+                </DropdownMenuShortcut>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         )}
 
         {/* Font of the selected text (D69), in both toolbars. */}
