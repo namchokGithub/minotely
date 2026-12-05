@@ -95,6 +95,9 @@ export function DataMenu({ side = "top" }: { side?: "top" | "right" }) {
         <DropdownMenuContent
           align="end"
           side={side}
+          // Room from the screen edge: the rail's gear sits near the bottom.
+          sideOffset={side === "right" ? 8 : 4}
+          collisionPadding={12}
           className="w-auto min-w-44"
         >
           <DropdownMenuLabel>Backup (JSON)</DropdownMenuLabel>
