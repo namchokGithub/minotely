@@ -1143,3 +1143,20 @@ within standard GFM pipe-table Markdown so Raw Markdown and Export Markdown neve
   top/floating toolbar also updates column alignment when the cursor is inside a table.
 - Positioning uses `pageColumn` + `cssZoom` (like `BlockControls`, D81) and Radix `DropdownMenu`, adding no new
   dependencies.
+
+## D86 — Inline images in document flow (2026-12-06)
+
+A new `inlineImage` node (extended from `@tiptap/extension-image` with `inline: true`, `group: "inline"`,
+`draggable: true`, and `resize: { enabled: true, alwaysPreserveAspectRatio: true }`) lets any number of images sit
+side by side inside a paragraph, wrap automatically onto new lines, resize independently, reorder via native
+ProseMirror drag-and-drop, and align Left / Center / Right via the enclosing paragraph's `textAlign` — while
+leaving existing block `image` nodes (D55) and Column Layout (D66) completely untouched.
+
+- Insertion & switching: `/ Inline image` inserts URL or uploaded inline images (default width 240 px so multiple
+  images sit side by side immediately); `ImageToolbar` adds a one-click Block ↔ Inline toggle, plus Edit URL,
+  Replace image and Left / Center / Right alignment for both node types.
+- Markdown: `inlineImage` serializes as standard `![alt](src)`. When parsing Markdown (`liftBlockNodes`), a single
+  image alone on a line stays a block `image`, while multiple images on one line or images mixed with text become
+  `inlineImage` nodes.
+- Upload & storage: `withoutUploads`, `replaceImageFile`, and background replacement handle both `image` and
+  `inlineImage`; Cloudinary usage scanning reads `note.content` directly so inline uploads are tracked automatically.

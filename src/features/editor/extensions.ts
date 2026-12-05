@@ -22,6 +22,7 @@ import {
 } from "./inline-marks";
 import { PageLink } from "./page-link";
 import { NoteImage } from "./image";
+import { InlineImage } from "./inline-image";
 import { TextAlignment } from "./text-align";
 import { ParagraphIndent } from "./paragraph-indent";
 import { TextFont } from "./text-font";
@@ -120,6 +121,7 @@ export const editorExtensions = [
   HtmlTagInputRules,
   PageLink,
   NoteImage,
+  InlineImage,
   // Left / center / right for paragraphs and headings (D67).
   TextAlignment,
   // Tab / Shift+Tab indent paragraphs (D82).

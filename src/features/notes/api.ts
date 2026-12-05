@@ -576,7 +576,11 @@ export async function appendImage(
     let replaced = false;
     const swap = (node: JSONContent): JSONContent => {
       if (replaced) return node;
-      if (node.type === "image" && replaces && node.attrs?.src === replaces) {
+      if (
+        (node.type === "image" || node.type === "inlineImage") &&
+        replaces &&
+        node.attrs?.src === replaces
+      ) {
         replaced = true;
         return { ...node, attrs: { ...node.attrs, src, height: null } };
       }

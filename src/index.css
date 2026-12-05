@@ -533,6 +533,16 @@ body {
   .minotely-editor [data-resize-container][data-node="image"] img {
     @apply block h-auto! max-w-full rounded-md;
   }
+  /* Inline images (D86): flow side by side in a paragraph, auto-wrap, responsive on mobile. */
+  .minotely-editor [data-resize-container][data-node="inlineImage"] {
+    display: inline-flex;
+    max-width: 100%;
+    vertical-align: bottom;
+    margin: 0.25rem 0.375rem 0.25rem 0;
+  }
+  .minotely-editor [data-resize-container][data-node="inlineImage"] img {
+    @apply block h-auto! max-w-full rounded-md;
+  }
   .minotely-editor [data-resize-handle] {
     @apply z-10 opacity-0 transition-opacity duration-150;
   }
