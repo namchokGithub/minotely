@@ -8,6 +8,7 @@ import { isPageLinkFocusPending, takePageLinkFocus } from "./page-link-focus";
 import { useUid } from "@/features/auth/auth-context";
 import {
   NoteConflictError,
+  isSecretClosed,
   renameNote,
   useAllNotes,
 } from "@/features/notes/api";
@@ -34,7 +35,8 @@ export function PageLinkView({ node, editor, getPos }: NodeViewProps) {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const input = useRef<HTMLInputElement>(null);
   const exiting = useRef(false);
-  const editable = editor.isEditable && Boolean(page);
+  const editable =
+    editor.isEditable && Boolean(page) && !(page && isSecretClosed(page));
   const isEditing = editing && editable;
   const displayTitle = draft ?? liveTitle;
 

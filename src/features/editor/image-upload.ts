@@ -296,8 +296,12 @@ function finish(view: EditorView, id: string) {
     return;
   }
   const found = findUpload(view.state.doc, id);
-  // Removed from the page while uploading.
-  if (!found) return;
+  // Removed from the page while uploading: release the temporary blob URL.
+  if (!found) {
+    URL.revokeObjectURL(upload.blobUrl);
+    uploads.delete(id);
+    return;
+  }
   view.dispatch(
     view.state.tr.setNodeMarkup(found.pos, undefined, {
       ...found.node.attrs,

@@ -8,8 +8,13 @@ export const AUTO_VERSION_GAP_MS = 10 * 60_000;
 
 export type SaveVersionResult = "created" | "unchanged" | "too-soon" | "empty";
 
+const NON_TEXT_CONTENT =
+  /"type":"(?:image|inlineImage|horizontalRule|pageLink|table)"/;
+
 const isEmpty = ({ title, content }: VersionContent) =>
-  !title.trim() && !content.includes('"text":');
+  !title.trim() &&
+  !content.includes('"text":') &&
+  !NON_TEXT_CONTENT.test(content);
 
 /**
  * Keeps a copy of a note in this browser (D42). Nothing is stored when the note

@@ -70,7 +70,12 @@ import type { Note, NoteSort, NoteView } from "./types";
 import { requestPageLink } from "./page-link-request";
 import { NoteDetailsDialog } from "./note-details-dialog";
 import { RemoveSecretDialog } from "./remove-secret-dialog";
-import { canAddChild, descendantsOf, moveIntoTargets } from "./tree";
+import {
+  canAddChild,
+  descendantsOf,
+  effectiveParentId,
+  moveIntoTargets,
+} from "./tree";
 
 const dateFormat = new Intl.DateTimeFormat(undefined, {
   dateStyle: "medium",
@@ -326,7 +331,7 @@ export function NoteItem({
           />
         </k.SubContent>
       </k.Sub>
-      {note.parentId && (
+      {effectiveParentId(note.id, allNotes) && (
         <k.Item
           onSelect={() =>
             setNoteParent(uid, note.id, null).catch(
