@@ -394,7 +394,7 @@ export function duplicateSelectedBlocks(view: EditorView): boolean {
   return true;
 }
 
-/** Collects text-node ranges inside the selected blocks. */
+/** Collects formattable text-node ranges inside the selected blocks (skips code blocks). */
 function textSpansInBlocks(
   doc: PMNode,
   positions: number[],
@@ -404,6 +404,7 @@ function textSpansInBlocks(
     const block = doc.nodeAt(pos);
     if (!block) continue;
     doc.nodesBetween(pos, pos + block.nodeSize, (node, nodePos) => {
+      if (node.type.name === "codeBlock") return false;
       if (node.isText) {
         spans.push({ from: nodePos, to: nodePos + node.nodeSize, node });
       }

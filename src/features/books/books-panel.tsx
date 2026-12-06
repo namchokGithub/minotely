@@ -323,7 +323,7 @@ function BookItem({ book, previous, next, noteCount }: BookItemProps) {
         onSelect={() =>
           next &&
           allowAction("reorder", TOGGLE_GAP_MS) &&
-          swapBookOrder(uid, book, next).catch((error) =>
+          swapBookOrder(uid, book, next, "down").catch((error) =>
             console.error("Reorder failed", error),
           )
         }

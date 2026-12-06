@@ -30,6 +30,7 @@ import { toNoteBackground, type NoteBackground } from "./note-background";
 import { toNoteCover, type NoteCover } from "./note-cover";
 import { toNoteIcon } from "./note-icon";
 import { isFontFamily, type FontFamily } from "@/features/settings/fonts";
+import { excludeFromWords } from "@/features/editor/word-stats";
 import { descendantsOf } from "./tree";
 import type { Note, NoteContentFields, PaperStyle } from "./types";
 import { toSealed } from "@/features/vault/crypto";
@@ -273,6 +274,8 @@ const SECRET_BLANK = { title: "", content: EMPTY_DOC, plainText: "" };
 export function setNoteSecret(uid: string, noteId: string, secret: boolean) {
   const key = getVaultKey(uid);
   if (!key) return Promise.reject(new VaultLockedError());
+  // Exclude from wordStats immediately when making secret so any unmount flush never counts secret text.
+  if (secret) excludeFromWords(noteId, true);
   const ref = doc(notesCol(uid), noteId);
   return runTransaction(db, async (tx) => {
     const snap = await tx.get(ref);
@@ -300,7 +303,10 @@ export function setNoteSecret(uid: string, noteId: string, secret: boolean) {
   }).then(() => {
     // Just made secret: show it locked here, so it is clear it is protected (D72).
     if (secret) closeSecret(noteId);
-    else forgetSecret(noteId);
+    else {
+      excludeFromWords(noteId, false);
+      forgetSecret(noteId);
+    }
   });
 }
 
@@ -492,10 +498,20 @@ export function restoreBranch(
 }
 
 /** Swaps the custom order of two notes. */
-export function swapNoteOrder(uid: string, a: Note, b: Note) {
+export function swapNoteOrder(
+  uid: string,
+  a: Note,
+  b: Note,
+  direction: "up" | "down" = "up",
+) {
   const batch = writeBatch(db);
-  const bOrder = a.order === b.order ? b.order - 1 : b.order;
-  batch.update(doc(notesCol(uid), a.id), { order: bOrder });
+  const nextAOrder =
+    a.order === b.order
+      ? direction === "down"
+        ? b.order + 1
+        : b.order - 1
+      : b.order;
+  batch.update(doc(notesCol(uid), a.id), { order: nextAOrder });
   batch.update(doc(notesCol(uid), b.id), { order: a.order });
   return batch.commit();
 }

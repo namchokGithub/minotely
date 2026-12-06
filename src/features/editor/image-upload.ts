@@ -327,7 +327,7 @@ export function imageUploadPlugin(storage: ImageUploadStorage) {
       if (!transactions.some((tr) => tr.docChanged)) return null;
       let tr = null;
       state.doc.descendants((node, pos) => {
-        const id = node.type.name === "image" ? node.attrs.uploadId : null;
+        const id = isImageType(node.type.name) ? node.attrs.uploadId : null;
         const upload = id ? uploads.get(id) : undefined;
         if (upload?.state === "done" && upload.url) {
           tr ??= state.tr;

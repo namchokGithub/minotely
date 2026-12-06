@@ -193,8 +193,16 @@ export function NoteItem({
   const addSubPage = () => {
     if (!allowAction("create", CREATE_GAP_MS)) return;
     const { id, written } = createSubPage(uid, note);
+    // If the parent is currently open, add the Page line before navigating so
+    // unmount flushes both unsynced edits and the new link in one transaction.
+    const linkedInEditor =
+      !note.isLocked && !isSecretClosed(note) && requestPageLink(note.id, id);
     written
-      .then(() => linkFromParent(note, { id, bookId: note.bookId, title: "" }))
+      .then(() => {
+        if (!linkedInEditor) {
+          linkFromParent(note, { id, bookId: note.bookId, title: "" });
+        }
+      })
       .catch(parentWriteFailed("Add sub-page"));
     if (collapsedNotes.includes(note.id)) toggleNoteCollapsed(note.id);
     navigate(`/books/${note.bookId}/notes/${id}`);
@@ -238,8 +246,11 @@ export function NoteItem({
   };
 
   const handleDelete = () => {
+    const activeInBranch =
+      activeNoteId === note.id ||
+      descendantsOf(note.id, allNotes).some((d) => d.id === activeNoteId);
     deleteBranch(uid, note, allNotes).catch(logError("Delete note"));
-    if (activeNoteId === note.id) navigate(`/books/${note.bookId}`);
+    if (activeInBranch) navigate(`/books/${note.bookId}`);
   };
 
   // Same items in the ⋯ menu and the right-click menu (M5.9).
@@ -343,7 +354,7 @@ export function NoteItem({
             onSelect={() =>
               next &&
               allowAction("reorder", TOGGLE_GAP_MS) &&
-              swapNoteOrder(uid, note, next).catch(logError("Reorder"))
+              swapNoteOrder(uid, note, next, "down").catch(logError("Reorder"))
             }
           >
             <ArrowDown /> Move down

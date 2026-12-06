@@ -291,6 +291,7 @@ function editImageUrl(editor: Editor) {
   const pos = editor.state.selection.from;
   const nodeName = image.type.name;
   void requestImageUrl("Edit image URL", image.attrs.src ?? "").then((url) => {
+    if (editor.isDestroyed) return;
     // The image may have moved or gone while the dialog was open.
     const node = editor.state.doc.nodeAt(pos);
     if (!url || node?.type.name !== nodeName || url === node.attrs.src) return;

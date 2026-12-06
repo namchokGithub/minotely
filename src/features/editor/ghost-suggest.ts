@@ -513,6 +513,7 @@ export const GhostSuggest = Extension.create({
             compositionend: (view) => {
               // After the composed text lands, so the next keystroke can suggest again.
               setTimeout(() => {
+                if (view.isDestroyed) return;
                 view.dispatch(
                   view.state.tr.setMeta(ghostSuggestKey, {
                     composing: false,

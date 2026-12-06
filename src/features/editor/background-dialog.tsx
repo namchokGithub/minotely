@@ -51,8 +51,8 @@ export function BackgroundDialog({
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        // Each opening starts on "This note".
-        if (next) setScope("note");
+        // Each opening starts on "This note" (controlled `open` only fires on close).
+        if (!next) setScope("note");
         onOpenChange(next);
       }}
       modal={false}
@@ -100,9 +100,9 @@ export function BackgroundDialog({
           ))}
         </div>
 
-        {/* Keyed by scope so the URL field starts from that scope's value. */}
+        {/* Keyed by scope and open so reopening starts fresh on "This note". */}
         <BackgroundForm
-          key={scope}
+          key={`${scope}-${open}`}
           uid={uid}
           scope={scope}
           noteBackground={noteBackground}
@@ -130,7 +130,15 @@ function BackgroundForm({
   // A note without its own background starts from the device default it shows.
   const background =
     scope === "note" ? (noteBackground ?? deviceBackground) : deviceBackground;
-  const [urlText, setUrlText] = useState(background.imageUrl);
+  const [urlDraft, setUrlDraft] = useState<{
+    base: string;
+    text: string;
+  } | null>(null);
+  // If background.imageUrl changes externally (sync / another tab), drop stale draft.
+  const urlText =
+    urlDraft && urlDraft.base === background.imageUrl
+      ? urlDraft.text
+      : background.imageUrl;
   const id = useId();
   const urlInvalid = urlText.trim() !== "" && httpsUrl(urlText) === null;
   const hasBackground = Boolean(background.color || background.imageUrl);
@@ -144,21 +152,28 @@ function BackgroundForm({
   };
 
   const editUrl = (text: string) => {
-    setUrlText(text);
-    if (!text.trim()) update({ imageUrl: "" });
-    else {
-      const url = httpsUrl(text);
-      if (url) update({ imageUrl: url });
+    const trimmed = text.trim();
+    if (!trimmed) {
+      setUrlDraft(null);
+      update({ imageUrl: "" });
+      return;
+    }
+    const url = httpsUrl(text);
+    if (url) {
+      setUrlDraft({ base: url, text });
+      update({ imageUrl: url });
+    } else {
+      setUrlDraft({ base: background.imageUrl, text });
     }
   };
 
   const reset = () => {
-    setUrlText("");
+    setUrlDraft(null);
     update(DEFAULT_PAGE_BACKGROUND);
   };
 
   const followDefault = () => {
-    setUrlText(deviceBackground.imageUrl);
+    setUrlDraft(null);
     onNoteBackgroundChange(null);
   };
 

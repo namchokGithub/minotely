@@ -223,6 +223,7 @@ export function BlockControls({
   useEffect(() => {
     if (!scrollContainer) return;
     const finePointer = window.matchMedia("(pointer: fine)");
+    let cleanupDrag: (() => void) | null = null;
 
     const onMouseDown = (event: MouseEvent) => {
       if (
@@ -299,11 +300,17 @@ export function BlockControls({
         setBlockSelection(view, [...basePositions, ...hitPositions]);
       };
 
-      const onUp = () => {
+      const detach = () => {
         window.removeEventListener("mousemove", onMove);
         window.removeEventListener("mouseup", onUp);
         document.body.classList.remove("block-marquee-active");
+        cleanupDrag = null;
+      };
+
+      const onUp = () => {
+        detach();
         setMarquee(null);
+        if (editor.isDestroyed) return;
         if (!active) {
           if (!additive) clearBlockSelection(view);
         } else if (getSelectedBlockPositions(view.state).length > 0) {
@@ -311,12 +318,15 @@ export function BlockControls({
         }
       };
 
+      cleanupDrag?.();
+      cleanupDrag = detach;
       window.addEventListener("mousemove", onMove);
       window.addEventListener("mouseup", onUp);
     };
 
     scrollContainer.addEventListener("mousedown", onMouseDown);
     return () => {
+      cleanupDrag?.();
       scrollContainer.removeEventListener("mousedown", onMouseDown);
     };
   }, [scrollContainer, editor]);

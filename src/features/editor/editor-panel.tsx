@@ -667,7 +667,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
         editor.state.doc.descendants((node, pos) => {
           if (at >= 0) return false;
           if (
-            node.type.name === "image" &&
+            (node.type.name === "image" || node.type.name === "inlineImage") &&
             node.attrs.src === request.replaces
           ) {
             at = pos;

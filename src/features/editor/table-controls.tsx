@@ -101,6 +101,9 @@ export function TableControls({ editor, container }: TableControlsProps) {
   );
   const openMenuRef = useRef<"row" | "col" | null>(null);
   const dragRef = useRef<DragState | null>(null);
+  const dragCleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => () => dragCleanupRef.current?.(), []);
 
   useEffect(() => {
     openMenuRef.current = openMenu;
@@ -322,9 +325,21 @@ export function TableControls({ editor, container }: TableControlsProps) {
       });
     };
 
-    const onUp = () => {
+    const cleanup = () => {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onCancel);
+      dragCleanupRef.current = null;
+    };
+
+    const onCancel = () => {
+      cleanup();
+      setDrag(null);
+    };
+
+    const onUp = () => {
+      cleanup();
+      if (editor.isDestroyed) return;
       if (dragging) {
         setDrag(null);
         if (latestTo !== fromIndex) {
@@ -337,8 +352,11 @@ export function TableControls({ editor, container }: TableControlsProps) {
       }
     };
 
+    dragCleanupRef.current?.();
+    dragCleanupRef.current = onCancel;
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onCancel);
   };
 
   const startRowPointer = (event: React.PointerEvent) => {
@@ -396,9 +414,21 @@ export function TableControls({ editor, container }: TableControlsProps) {
       });
     };
 
-    const onUp = () => {
+    const cleanup = () => {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onCancel);
+      dragCleanupRef.current = null;
+    };
+
+    const onCancel = () => {
+      cleanup();
+      setDrag(null);
+    };
+
+    const onUp = () => {
+      cleanup();
+      if (editor.isDestroyed) return;
       if (dragging) {
         setDrag(null);
         if (latestTo !== fromIndex) {
@@ -411,8 +441,11 @@ export function TableControls({ editor, container }: TableControlsProps) {
       }
     };
 
+    dragCleanupRef.current?.();
+    dragCleanupRef.current = onCancel;
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onCancel);
   };
 
   return (
