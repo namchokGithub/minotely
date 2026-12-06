@@ -20,7 +20,8 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
 - Sort: Updated, Created, A–Z, Custom (drag or Move up / Move down).
 - Move notes to another book by drag and drop or the block / note menu.
 - Notes column views: **List** (with last-updated time), **Gallery**, **Grid** (2 columns); Gallery cards show the
-  note's cover, else its background; cards show the sub-page count.
+  note's cover, else its background image at full clarity, with a theme-colored circular icon badge and sub-page
+  count.
 - Page details: created, last updated, size, characters (with and without spaces).
 - Hide preview: per note or for all notes; the list shows gray lines instead of text.
 - Trash: deleted notes stay until restored or deleted forever.
@@ -218,7 +219,8 @@ version.
 
 ### Search and suggestions
 
-- Mod+K: search titles, text and `#tags` of every book.
+- Mod+K: search titles (including unsynced edits on this device), text and `#tags` of every book; locked Secret
+  pages match by tags only.
 - Mod+F: find and replace in the note.
 - Tab takes the gray suggestion; ↑ enters the bar of three, ←/→ move, Enter or Tab take, ↓ or Esc leave.
 
