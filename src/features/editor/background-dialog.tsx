@@ -17,6 +17,9 @@ import {
   usePageBackground,
   type PageBackground,
 } from "./page-background";
+import { FrameZoom, FramedImage } from "./framed-image";
+import { useFrameDrag } from "./frame-drag";
+import type { ImageFrame } from "@/features/notes/note-background";
 
 type Scope = "note" | "device";
 
@@ -48,8 +51,8 @@ export function BackgroundDialog({
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        // Each opening starts on "This note".
-        if (next) setScope("note");
+        // Each opening starts on "This note" (controlled `open` only fires on close).
+        if (!next) setScope("note");
         onOpenChange(next);
       }}
       modal={false}
@@ -97,9 +100,9 @@ export function BackgroundDialog({
           ))}
         </div>
 
-        {/* Keyed by scope so the URL field starts from that scope's value. */}
+        {/* Keyed by scope and open so reopening starts fresh on "This note". */}
         <BackgroundForm
-          key={scope}
+          key={`${scope}-${open}`}
           uid={uid}
           scope={scope}
           noteBackground={noteBackground}
@@ -127,7 +130,15 @@ function BackgroundForm({
   // A note without its own background starts from the device default it shows.
   const background =
     scope === "note" ? (noteBackground ?? deviceBackground) : deviceBackground;
-  const [urlText, setUrlText] = useState(background.imageUrl);
+  const [urlDraft, setUrlDraft] = useState<{
+    base: string;
+    text: string;
+  } | null>(null);
+  // If background.imageUrl changes externally (sync / another tab), drop stale draft.
+  const urlText =
+    urlDraft && urlDraft.base === background.imageUrl
+      ? urlDraft.text
+      : background.imageUrl;
   const id = useId();
   const urlInvalid = urlText.trim() !== "" && httpsUrl(urlText) === null;
   const hasBackground = Boolean(background.color || background.imageUrl);
@@ -141,21 +152,28 @@ function BackgroundForm({
   };
 
   const editUrl = (text: string) => {
-    setUrlText(text);
-    if (!text.trim()) update({ imageUrl: "" });
-    else {
-      const url = httpsUrl(text);
-      if (url) update({ imageUrl: url });
+    const trimmed = text.trim();
+    if (!trimmed) {
+      setUrlDraft(null);
+      update({ imageUrl: "" });
+      return;
+    }
+    const url = httpsUrl(text);
+    if (url) {
+      setUrlDraft({ base: url, text });
+      update({ imageUrl: url });
+    } else {
+      setUrlDraft({ base: background.imageUrl, text });
     }
   };
 
   const reset = () => {
-    setUrlText("");
+    setUrlDraft(null);
     update(DEFAULT_PAGE_BACKGROUND);
   };
 
   const followDefault = () => {
-    setUrlText(deviceBackground.imageUrl);
+    setUrlDraft(null);
     onNoteBackgroundChange(null);
   };
 
@@ -200,6 +218,14 @@ function BackgroundForm({
             : "The image loads from that site each time a note opens."}
         </p>
       </div>
+
+      {httpsUrl(background.imageUrl) && (
+        <BackgroundFrame
+          url={httpsUrl(background.imageUrl) ?? ""}
+          frame={background}
+          onChange={(frame) => update(frame)}
+        />
+      )}
 
       <div className="grid gap-1">
         <label htmlFor={`${id}-opacity`} className="flex justify-between gap-3">
@@ -255,6 +281,35 @@ function BackgroundForm({
           </Button>
         )}
       </div>
+    </div>
+  );
+}
+
+/** Position and zoom of the background image (D83): drag the preview, or use the arrow keys. */
+function BackgroundFrame({
+  url,
+  frame,
+  onChange,
+}: {
+  url: string;
+  frame: ImageFrame;
+  onChange: (frame: ImageFrame) => void;
+}) {
+  const drag = useFrameDrag(frame, onChange);
+  return (
+    <div className="grid gap-1.5">
+      <span>Position and zoom</span>
+      <div className="relative aspect-[16/7] overflow-hidden rounded-lg border bg-muted">
+        <FramedImage url={url} frame={frame} />
+        <div
+          role="application"
+          tabIndex={0}
+          aria-label={`Background position, ${frame.x}% across, ${frame.y}% down. Drag or use the arrow keys.`}
+          className="absolute inset-0 cursor-move touch-none rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset"
+          {...drag}
+        />
+      </div>
+      <FrameZoom frame={frame} onChange={onChange} />
     </div>
   );
 }

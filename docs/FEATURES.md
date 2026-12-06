@@ -1,0 +1,268 @@
+# Minotely — Features, Settings and Guide
+
+One place to see what the app does, where each setting lives and how to use each tool. The in-app Guide (logo
+button at the bottom right, `src/features/guide/guide-content.ts`) is the source for the "How to" parts;
+`docs/PROGRESS.md` holds status per milestone, `docs/DECISIONS.md` the reasons.
+
+Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [Owner operations](#owner-operations)
+
+---
+
+## Features
+
+### Library, books and pages
+
+- Library → Books → Notes; each account sees only its own data (Google sign-in).
+- Books: color (preset or any color), icon, drag to reorder, live note count.
+- Pages: sub-pages up to 3 levels, shown as a tree in the Notes column and as Page lines in the content (click icon
+  or title to open; hover Rename button to rename inline).
+- Note icon (one emoji), tags with filter, pin, lock (read-only).
+- Sort: Updated, Created, A–Z, Custom (drag or Move up / Move down).
+- Move notes to another book by drag and drop or the block / note menu.
+- Notes column views: **List** (with last-updated time), **Gallery**, **Grid** (2 columns); Gallery cards show the
+  note's cover, else its background image at full clarity, with a theme-colored circular icon badge and sub-page
+  count.
+- Page details: created, last updated, size, characters (with and without spaces).
+- Hide preview: per note or for all notes; the list shows gray lines instead of text.
+- Trash: deleted notes stay until restored or deleted forever.
+
+### Editor
+
+- Inline WYSIWYG (Tiptap) with live Markdown shortcuts; switch to editable Raw Markdown.
+- Headings, bulleted / numbered lists, checklists, quotes, callouts, GitHub alerts, hidden comments, tables,
+  dividers, line breaks.
+- Bold, italic, underline, strikethrough, inline code, highlight, keyboard key, sub/superscript, text color, text
+  font, alignment, paragraph indent (Tab / Shift+Tab), links with an edit bar; hover tooltips on toolbar and floating
+  menu buttons.
+- Blocks: `/` menu, `+` to add, `⠿` to drag or open actions (duplicate, delete, turn into, move to another note,
+  copy link to block, side by side, unwrap columns).
+- Multi-block selection: marquee drag from the background or page gutter, `Shift+Click` / `Cmd/Ctrl+Click` on `⠿`,
+  or `Esc` from a multi-block text selection — drag the whole group, format text across all selected blocks
+  (floating bar or top toolbar), Turn into, duplicate, move to another note, or delete in one Undo step.
+- Tables (GFM): hover or focus a table for contextual column/row handles (drag to reorder columns or body rows;
+  click to insert, duplicate, align column `:---`/`:---:`/`---:`, or delete), quick `+` row/column bars, multi-cell
+  selection, and auto-fit content with horizontal scroll.
+- Columns: 2–4 side by side; they stack on phones.
+- Code blocks: syntax highlighting, language menu, Highlight.js theme per block or per device, Copy and
+  Delete buttons.
+- Pasted Markdown becomes rich text; Ctrl/⌘+Shift+V pastes plain text.
+- Right-click menu: `Format` and `Turn into` submenus, copy as Markdown (Ctrl/⌘+Alt+Shift+C), paste as text or as
+  Markdown, find in note, save, spell check, suggestions, export.
+- Find and replace in the note; Table of Contents of the note's headings.
+
+### Images
+
+- Add by https link (paste, `/` Image, `/` Inline image, toolbar).
+- Upload by paste, drop or **Upload from device…**: compressed to WebP (up to 1920 px), uploaded to Cloudinary,
+  retried twice, and finished even after the note is closed. Not on Secret pages.
+- Inline images: flow side by side in the same line with automatic wrapping, independent aspect-ratio-locked resize,
+  drag-and-drop reordering, Left/Center/Right alignment, and one-click Block ↔ Inline toggle without affecting
+  block images or Column Layout.
+- Resize by handles, align left / center / right, side by side with the next block.
+- Edit image URL; Replace image with a new file (also when the old link no longer loads).
+- **Images view**: storage used, where each image is used (notes and Trash), filter All / In use / Unused, sort
+  Newest / Largest, Delete or **Delete all unused** (with Undo).
+- Daily cleanup (GitHub Actions) deletes images no note uses: asked ones at once, others after 30 unused days.
+
+### Writing help
+
+- Inline suggestions (gray text) from your own notes on this device and common Thai words; Tab accepts, a bar
+  offers three choices.
+- Suggestion data: browse, search, sort and delete the kept words and phrases (up to 30,000); Clear all.
+- English and Thai spell check in the right-click menu, with personal words.
+- Secret pages are never counted for suggestions.
+
+### Save, sync and history
+
+- Every edit saved on the device at once (IndexedDB); synced 30 s after typing stops (at least every 5 min).
+- Works offline; Ctrl/⌘+S syncs now; gray status = synced.
+- Changed on another device: a git-like comparison lets you keep either version or both.
+- Version history: Auto and Manual versions per note, on this device, with a read-only preview.
+
+### Secret pages
+
+- Title and text encrypted in the browser (AES-256-GCM) before saving.
+- Opened only with the master password; a recovery key resets it.
+- Locks on reload and after 15 minutes idle.
+
+### Appearance
+
+- Paper per note: Plain, Margin, Lined, Grid, Dotted (Lined keeps text on the lines).
+- Page width: Default, A5, A4, Letter, A3, Full.
+- Fonts per note, per selection or for all notes: system fonts and Google Fonts (Thai, English, Chinese,
+  Korean, Japanese); size Small / Medium / Large.
+- Cover: an https image at the top of the page, as wide as the page; Change, Reposition (drag and zoom
+  100–300%) and Remove.
+- Background around the page: color or image, per note (synced) or for all notes on this device; image position
+  and zoom; page opacity.
+- Page zoom 50–200% (desktop and tablet).
+- Light, Dark or System theme.
+
+### Data
+
+- Export a note as Markdown (`.md`) or plain text (`.txt`); import Markdown.
+- Export all as a JSON backup; import a backup.
+
+### Layout and access
+
+- Desktop and tablet: 3 resizable columns; Library and Notes collapse to a rail from their titles.
+- Mobile: one screen at a time with a bottom menu.
+- App right-click menus (a second right-click opens the browser menu), keyboard shortcuts with hints,
+  reduced-motion support, in-app Guide.
+
+---
+
+## Settings
+
+Where each setting is and whether it follows you to other devices.
+
+### Synced across devices (Firestore)
+
+| Setting                                      | Where                                         |
+| -------------------------------------------- | --------------------------------------------- |
+| Font (all notes), Size                       | T menu in the note header; Settings on phones |
+| Font (this note), Paper                      | T menu                                        |
+| Background (this note)                       | T menu → Background…                          |
+| Cover (position and zoom included)           | Hover above the title, or T menu → Add cover… |
+| Text font, alignment, code theme of a block  | In the content itself                         |
+| Secret pages (master password, recovery key) | Data menu or Settings → Secret pages…         |
+
+### This device only (browser storage)
+
+| Setting                                      | Where                                              |
+| -------------------------------------------- | -------------------------------------------------- |
+| Theme (Light / Dark / System)                | Settings                                           |
+| Page width, Code theme                       | T menu                                             |
+| Background (all notes), page opacity         | T menu → Background…                               |
+| Page zoom                                    | `− 100% +` in the note header                      |
+| Notes view (List / Gallery / Grid), sort     | Notes column ⋯                                     |
+| Hide preview (one note / all notes)          | Eye button in the note header; Data menu; Settings |
+| Spell check on/off, personal words           | Editor right-click                                 |
+| Suggestions on/off, Suggestion data          | Editor right-click; Data menu; Settings            |
+| Column widths, collapsed rails, Guide corner | Drag and click in the layout                       |
+| Version history                              | History button in the note header                  |
+
+### Data menu (gear at the bottom of the Library)
+
+- **Backup (JSON):** Export all, Import…
+- **Storage:** Images…
+- **Suggestions (this device):** Suggestion data…
+- **Display (this device):** Hide preview of all notes
+- **Security:** Secret pages…
+
+### Settings screen (phones)
+
+Theme, Editor font, Text size, Hide preview of all notes, Secret pages, Suggestion data, Images, Trash, app
+version.
+
+---
+
+## Guide
+
+`Mod` = Ctrl on Windows / Linux, ⌘ on Mac. Marked _(desktop)_ = needs a mouse or a wide screen.
+
+### Type to format
+
+| Type                                                                               | Result                                   |
+| ---------------------------------------------------------------------------------- | ---------------------------------------- |
+| `#` to `######` + space                                                            | Heading 1–6                              |
+| `- `                                                                               | Bulleted list                            |
+| `1. `                                                                              | Numbered list                            |
+| `[ ] `                                                                             | Checklist                                |
+| `> `                                                                               | Quote                                    |
+| ` ``` `                                                                            | Code block                               |
+| `!> `                                                                              | Callout                                  |
+| `[!NOTE] ` at the start of a line or quote (also TIP, IMPORTANT, WARNING, CAUTION) | GitHub alert                             |
+| `<!-- `                                                                            | Hidden comment                           |
+| `<kbd>` `<sub>` `<sup>` `<u>`                                                      | Keyboard key, sub/superscript, underline |
+| `**b**` `*i*` `==h==` `` `c` ``                                                    | Bold, italic, highlight, inline code     |
+| `<br>`                                                                             | Line break inside a paragraph            |
+| `---`                                                                              | Divider                                  |
+
+### Blocks
+
+- `/` menu: text, headings, lists, quote, callout, alerts, hidden comment, code, table, image, inline image, 2–4
+  columns, divider, sub-page.
+- `+` beside a block _(desktop)_: adds a block below (Alt/⌥ + click: above) and opens the `/` menu.
+- `⠿` beside a block _(desktop)_: drag to move; click for the block menu; `Shift+Click` selects a range,
+  `Mod+Click` toggles individual blocks. Dragging from the background or page gutter draws a marquee box to select
+  multiple blocks (or press `Esc` from a multi-block text selection) to move, format, Turn into, duplicate, move to
+  another note, or delete as a group.
+- Columns: `/` 2, 3 or 4 columns, or drag a block by `⠿` to the left or right edge of another. Backspace at the
+  start of a column joins it to the one before.
+- Table: hover or focus a table for column/row drag handles, menus (insert, duplicate, GFM column alignment,
+  delete), quick `+` row/column bars, and multi-cell selection.
+
+### Formatting
+
+- Toolbar: bold, italic, underline, strikethrough, inline code, superscript, subscript, keyboard key, text font,
+  color, highlight, alignment, checklist, link, code block, table, image (with hover tooltips).
+- Select text for the floating toolbar (includes a `⋯` More formatting menu at the end for underline,
+  strikethrough, inline code, keyboard key, sub/superscript).
+- Right-click in the editor _(desktop)_: `Format` and `Turn into` submenus, find in note, save, copy as Markdown,
+  paste as text or Markdown, spell check, suggestions, export.
+- Links: Mod+K adds or edits; Alt/⌥+Enter opens.
+
+### Images
+
+- Paste an https link, or `/` Image, `/` Inline image, or the toolbar's image button.
+- Paste or drop an image file, or Insert image → **Upload from device…**.
+- Select an image: align, Block ↔ Inline toggle, Edit image URL (link icon), Replace image (upload icon), Side by
+  side (block images); failed uploads show **Retry upload**.
+- Data menu → **Images…** to see storage and delete unused images (removed at the next daily cleanup).
+
+### Code blocks
+
+- Language: menu at the block's top right on hover; no language = plain text.
+- Theme: same menu for this block, or T menu → Code theme for this device.
+- Copy and Delete: buttons beside the language menu; Copy also in locked notes, Ctrl/⌘+Z undoes Delete.
+
+### Search and suggestions
+
+- Mod+K: search titles (including unsynced edits on this device), text and `#tags` of every book; locked Secret
+  pages match by tags only.
+- Mod+F: find and replace in the note.
+- Tab takes the gray suggestion; ↑ enters the bar of three, ←/→ move, Enter or Tab take, ↓ or Esc leave.
+
+### Notes and pages
+
+- Sub-page: `/` Sub-page, or Add sub-page in the Notes column.
+- Note ⋯ or right-click: Details, Make secret, pin, lock, move, delete, and more.
+- Notes column ⋯ → View: List, Gallery, Grid.
+- History button in the note header: version history.
+
+### Keyboard shortcuts
+
+| Action                    | Keys                  |
+| ------------------------- | --------------------- |
+| Bold / Italic / Underline | Mod+B / Mod+I / Mod+U |
+| Strikethrough             | Mod+Shift+S           |
+| Inline code               | Mod+E                 |
+| Highlight                 | Mod+Shift+H           |
+| Keyboard key              | Mod+Shift+K           |
+| Superscript / Subscript   | Mod+. / Mod+,         |
+| Checklist                 | Mod+Shift+9           |
+| Code block                | Mod+Alt+C             |
+| Link                      | Mod+K (in the editor) |
+| Search all notes          | Mod+K                 |
+| Find and replace          | Mod+F                 |
+| Sync now                  | Mod+S                 |
+| Paste as plain text       | Mod+Shift+V           |
+| Copy as Markdown          | Mod+Alt+Shift+C       |
+| Indent / outdent          | Tab / Shift+Tab       |
+| Accept suggestion         | Tab                   |
+
+---
+
+## Owner operations
+
+Things only the owner runs; agents never do these.
+
+- **Security Rules:** `firebase deploy --only firestore:rules` after any `firestore.rules` change.
+- **App:** push `develop` to `production`; `.github/workflows/deploy-production.yml` deploys Hosting.
+- **Image cleanup:** `.github/workflows/image-cleanup.yml`, daily at 03:00 UTC or Run workflow by hand.
+  - Report only until the repository variable `CLEANUP_DELETE` is `true`.
+  - A manual run deletes only when `CLEANUP_DELETE` is `true` **and** "Delete files" is ticked.
+  - Logs: Actions → Image cleanup → a run → job `cleanup`.
+  - Deleted Cloudinary files cannot be recovered.
+- **Secrets:** Cloudinary API secret and the Firebase service account key live only in GitHub Secrets.

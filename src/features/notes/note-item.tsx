@@ -63,15 +63,19 @@ import {
 } from "./api";
 import { getVaultKey } from "@/features/vault/vault-session";
 import { openVault } from "@/features/vault/vault-request";
-import {
-  pageBackgroundStyle,
-  usePageBackground,
-} from "@/features/editor/page-background";
+import { usePageBackground } from "@/features/editor/page-background";
+import { BackgroundLayer, FramedImage } from "@/features/editor/framed-image";
+import { httpsUrl } from "./note-background";
 import type { Note, NoteSort, NoteView } from "./types";
 import { requestPageLink } from "./page-link-request";
 import { NoteDetailsDialog } from "./note-details-dialog";
 import { RemoveSecretDialog } from "./remove-secret-dialog";
-import { canAddChild, descendantsOf, moveIntoTargets } from "./tree";
+import {
+  canAddChild,
+  descendantsOf,
+  effectiveParentId,
+  moveIntoTargets,
+} from "./tree";
 
 const dateFormat = new Intl.DateTimeFormat(undefined, {
   dateStyle: "medium",
@@ -194,8 +198,16 @@ export function NoteItem({
   const addSubPage = () => {
     if (!allowAction("create", CREATE_GAP_MS)) return;
     const { id, written } = createSubPage(uid, note);
+    // If the parent is currently open, add the Page line before navigating so
+    // unmount flushes both unsynced edits and the new link in one transaction.
+    const linkedInEditor =
+      !note.isLocked && !isSecretClosed(note) && requestPageLink(note.id, id);
     written
-      .then(() => linkFromParent(note, { id, bookId: note.bookId, title: "" }))
+      .then(() => {
+        if (!linkedInEditor) {
+          linkFromParent(note, { id, bookId: note.bookId, title: "" });
+        }
+      })
       .catch(parentWriteFailed("Add sub-page"));
     if (collapsedNotes.includes(note.id)) toggleNoteCollapsed(note.id);
     navigate(`/books/${note.bookId}/notes/${id}`);
@@ -239,8 +251,11 @@ export function NoteItem({
   };
 
   const handleDelete = () => {
+    const activeInBranch =
+      activeNoteId === note.id ||
+      descendantsOf(note.id, allNotes).some((d) => d.id === activeNoteId);
     deleteBranch(uid, note, allNotes).catch(logError("Delete note"));
-    if (activeNoteId === note.id) navigate(`/books/${note.bookId}`);
+    if (activeInBranch) navigate(`/books/${note.bookId}`);
   };
 
   // Same items in the ⋯ menu and the right-click menu (M5.9).
@@ -316,7 +331,7 @@ export function NoteItem({
           />
         </k.SubContent>
       </k.Sub>
-      {note.parentId && (
+      {effectiveParentId(note.id, allNotes) && (
         <k.Item
           onSelect={() =>
             setNoteParent(uid, note.id, null).catch(
@@ -344,7 +359,7 @@ export function NoteItem({
             onSelect={() =>
               next &&
               allowAction("reorder", TOGGLE_GAP_MS) &&
-              swapNoteOrder(uid, note, next).catch(logError("Reorder"))
+              swapNoteOrder(uid, note, next, "down").catch(logError("Reorder"))
             }
           >
             <ArrowDown /> Move down
@@ -633,19 +648,27 @@ function StatusIcons({ note }: { note: Note }) {
   );
 }
 
-/** Gallery cover (D75): the note's own background, else this device's default, else a plain tint. */
+/**
+ * Gallery cover (D75, D83): the note's cover, else its own background, else
+ * this device's default, else a plain tint; each with its position and zoom.
+ */
 function NoteCover({ note }: { note: Note }) {
   const deviceBackground = usePageBackground(useUid());
-  const style = pageBackgroundStyle(note.background ?? deviceBackground);
+  const background = note.background ?? deviceBackground;
+  const bgImage = httpsUrl(background.imageUrl);
   return (
-    <span className="relative block h-20 shrink-0 bg-muted">
-      {style && (
-        <span aria-hidden="true" className="absolute inset-0" style={style} />
+    <span className="relative block h-20 shrink-0 overflow-hidden bg-muted">
+      {note.cover ? (
+        <FramedImage url={note.cover.imageUrl} frame={note.cover} />
+      ) : bgImage ? (
+        <FramedImage url={bgImage} frame={background} />
+      ) : (
+        <BackgroundLayer background={background} />
       )}
       {note.icon && (
         <span
           aria-hidden="true"
-          className="absolute bottom-1.5 left-3 text-2xl leading-none"
+          className="absolute bottom-1.5 left-2.5 flex size-9 items-center justify-center rounded-full bg-background text-xl leading-none shadow-xs ring-1 ring-border/50"
         >
           {note.icon}
         </span>

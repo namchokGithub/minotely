@@ -4,6 +4,7 @@ import { NoteConflictError, saveNoteContent } from "@/features/notes/api";
 import type { NoteContentFields } from "@/features/notes/types";
 import { AUTO_VERSION_GAP_MS, saveVersion } from "@/features/versions/api";
 import { clearLocalEdit, setLocalEdit } from "@/features/notes/local-edits";
+import { onBeforeVaultLock } from "@/features/vault/vault-session";
 import { recordNoteText } from "./word-stats";
 
 export type SaveStatus =
@@ -23,6 +24,17 @@ const MAX_WAIT_MS = 5 * 60_000;
 const RETRY_DELAY_MS = 30_000;
 /** Ctrl/⌘+S writes at most once in this long; a press inside it syncs at its end (D57). */
 const MANUAL_GAP_MS = 5_000;
+
+let nextSaverGen = 1;
+/** Latest mounted saver generation per note, so an unmounted flush never deletes a newer draft. */
+const activeSavers = new Map<string, number>();
+/** In-flight flushes per note so reopening waits before reading Dexie drafts. */
+const pendingFlushes = new Map<string, Promise<void>>();
+
+/** Waits for any in-flight auto-save flush for `noteId` to settle. */
+export function waitForNoteFlush(noteId: string): Promise<void> {
+  return pendingFlushes.get(noteId) ?? Promise.resolve();
+}
 
 /**
  * Auto Save for one note (D12, D32). Every change is written to a local Dexie
@@ -46,6 +58,9 @@ export function useAutoSave(
   const [startBase] = useState(initialBase);
 
   const saver = useMemo(() => {
+    const gen = nextSaverGen++;
+    activeSavers.set(noteId, gen);
+    let disposed = false;
     let pending: NoteContentFields | null = null;
     /** Last title/content known to be in Firestore. */
     let base: ContentBase = startBase;
@@ -59,6 +74,16 @@ export function useAutoSave(
     let lastManualAt = 0;
     let manualTimer: ReturnType<typeof setTimeout> | undefined;
 
+    const isOwner = () => activeSavers.get(noteId) === gen;
+    const setLiveStatus = (
+      next: SaveStatus | ((s: SaveStatus) => SaveStatus),
+    ) => {
+      if (!disposed) setStatus(next);
+    };
+    const setLiveConflict = (next: NoteContentFields | null) => {
+      if (!disposed) setConflict(next);
+    };
+
     const autoVersion = (fields: ContentBase, minGapMs: number) => {
       saveVersion(uid, noteId, fields, "auto", minGapMs).catch((error) =>
         console.error("Saving local version failed", error),
@@ -67,11 +92,12 @@ export function useAutoSave(
 
     const schedule = (delay: number) => {
       clearTimeout(timer);
+      if (disposed) return;
       timer = setTimeout(() => void flush(), delay);
     };
 
     function scheduleSync() {
-      if (!pending || blocked) return;
+      if (!pending || blocked || disposed) return;
       const now = Date.now();
       firstPendingAt ??= now;
       const untilMax = firstPendingAt + MAX_WAIT_MS - now;
@@ -98,8 +124,10 @@ export function useAutoSave(
       if (inFlight) return inFlight;
       const run = sync(overwrite).finally(() => {
         if (inFlight === run) inFlight = null;
+        if (pendingFlushes.get(noteId) === run) pendingFlushes.delete(noteId);
       });
       inFlight = run;
+      pendingFlushes.set(noteId, run);
       return run;
     }
 
@@ -112,15 +140,17 @@ export function useAutoSave(
         // Nothing to send: Firestore already holds this. No read, no write.
         pending = null;
         firstPendingAt = null;
-        clearLocalEdit(noteId);
-        deleteDraft(noteId).catch((error) =>
-          console.error("Deleting local draft failed", error),
-        );
-        setStatus("synced");
+        if (isOwner()) {
+          clearLocalEdit(noteId);
+          deleteDraft(noteId).catch((error) =>
+            console.error("Deleting local draft failed", error),
+          );
+        }
+        setLiveStatus("synced");
         return;
       }
       if (!navigator.onLine) {
-        setStatus("offline");
+        setLiveStatus("offline");
         return;
       }
       const fields = pending;
@@ -128,7 +158,7 @@ export function useAutoSave(
       pending = null;
       firstPendingAt = null;
       saving = true;
-      setStatus("syncing");
+      setLiveStatus("syncing");
       try {
         await saveNoteContent(uid, noteId, fields, overwrite ? null : base);
         base = fields;
@@ -138,13 +168,15 @@ export function useAutoSave(
         recordNoteText(uid, noteId, null, fields.plainText).catch((error) =>
           console.error("Counting words failed", error),
         );
-        if (savedRevision === revision) {
+        if (savedRevision === revision && isOwner()) {
           clearLocalEdit(noteId);
           await deleteDraft(noteId);
-          setStatus("synced");
-        } else if (pending) {
+          if (savedRevision === revision && isOwner()) {
+            setLiveStatus("synced");
+          }
+        } else if (pending && !disposed) {
           writeDraft(pending);
-          setStatus("local");
+          setLiveStatus("local");
           scheduleSync();
         }
       } catch (error) {
@@ -152,21 +184,22 @@ export function useAutoSave(
         pending ??= fields;
         if (error instanceof NoteConflictError) {
           blocked = true;
-          setConflict(error.remote);
-          setStatus("conflict");
+          setLiveConflict(error.remote);
+          setLiveStatus("conflict");
           return;
         }
         console.error("Auto save failed", error);
         if (!navigator.onLine) {
-          setStatus("offline");
+          setLiveStatus("offline");
           return;
         }
-        setStatus("error");
-        schedule(RETRY_DELAY_MS);
+        setLiveStatus("error");
+        if (!disposed) schedule(RETRY_DELAY_MS);
       }
     }
 
     function change(fields: NoteContentFields) {
+      if (disposed) return;
       if (!keptOriginal) {
         keptOriginal = true;
         autoVersion(startBase, 0);
@@ -176,7 +209,7 @@ export function useAutoSave(
       writeDraft(fields);
       setLocalEdit(noteId, fields.title);
       if (blocked) return;
-      setStatus(navigator.onLine ? "local" : "offline");
+      setLiveStatus(navigator.onLine ? "local" : "offline");
       scheduleSync();
     }
 
@@ -185,9 +218,9 @@ export function useAutoSave(
      * write at most once per MANUAL_GAP_MS; the latest change syncs at its end (D57).
      */
     function saveNow() {
-      if (blocked) return;
+      if (blocked || disposed) return;
       if (!pending && !saving) {
-        setStatus((s) => (s === "idle" ? "synced" : s));
+        setLiveStatus((s) => (s === "idle" ? "synced" : s));
         return;
       }
       // Back to the synced text: settle at once, no write to wait for.
@@ -211,7 +244,7 @@ export function useAutoSave(
     /** Save version: sync what is pending first, then report what Firestore holds. */
     async function syncNow(): Promise<SyncResult> {
       // A change typed during a sync needs one more round.
-      for (let round = 0; round < 3 && !blocked; round += 1) {
+      for (let round = 0; round < 3 && !blocked && !disposed; round += 1) {
         if (inFlight) await inFlight;
         if (!pending) break;
         if (!navigator.onLine) return { ok: false, reason: "offline" };
@@ -227,7 +260,7 @@ export function useAutoSave(
     /** Conflict: overwrite the other version with this one. */
     function keepMine() {
       blocked = false;
-      setConflict(null);
+      setLiveConflict(null);
       void flush(true);
     }
 
@@ -239,8 +272,8 @@ export function useAutoSave(
       base = remote;
       revision += 1;
       clearTimeout(timer);
-      setConflict(null);
-      setStatus("synced");
+      setLiveConflict(null);
+      setLiveStatus("synced");
       clearLocalEdit(noteId);
       deleteDraft(noteId).catch((error) =>
         console.error("Deleting local draft failed", error),
@@ -248,12 +281,21 @@ export function useAutoSave(
     }
 
     function wentOffline() {
-      if (pending && !blocked) setStatus("offline");
+      if (pending && !blocked) setLiveStatus("offline");
+    }
+
+    function dispose() {
+      disposed = true;
+      clearTimeout(timer);
+      clearTimeout(manualTimer);
+      manualTimer = undefined;
+      void flush();
     }
 
     return {
       change,
       flush,
+      dispose,
       saveNow,
       syncNow,
       keepMine,
@@ -270,11 +312,13 @@ export function useAutoSave(
     window.addEventListener("online", flushNow);
     window.addEventListener("offline", saver.wentOffline);
     document.addEventListener("visibilitychange", onVisibility);
+    const unsubBeforeLock = onBeforeVaultLock(flushNow);
     return () => {
+      unsubBeforeLock();
       window.removeEventListener("online", flushNow);
       window.removeEventListener("offline", saver.wentOffline);
       document.removeEventListener("visibilitychange", onVisibility);
-      flushNow();
+      saver.dispose();
     };
   }, [saver]);
 

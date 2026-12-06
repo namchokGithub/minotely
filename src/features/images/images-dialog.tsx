@@ -82,7 +82,7 @@ export default function ImagesDialog({ onClose }: { onClose: () => void }) {
    */
   const usedIn = useMemo(() => {
     const text = (note: Note) =>
-      `${note.content}\n${note.background?.imageUrl ?? ""}`;
+      `${note.content}\n${note.background?.imageUrl ?? ""}\n${note.cover?.imageUrl ?? ""}`;
     const byPublicId = new Map<string, Note[]>();
     for (const note of notes) {
       for (const id of cloudinaryIdsIn(text(note))) {

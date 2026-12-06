@@ -1,5 +1,9 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { listDrafts } from "@/lib/db";
+import {
+  isVaultUnlocked,
+  subscribeVault,
+} from "@/features/vault/vault-session";
 import type { Note } from "./types";
 
 /**
@@ -34,6 +38,20 @@ export function clearLocalEdit(noteId: string) {
   publish(next);
 }
 
+/** Clears all cached local edit titles (on sign-out, account switch, or vault lock). */
+export function clearAllLocalEdits() {
+  loadedFor = null;
+  if (edits.size === 0) return;
+  publish(new Map());
+}
+
+// Drop cached titles when Secret pages lock so no decrypted Secret title remains in memory.
+subscribeVault(() => {
+  if (!isVaultUnlocked() && edits.size > 0) {
+    publish(new Map());
+  }
+});
+
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
   return () => listeners.delete(listener);
@@ -46,14 +64,13 @@ export function useLocalEdits(uid: string) {
     loadedFor = uid;
     listDrafts(uid)
       .then((drafts) => {
-        const next = new Map(edits);
+        if (loadedFor !== uid) return;
+        const next = new Map<string, LocalEdit>();
         for (const draft of drafts) {
-          if (!next.has(draft.noteId)) {
-            next.set(draft.noteId, {
-              title: draft.title,
-              updatedAt: draft.updatedAt,
-            });
-          }
+          next.set(draft.noteId, {
+            title: draft.title,
+            updatedAt: draft.updatedAt,
+          });
         }
         publish(next);
       })

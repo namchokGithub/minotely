@@ -3,6 +3,7 @@ import { generateHTML, getSchema, type JSONContent } from "@tiptap/react";
 import { Node as PMNode } from "@tiptap/pm/model";
 import { editorExtensions, parseContent } from "@/features/editor/extensions";
 import { isCodeTheme } from "@/features/editor/code-theme";
+import { DEFAULT_INLINE_IMAGE_WIDTH } from "@/features/editor/inline-image";
 import type { Note, NoteContentFields } from "@/features/notes/types";
 
 let manager: MarkdownManager | null = null;
@@ -12,7 +13,7 @@ const getManager = () =>
 /**
  * Convert only the note body; the title stays in its own field. With
  * `keepStyles` (Raw Markdown mode and the conflict view), what Markdown has
- * no syntax for is kept so switching back restores it: aligned lines and
+ * no syntax for is kept so switching back restores it: aligned or indented lines and
  * lines with a text font or color are written as HTML, a code block's own
  * theme as `theme=…` after its language. Exports and copies leave it out.
  */
@@ -34,10 +35,11 @@ const RAW_PLACEHOLDER = /MINOTELYRAWBLOCK(\d+)X/g;
 const TEXT_BLOCKS = new Set(["paragraph", "heading"]);
 const CELLS = new Set(["tableCell", "tableHeader"]);
 
-/** A line whose look Markdown cannot write: alignment, or a text font or color. */
+/** A line whose look Markdown cannot write: alignment, indent, or a text font or color. */
 function needsHtml(node: JSONContent): boolean {
   const align = node.attrs?.textAlign;
   if (align === "center" || align === "right") return true;
+  if (Number(node.attrs?.indent) > 0) return true;
   const styled = (child: JSONContent): boolean =>
     (child.marks ?? []).some(
       (mark) =>
@@ -137,9 +139,9 @@ const BLOCKS_IN_TEXT = new Set(["image"]);
 const ITEMS = new Set(["listItem", "taskItem"]);
 
 /**
- * Moves block nodes (images, D55) out of paragraphs and headings: the line is
- * split around them, empty pieces dropped. A list item still starts with a
- * paragraph. Without this the editor rejects the content (RangeError).
+ * Keeps a single image alone on a line as a block `image` (D55), and converts
+ * images sharing a line with other images or text into `inlineImage` (D86).
+ * Without this, block `image` nodes inside a paragraph fail schema validation.
  */
 function liftBlockNodes(node: JSONContent): JSONContent {
   if (!node.content) return node;
@@ -152,22 +154,37 @@ function liftBlockNodes(node: JSONContent): JSONContent {
       content.push(child);
       continue;
     }
-    let run: JSONContent[] = [];
-    const flush = () => {
-      if (run.some((c) => c.type !== "text" || c.text?.trim())) {
-        content.push({ ...child, content: run });
-      }
-      run = [];
-    };
-    for (const c of child.content ?? []) {
-      if (c.type && BLOCKS_IN_TEXT.has(c.type)) {
-        flush();
-        content.push(c);
-      } else {
-        run.push(c);
-      }
+    const items = child.content ?? [];
+    const imageCount = items.filter(
+      (c) => c.type && BLOCKS_IN_TEXT.has(c.type),
+    ).length;
+    const hasText = items.some(
+      (c) =>
+        (!c.type || !BLOCKS_IN_TEXT.has(c.type)) &&
+        (c.type !== "text" || Boolean(c.text?.trim())),
+    );
+    // Standalone single image on its own line: lift to a block image (D55).
+    if (imageCount === 1 && !hasText) {
+      const onlyImage = items.find((c) => c.type && BLOCKS_IN_TEXT.has(c.type));
+      if (onlyImage) content.push(onlyImage);
+      continue;
     }
-    flush();
+    // Multiple images on one line or image(s) mixed with text: keep inline (D86).
+    content.push({
+      ...child,
+      content: items.map((c) =>
+        c.type === "image"
+          ? {
+              ...c,
+              type: "inlineImage",
+              attrs: {
+                width: DEFAULT_INLINE_IMAGE_WIDTH,
+                ...c.attrs,
+              },
+            }
+          : c,
+      ),
+    });
   }
   if (node.type && ITEMS.has(node.type) && content[0]?.type !== "paragraph") {
     content.unshift({ type: "paragraph" });

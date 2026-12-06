@@ -38,19 +38,37 @@ service cloud.firestore {
 
     function validBackground(b) {
       return b is map
-        && b.keys().hasOnly(["color", "imageUrl", "opacity", "brightness"])
+        // Frame (D83): x, y and zoom, missing on backgrounds saved before it.
+        && b.keys().hasOnly(["color", "imageUrl", "opacity", "brightness", "x", "y", "zoom"])
         && b.keys().hasAll(["color", "imageUrl", "opacity", "brightness"])
         && (b.color == null || (b.color is string && b.color.matches("^#[0-9a-fA-F]{6}$")))
         && b.imageUrl is string && b.imageUrl.size() <= 2000
         && (b.imageUrl == "" || b.imageUrl.matches("^https://.+"))
         && b.opacity is number && b.opacity >= 0 && b.opacity <= 100
-        && b.brightness is number && b.brightness >= -100 && b.brightness <= 100;
+        && b.brightness is number && b.brightness >= -100 && b.brightness <= 100
+        && validFrame(b);
+    }
+
+    // Part of an image that shows (D83): position 0–100 %, zoom 100–300 %; each may be missing.
+    function validFrame(f) {
+      return (!f.keys().hasAny(["x"]) || (f.x is number && f.x >= 0 && f.x <= 100))
+        && (!f.keys().hasAny(["y"]) || (f.y is number && f.y >= 0 && f.y <= 100))
+        && (!f.keys().hasAny(["zoom"]) || (f.zoom is number && f.zoom >= 100 && f.zoom <= 300));
+    }
+
+    // Cover at the top of the page (D83): an https image and its frame.
+    function validCover(c) {
+      return c is map
+        && c.keys().hasOnly(["imageUrl", "x", "y", "zoom"])
+        && c.keys().hasAll(["imageUrl", "x", "y", "zoom"])
+        && c.imageUrl is string && c.imageUrl.size() <= 2000 && c.imageUrl.matches("^https://.+")
+        && validFrame(c);
     }
 
     function validNote(d, noteId) {
       return d.keys().hasOnly([
           "bookId", "parentId", "title", "icon", "content", "plainText", "tags", "isPinned", "isLocked",
-          "paperStyle", "background", "fontFamily", "secret", "order", "createdAt", "updatedAt", "deletedAt"
+          "paperStyle", "background", "cover", "fontFamily", "secret", "order", "createdAt", "updatedAt", "deletedAt"
         ])
         && d.bookId is string && d.bookId.size() > 0
         // Sub-pages (D49): top-level notes have no `parentId` (it is removed, never null);
@@ -69,6 +87,8 @@ service cloud.firestore {
         && d.paperStyle in ["plain", "margin", "lined", "grid", "dotted"]
         // Own background around the page (D65); notes using the device default have none.
         && (!d.keys().hasAny(["background"]) || validBackground(d.background))
+        // Cover (D83); notes without one have none.
+        && (!d.keys().hasAny(["cover"]) || validCover(d.cover))
         // Own font (D69); notes using the font setting have none.
         && (!d.keys().hasAny(["fontFamily"]) || validFontKey(d.fontFamily))
         // Secret page (D72): title, content and plain text only encrypted in `secret`.

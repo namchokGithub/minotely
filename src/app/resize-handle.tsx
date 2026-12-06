@@ -1,4 +1,9 @@
-import { useRef, type KeyboardEvent, type PointerEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  type KeyboardEvent,
+  type PointerEvent,
+} from "react";
 import { cn } from "@/lib/utils";
 
 const KEY_STEP = 16;
@@ -30,6 +35,19 @@ export function ResizeHandle({
   onResizingChange,
 }: ResizeHandleProps) {
   const start = useRef<{ x: number; width: number } | null>(null);
+  const onResizingChangeRef = useRef(onResizingChange);
+  useEffect(() => {
+    onResizingChangeRef.current = onResizingChange;
+  }, [onResizingChange]);
+  useEffect(
+    () => () => {
+      if (start.current) {
+        start.current = null;
+        onResizingChangeRef.current?.(false);
+      }
+    },
+    [],
+  );
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
@@ -78,6 +96,7 @@ export function ResizeHandle({
       onPointerMove={onPointerMove}
       onPointerUp={onPointerEnd}
       onPointerCancel={onPointerEnd}
+      onLostPointerCapture={onPointerEnd}
       onDoubleClick={() => onChange(defaultValue)}
       onKeyDown={onKeyDown}
       className={cn(

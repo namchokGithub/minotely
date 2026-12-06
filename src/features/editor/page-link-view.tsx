@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 import { TextSelection } from "@tiptap/pm/state";
-import { FileText } from "lucide-react";
+import { FileText, Pencil } from "lucide-react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
-import { takePageLinkFocus } from "./page-link-focus";
+import { isPageLinkFocusPending, takePageLinkFocus } from "./page-link-focus";
 import { useUid } from "@/features/auth/auth-context";
 import {
   NoteConflictError,
+  isSecretClosed,
   renameNote,
   useAllNotes,
 } from "@/features/notes/api";
@@ -15,10 +16,12 @@ import {
 const RENAME_DELAY_MS = 600;
 
 /**
- * One Page line (D50): icon (opens the page) and the page's title as an
- * editable field. Typing renames the page after a short pause or on leaving
- * the field; Enter moves below the line; Ctrl/⌘+Enter opens the page;
- * Backspace in an empty field removes the line (the page stays).
+ * One Page line (D50): clicking the icon or title opens the page. Hovering
+ * reveals a Rename button (and `/` → Sub-page starts in rename mode) that turns
+ * the title into an inline field; typing renames the page after a short pause
+ * or on leaving the field; Enter moves below the line; Ctrl/⌘+Enter opens the
+ * page; Escape cancels; Backspace in an empty field removes the line (the page
+ * stays).
  */
 export function PageLinkView({ node, editor, getPos }: NodeViewProps) {
   const uid = useUid();
@@ -28,13 +31,27 @@ export function PageLinkView({ node, editor, getPos }: NodeViewProps) {
   const page = allNotes?.find((note) => note.id === pageId);
   const liveTitle = page?.title ?? String(node.attrs.title ?? "");
   const [draft, setDraft] = useState<string | null>(null);
+  const [editing, setEditing] = useState(() => isPageLinkFocusPending(pageId));
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const input = useRef<HTMLInputElement>(null);
-  const editable = editor.isEditable && Boolean(page);
+  const exiting = useRef(false);
+  const editable =
+    editor.isEditable && Boolean(page) && !(page && isSecretClosed(page));
+  const isEditing = editing && editable;
+  const displayTitle = draft ?? liveTitle;
 
   useEffect(() => {
-    if (takePageLinkFocus(pageId)) input.current?.focus();
+    takePageLinkFocus(pageId);
   }, [pageId]);
+
+  useEffect(() => {
+    if (!isEditing) return;
+    exiting.current = false;
+    const el = input.current;
+    if (!el) return;
+    el.focus();
+    if (el.value) el.select();
+  }, [isEditing]);
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -111,67 +128,136 @@ export function PageLinkView({ node, editor, getPos }: NodeViewProps) {
     editor.view.focus();
   };
 
+  const icon = page?.icon ? (
+    <span aria-hidden="true">{page.icon}</span>
+  ) : (
+    <FileText className="size-4" />
+  );
+
   return (
     <NodeViewWrapper
-      className="page-link-line flex items-center gap-1.5"
+      className="page-link-line group flex items-center gap-1.5"
       data-type="page-link"
     >
-      <button
-        type="button"
-        contentEditable={false}
-        aria-label={page ? `Open ${liveTitle || "Untitled"}` : "Page not found"}
-        title={page ? "Open page (Ctrl/⌘+Enter)" : "Page not found"}
-        disabled={!page}
-        className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground disabled:opacity-50"
-        onClick={open}
-      >
-        {page?.icon ? (
-          <span aria-hidden="true">{page.icon}</span>
-        ) : (
-          <FileText className="size-4" />
-        )}
-      </button>
-      {page ? (
-        <input
-          ref={input}
-          value={draft ?? liveTitle}
-          placeholder="Untitled"
-          aria-label="Page name"
-          maxLength={200}
-          readOnly={!editable}
-          className="min-w-0 flex-1 bg-transparent font-medium underline decoration-muted-foreground/40 underline-offset-4 outline-none placeholder:text-muted-foreground/60"
-          onChange={(event) => {
-            const value = event.target.value;
-            setDraft(value);
-            clearTimeout(timer.current);
-            timer.current = setTimeout(() => save(value), RENAME_DELAY_MS);
-          }}
-          onBlur={() => {
-            if (draft !== null) save(draft);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-              event.preventDefault();
+      {!page ? (
+        <>
+          <button
+            type="button"
+            contentEditable={false}
+            aria-label="Page not found"
+            title="Page not found"
+            disabled
+            className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground opacity-50"
+          >
+            <FileText className="size-4" />
+          </button>
+          <span className="text-muted-foreground line-through">
+            {String(node.attrs.title || "Untitled")} — page not found
+          </span>
+        </>
+      ) : isEditing ? (
+        <>
+          <button
+            type="button"
+            contentEditable={false}
+            aria-label={`Open ${displayTitle || "Untitled"}`}
+            title="Open page (Ctrl/⌘+Enter)"
+            className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => {
+              exiting.current = true;
               if (draft !== null) save(draft);
+              setEditing(false);
               open();
-            } else if (event.key === "Enter") {
-              event.preventDefault();
+            }}
+          >
+            {icon}
+          </button>
+          <input
+            ref={input}
+            value={displayTitle}
+            placeholder="Untitled"
+            aria-label="Page name"
+            maxLength={200}
+            className="min-w-0 flex-1 bg-transparent font-medium underline decoration-muted-foreground/40 underline-offset-4 outline-none placeholder:text-muted-foreground/60"
+            onChange={(event) => {
+              const value = event.target.value;
+              setDraft(value);
+              clearTimeout(timer.current);
+              timer.current = setTimeout(() => save(value), RENAME_DELAY_MS);
+            }}
+            onBlur={() => {
+              if (exiting.current) return;
               if (draft !== null) save(draft);
-              moveBelow();
-            } else if (
-              event.key === "Backspace" &&
-              (draft ?? liveTitle) === "" &&
-              editable
-            ) {
-              event.preventDefault();
-              removeLine();
-            }
-          }}
-        />
+              setEditing(false);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+                event.preventDefault();
+                exiting.current = true;
+                if (draft !== null) save(draft);
+                setEditing(false);
+                open();
+              } else if (event.key === "Enter") {
+                event.preventDefault();
+                exiting.current = true;
+                if (draft !== null) save(draft);
+                setEditing(false);
+                moveBelow();
+              } else if (event.key === "Escape") {
+                event.preventDefault();
+                exiting.current = true;
+                clearTimeout(timer.current);
+                setDraft(null);
+                setEditing(false);
+                editor.view.focus();
+              } else if (event.key === "Backspace" && displayTitle === "") {
+                event.preventDefault();
+                exiting.current = true;
+                removeLine();
+              }
+            }}
+          />
+        </>
       ) : (
-        <span className="text-muted-foreground line-through">
-          {String(node.attrs.title || "Untitled")} — page not found
-        </span>
+        <>
+          <button
+            type="button"
+            contentEditable={false}
+            aria-label={`Open ${displayTitle || "Untitled"}`}
+            title="Open page"
+            className="inline-flex min-w-0 items-center gap-1.5 rounded-md pr-1.5 text-left transition-colors duration-150 hover:bg-muted"
+            onClick={open}
+          >
+            <span className="flex size-6 shrink-0 items-center justify-center text-muted-foreground">
+              {icon}
+            </span>
+            <span
+              className={
+                displayTitle
+                  ? "truncate font-medium underline decoration-muted-foreground/40 underline-offset-4"
+                  : "truncate font-medium text-muted-foreground/60 underline decoration-muted-foreground/40 underline-offset-4"
+              }
+            >
+              {displayTitle || "Untitled"}
+            </span>
+          </button>
+          {editable && (
+            <button
+              type="button"
+              contentEditable={false}
+              aria-label={`Rename ${displayTitle || "Untitled"}`}
+              title="Rename page"
+              className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground opacity-100 transition-opacity duration-150 hover:bg-muted hover:text-foreground group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 [@media(hover:hover)]:opacity-0"
+              onClick={() => {
+                setDraft(liveTitle);
+                setEditing(true);
+              }}
+            >
+              <Pencil className="size-3.5" />
+            </button>
+          )}
+        </>
       )}
     </NodeViewWrapper>
   );

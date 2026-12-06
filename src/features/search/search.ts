@@ -14,20 +14,23 @@ export function searchNotes(notes: Note[], input: string, limit = 50) {
 
   const results: (SearchResult & { titleHit: boolean })[] = [];
   for (const note of notes) {
-    const title = note.title.toLowerCase();
-    const text = note.plainText.toLowerCase();
+    // Locked Secret pages hold placeholder text ("Secret page"): only match explicit tags.
+    const lockedSecret = Boolean(note.secret && note.secret.status !== "open");
+    const title = lockedSecret ? "" : note.title.toLowerCase();
+    const text = lockedSecret ? "" : note.plainText.toLowerCase();
     const tags = note.tags.join(" ").toLowerCase();
-    const matches = terms.every(
-      (t) =>
-        title.includes(t) ||
-        text.includes(t) ||
-        tags.includes(t.replace(/^#/, "")),
-    );
+    const matches = terms.every((t) => {
+      const tagTerm = t.replace(/^#/, "");
+      return (
+        (!lockedSecret && (title.includes(t) || text.includes(t))) ||
+        (tagTerm.length > 0 && tags.includes(tagTerm))
+      );
+    });
     if (!matches) continue;
     results.push({
       note,
-      snippet: makeSnippet(note.plainText, text, terms),
-      titleHit: terms.some((t) => title.includes(t)),
+      snippet: lockedSecret ? "" : makeSnippet(note.plainText, text, terms),
+      titleHit: !lockedSecret && terms.some((t) => title.includes(t)),
     });
   }
 

@@ -81,6 +81,8 @@ type UiState = {
   setNotesWidth: (width: number) => void;
   setLastBookId: (bookId: string | null) => void;
   setLastOpened: (lastOpened: LastOpened | null) => void;
+  /** Clears account-scoped IDs on sign-out while keeping device preferences. */
+  clearAccountUi: () => void;
 };
 
 export const useUiStore = create<UiState>()(
@@ -151,6 +153,14 @@ export const useUiStore = create<UiState>()(
         }),
       setNotesWidth: (width) =>
         set({ notesWidth: clamp(width, NOTES_WIDTH.min, NOTES_WIDTH.max) }),
+      clearAccountUi: () =>
+        set({
+          lastBookId: null,
+          lastOpened: null,
+          hiddenPreviews: [],
+          collapsedNotes: [],
+          searchOpen: false,
+        }),
     }),
     {
       // Read by the inline script in index.html to avoid a theme flash.

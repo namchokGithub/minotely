@@ -27,8 +27,10 @@ import { toDate } from "@/lib/firestore-utils";
 import { useSnapshotQuery } from "@/lib/use-snapshot-query";
 import { useUid } from "@/features/auth/auth-context";
 import { toNoteBackground, type NoteBackground } from "./note-background";
+import { toNoteCover, type NoteCover } from "./note-cover";
 import { toNoteIcon } from "./note-icon";
 import { isFontFamily, type FontFamily } from "@/features/settings/fonts";
+import { excludeFromWords } from "@/features/editor/word-stats";
 import { descendantsOf } from "./tree";
 import type { Note, NoteContentFields, PaperStyle } from "./types";
 import { toSealed } from "@/features/vault/crypto";
@@ -72,6 +74,8 @@ export function toNote(snap: QueryDocumentSnapshot): Note {
     paperStyle: data.paperStyle ?? "plain",
     // Notes without their own background have no `background` (D65).
     background: toNoteBackground(data.background),
+    // Notes without a cover have no `cover` (D83).
+    cover: toNoteCover(data.cover),
     // Notes using the font setting have no `fontFamily` (D69).
     fontFamily: isFontFamily(data.fontFamily) ? data.fontFamily : null,
     secret: secret && { sealed: secret, status: "locked" },
@@ -223,13 +227,16 @@ export function saveNoteContent(
   base: ContentBase | null,
 ) {
   const ref = doc(notesCol(uid), noteId);
+  // Capture the vault key synchronously so an in-flight flush started right
+  // before `lockVault()` can still encrypt and finish saving.
+  const capturedKey = getVaultKey(uid);
   return runTransaction(db, async (tx) => {
     const snap = await tx.get(ref);
     if (!snap.exists()) throw new Error("Note not found");
     const data = snap.data();
     // A Secret page (D72) is compared and written encrypted.
     const sealed = toSealed(data.secret);
-    const key = sealed ? getVaultKey(uid) : null;
+    const key = sealed ? (capturedKey ?? getVaultKey(uid)) : null;
     if (sealed && !key) throw new VaultLockedError();
     const remote: NoteContentFields =
       sealed && key
@@ -267,6 +274,8 @@ const SECRET_BLANK = { title: "", content: EMPTY_DOC, plainText: "" };
 export function setNoteSecret(uid: string, noteId: string, secret: boolean) {
   const key = getVaultKey(uid);
   if (!key) return Promise.reject(new VaultLockedError());
+  // Exclude from wordStats immediately when making secret so any unmount flush never counts secret text.
+  if (secret) excludeFromWords(noteId, true);
   const ref = doc(notesCol(uid), noteId);
   return runTransaction(db, async (tx) => {
     const snap = await tx.get(ref);
@@ -294,7 +303,10 @@ export function setNoteSecret(uid: string, noteId: string, secret: boolean) {
   }).then(() => {
     // Just made secret: show it locked here, so it is clear it is protected (D72).
     if (secret) closeSecret(noteId);
-    else forgetSecret(noteId);
+    else {
+      excludeFromWords(noteId, false);
+      forgetSecret(noteId);
+    }
   });
 }
 
@@ -341,6 +353,20 @@ export function setNoteBackground(
 ) {
   return updateDoc(doc(notesCol(uid), noteId), {
     background: background ?? deleteField(),
+  });
+}
+
+/**
+ * Sets the note's cover, or removes it with null (D83). Like the background,
+ * it does not bump `updatedAt`.
+ */
+export function setNoteCover(
+  uid: string,
+  noteId: string,
+  cover: NoteCover | null,
+) {
+  return updateDoc(doc(notesCol(uid), noteId), {
+    cover: cover ?? deleteField(),
   });
 }
 
@@ -472,10 +498,20 @@ export function restoreBranch(
 }
 
 /** Swaps the custom order of two notes. */
-export function swapNoteOrder(uid: string, a: Note, b: Note) {
+export function swapNoteOrder(
+  uid: string,
+  a: Note,
+  b: Note,
+  direction: "up" | "down" = "up",
+) {
   const batch = writeBatch(db);
-  const bOrder = a.order === b.order ? b.order - 1 : b.order;
-  batch.update(doc(notesCol(uid), a.id), { order: bOrder });
+  const nextAOrder =
+    a.order === b.order
+      ? direction === "down"
+        ? b.order + 1
+        : b.order - 1
+      : b.order;
+  batch.update(doc(notesCol(uid), a.id), { order: nextAOrder });
   batch.update(doc(notesCol(uid), b.id), { order: a.order });
   return batch.commit();
 }
@@ -559,7 +595,11 @@ export async function appendImage(
     let replaced = false;
     const swap = (node: JSONContent): JSONContent => {
       if (replaced) return node;
-      if (node.type === "image" && replaces && node.attrs?.src === replaces) {
+      if (
+        (node.type === "image" || node.type === "inlineImage") &&
+        replaces &&
+        node.attrs?.src === replaces
+      ) {
         replaced = true;
         return { ...node, attrs: { ...node.attrs, src, height: null } };
       }

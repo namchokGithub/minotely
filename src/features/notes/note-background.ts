@@ -12,13 +12,29 @@ export type NoteBackground = {
   opacity: number;
   /** -100 (black) to 100 (white); 0 leaves the color or image as is. */
   brightness: number;
+} & ImageFrame;
+
+/**
+ * Which part of an image shows (D83): the point at `x`/`y` (0–100%, 50 is the
+ * center) stays in view, and `zoom` (100–300%) enlarges the image around it.
+ * Backgrounds saved before D83 have none: centered at 100%.
+ */
+export type ImageFrame = {
+  x: number;
+  y: number;
+  zoom: number;
 };
+
+export const DEFAULT_FRAME: ImageFrame = { x: 50, y: 50, zoom: 100 };
+export const MIN_ZOOM = 100;
+export const MAX_ZOOM = 300;
 
 export const DEFAULT_BACKGROUND: NoteBackground = {
   color: null,
   imageUrl: "",
   opacity: 100,
   brightness: 0,
+  ...DEFAULT_FRAME,
 };
 
 /** Same limit as firestore.rules. */
@@ -41,6 +57,17 @@ const clamp = (value: unknown, min: number, max: number, fallback: number) =>
     ? Math.min(max, Math.max(min, Math.round(value)))
     : fallback;
 
+/** The frame fields of a stored or imported value; missing ones are centered at 100%. */
+export function toImageFrame(
+  value: Partial<Record<keyof ImageFrame, unknown>>,
+): ImageFrame {
+  return {
+    x: clamp(value.x, 0, 100, DEFAULT_FRAME.x),
+    y: clamp(value.y, 0, 100, DEFAULT_FRAME.y),
+    zoom: clamp(value.zoom, MIN_ZOOM, MAX_ZOOM, DEFAULT_FRAME.zoom),
+  };
+}
+
 /** A stored or imported value as a valid background, or null when it is not an object. */
 export function toNoteBackground(value: unknown): NoteBackground | null {
   if (!value || typeof value !== "object") return null;
@@ -56,5 +83,6 @@ export function toNoteBackground(value: unknown): NoteBackground | null {
         : "",
     opacity: clamp(stored.opacity, 0, 100, 100),
     brightness: clamp(stored.brightness, -100, 100, 0),
+    ...toImageFrame(stored),
   };
 }

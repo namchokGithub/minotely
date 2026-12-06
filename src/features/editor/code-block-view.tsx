@@ -3,7 +3,9 @@ import {
   NodeViewWrapper,
   type NodeViewProps,
 } from "@tiptap/react";
-import { ChevronDown } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Check, ChevronDown, Copy, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,15 +28,33 @@ import {
 } from "./code-theme";
 
 /**
- * A code block (D70): the code, and at its top right (while editing) a menu
- * for the block's language and its own theme (Default: the device's code
- * theme, set in Page appearance).
+ * A code block (D70): the code, and at its top right a menu for the
+ * block's language and its own theme (Default: the device's code theme, set
+ * in Page appearance), Copy (also in locked notes) and Delete (while editing).
  */
 export function CodeBlockView({
   node,
   updateAttributes,
+  deleteNode,
   editor,
 }: NodeViewProps) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 1500);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  const copy = () => {
+    navigator.clipboard.writeText(node.textContent).then(
+      () => setCopied(true),
+      (error: unknown) => {
+        console.error("Copying code failed", error);
+        toast.error("Could not copy");
+      },
+    );
+  };
+
   const language = (node.attrs.language as string | null) || null;
   // The device's code theme, used when the block has none of its own.
   const deviceTheme = toCodeTheme(useUiStore((state) => state.codeTheme));
@@ -51,77 +71,103 @@ export function CodeBlockView({
       className="code-block"
       data-theme={blockTheme ?? undefined}
     >
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <button
-            type="button"
-            contentEditable={false}
-            aria-label={`Code language: ${languageLabel(language)}. Language and theme`}
-            className="code-language"
+      <div contentEditable={false} className="code-tools">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              aria-label={`Code language: ${languageLabel(language)}. Language and theme`}
+              className="code-tool code-language"
+            >
+              {languageLabel(language)}
+              <ChevronDown aria-hidden className="size-3" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="end"
+            className="max-h-80 w-56"
+            // Back to the editor without moving: `commands.focus()` scrolls to the
+            // cursor, which may be far from this block.
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              editor.view.focus();
+            }}
           >
-            {languageLabel(language)}
-            <ChevronDown aria-hidden className="size-3" />
-          </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
-          align="end"
-          className="max-h-80 w-56"
-          // Back to the editor without moving: `commands.focus()` scrolls to the
-          // cursor, which may be far from this block.
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>
+                Theme: {blockTheme ? CODE_THEMES[blockTheme] : "Default"}
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent className="w-60">
+                <DropdownMenuLabel>Theme (this block)</DropdownMenuLabel>
+                <DropdownMenuRadioGroup
+                  value={blockTheme ?? "default"}
+                  onValueChange={(value) =>
+                    updateAttributes({
+                      theme: isCodeTheme(value) ? value : null,
+                    })
+                  }
+                >
+                  <DropdownMenuRadioItem value="default">
+                    Default ({CODE_THEMES[deviceTheme]})
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuSeparator />
+                  {(Object.keys(CODE_THEMES) as CodeTheme[]).map((key) => (
+                    <DropdownMenuRadioItem key={key} value={key}>
+                      {CODE_THEMES[key]}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel>Language</DropdownMenuLabel>
+            <DropdownMenuRadioGroup
+              value={language ?? "plaintext"}
+              onValueChange={(value) =>
+                updateAttributes({
+                  language: value === "plaintext" ? null : value,
+                })
+              }
+            >
+              {unknown && (
+                <DropdownMenuRadioItem value={language}>
+                  {language}
+                </DropdownMenuRadioItem>
+              )}
+              {CODE_LANGUAGES.map(({ value, label }) => (
+                <DropdownMenuRadioItem key={value} value={value}>
+                  {label}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <button
+          type="button"
+          aria-label={copied ? "Copied" : "Copy code"}
+          title={copied ? "Copied" : "Copy code"}
+          className="code-tool"
+          onClick={copy}
+        >
+          {copied ? (
+            <Check aria-hidden className="size-3.5" />
+          ) : (
+            <Copy aria-hidden className="size-3.5" />
+          )}
+        </button>
+        <button
+          type="button"
+          aria-label="Delete code block"
+          title="Delete code block (Ctrl/⌘+Z to undo)"
+          className="code-tool code-delete"
+          onClick={() => {
+            deleteNode();
             editor.view.focus();
           }}
         >
-          <DropdownMenuSub>
-            <DropdownMenuSubTrigger>
-              Theme: {blockTheme ? CODE_THEMES[blockTheme] : "Default"}
-            </DropdownMenuSubTrigger>
-            <DropdownMenuSubContent className="w-60">
-              <DropdownMenuLabel>Theme (this block)</DropdownMenuLabel>
-              <DropdownMenuRadioGroup
-                value={blockTheme ?? "default"}
-                onValueChange={(value) =>
-                  updateAttributes({
-                    theme: isCodeTheme(value) ? value : null,
-                  })
-                }
-              >
-                <DropdownMenuRadioItem value="default">
-                  Default ({CODE_THEMES[deviceTheme]})
-                </DropdownMenuRadioItem>
-                <DropdownMenuSeparator />
-                {(Object.keys(CODE_THEMES) as CodeTheme[]).map((key) => (
-                  <DropdownMenuRadioItem key={key} value={key}>
-                    {CODE_THEMES[key]}
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuSubContent>
-          </DropdownMenuSub>
-          <DropdownMenuSeparator />
-          <DropdownMenuLabel>Language</DropdownMenuLabel>
-          <DropdownMenuRadioGroup
-            value={language ?? "plaintext"}
-            onValueChange={(value) =>
-              updateAttributes({
-                language: value === "plaintext" ? null : value,
-              })
-            }
-          >
-            {unknown && (
-              <DropdownMenuRadioItem value={language}>
-                {language}
-              </DropdownMenuRadioItem>
-            )}
-            {CODE_LANGUAGES.map(({ value, label }) => (
-              <DropdownMenuRadioItem key={value} value={value}>
-                {label}
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
-        </DropdownMenuContent>
-      </DropdownMenu>
+          <Trash2 aria-hidden className="size-3.5" />
+        </button>
+      </div>
       <NodeViewContent<"code">
         as="code"
         className={language ? `language-${language}` : undefined}

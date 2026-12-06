@@ -21,6 +21,7 @@ import {
   Pilcrow,
   Quote,
   Table as TableIcon,
+  WrapText,
   type LucideIcon,
 } from "lucide-react";
 import { insertImage } from "./image-upload";
@@ -166,6 +167,19 @@ export const BLOCK_TYPE_LIST: BlockType[] = [
     apply: (c) =>
       c.command(({ editor }) => {
         insertImage(editor, editor.state.selection.from);
+        return true;
+      }),
+  },
+  {
+    id: "inline-image",
+    label: "Inline image",
+    keywords: ["inline", "picture", "photo", "img", "row", "gallery", "flow"],
+    icon: WrapText,
+    turnInto: false,
+    // Inline image in the text flow (D86): multiple images can sit side by side.
+    apply: (c) =>
+      c.command(({ editor }) => {
+        insertImage(editor, editor.state.selection.from, true);
         return true;
       }),
   },

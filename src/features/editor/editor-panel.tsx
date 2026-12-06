@@ -30,6 +30,7 @@ import {
   ShieldCheck,
   Eye,
   EyeOff,
+  Image as ImageIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getDraft, type NoteDraft } from "@/lib/db";
@@ -47,6 +48,7 @@ import { textFontsOf } from "./text-font";
 import { blockThemesOf, toCodeTheme, useCodeTheme } from "./code-theme";
 import {
   setNoteBackground,
+  setNoteCover,
   setNoteLocked,
   setNotePinned,
   useAllNotes,
@@ -70,11 +72,11 @@ import {
 import { SecretLocked } from "@/features/vault/secret-locked";
 import { copySelectionAsMarkdown } from "./copy-markdown";
 import { parsePastedMarkdown } from "./paste-markdown";
-import {
-  pageBackgroundStyle,
-  usePageBackground,
-  type PageBackground,
-} from "./page-background";
+import { usePageBackground, type PageBackground } from "./page-background";
+import { BackgroundLayer } from "./framed-image";
+import { CoverBanner } from "./cover-banner";
+import { askCoverUrl } from "./cover-request";
+import type { NoteCover } from "@/features/notes/note-cover";
 import { PAGE_WIDTHS } from "./page-width";
 import { usePreviewHidden, useUiStore } from "@/stores/ui-store";
 import { AppContextMenu } from "@/components/app-context-menu";
@@ -107,7 +109,9 @@ import { useCreateSubPage } from "./use-create-sub-page";
 import { canAddChild } from "@/features/notes/tree";
 import { DocumentOutline } from "./document-outline";
 import { BlockControls } from "./block-controls";
+import { TableControls } from "./table-controls";
 import { BlockDragDrop } from "./block-drag";
+import { BlockSelection } from "./block-selection";
 import { GhostSuggest, setGhostSuggestEnabled } from "./ghost-suggest";
 import {
   loadWordStats,
@@ -127,7 +131,11 @@ import { SlashCommand, SlashMenuStore, type SlashItem } from "./slash-command";
 import { SlashMenu } from "./slash-menu";
 import { TagEditor } from "./tag-editor";
 import { editorExtensions, parseContent } from "./extensions";
-import { useAutoSave, type SaveStatus } from "./use-auto-save";
+import {
+  useAutoSave,
+  waitForNoteFlush,
+  type SaveStatus,
+} from "./use-auto-save";
 import { VersionHistory } from "@/features/versions/version-history";
 import { ConflictDialog } from "./conflict-dialog";
 import { FindBar } from "./find-bar";
@@ -194,7 +202,8 @@ function DraftLoader({ note }: { note: Note }) {
 
   useEffect(() => {
     let active = true;
-    getDraft(note.id)
+    waitForNoteFlush(note.id)
+      .then(() => getDraft(note.id))
       .then((found) => {
         if (active) setDraft(found && found.uid === uid ? found : null);
       })
@@ -268,9 +277,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     backgroundDraft?.basedOn === storedBackgroundKey
       ? backgroundDraft.value
       : note.background;
-  const backgroundStyle = pageBackgroundStyle(
-    noteBackground ?? deviceBackground,
-  );
+  const shownBackground = noteBackground ?? deviceBackground;
   const pendingBackground = useRef<{
     timer: ReturnType<typeof setTimeout>;
     value: PageBackground | null;
@@ -315,7 +322,27 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   const requestBackground = () => {
     backgroundRequested.current = true;
   };
+  // "Add cover…" / "Change cover…" (D83): the URL dialog opens the same way.
+  const coverRequested = useRef(false);
+  const requestCover = () => {
+    coverRequested.current = true;
+  };
+  const saveCover = (cover: NoteCover | null) => {
+    setNoteCover(uid, note.id, cover).catch((error: unknown) => {
+      console.error("Saving the cover failed", error);
+      toast.error("Could not save the cover");
+    });
+  };
+  const askCover = () => {
+    void askCoverUrl(note.cover).then((cover) => cover && saveCover(cover));
+  };
   const openRequestedBackground = (event: Event) => {
+    if (coverRequested.current) {
+      coverRequested.current = false;
+      event.preventDefault();
+      askCover();
+      return;
+    }
     if (!backgroundRequested.current) return;
     backgroundRequested.current = false;
     event.preventDefault();
@@ -355,12 +382,14 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     );
   });
   const [pageColumn, setPageColumn] = useState<HTMLDivElement | null>(null);
+  const [scrollArea, setScrollArea] = useState<HTMLDivElement | null>(null);
   const editor = useEditor({
     // Copied plain text: one line break between blocks, like Copy as text was (D52).
     coreExtensionOptions: { clipboardTextSerializer: { blockSeparator: "\n" } },
     extensions: [
       ...spellingExtensions,
       SlashCommand.configure({ store: slashStore }),
+      BlockSelection,
       BlockDragDrop,
       GhostSuggest,
       FindReplace,
@@ -638,7 +667,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
         editor.state.doc.descendants((node, pos) => {
           if (at >= 0) return false;
           if (
-            node.type.name === "image" &&
+            (node.type.name === "image" || node.type.name === "inlineImage") &&
             node.attrs.src === request.replaces
           ) {
             at = pos;
@@ -894,6 +923,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
         <AppearanceMenu
           note={note}
           onBackground={requestBackground}
+          onCover={requestCover}
           onExportMarkdown={exportMarkdown}
           onExportText={exportText}
           onCloseAutoFocus={openRequestedBackground}
@@ -902,13 +932,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
 
       {/* Background around the page (D43): a fixed layer behind the scrolling page. */}
       <div className="relative flex min-h-0 flex-1 flex-col">
-        {backgroundStyle && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0"
-            style={backgroundStyle}
-          />
-        )}
+        <BackgroundLayer background={shownBackground} />
         {/* Right-click on the background around the page: the appearance menu (D26, D43). */}
         <AppContextMenu
           label="Page appearance"
@@ -917,6 +941,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
               kit={contextKit}
               note={note}
               onBackground={requestBackground}
+              onCover={requestCover}
               onExportMarkdown={exportMarkdown}
               onExportText={exportText}
             />
@@ -924,6 +949,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
           onCloseAutoFocus={openRequestedBackground}
         >
           <div
+            ref={setScrollArea}
             // Image files dropped beside the text (title, margins, empty space
             // below): added at the nearest place instead of opening in the browser (D76).
             onDragOver={(event) => {
@@ -994,9 +1020,28 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                   "relative min-h-full pl-14 before:absolute before:inset-y-0 before:left-9 before:w-0.5 before:bg-red-500/75 sm:pl-20 sm:before:left-12 dark:before:bg-red-400/60",
               )}
             >
+              {note.cover && (
+                <CoverBanner
+                  key={note.cover.imageUrl}
+                  cover={note.cover}
+                  readOnly={note.isLocked}
+                  onChange={saveCover}
+                />
+              )}
               <PageBreadcrumb note={note} notes={bookNotes} />
               {/* Icon and title (D46). Lined paper sizes this row in CSS (D40). */}
-              <div className="note-title-row mb-2 flex items-center gap-2">
+              <div className="note-title-row group/title relative mb-2 flex items-center gap-2">
+                {!note.cover && !note.isLocked && (
+                  // Cover (D83): on hover above the title; also in the T menu.
+                  <Button
+                    variant="ghost"
+                    size="xs"
+                    className="absolute -top-6 right-0 text-muted-foreground opacity-0 transition-opacity duration-150 group-hover/title:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:hidden"
+                    onClick={askCover}
+                  >
+                    <ImageIcon /> Add cover
+                  </Button>
+                )}
                 <NoteIconPicker
                   uid={uid}
                   noteId={note.id}
@@ -1104,10 +1149,12 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                     <ImageToolbar editor={editor} />
                     <SuggestionBar editor={editor} />
                     <SlashMenu store={slashStore} />
+                    <TableControls editor={editor} container={pageColumn} />
                     {note.bookId && (
                       <BlockControls
                         editor={editor}
                         container={pageColumn}
+                        scrollContainer={scrollArea}
                         uid={uid}
                         noteId={note.id}
                         bookId={note.bookId}

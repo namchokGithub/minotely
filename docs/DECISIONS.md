@@ -513,7 +513,9 @@ changes, as a non-edit transaction (saved with the next real change, like block 
 - Deleting a line leaves the page (it stays in the Notes column); Backspace in an empty name removes the line.
   Pages without a line are shown only in the Notes column. Copying or moving a line elsewhere keeps it a link to
   the same page; it does not change the page's parent. A line whose page is gone shows its last title crossed out.
-- Icon click or Ctrl/⌘+Enter opens the page; Enter moves below the line.
+- Icon or title click opens the page. Hovering reveals a Rename button (visible on touch devices) that switches
+  the title into an inline field; `/` → Sub-page starts in that inline field right away. While renaming, Enter
+  saves and moves below the line, Ctrl/⌘+Enter saves and opens the page, and Escape cancels.
 - Markdown: `[Title](<origin>/books/{bookId}/notes/{pageId})` on its own line; a tokenizer turns such a line back
   into a Page line, so Raw mode, copy and paste keep it. Lined paper: one row.
 
@@ -1002,6 +1004,7 @@ Cloudinary, then its record. Files without a record get one. `unusedSince` is wr
 app never writes it, and the Security Rules need no change.
 
 Safety:
+
 - Report only until the repository Variable `CLEANUP_DELETE` is `true`; a manual run also needs its "delete"
   box. Report-only runs still set and clear `unusedSince`, so the 30 days start counting.
 - An account whose notes cannot be read is skipped, never treated as having no references.
@@ -1074,3 +1077,86 @@ use the layout height. Floating toolbars stay inside the page and scale with it 
 Known limit: dragging an image's resize handle at a zoom other than 100% changes its size faster or slower than
 the pointer moves (Tiptap's resize mixes screen and layout pixels).
 
+## D82 — Paragraph indent with Tab (2026-12-05)
+
+Tab indents the selected paragraphs one level (2rem, up to 4), Shift+Tab moves them back. It is an `indent`
+attribute on paragraphs only (not headings), stored in the note content and drawn by CSS from `data-indent`; it is
+horizontal, so Lined paper rows stay (D40). Like alignment (D67), Raw Markdown mode keeps it by writing the line as
+HTML (D73), and copy as Markdown and exports leave it out. No Firestore field, so no rules change.
+
+The keymap runs after the suggestion, `/` menu, table and list keymaps, so Tab still accepts a suggestion, picks
+from the menu, moves between cells and nests a list item. In an editable note Tab is always taken, even with
+nothing to indent (the first item of a list, a code block), so focus no longer jumps out of the editor; a locked
+note leaves Tab to the browser.
+
+## D83 — Cover, and position and zoom for covers and backgrounds (2026-12-05)
+
+A note can have a cover: an https image link (no upload) shown at the top of the page, above the breadcrumb, icon
+and title. It is as wide as the page (Page width, D45; Page zoom, D81) and 8rem tall on phones, 12rem from 640px,
+so on Lined paper it is 4 or 6 rows and the text stays on the lines (D40). Stored as `cover: { imageUrl, x, y, zoom }`
+on the note, synced; notes without one have no field. Like the background it is not encrypted on Secret pages.
+Added from "Add cover" above the title on hover or the T menu; on the cover, Change, Reposition and Remove (with
+Undo). Locked notes show it without buttons.
+
+Covers and background images share one frame: `x`/`y` (0–100 %) is the point kept in view and `zoom` (100–300 %)
+enlarges the image around it (CSS `background-position` plus `scale` with the same origin). It is chosen by
+dragging (Reposition on the cover; a preview in the Background dialog) or with arrow keys. The background fields are
+optional in the rules, so backgrounds saved before D83 stay valid and show centered at 100 %; the app writes them
+from now on, so the rules must be published before the app.
+
+Gallery cards (D75) show the cover, else the note's background, else the device background, else a tint, each with
+its frame. Images (D79) and the daily cleanup (D78) count a cover link as a use of an uploaded image.
+
+## D84 — Multi-block selection, group drag and group styling (2026-12-06)
+
+Multiple blocks (including individual list lines and blocks inside columns) can be selected together without
+interfering with normal text selection. Selection is stored as sorted non-overlapping block positions in a
+ProseMirror plugin (`blockSelection`) and highlighted with `.block-selected` node decorations rather than
+stretching a native `TextSelection`, so non-contiguous blocks are supported and browser text selection never
+competes with block selection.
+
+- Selection methods: drag a marquee box starting from the background around the page or the empty gutter/space
+  outside the text (dragging inside text stays normal text selection); `Shift+Click` on `⠿` selects a range;
+  `Cmd/Ctrl+Click` on `⠿` toggles individual blocks; `Esc` from a multi-block text selection promotes it to
+  block selection (`Esc` again clears it).
+- Group drag: dragging `⠿` on any selected block moves the whole group in one undoable transaction (grouping
+  consecutive list lines from the same list, supporting list drops and side-by-side column drops) and keeps the
+  moved blocks selected.
+- Group styling & actions: clicking `⠿` on a selected group opens the Block Action Menu for the group (Turn into,
+  Duplicate, Move to, Delete). Both the top toolbar and a floating selection bar above the group apply inline
+  formatting (Bold, Italic, Underline, Font, Text color, Highlight, Alignment) across every selected block in one
+  undoable transaction; `Backspace`/`Delete`, `Mod+B/I/U`, and `Mod+D` act on the group.
+
+## D85 — Contextual GFM table editor (2026-12-06)
+
+Tables get contextual controls shown only when hovering or focusing a table in an editable note, staying strictly
+within standard GFM pipe-table Markdown so Raw Markdown and Export Markdown never lose formatting:
+
+- Included GFM-safe features: insert table, add/delete/duplicate row & column, drag-and-drop reorder of body rows
+  (header row 0 stays fixed for valid GFM) and columns in one Undo step, multi-cell `CellSelection`, column text
+  alignment (`left` / `center` / `right`), and auto-fit content (`table-auto`, horizontal scroll inside
+  `.tableWrapper`).
+- Excluded non-GFM features (column/row resize, merge/split cells, header column, toggling header row off, vertical
+  alignment, table caption) because standard GFM pipe tables cannot represent them without data loss.
+- Serialize & parse: column alignment is stored on `cell.attrs.align` (`@tiptap/extension-table` v3) so
+  `:---` / `:---:` / `---:` round-trips cleanly in both Raw Markdown and Export Markdown. Text alignment from the
+  top/floating toolbar also updates column alignment when the cursor is inside a table.
+- Positioning uses `pageColumn` + `cssZoom` (like `BlockControls`, D81) and Radix `DropdownMenu`, adding no new
+  dependencies.
+
+## D86 — Inline images in document flow (2026-12-06)
+
+A new `inlineImage` node (extended from `@tiptap/extension-image` with `inline: true`, `group: "inline"`,
+`draggable: true`, and `resize: { enabled: true, alwaysPreserveAspectRatio: true }`) lets any number of images sit
+side by side inside a paragraph, wrap automatically onto new lines, resize independently, reorder via native
+ProseMirror drag-and-drop, and align Left / Center / Right via the enclosing paragraph's `textAlign` — while
+leaving existing block `image` nodes (D55) and Column Layout (D66) completely untouched.
+
+- Insertion & switching: `/ Inline image` inserts URL or uploaded inline images (default width 240 px so multiple
+  images sit side by side immediately); `ImageToolbar` adds a one-click Block ↔ Inline toggle, plus Edit URL,
+  Replace image and Left / Center / Right alignment for both node types.
+- Markdown: `inlineImage` serializes as standard `![alt](src)`. When parsing Markdown (`liftBlockNodes`), a single
+  image alone on a line stays a block `image`, while multiple images on one line or images mixed with text become
+  `inlineImage` nodes.
+- Upload & storage: `withoutUploads`, `replaceImageFile`, and background replacement handle both `image` and
+  `inlineImage`; Cloudinary usage scanning reads `note.content` directly so inline uploads are tracked automatically.

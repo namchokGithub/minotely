@@ -1,3 +1,4 @@
+import { Plugin, PluginKey } from "@tiptap/pm/state";
 import {
   Extension,
   InputRule,
@@ -75,9 +76,38 @@ export const Superscript = htmlTagMark("superscript", "sup").extend({
 /** GitHub's underline: `<ins>`. Ctrl/⌘+U keeps making `<u>` (StarterKit). */
 export const Inserted = htmlTagMark("inserted", "ins");
 
-/** A key, like <kbd>Ctrl</kbd>: drawn as a small key cap. */
+/**
+ * A key, like <kbd>Ctrl</kbd>: drawn as a small key cap. → at the end of a
+ * line that ends in a key leaves it with a space after it (Tiptap's
+ * `exitable`); deleting a key's last letter ends the key, so the next letter
+ * typed there is plain text.
+ */
 export const Kbd = htmlTagMark("kbd", "kbd").extend({
   excludes: "_",
+  exitable: true,
+  addProseMirrorPlugins() {
+    const type = this.type;
+    return [
+      new Plugin({
+        key: new PluginKey("kbdEnd"),
+        appendTransaction(transactions, _old, state) {
+          if (!transactions.some((tr) => tr.docChanged)) return null;
+          const { selection, storedMarks } = state;
+          const { $from } = selection;
+          const kept = storedMarks ?? $from.marks();
+          if (!selection.empty || !type.isInSet(kept)) return null;
+          // Still beside key text: typing there continues the key.
+          if (
+            type.isInSet($from.nodeBefore?.marks ?? []) ||
+            type.isInSet($from.nodeAfter?.marks ?? [])
+          ) {
+            return null;
+          }
+          return state.tr.setStoredMarks(type.removeFromSet(kept));
+        },
+      }),
+    ];
+  },
   addCommands() {
     return {
       toggleKbd:

@@ -8,31 +8,50 @@ Sign in with any Google account; each account sees only its own books and notes.
 
 ## Features
 
+Detailed features, settings and guide: `docs/FEATURES.md`. How to use each tool: the in-app Guide (logo button at the bottom right,
+`src/features/guide/guide-content.ts`). Status per milestone: `docs/PROGRESS.md`.
+
 - **Library → Books → Notes** — books with color (preset or custom) and icon, drag to reorder, live note count.
-- **Editor** — inline WYSIWYG (Tiptap) with live Markdown shortcuts, a `/` block menu, callouts, block controls
-  (`+` to add, `⠿` to drag or open block actions), a floating toolbar on selections, code block color presets, and
-  a Raw Markdown toggle; headings, lists,
-  checklists, tables, code blocks, bold/italic, text color, highlight, and links with an edit bar. Editing Raw
-  Markdown can remove text colors and custom highlights that Markdown cannot represent. Ctrl/⌘+C copies a
-  rich-text selection as Markdown; the right-click menu or Ctrl/⌘+Alt+Shift+C copies plain text. English and
-  Thai spelling suggestions appear in the WYSIWYG right-click menu, where spell check can be turned on or off;
-  personal words and the spell check setting are saved on this device.
+- **Pages** — sub-pages up to 3 levels (tree in the Notes column, editable Page lines in the content), note icon
+  (emoji), tags with filter, pin, lock (read-only), sort (updated, created, A–Z, custom), move notes by drag and
+  drop, Trash with restore.
+- **Notes column views** — List (with last-updated time), Gallery and Grid (2 columns) cards with cover and
+  sub-page count; Page details (created, last updated, size, character count); Hide preview per note or for all.
+- **Editor** — inline WYSIWYG (Tiptap) with live Markdown shortcuts and a Raw Markdown toggle; headings, lists,
+  checklists, quotes, callouts, GitHub alerts, hidden comments, contextual GFM tables (row/column drag-and-drop,
+  duplicate, column alignment, multi-cell selection), dividers, strikethrough, inline code, keyboard keys,
+  sub/superscript, text color, highlight, text font and alignment, links with an edit bar, hover tooltips; pasted
+  Markdown becomes rich text.
+- **Blocks** — `/` block menu, `+` and `⠿` block controls (drag, duplicate, turn into, move to another note, copy
+  link to block), multi-block selection (marquee, Shift/⌘+click, Esc) for group drag and group formatting, 2–4
+  columns side by side, floating toolbar on selections, `Format` and `Turn into` right-click submenus.
+- **Code blocks** — syntax highlighting, language menu, Highlight.js themes per block or device.
+- **Images** — block images and flowing inline images (`/ Inline image`, Block ↔ Inline toggle) by https link or
+  upload (compressed to WebP, uploaded to Cloudinary, retry on failure, finishes after the note is closed);
+  independent aspect-ratio-locked resize, drag-and-drop reorder, align, side by side, edit URL, replace a file
+  (also when its link no longer loads). Images view: storage use, where each image is used, delete unused; a daily
+  GitHub Actions cleanup removes images no note uses.
+- **Writing help** — inline suggestions from your own notes and common Thai words (Tab to accept, choose from
+  three); Suggestion data view to browse and delete kept words; English and Thai spell check in the right-click
+  menu with personal words.
+- **Find** — search titles, content and `#tags` across all books (Ctrl/⌘+K); find and replace in the note
+  (Ctrl/⌘+F); a Table of Contents of the open note's headings.
 - **Reliable Auto Save** — every edit saved on the device at once (IndexedDB), synced 30 s after typing stops
-  (at least every 5 min), keeps working offline, asks before overwriting a version changed elsewhere; Ctrl/⌘+S
-  syncs now.
-- **Organize** — sub-pages up to 3 levels (tree in the Notes column), note icons (emoji), pin, lock (read-only), tags with filter, sort (updated, created, A–Z, custom), move notes by drag
-  and drop, Trash with restore.
-- **Find** — search titles, content and `#tags` across all books (Ctrl/⌘+K); a Table of Contents of the open
-  note’s headings.
-- **Reading** — paper styles (plain, margin, lined, grid, dotted), page width (Default, A5, A4, Letter, A3,
-  Full), editor font and size, light/dark theme, and a custom background around the page (color or image, per
-  device).
-- **Data** — JSON backup export/import, Markdown export/import per note.
+  (at least every 5 min), keeps working offline; a version changed on another device opens a git-like
+  comparison to keep either or both; Ctrl/⌘+S syncs now.
 - **Version history** — Auto and Manual versions of each note, kept on this device, with a read-only preview.
-- **Responsive** — 3 resizable columns on desktop and tablet, each side column collapsible to a narrow rail from
-  its title, one screen at a time with a bottom menu on mobile.
+- **Secret pages** — title and text encrypted in the browser (AES-256-GCM) with a master password and recovery
+  key; lock on reload and after 15 minutes idle.
+- **Appearance** — paper styles (plain, margin, lined, grid, dotted) per note, page width (Default, A5, A4,
+  Letter, A3, Full), fonts per note or all notes (system and Google Fonts: Thai, English, CJK) and size,
+  background around the page (color or image, per note or device, page opacity), page zoom 50–200%,
+  light/dark theme.
+- **Copy and export** — copy as Markdown (Ctrl/⌘+Alt+Shift+C), paste as text or Markdown; export a note as
+  Markdown or plain text; JSON backup export/import; Markdown import.
+- **Responsive** — 3 resizable columns on desktop and tablet, each side column collapsible to a rail, one
+  screen at a time with a bottom menu on mobile.
 - **Keyboard and accessibility** — shortcuts with hints, app right-click menus (a second right-click opens the
-  browser menu), reduced-motion support.
+  browser menu), in-app Guide of every tool, reduced-motion support.
 
 ## Tech stack
 

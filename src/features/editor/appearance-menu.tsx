@@ -47,6 +47,8 @@ type AppearanceItemsProps = {
   note: Note;
   /** "Background…" was chosen; the dialog opens once the menu has closed (D43). */
   onBackground: () => void;
+  /** "Add cover…" or "Change cover…" was chosen (D83); asked once the menu has closed. */
+  onCover: () => void;
   /** Downloads this page as Markdown, without its sub-pages. */
   onExportMarkdown: () => void;
   /** Downloads this page as plain text (.txt), without formatting. */
@@ -62,6 +64,7 @@ export function AppearanceItems({
   kit: k,
   note,
   onBackground,
+  onCover,
   onExportMarkdown,
   onExportText,
 }: AppearanceItemsProps) {
@@ -197,6 +200,11 @@ export function AppearanceItems({
         </k.SubContent>
       </k.Sub>
       <k.Item onSelect={onBackground}>Background…</k.Item>
+      {!note.isLocked && (
+        <k.Item onSelect={onCover}>
+          {note.cover ? "Change cover…" : "Add cover…"}
+        </k.Item>
+      )}
       <k.Separator />
       <k.Item onSelect={onExportMarkdown}>
         <FileDown /> Export Markdown
@@ -217,6 +225,7 @@ type AppearanceMenuProps = Omit<AppearanceItemsProps, "kit"> & {
 export function AppearanceMenu({
   note,
   onBackground,
+  onCover,
   onExportMarkdown,
   onExportText,
   onCloseAutoFocus,
@@ -243,6 +252,7 @@ export function AppearanceMenu({
           kit={dropdownKit}
           note={note}
           onBackground={onBackground}
+          onCover={onCover}
           onExportMarkdown={onExportMarkdown}
           onExportText={onExportText}
         />

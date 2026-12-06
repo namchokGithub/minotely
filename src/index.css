@@ -203,6 +203,11 @@ body {
   .dark .minotely-editor a {
     background-color: rgb(255 242 0 / 0.16);
   }
+  /* A globe before each link's text (drawn only, not stored); inline-block keeps the underline off it. */
+  .minotely-editor a[href]::before {
+    @apply mr-0.5 inline-block no-underline;
+    content: "\1F310\FE0E";
+  }
   /* Checklists (M5.5). */
   .minotely-editor ul[data-type="taskList"] {
     @apply list-none pl-0;
@@ -237,9 +242,9 @@ body {
   .minotely-editor mark {
     @apply rounded-sm px-0.5 text-inherit;
   }
-  /* Tables fill the width but scroll inside .tableWrapper when columns need more room. */
+  /* Tables auto-fit content and scroll inside .tableWrapper when wider than the page (D85). */
   .minotely-editor table {
-    @apply min-w-full border-collapse text-sm;
+    @apply w-auto min-w-full table-auto border-collapse text-sm;
   }
   .minotely-editor th,
   .minotely-editor td {
@@ -249,13 +254,35 @@ body {
     @apply bg-muted text-left font-semibold;
   }
   .minotely-editor .tableWrapper {
-    @apply overflow-x-auto;
+    @apply my-4 overflow-x-auto;
   }
   .minotely-editor .selectedCell::after {
-    @apply pointer-events-none absolute inset-0 bg-primary/10 content-[''];
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-color: rgb(59 130 246 / 0.14);
+    box-shadow: inset 0 0 0 1px rgb(59 130 246 / 0.45);
+  }
+  .dark .minotely-editor .selectedCell::after {
+    background-color: rgb(96 165 250 / 0.18);
+    box-shadow: inset 0 0 0 1px rgb(96 165 250 / 0.5);
   }
   .minotely-editor p.is-editor-empty:first-child::before {
     @apply pointer-events-none float-left h-0 text-muted-foreground/60 content-[attr(data-placeholder)];
+  }
+  /* Paragraph indent (D82): 2rem per level, horizontal only, so Lined rows stay. */
+  .minotely-editor p[data-indent="1"] {
+    padding-inline-start: 2rem;
+  }
+  .minotely-editor p[data-indent="2"] {
+    padding-inline-start: 4rem;
+  }
+  .minotely-editor p[data-indent="3"] {
+    padding-inline-start: 6rem;
+  }
+  .minotely-editor p[data-indent="4"] {
+    padding-inline-start: 8rem;
   }
 }
 
@@ -395,6 +422,46 @@ body {
     padding: 0.25rem 0.75rem;
     box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
   }
+  .block-drag-holder .block-drag-group-preview {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.5rem 0.75rem;
+  }
+  .block-drag-holder .block-drag-count {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #2563eb;
+  }
+  .dark .block-drag-holder .block-drag-count {
+    color: #60a5fa;
+  }
+  .block-drag-holder .block-drag-more {
+    font-size: 0.75rem;
+    color: var(--muted-foreground);
+  }
+
+  /* Multi-block selection (D84): block tint and marquee box. */
+  .minotely-editor .block-selected {
+    border-radius: 0.375rem;
+    background-color: rgb(59 130 246 / 0.12);
+    box-shadow: 0 0 0 1px rgb(59 130 246 / 0.25);
+  }
+  .dark .minotely-editor .block-selected {
+    background-color: rgb(96 165 250 / 0.16);
+    box-shadow: 0 0 0 1px rgb(96 165 250 / 0.3);
+  }
+  .block-marquee-box {
+    border: 1px solid rgb(59 130 246 / 0.7);
+    background-color: rgb(59 130 246 / 0.12);
+  }
+  .dark .block-marquee-box {
+    border-color: rgb(96 165 250 / 0.75);
+    background-color: rgb(96 165 250 / 0.16);
+  }
+  .block-marquee-active {
+    user-select: none;
+  }
 
   /* Page line (D50): one line of text with an icon. */
   .minotely-editor .page-link-line {
@@ -464,6 +531,16 @@ body {
     @apply justify-end;
   }
   .minotely-editor [data-resize-container][data-node="image"] img {
+    @apply block h-auto! max-w-full rounded-md;
+  }
+  /* Inline images (D86): flow side by side in a paragraph, auto-wrap, responsive on mobile. */
+  .minotely-editor [data-resize-container][data-node="inlineImage"] {
+    display: inline-flex;
+    max-width: 100%;
+    vertical-align: bottom;
+    margin: 0.25rem 0.375rem 0.25rem 0;
+  }
+  .minotely-editor [data-resize-container][data-node="inlineImage"] img {
     @apply block h-auto! max-w-full rounded-md;
   }
   .minotely-editor [data-resize-handle] {
@@ -550,18 +627,29 @@ body {
   }
 
   /* Code blocks (D70): colors come from the Highlight.js theme (code-theme.ts);
-     the language and theme menu sits at the top right while editing. */
+     the language and theme menu, Copy and Delete sit at the top right on hover. */
   .minotely-editor pre.code-block {
     @apply relative;
   }
-  .minotely-editor .code-language {
-    @apply absolute top-1.5 right-1.5 flex h-6 cursor-pointer items-center gap-1 rounded-md px-1.5 font-sans text-xs leading-none opacity-0 transition-opacity duration-150 outline-none hover:bg-current/10 focus-visible:opacity-100 data-[state=open]:opacity-100;
+  .minotely-editor .code-tools {
+    @apply absolute top-1.5 right-1.5 flex items-center gap-0.5 font-sans text-xs leading-none;
+  }
+  .minotely-editor .code-tool {
+    @apply flex h-6 min-w-6 cursor-pointer items-center justify-center gap-1 rounded-md px-1.5 opacity-0 transition-opacity duration-150 outline-none hover:bg-current/10 focus-visible:opacity-100 data-[state=open]:opacity-100;
     color: inherit;
   }
-  .minotely-editor pre.code-block:hover .code-language {
+  .minotely-editor pre.code-block:hover .code-tool {
     @apply opacity-70 hover:opacity-100;
   }
-  .minotely-editor[contenteditable="false"] .code-language {
+  /* Touch screens have no hover: the tools stay faintly visible. */
+  @media (hover: none) {
+    .minotely-editor .code-tool {
+      @apply opacity-60;
+    }
+  }
+  /* Locked notes: Copy only. */
+  .minotely-editor[contenteditable="false"] .code-language,
+  .minotely-editor[contenteditable="false"] .code-delete {
     @apply hidden;
   }
 
@@ -595,6 +683,35 @@ body {
  */
 .paper-lined > div {
   padding-top: var(--paper-row);
+}
+/*
+ * Cover (D83): as wide as the page, over its padding, and 4 or 6 rows tall so
+ * Lined paper keeps its text on the lines (D40). Above the red margin line.
+ */
+.note-cover {
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  height: 8rem;
+  margin: -1.5rem -1rem 1rem;
+}
+.paper-lined .note-cover,
+.paper-margin .note-cover {
+  margin-left: -3.5rem;
+}
+@media (width >= 40rem) {
+  .note-cover {
+    height: 12rem;
+    margin: -2rem -1.5rem 1.5rem;
+  }
+  .paper-lined .note-cover,
+  .paper-margin .note-cover {
+    margin-left: -5rem;
+  }
+}
+.paper-lined .note-cover {
+  margin-top: calc(var(--paper-row) * -1);
+  margin-bottom: var(--paper-row);
 }
 /* Icon and title row (D46): two rows tall; the title fills it so its text keeps its place on the lines. */
 .paper-lined .note-title-row {

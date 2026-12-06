@@ -68,10 +68,20 @@ export function setBookOrder(uid: string, bookId: string, order: number) {
 }
 
 /** Swaps the order of two books. */
-export function swapBookOrder(uid: string, a: Book, b: Book) {
+export function swapBookOrder(
+  uid: string,
+  a: Book,
+  b: Book,
+  direction: "up" | "down" = "up",
+) {
   const batch = writeBatch(db);
-  const bOrder = a.order === b.order ? b.order - 1 : b.order;
-  batch.update(doc(booksCol(uid), a.id), { order: bOrder });
+  const nextAOrder =
+    a.order === b.order
+      ? direction === "down"
+        ? b.order + 1
+        : b.order - 1
+      : b.order;
+  batch.update(doc(booksCol(uid), a.id), { order: nextAOrder });
   batch.update(doc(booksCol(uid), b.id), { order: a.order });
   return batch.commit();
 }

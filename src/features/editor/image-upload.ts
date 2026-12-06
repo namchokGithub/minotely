@@ -11,6 +11,10 @@ import {
 import { registerImage } from "@/features/images/api";
 import { appendImage } from "@/features/notes/api";
 import { requestImage } from "./image-url-request";
+import { DEFAULT_INLINE_IMAGE_WIDTH } from "./inline-image";
+
+const isImageType = (name?: string) =>
+  name === "image" || name === "inlineImage";
 
 /**
  * Image upload (D76): pasted, dropped or picked image files are compressed in
@@ -102,11 +106,13 @@ export function insertImageFiles(
   storage: ImageUploadStorage,
   files: File[],
   pos: number,
+  inline = false,
 ) {
   if (!canUpload(storage)) return;
   const images = acceptable(files);
   if (images.length === 0) return;
   const { schema } = view.state;
+  const nodeType = inline ? schema.nodes.inlineImage : schema.nodes.image;
   const ids: string[] = [];
   const nodes = images.map((file) => {
     const id = crypto.randomUUID();
@@ -119,9 +125,10 @@ export function insertImageFiles(
       state: "uploading",
     });
     ids.push(id);
-    return schema.nodes.image.create({
+    return nodeType.create({
       src: blobUrl,
       alt: file.name,
+      ...(inline ? { width: DEFAULT_INLINE_IMAGE_WIDTH } : {}),
       uploadId: id,
       uploadState: "uploading",
     });
@@ -140,7 +147,7 @@ function findUpload(doc: PmNode, id: string) {
   let found: { pos: number; node: PmNode } | null = null;
   doc.descendants((node, pos) => {
     if (found) return false;
-    if (node.type.name === "image" && node.attrs.uploadId === id) {
+    if (isImageType(node.type.name) && node.attrs.uploadId === id) {
       found = { pos, node };
       return false;
     }
@@ -289,8 +296,12 @@ function finish(view: EditorView, id: string) {
     return;
   }
   const found = findUpload(view.state.doc, id);
-  // Removed from the page while uploading.
-  if (!found) return;
+  // Removed from the page while uploading: release the temporary blob URL.
+  if (!found) {
+    URL.revokeObjectURL(upload.blobUrl);
+    uploads.delete(id);
+    return;
+  }
   view.dispatch(
     view.state.tr.setNodeMarkup(found.pos, undefined, {
       ...found.node.attrs,
@@ -320,7 +331,7 @@ export function imageUploadPlugin(storage: ImageUploadStorage) {
       if (!transactions.some((tr) => tr.docChanged)) return null;
       let tr = null;
       state.doc.descendants((node, pos) => {
-        const id = node.type.name === "image" ? node.attrs.uploadId : null;
+        const id = isImageType(node.type.name) ? node.attrs.uploadId : null;
         const upload = id ? uploads.get(id) : undefined;
         if (upload?.state === "done" && upload.url) {
           tr ??= state.tr;
@@ -374,7 +385,7 @@ export function replaceImageFile(editor: Editor, pos: number) {
   const storage = uploadStorage(editor);
   if (!canUpload(storage)) return;
   const before = editor.state.doc.nodeAt(pos);
-  if (before?.type.name !== "image" || before.attrs.uploadId) return;
+  if (!isImageType(before?.type.name) || before?.attrs.uploadId) return;
   const oldSrc = String(before.attrs.src ?? "");
   const input = document.createElement("input");
   input.type = "file";
@@ -384,7 +395,7 @@ export function replaceImageFile(editor: Editor, pos: number) {
     if (!file || editor.isDestroyed) return;
     const node = editor.state.doc.nodeAt(pos);
     // The image moved or changed while the file was being picked.
-    if (node?.type.name !== "image" || node.attrs.src !== oldSrc) return;
+    if (!isImageType(node?.type.name) || node?.attrs.src !== oldSrc) return;
     const id = crypto.randomUUID();
     const blobUrl = URL.createObjectURL(file);
     uploads.set(id, {
@@ -429,7 +440,7 @@ export function dropPosition(editor: Editor, x: number, y: number) {
 }
 
 /** Picks image files from the device for `editor`, inserted at `pos`. */
-export function pickImageFiles(editor: Editor, pos: number) {
+export function pickImageFiles(editor: Editor, pos: number, inline = false) {
   const storage = uploadStorage(editor);
   if (!canUpload(storage)) return;
   const input = document.createElement("input");
@@ -439,7 +450,7 @@ export function pickImageFiles(editor: Editor, pos: number) {
   input.addEventListener("change", () => {
     const files = Array.from(input.files ?? []);
     if (files.length && !editor.isDestroyed) {
-      insertImageFiles(editor.view, storage, files, pos);
+      insertImageFiles(editor.view, storage, files, pos, inline);
       editor.commands.focus();
     }
   });
@@ -450,21 +461,41 @@ export function pickImageFiles(editor: Editor, pos: number) {
  * Insert image (`/` menu and toolbar): asks for a link, or files from the
  * device when upload is available; the image goes at `pos`.
  */
-export function insertImage(editor: Editor, pos: number) {
+export function insertImage(editor: Editor, pos: number, inline = false) {
   const storage = uploadStorage(editor);
   void requestImage(
-    "Insert image",
+    inline ? "Insert inline image" : "Insert image",
     isUploadConfigured() && !storage.blocked,
   ).then((choice) => {
     if (!choice || editor.isDestroyed) return;
     const at = Math.min(pos, editor.state.doc.content.size);
     if (choice === "upload") {
-      pickImageFiles(editor, at);
+      pickImageFiles(editor, at, inline);
+      return;
+    }
+    if (inline) {
+      editor
+        .chain()
+        .focus()
+        .setTextSelection(at)
+        .setInlineImage({ src: choice })
+        .run();
       return;
     }
     editor.chain().focus().setTextSelection(at).setImage({ src: choice }).run();
   });
 }
+
+/** Block containers that require at least one child block (cannot be empty). */
+const BLOCK_CONTAINERS = new Set([
+  "column",
+  "listItem",
+  "taskItem",
+  "blockquote",
+  "callout",
+  "tableCell",
+  "tableHeader",
+]);
 
 /**
  * The document to save: blocks still uploading (and any blob: image) are left
@@ -472,7 +503,7 @@ export function insertImage(editor: Editor, pos: number) {
  */
 export function withoutUploads(doc: JSONContent): JSONContent {
   const clean = (node: JSONContent): JSONContent | null => {
-    if (node.type === "image") {
+    if (isImageType(node.type)) {
       const src = node.attrs?.src;
       const replaces = node.attrs?.uploadReplaces;
       if (node.attrs?.uploadId && typeof replaces === "string" && replaces) {
@@ -503,13 +534,18 @@ export function withoutUploads(doc: JSONContent): JSONContent {
     const content = node.content
       .map(clean)
       .filter((child): child is JSONContent => child !== null);
-    // A column, list item or callout that held only that image keeps an empty line.
-    if (
-      content.length === 0 &&
-      node.content.length > 0 &&
-      node.type !== "doc"
-    ) {
-      content.push({ type: "paragraph" });
+    if (content.length === 0 && node.content.length > 0) {
+      // Block containers (column, list item, callout, quote, cell) keep an empty line.
+      if (node.type && BLOCK_CONTAINERS.has(node.type)) {
+        content.push({ type: "paragraph" });
+        return { ...node, content };
+      }
+      // Textblocks (paragraph, heading) stay valid when empty without a nested paragraph.
+      if (node.type !== "doc") {
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        const { content: _empty, ...rest } = node;
+        return rest;
+      }
     }
     return { ...node, content };
   };

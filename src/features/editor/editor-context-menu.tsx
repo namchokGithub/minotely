@@ -5,23 +5,28 @@ import {
   BookPlus,
   Check,
   ClipboardPaste,
+  Code,
+  Copy,
+  EyeOff,
+  FileCode2,
   FileDown,
   FileText,
-  FileCode2,
-  Code2,
-  Copy,
   Highlighter,
-  EyeOff,
   Italic,
+  Keyboard,
   Link2,
-  List,
-  ListTodo,
-  Scissors,
+  Repeat2,
   Save,
+  Scissors,
   Search,
   Sparkles,
   SpellCheck2,
+  Strikethrough,
+  Subscript,
+  Superscript,
   TextSelect,
+  Type,
+  Underline,
 } from "lucide-react";
 import {
   ContextMenuCheckboxItem,
@@ -29,8 +34,18 @@ import {
   ContextMenuLabel,
   ContextMenuSeparator,
   ContextMenuShortcut,
+  ContextMenuSub,
+  ContextMenuSubContent,
+  ContextMenuSubTrigger,
 } from "@/components/ui/context-menu";
 import { shortcut } from "@/lib/shortcuts";
+import {
+  applyMarkToSelectedBlocks,
+  blocksHaveMark,
+  getSelectedBlockPositions,
+  turnSelectedBlocksInto,
+} from "./block-selection";
+import { BLOCK_TYPE_LIST } from "./block-types";
 import { insertOrEditLink } from "./links";
 import { copySelectionAsMarkdown } from "./copy-markdown";
 import { pasteAsMarkdown } from "./paste-markdown";
@@ -100,6 +115,8 @@ export function EditorContextItems({
     }
   };
   const chain = () => editor.chain().focus();
+  const hasBlocks = () => getSelectedBlockPositions(editor.state).length > 0;
+  const turnIntoTypes = BLOCK_TYPE_LIST.filter((type) => type.turnInto);
   const hint = (keys: string) => (
     <ContextMenuShortcut>{shortcut(keys).label}</ContextMenuShortcut>
   );
@@ -182,29 +199,138 @@ export function EditorContextItems({
       {editable && (
         <>
           <ContextMenuSeparator />
-          <ContextMenuItem onSelect={() => chain().toggleBold().run()}>
-            <Bold /> Bold {hint("Mod+B")}
-          </ContextMenuItem>
-          <ContextMenuItem onSelect={() => chain().toggleItalic().run()}>
-            <Italic /> Italic {hint("Mod+I")}
-          </ContextMenuItem>
-          <ContextMenuItem onSelect={() => chain().toggleHighlight().run()}>
-            <Highlighter /> Highlight {hint("Mod+Shift+H")}
-          </ContextMenuItem>
-          <ContextMenuItem onSelect={() => insertOrEditLink(editor)}>
-            <Link2 /> {editor.isActive("link") ? "Edit link" : "Link"}{" "}
-            {hint("Mod+K")}
-          </ContextMenuItem>
-          <ContextMenuItem onSelect={() => chain().toggleTaskList().run()}>
-            <ListTodo /> Checklist {hint("Mod+Shift+9")}
-          </ContextMenuItem>
-          {/* Also turns a checklist back into a bulleted list. */}
-          <ContextMenuItem onSelect={() => chain().toggleBulletList().run()}>
-            <List /> Bulleted list {hint("Mod+Shift+8")}
-          </ContextMenuItem>
-          <ContextMenuItem onSelect={() => chain().toggleCodeBlock().run()}>
-            <Code2 /> Code block {hint("Mod+Alt+C")}
-          </ContextMenuItem>
+          <ContextMenuSub>
+            <ContextMenuSubTrigger>
+              <Type /> Format
+            </ContextMenuSubTrigger>
+            <ContextMenuSubContent className="w-52">
+              <ContextMenuItem
+                onSelect={() =>
+                  hasBlocks()
+                    ? applyMarkToSelectedBlocks(editor, "bold")
+                    : chain().toggleBold().run()
+                }
+              >
+                <Bold /> Bold {hint("Mod+B")}
+              </ContextMenuItem>
+              <ContextMenuItem
+                onSelect={() =>
+                  hasBlocks()
+                    ? applyMarkToSelectedBlocks(editor, "italic")
+                    : chain().toggleItalic().run()
+                }
+              >
+                <Italic /> Italic {hint("Mod+I")}
+              </ContextMenuItem>
+              <ContextMenuItem
+                onSelect={() => {
+                  if (hasBlocks()) {
+                    if (blocksHaveMark(editor.state, "inserted")) {
+                      applyMarkToSelectedBlocks(
+                        editor,
+                        "inserted",
+                        undefined,
+                        "unset",
+                      );
+                    } else {
+                      applyMarkToSelectedBlocks(editor, "underline");
+                    }
+                    return;
+                  }
+                  if (editor.isActive("inserted")) {
+                    chain().unsetMark("inserted").run();
+                  } else {
+                    chain().toggleUnderline().run();
+                  }
+                }}
+              >
+                <Underline /> Underline {hint("Mod+U")}
+              </ContextMenuItem>
+              <ContextMenuItem
+                onSelect={() =>
+                  hasBlocks()
+                    ? applyMarkToSelectedBlocks(editor, "strike")
+                    : chain().toggleStrike().run()
+                }
+              >
+                <Strikethrough /> Strikethrough {hint("Mod+Shift+S")}
+              </ContextMenuItem>
+              <ContextMenuItem
+                onSelect={() =>
+                  hasBlocks()
+                    ? applyMarkToSelectedBlocks(editor, "code")
+                    : chain().toggleCode().run()
+                }
+              >
+                <Code /> Inline code {hint("Mod+E")}
+              </ContextMenuItem>
+              <ContextMenuItem
+                onSelect={() =>
+                  hasBlocks()
+                    ? applyMarkToSelectedBlocks(editor, "kbd")
+                    : chain().toggleKbd().run()
+                }
+              >
+                <Keyboard /> Keyboard key {hint("Mod+Shift+K")}
+              </ContextMenuItem>
+              <ContextMenuItem
+                onSelect={() =>
+                  hasBlocks()
+                    ? applyMarkToSelectedBlocks(editor, "superscript")
+                    : chain().toggleSuperscript().run()
+                }
+              >
+                <Superscript /> Superscript {hint("Mod+.")}
+              </ContextMenuItem>
+              <ContextMenuItem
+                onSelect={() =>
+                  hasBlocks()
+                    ? applyMarkToSelectedBlocks(editor, "subscript")
+                    : chain().toggleSubscript().run()
+                }
+              >
+                <Subscript /> Subscript {hint("Mod+,")}
+              </ContextMenuItem>
+              <ContextMenuSeparator />
+              <ContextMenuItem
+                onSelect={() =>
+                  hasBlocks()
+                    ? applyMarkToSelectedBlocks(editor, "highlight")
+                    : chain().toggleHighlight().run()
+                }
+              >
+                <Highlighter /> Highlight {hint("Mod+Shift+H")}
+              </ContextMenuItem>
+              <ContextMenuItem onSelect={() => insertOrEditLink(editor)}>
+                <Link2 /> {editor.isActive("link") ? "Edit link" : "Link"}{" "}
+                {hint("Mod+K")}
+              </ContextMenuItem>
+            </ContextMenuSubContent>
+          </ContextMenuSub>
+          <ContextMenuSub>
+            <ContextMenuSubTrigger>
+              <Repeat2 /> Turn into
+            </ContextMenuSubTrigger>
+            <ContextMenuSubContent className="max-h-80 w-48 overflow-y-auto">
+              {turnIntoTypes.map((type) => {
+                const Icon = type.icon;
+                return (
+                  <ContextMenuItem
+                    key={type.id}
+                    onSelect={() => {
+                      if (hasBlocks()) {
+                        turnSelectedBlocksInto(editor, type);
+                        return;
+                      }
+                      type.apply(chain().clearNodes()).run();
+                    }}
+                  >
+                    <Icon /> {type.label}
+                  </ContextMenuItem>
+                );
+              })}
+            </ContextMenuSubContent>
+          </ContextMenuSub>
         </>
       )}
       <ContextMenuSeparator />

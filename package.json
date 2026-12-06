@@ -1,10 +1,10 @@
 {
   "name": "minotely",
   "private": true,
-  "version": "1.3.0",
+  "version": "1.4.0",
   "type": "module",
   "scripts": {
-    "dev": "BROWSER=\"Google Chrome\" vite --open",
+    "dev": "vite --open",
     "build": "tsc -b && vite build",
     "test": "vitest run",
     "lint": "eslint .",
