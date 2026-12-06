@@ -482,6 +482,17 @@ export function insertImage(editor: Editor, pos: number, inline = false) {
   });
 }
 
+/** Block containers that require at least one child block (cannot be empty). */
+const BLOCK_CONTAINERS = new Set([
+  "column",
+  "listItem",
+  "taskItem",
+  "blockquote",
+  "callout",
+  "tableCell",
+  "tableHeader",
+]);
+
 /**
  * The document to save: blocks still uploading (and any blob: image) are left
  * out, and the upload attributes are not stored.
@@ -519,13 +530,18 @@ export function withoutUploads(doc: JSONContent): JSONContent {
     const content = node.content
       .map(clean)
       .filter((child): child is JSONContent => child !== null);
-    // A column, list item or callout that held only that image keeps an empty line.
-    if (
-      content.length === 0 &&
-      node.content.length > 0 &&
-      node.type !== "doc"
-    ) {
-      content.push({ type: "paragraph" });
+    if (content.length === 0 && node.content.length > 0) {
+      // Block containers (column, list item, callout, quote, cell) keep an empty line.
+      if (node.type && BLOCK_CONTAINERS.has(node.type)) {
+        content.push({ type: "paragraph" });
+        return { ...node, content };
+      }
+      // Textblocks (paragraph, heading) stay valid when empty without a nested paragraph.
+      if (node.type !== "doc") {
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        const { content: _empty, ...rest } = node;
+        return rest;
+      }
     }
     return { ...node, content };
   };
