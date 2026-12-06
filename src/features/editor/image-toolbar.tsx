@@ -261,8 +261,16 @@ function convertInlineToBlock(editor: Editor) {
   const beforeSlice = parent.content.cut(0, pos - parentPos - 1);
   const afterSlice = parent.content.cut(pos - parentPos - 1 + image.nodeSize);
   const replacement = [];
+  const grandParent = $pos.depth >= 2 ? $pos.node($pos.depth - 1) : null;
+  const firstInListItem =
+    (grandParent?.type.name === "listItem" ||
+      grandParent?.type.name === "taskItem") &&
+    $pos.index($pos.depth - 1) === 0;
   if (beforeSlice.size > 0) {
     replacement.push(parent.type.create(parent.attrs, beforeSlice));
+  } else if (firstInListItem) {
+    // listItem / taskItem schema requires a leading paragraph before block nodes.
+    replacement.push(schema.nodes.paragraph.create());
   }
   const imageOffset = replacement.reduce((sum, n) => sum + n.nodeSize, 0);
   replacement.push(blockImage);

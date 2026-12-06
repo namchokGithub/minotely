@@ -479,15 +479,18 @@ function planDrop(
 
 function performDrop(view: EditorView, drag: ActiveDrag, plan: DropPlan) {
   const positions = drag.items.map((item) => item.pos);
-  // Single block dropped on itself, inside itself or right beside itself: nothing to do.
-  if (drag.items.length === 1 && plan.from === plan.to) {
-    const only = drag.items[0];
-    if (plan.from >= only.pos && plan.from <= only.pos + only.node.nodeSize) {
-      return;
-    }
-  }
   const ranges = deletionRangesForBlocks(view.state.doc, positions);
   if (ranges.length === 0) return;
+  // Dropped onto, inside, or right beside a single contiguous dragged block/group
+  // (e.g. all items of a list dropped onto that same list): nothing to do.
+  if (
+    ranges.length === 1 &&
+    plan.from === plan.to &&
+    plan.from >= ranges[0].from &&
+    plan.from <= ranges[0].to
+  ) {
+    return;
+  }
 
   try {
     const tr = view.state.tr;

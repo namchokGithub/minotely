@@ -15,6 +15,7 @@ let session: Session = null;
 let lastActive = 0;
 let timer: ReturnType<typeof setInterval> | undefined;
 const listeners = new Set<() => void>();
+const beforeLockListeners = new Set<() => void>();
 
 const notify = () => listeners.forEach((listener) => listener());
 
@@ -45,6 +46,16 @@ export function unlockSession(uid: string, key: CryptoKey) {
 }
 
 export function lockVault() {
+  if (session) {
+    // Let open editors start flushing pending Secret page edits while the key is still valid.
+    for (const listener of beforeLockListeners) {
+      try {
+        listener();
+      } catch (error) {
+        console.error("Before-lock flush failed", error);
+      }
+    }
+  }
   session = null;
   if (timer !== undefined) {
     clearInterval(timer);
@@ -54,6 +65,12 @@ export function lockVault() {
     }
   }
   notify();
+}
+
+/** Called synchronously right before `lockVault` clears the data key. */
+export function onBeforeVaultLock(listener: () => void) {
+  beforeLockListeners.add(listener);
+  return () => beforeLockListeners.delete(listener);
 }
 
 /** Called on every unlock and lock. */

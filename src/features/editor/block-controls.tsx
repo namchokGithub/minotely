@@ -57,6 +57,7 @@ import {
   clearBlockSelection,
   collectSelectableBlocks,
   deleteSelectedBlocks,
+  deletionRangesForBlocks,
   duplicateSelectedBlocks,
   getBlockSelection,
   getSelectedBlockPositions,
@@ -69,6 +70,7 @@ import { BLOCK_TYPE_LIST, turnBlockInto } from "./block-types";
 import { EditorToolbar } from "./editor-toolbar";
 import { parseContent } from "./extensions";
 import { IMAGE_ALIGNS } from "./image";
+import { withoutUploads } from "./image-upload";
 import { cssZoom } from "./page-zoom";
 
 /**
@@ -640,6 +642,7 @@ function BlockActionMenu({
         return;
       }
       const { doc } = editor.state;
+      const movedEntries: Array<{ pos: number; node: PMNode }> = [];
       const blocksToMove: PMNode[] = [];
       let i = 0;
       while (i < positions.length) {
@@ -648,6 +651,7 @@ function BlockActionMenu({
           i += 1;
           continue;
         }
+        movedEntries.push({ pos: positions[i], node });
         if (isListItem(node)) {
           const $p = doc.resolve(positions[i]);
           const list = $p.parent;
@@ -661,6 +665,7 @@ function BlockActionMenu({
               isListItem(nextNode) &&
               doc.resolve(positions[i]).before() === listPos
             ) {
+              movedEntries.push({ pos: positions[i], node: nextNode });
               group.push(nextNode);
               i += 1;
             } else {
@@ -674,10 +679,14 @@ function BlockActionMenu({
         }
       }
       if (blocksToMove.length === 0) return;
+      const cleaned = withoutUploads({
+        type: "doc",
+        content: blocksToMove.map((b) => b.toJSON()),
+      });
       const content = parseContent(note.content);
       content.content = [
         ...(content.content ?? []),
-        ...blocksToMove.map((b) => b.toJSON()),
+        ...(cleaned.content ?? []),
       ];
       try {
         await saveNoteContent(
@@ -699,7 +708,23 @@ function BlockActionMenu({
         );
         return;
       }
-      deleteSelectedBlocks(editor.view);
+      if (editor.isDestroyed) return;
+      // Delete only the exact blocks we actually moved (never a selection changed mid-flight).
+      const stillPresent = movedEntries
+        .filter(
+          ({ pos: p, node: n }) =>
+            p <= editor.state.doc.content.size &&
+            editor.state.doc.nodeAt(p) === n,
+        )
+        .map(({ pos: p }) => p);
+      if (stillPresent.length > 0) {
+        const ranges = deletionRangesForBlocks(editor.state.doc, stillPresent);
+        const tr = editor.state.tr.setMeta("clearBlockSelection", true);
+        for (let r = ranges.length - 1; r >= 0; r -= 1) {
+          tr.delete(ranges[r].from, ranges[r].to);
+        }
+        editor.view.dispatch(tr);
+      }
       toast.success(
         `Moved ${count} blocks to “${note.title.trim() || "Untitled"}”`,
       );
@@ -776,7 +801,13 @@ function BlockActionMenu({
   }
 
   const { pos, node } = target;
-  const stillThere = () => editor.state.doc.nodeAt(pos) === node;
+  const stillThere = () =>
+    !editor.isDestroyed &&
+    pos >= 0 &&
+    pos <= editor.state.doc.content.size &&
+    editor.state.doc.nodeAt(pos) === node;
+
+  if (!stillThere()) return null;
 
   const duplicate = () => {
     if (!stillThere()) return;
@@ -806,9 +837,10 @@ function BlockActionMenu({
       return;
     }
     const content = parseContent(note.content);
-    // A list line goes over as a one-line list of the same kind.
+    // A list line goes over as a one-line list of the same kind; strip in-progress uploads.
     const block = list ? list.type.create(list.attrs, node) : node;
-    content.content = [...(content.content ?? []), block.toJSON()];
+    const cleaned = withoutUploads({ type: "doc", content: [block.toJSON()] });
+    content.content = [...(content.content ?? []), ...(cleaned.content ?? [])];
     try {
       await saveNoteContent(
         uid,
@@ -829,6 +861,7 @@ function BlockActionMenu({
       );
       return;
     }
+    if (editor.isDestroyed) return;
     remove();
     toast.success(`Moved to “${note.title.trim() || "Untitled"}”`);
   };
@@ -850,9 +883,11 @@ function BlockActionMenu({
     }
   };
 
-  const canTurnInto = !["table", "horizontalRule", "columns"].includes(
-    node.type.name,
-  );
+  const canTurnInto =
+    !node.isAtom &&
+    !["table", "horizontalRule", "columns", "image", "pageLink"].includes(
+      node.type.name,
+    );
   // Columns (D66): a top-level block and the next side by side; a block in
   // columns (or the columns block) can put their blocks back on the page.
   let columnsPos: number | null = null;

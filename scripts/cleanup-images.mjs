@@ -123,28 +123,52 @@ function cloudinaryIdsIn(text) {
   return ids;
 }
 
-async function referencedText(uid) {
+async function referencedNotes(uid) {
   const notes = await db.collection(`users/${uid}/notes`).get();
   const parts = [];
+  const secretNoteIds = new Set();
   for (const note of notes.docs) {
     const data = note.data();
+    // Encrypted Secret pages cannot be scanned for URLs; keep images uploaded to them.
+    if (data.secret) secretNoteIds.add(note.id);
     if (typeof data.content === "string") parts.push(data.content);
     // Background (D65) and cover (D83) image links.
     for (const imageUrl of [data.background?.imageUrl, data.cover?.imageUrl]) {
       if (typeof imageUrl === "string") parts.push(imageUrl);
     }
   }
-  return parts.join("\n");
+  return { text: parts.join("\n"), secretNoteIds };
 }
 
+/**
+ * Deletes Cloudinary resources in chunks of 100 and returns the set of
+ * publicIds confirmed deleted (or already not_found) by Cloudinary.
+ */
 async function deleteFiles(publicIds) {
+  const confirmed = new Set();
   for (let i = 0; i < publicIds.length; i += 100) {
-    const query = publicIds
-      .slice(i, i + 100)
+    const chunk = publicIds.slice(i, i + 100);
+    const query = chunk
       .map((id) => `public_ids[]=${encodeURIComponent(id)}`)
       .join("&");
-    await cloudinary(`/resources/image/upload?${query}`, { method: "DELETE" });
+    const res = await cloudinary(`/resources/image/upload?${query}`, {
+      method: "DELETE",
+    });
+    const map = res && typeof res.deleted === "object" ? res.deleted : null;
+    if (map) {
+      for (const [id, status] of Object.entries(map)) {
+        if (status === "deleted" || status === "not_found") {
+          confirmed.add(id);
+        }
+      }
+    }
+    if (res?.partial) {
+      console.warn(
+        `::warning::Cloudinary returned partial=true while deleting ${chunk.length} files; only confirmed deletions will be removed from Firestore.`,
+      );
+    }
   }
+  return confirmed;
 }
 
 const docId = (publicId) => publicId.split("/").pop() || publicId;
@@ -178,7 +202,7 @@ async function cleanAccount(uid, budget) {
   const tag = short(uid);
   const files = await accountFiles(uid);
   // A failed read must never look like "no references": skip the account.
-  const text = await referencedText(uid);
+  const { text, secretNoteIds } = await referencedNotes(uid);
   const linked = cloudinaryIdsIn(text);
   const records = new Map(
     (await db.collection(`users/${uid}/images`).get()).docs.map((d) => [
@@ -199,7 +223,14 @@ async function cleanAccount(uid, budget) {
     seen.add(ref.id);
     const record = records.get(ref.id);
     // A link written another way (no version) is still found by a plain search.
-    const used = linked.has(file.public_id) || text.includes(file.public_id);
+    // Images whose owning note was converted to a Secret page stay protected.
+    const ownerNoteId = record?.get("noteId");
+    const used =
+      linked.has(file.public_id) ||
+      text.includes(file.public_id) ||
+      (typeof ownerNoteId === "string" &&
+        ownerNoteId !== "" &&
+        secretNoteIds.has(ownerNoteId));
     if (!record) {
       // Registered by the cleanup: the upload's own write failed (D77).
       batch.set(ref, {
@@ -269,11 +300,14 @@ async function cleanAccount(uid, budget) {
   if (!deleting || budget <= 0) return result;
   const toDelete = [...requested, ...candidates].slice(0, budget);
   if (toDelete.length === 0) return result;
-  await deleteFiles(toDelete.map((e) => e.publicId));
-  const remove = writer();
-  for (const e of toDelete) remove.delete(e.ref);
-  await remove.done();
-  result.deleted = toDelete.length;
+  const confirmed = await deleteFiles(toDelete.map((e) => e.publicId));
+  const deletedEntries = toDelete.filter((e) => confirmed.has(e.publicId));
+  if (deletedEntries.length > 0) {
+    const remove = writer();
+    for (const e of deletedEntries) remove.delete(e.ref);
+    await remove.done();
+  }
+  result.deleted = deletedEntries.length;
   return result;
 }
 

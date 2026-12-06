@@ -226,13 +226,16 @@ export function saveNoteContent(
   base: ContentBase | null,
 ) {
   const ref = doc(notesCol(uid), noteId);
+  // Capture the vault key synchronously so an in-flight flush started right
+  // before `lockVault()` can still encrypt and finish saving.
+  const capturedKey = getVaultKey(uid);
   return runTransaction(db, async (tx) => {
     const snap = await tx.get(ref);
     if (!snap.exists()) throw new Error("Note not found");
     const data = snap.data();
     // A Secret page (D72) is compared and written encrypted.
     const sealed = toSealed(data.secret);
-    const key = sealed ? getVaultKey(uid) : null;
+    const key = sealed ? (capturedKey ?? getVaultKey(uid)) : null;
     if (sealed && !key) throw new VaultLockedError();
     const remote: NoteContentFields =
       sealed && key

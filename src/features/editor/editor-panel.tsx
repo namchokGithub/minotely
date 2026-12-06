@@ -131,7 +131,11 @@ import { SlashCommand, SlashMenuStore, type SlashItem } from "./slash-command";
 import { SlashMenu } from "./slash-menu";
 import { TagEditor } from "./tag-editor";
 import { editorExtensions, parseContent } from "./extensions";
-import { useAutoSave, type SaveStatus } from "./use-auto-save";
+import {
+  useAutoSave,
+  waitForNoteFlush,
+  type SaveStatus,
+} from "./use-auto-save";
 import { VersionHistory } from "@/features/versions/version-history";
 import { ConflictDialog } from "./conflict-dialog";
 import { FindBar } from "./find-bar";
@@ -198,7 +202,8 @@ function DraftLoader({ note }: { note: Note }) {
 
   useEffect(() => {
     let active = true;
-    getDraft(note.id)
+    waitForNoteFlush(note.id)
+      .then(() => getDraft(note.id))
       .then((found) => {
         if (active) setDraft(found && found.uid === uid ? found : null);
       })

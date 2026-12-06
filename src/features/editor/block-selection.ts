@@ -595,7 +595,7 @@ export function turnSelectedBlocksInto(
   const runs: Run[] = [];
   for (const pos of positions) {
     const node = state.doc.nodeAt(pos);
-    if (!node || NON_CONVERTIBLE.has(node.type.name)) continue;
+    if (!node || node.isAtom || NON_CONVERTIBLE.has(node.type.name)) continue;
     const isItem = LIST_ITEM_TYPES.has(node.type.name);
     const rangeFrom = isItem && node.firstChild ? pos + 2 : pos + 1;
     const rangeTo =
