@@ -269,23 +269,33 @@ export function BlockControls({
         ? getSelectedBlockPositions(view.state)
         : [];
       let active = false;
+      let lastX = startX;
+      let lastY = startY;
+      let rafId = 0;
+      let lastFrame = 0;
 
-      const onMove = (moveEvent: MouseEvent) => {
+      const EDGE_ZONE = 48;
+      const MAX_SCROLL_SPEED = 18;
+
+      const updateMarquee = () => {
+        if (editor.isDestroyed) return;
         const anchorY = startY - (scrollContainer.scrollTop - startScrollTop);
-        const dx = moveEvent.clientX - startX;
-        const dy = moveEvent.clientY - anchorY;
-        if (!active && Math.hypot(dx, dy) < 4) return;
-        if (!active) {
-          active = true;
-          window.getSelection()?.removeAllRanges();
-          document.body.classList.add("block-marquee-active");
-        }
-        moveEvent.preventDefault();
-        const left = Math.min(startX, moveEvent.clientX);
-        const right = Math.max(startX, moveEvent.clientX);
-        const top = Math.min(anchorY, moveEvent.clientY);
-        const bottom = Math.max(anchorY, moveEvent.clientY);
-        setMarquee({ left, top, width: right - left, height: bottom - top });
+        const left = Math.min(startX, lastX);
+        const right = Math.max(startX, lastX);
+        const top = Math.min(anchorY, lastY);
+        const bottom = Math.max(anchorY, lastY);
+
+        // Clip the visible box to the scroll viewport so it never covers the toolbar,
+        // while hit-testing uses the full unclamped range so off-screen blocks stay selected.
+        const viewport = scrollContainer.getBoundingClientRect();
+        const boxTop = Math.max(top, viewport.top);
+        const boxBottom = Math.min(bottom, viewport.bottom);
+        setMarquee({
+          left,
+          top: boxTop,
+          width: right - left,
+          height: Math.max(0, boxBottom - boxTop),
+        });
 
         const blocks = collectSelectableBlocks(view);
         const hitPositions = blocks
@@ -300,9 +310,67 @@ export function BlockControls({
         setBlockSelection(view, [...basePositions, ...hitPositions]);
       };
 
+      const stepAutoScroll = (now: number) => {
+        if (!active || editor.isDestroyed) {
+          rafId = 0;
+          return;
+        }
+        const scale = lastFrame ? Math.min((now - lastFrame) / 16, 2.5) : 1;
+        lastFrame = now;
+        const rect = scrollContainer.getBoundingClientRect();
+        let delta = 0;
+        if (lastY < rect.top + EDGE_ZONE) {
+          const intensity = Math.min(
+            1.5,
+            (rect.top + EDGE_ZONE - lastY) / EDGE_ZONE,
+          );
+          delta = -Math.ceil(MAX_SCROLL_SPEED * intensity * scale);
+        } else if (lastY > rect.bottom - EDGE_ZONE) {
+          const intensity = Math.min(
+            1.5,
+            (lastY - (rect.bottom - EDGE_ZONE)) / EDGE_ZONE,
+          );
+          delta = Math.ceil(MAX_SCROLL_SPEED * intensity * scale);
+        }
+        if (delta !== 0) {
+          const before = scrollContainer.scrollTop;
+          scrollContainer.scrollTop += delta;
+          if (scrollContainer.scrollTop !== before) updateMarquee();
+        }
+        rafId = requestAnimationFrame(stepAutoScroll);
+      };
+
+      const onScroll = () => {
+        if (active) updateMarquee();
+      };
+
+      const onMove = (moveEvent: MouseEvent) => {
+        lastX = moveEvent.clientX;
+        lastY = moveEvent.clientY;
+        const anchorY = startY - (scrollContainer.scrollTop - startScrollTop);
+        const dx = lastX - startX;
+        const dy = lastY - anchorY;
+        if (!active && Math.hypot(dx, dy) < 4) return;
+        if (!active) {
+          active = true;
+          window.getSelection()?.removeAllRanges();
+          document.body.classList.add("block-marquee-active");
+          lastFrame = 0;
+          rafId = requestAnimationFrame(stepAutoScroll);
+        }
+        moveEvent.preventDefault();
+        updateMarquee();
+      };
+
       const detach = () => {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
         window.removeEventListener("mousemove", onMove);
         window.removeEventListener("mouseup", onUp);
+        window.removeEventListener("blur", onUp);
+        scrollContainer.removeEventListener("scroll", onScroll);
         document.body.classList.remove("block-marquee-active");
         cleanupDrag = null;
       };
@@ -322,6 +390,8 @@ export function BlockControls({
       cleanupDrag = detach;
       window.addEventListener("mousemove", onMove);
       window.addEventListener("mouseup", onUp);
+      window.addEventListener("blur", onUp);
+      scrollContainer.addEventListener("scroll", onScroll, { passive: true });
     };
 
     scrollContainer.addEventListener("mousedown", onMouseDown);
