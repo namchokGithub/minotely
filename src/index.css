@@ -815,6 +815,13 @@ body {
   min-height: var(--paper-row);
   padding-block: 0;
 }
+/* Auto divider when a note has no tags: occupies the empty row so ruled lines stay aligned (D40). */
+.paper-lined .note-body > div:first-child:has(+ .note-tags-divider) {
+  margin-bottom: 0;
+}
+.paper-lined .note-tags-divider {
+  margin-block: calc((var(--paper-row) - 1px) / 2);
+}
 /* Raw Markdown mode: hint and textarea. */
 .paper-lined .note-body > p {
   margin-bottom: 0;
