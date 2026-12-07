@@ -60,6 +60,26 @@
     rotate: -12deg;
   }
 }
+/* List items that arrive: a short rise. */
+@keyframes motion-rise-in {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+/* Phone screens that go forward (in from the end) or back (in from the start). */
+@keyframes motion-slide-from-end {
+  from {
+    opacity: 0;
+    translate: 24px 0;
+  }
+}
+@keyframes motion-slide-from-start {
+  from {
+    opacity: 0;
+    translate: -24px 0;
+  }
+}
 /* Secret page unlock: the cover holds a moment, then swings open on its left edge. */
 @keyframes secret-cover-open {
   0%,
@@ -104,6 +124,18 @@
 }
 .motion-fade[data-state="closed"] {
   animation: motion-fade-out var(--motion-fast) var(--ease-exit) forwards;
+}
+/* A list item that arrives; stagger with an inline animation-delay. */
+.motion-rise {
+  animation: motion-rise-in var(--motion-base) var(--ease-calm) backwards;
+}
+/* A phone screen shown after going forward or back; runs again each time it shows. */
+.motion-slide-forward {
+  animation: motion-slide-from-end var(--motion-slow) var(--ease-calm) backwards;
+}
+.motion-slide-back {
+  animation: motion-slide-from-start var(--motion-slow) var(--ease-calm)
+    backwards;
 }
 /* Secret page unlock (signature moment): the open cover over the page. */
 .secret-opening {
