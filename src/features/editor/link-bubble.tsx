@@ -31,24 +31,46 @@ const isMac =
  * Link color, Open in new tab, Remove (keeps the text), and Ctrl/⌘+Click hint.
  */
 export function LinkBubble({ editor }: { editor: Editor }) {
+  // Anchor to the whole <a> element so the bar stays above the link text instead of following the click/caret.
+  const getLinkElement = () => {
+    const { state, view } = editor;
+    if (!editor.isActive("link")) return null;
+    const range = getMarkRange(state.selection.$from, state.schema.marks.link);
+    if (!range) return null;
+    const domPos = view.domAtPos(Math.min(range.from + 1, range.to));
+    const anchor =
+      domPos.node instanceof Element
+        ? domPos.node.closest("a")
+        : domPos.node.parentElement?.closest("a");
+    if (!anchor) return null;
+    return {
+      getBoundingClientRect: () => anchor.getBoundingClientRect(),
+      getClientRects: () => anchor.getClientRects(),
+    };
+  };
+
   return (
     <BubbleMenu
       editor={editor}
       pluginKey="linkBubble"
       shouldShow={({ editor: e }) => e.isEditable && e.isActive("link")}
+      getReferencedVirtualElement={getLinkElement}
       options={{
-        placement: "top-start",
-        offset: 8,
+        placement: "top",
+        offset: 10,
         flip: true,
         shift: { padding: 8 },
       }}
-      className="motion-pop z-40 origin-bottom-left"
+      className="motion-pop z-40 origin-bottom"
     >
       {/* Keep BubbleMenu open when clicking the Link color dropdown trigger
           (DropdownMenuTrigger cancels pointerdown so no native mousedown fires;
-          TooltipTrigger overwrites data-slot on the button, so match button). */}
+          TooltipTrigger overwrites data-slot on the button, so match button).
+          min-h-[46px] ensures Floating UI measures the real bar height before
+          LinkBar mounts its form, so the bar never opens overlapping the link. */}
       <div
         data-floating-toolbar=""
+        className="min-h-[46px]"
         onPointerDownCapture={(event) => {
           if (
             event.target instanceof Element &&
