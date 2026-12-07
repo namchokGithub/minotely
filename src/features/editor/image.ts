@@ -166,11 +166,16 @@ const imageFrames = new Plugin({
       }
     };
     const sizes = new ResizeObserver(fitRows);
+    /** Images that already showed a dimmed upload preview; skip fading from 0 when the final URL loads. */
+    const wasUploading = new WeakSet<HTMLImageElement>();
     const observeAll = () => {
       sizes.disconnect();
       for (const box of containers()) {
         const img = box.querySelector("img");
-        if (img) sizes.observe(img);
+        if (img) {
+          sizes.observe(img);
+          if (img.hasAttribute("data-upload")) wasUploading.add(img);
+        }
       }
       fitRows();
     };
@@ -189,7 +194,14 @@ const imageFrames = new Plugin({
       box?.classList.remove("image-unavailable");
       box?.removeAttribute("title");
       fitRows();
-      // A loaded or replaced image fades in (D84).
+      if (img.hasAttribute("data-upload")) {
+        wasUploading.add(img);
+      } else if (wasUploading.has(img)) {
+        // Upload finished: CSS transitions opacity from 0.5 to 1 without flashing back to 0.
+        wasUploading.delete(img);
+        return;
+      }
+      // A newly loaded or URL-replaced image fades in (D84).
       if (!prefersReducedMotion()) {
         img.animate(
           { opacity: ["0", getComputedStyle(img).opacity] },
