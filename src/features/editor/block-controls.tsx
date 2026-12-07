@@ -12,13 +12,13 @@ import { TextSelection } from "@tiptap/pm/state";
 import {
   AlignCenter,
   ArrowRightLeft,
+  Check,
   Columns2,
   Copy,
   GripVertical,
   Link2,
   Plus,
   Repeat2,
-  Rows2,
   Trash2,
   X,
 } from "lucide-react";
@@ -68,6 +68,11 @@ import {
 } from "./block-selection";
 import { BLOCK_TYPE_LIST, turnBlockInto } from "./block-types";
 import { EditorToolbar } from "./editor-toolbar";
+import {
+  applyColumnCount,
+  COLUMN_COUNTS,
+  resolveColumnsTarget,
+} from "./columns";
 import { parseContent } from "./extensions";
 import { IMAGE_ALIGNS } from "./image";
 import { withoutUploads } from "./image-upload";
@@ -810,6 +815,11 @@ function BlockActionMenu({
       );
     };
 
+    const groupColumnsTarget = resolveColumnsTarget(
+      editor.state,
+      target.positions,
+    );
+
     return (
       <DropdownMenuContent
         align="start"
@@ -840,6 +850,32 @@ function BlockActionMenu({
                   onSelect={() => turnSelectedBlocksInto(editor, type)}
                 >
                   <Icon /> {type.label}
+                </DropdownMenuItem>
+              );
+            })}
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger disabled={!groupColumnsTarget}>
+            <Columns2 /> Columns
+          </DropdownMenuSubTrigger>
+          <DropdownMenuSubContent className="w-44">
+            {COLUMN_COUNTS.map((colCount) => {
+              const current = groupColumnsTarget?.currentCount === colCount;
+              return (
+                <DropdownMenuItem
+                  key={colCount}
+                  disabled={current}
+                  onSelect={() =>
+                    applyColumnCount(
+                      editor,
+                      colCount,
+                      getSelectedBlockPositions(editor.state),
+                    )
+                  }
+                >
+                  {colCount === 1 ? "1 column" : `${colCount} columns`}
+                  {current && <Check className="ml-auto size-4" />}
                 </DropdownMenuItem>
               );
             })}
@@ -978,24 +1014,19 @@ function BlockActionMenu({
     }
   }
   if (node.type.name === "columns") columnsPos = pos;
+  const columnsNode =
+    columnsPos !== null ? editor.state.doc.nodeAt(columnsPos) : null;
+  const columnsTarget =
+    columnsPos !== null && columnsNode?.type.name === "columns"
+      ? ({
+          kind: "columns",
+          pos: columnsPos,
+          currentCount: columnsNode.childCount,
+        } as const)
+      : null;
   const topLevel = $pos.depth === 0 && columnsPos === null;
   const sideBySide = () => {
     if (stillThere()) editor.chain().focus().setSideBySide(pos).run();
-  };
-  const unwrapColumns = () => {
-    if (!stillThere() || columnsPos === null) return;
-    const columns = editor.state.doc.nodeAt(columnsPos);
-    if (columns?.type.name !== "columns") return;
-    const blocks: PMNode[] = [];
-    columns.forEach((column) => column.forEach((block) => blocks.push(block)));
-    editor.view.dispatch(
-      editor.state.tr.replaceWith(
-        columnsPos,
-        columnsPos + columns.nodeSize,
-        blocks,
-      ),
-    );
-    editor.commands.focus();
   };
 
   return (
@@ -1073,10 +1104,30 @@ function BlockActionMenu({
           ))}
         </DropdownMenuSubContent>
       </DropdownMenuSub>
-      {columnsPos !== null && (
-        <DropdownMenuItem onSelect={unwrapColumns}>
-          <Rows2 /> Unwrap columns
-        </DropdownMenuItem>
+      {columnsTarget && (
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger>
+            <Columns2 /> Columns
+          </DropdownMenuSubTrigger>
+          <DropdownMenuSubContent className="w-44">
+            {COLUMN_COUNTS.map((colCount) => {
+              const current = columnsTarget.currentCount === colCount;
+              return (
+                <DropdownMenuItem
+                  key={colCount}
+                  disabled={current}
+                  onSelect={() => {
+                    if (!stillThere()) return;
+                    applyColumnCount(editor, colCount, [], columnsTarget);
+                  }}
+                >
+                  {colCount === 1 ? "1 column" : `${colCount} columns`}
+                  {current && <Check className="ml-auto size-4" />}
+                </DropdownMenuItem>
+              );
+            })}
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
       )}
       {topLevel && (
         <DropdownMenuItem onSelect={sideBySide}>

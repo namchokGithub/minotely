@@ -713,9 +713,21 @@ export const BlockSelection = Extension.create({
           },
           handleDOMEvents: {
             mousedown(view, event) {
-              // Clicking directly inside editor text clears block selection.
+              if (getSelectedBlockPositions(view.state).length === 0) {
+                return false;
+              }
+              // Right-click (or Ctrl+click context menu): keep the block selection
+              // intact so the context menu acts on the selected blocks.
               if (
-                getSelectedBlockPositions(view.state).length > 0 &&
+                event.button === 2 ||
+                (event.button === 0 && event.ctrlKey && !event.metaKey)
+              ) {
+                event.preventDefault();
+                return false;
+              }
+              // Left-clicking directly inside editor text clears block selection.
+              if (
+                event.button === 0 &&
                 event.target instanceof Node &&
                 view.dom.contains(event.target)
               ) {
