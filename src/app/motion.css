@@ -60,6 +60,21 @@
     rotate: -12deg;
   }
 }
+/* Secret page unlock: the cover holds a moment, then swings open on its left edge. */
+@keyframes secret-cover-open {
+  0%,
+  20% {
+    transform: rotateY(0deg);
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotateY(-100deg);
+    opacity: 0;
+  }
+}
 @keyframes motion-check-draw {
   from {
     background-size:
@@ -89,6 +104,15 @@
 }
 .motion-fade[data-state="closed"] {
   animation: motion-fade-out var(--motion-fast) var(--ease-exit) forwards;
+}
+/* Secret page unlock (signature moment): the open cover over the page. */
+.secret-opening {
+  perspective: 1200px;
+}
+.secret-cover {
+  transform-origin: left center;
+  backface-visibility: hidden;
+  animation: secret-cover-open var(--motion-signature) var(--ease-exit) forwards;
 }
 /* A small icon that changes state (pin, sync status). */
 .motion-icon-pop {

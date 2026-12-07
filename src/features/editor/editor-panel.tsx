@@ -70,7 +70,7 @@ import {
   uploadStorage,
   withoutUploads,
 } from "./image-upload";
-import { SecretLocked } from "@/features/vault/secret-locked";
+import { SecretLocked, SecretOpening } from "@/features/vault/secret-locked";
 import { copySelectionAsMarkdown } from "./copy-markdown";
 import { parsePastedMarkdown } from "./paste-markdown";
 import { usePageBackground, type PageBackground } from "./page-background";
@@ -159,6 +159,9 @@ const spellingExtensions = [...editorExtensions, NoteSpellcheck];
 export function EditorPanel({ bookId, noteId }: EditorPanelProps) {
   const notes = useNotes(bookId);
   const note = notes.data?.find((n) => n.id === noteId);
+  // Secret page just unlocked here: its cover swings open over the page (D84).
+  const [opening, setOpening] = useState<string | null>(null);
+  const endOpening = useCallback(() => setOpening(null), []);
 
   let body: ReactNode;
   if (!noteId) body = <PanelMessage>Select a note.</PanelMessage>;
@@ -171,12 +174,19 @@ export function EditorPanel({ bookId, noteId }: EditorPanelProps) {
         key={note.id}
         noteId={note.id}
         failed={note.secret.status === "failed"}
+        onUnlocked={() => setOpening(note.id)}
       />
     );
   } else body = <DraftLoader key={note.id} note={note} />;
 
   return (
-    <div className="flex h-full flex-col">
+    <div
+      className={cn(
+        "flex h-full flex-col",
+        // Only while the cover shows, so nothing else is positioned against this.
+        opening !== null && opening === noteId && "relative",
+      )}
+    >
       {bookId && (
         <div className="flex h-14 shrink-0 items-center gap-1 px-2 md:hidden">
           <Button variant="ghost" size="icon-sm" asChild>
@@ -193,6 +203,17 @@ export function EditorPanel({ bookId, noteId }: EditorPanelProps) {
         </div>
       )}
       {body}
+      {/* After `body`, so the editor keeps its place while the cover is shown. */}
+      {opening !== null && opening === noteId && (
+        <SecretOpening
+          onDone={endOpening}
+          className={cn(
+            "inset-x-0 bottom-0",
+            // Below the phone header, so the cover sits where the locked card was.
+            bookId ? "top-14 md:top-0" : "top-0",
+          )}
+        />
+      )}
     </div>
   );
 }

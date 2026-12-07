@@ -1,4 +1,6 @@
-import { Shield, ShieldAlert } from "lucide-react";
+import { Shield, ShieldAlert, ShieldCheck } from "lucide-react";
+import { useEffect } from "react";
+import { cn } from "@/lib/utils";
 import { Spinner } from "@/components/spinner";
 import { useUid } from "@/features/auth/auth-context";
 import { useVault } from "./api";
@@ -15,9 +17,12 @@ import { reopenSecret, useSecretClosedHere } from "./secret-notes";
 export function SecretLocked({
   noteId,
   failed,
+  onUnlocked,
 }: {
   noteId: string;
   failed: boolean;
+  /** The master password was entered here (not elsewhere). */
+  onUnlocked?: () => void;
 }) {
   const uid = useUid();
   const vault = useVault();
@@ -56,7 +61,13 @@ export function SecretLocked({
       title="This page is a Secret page"
       text="Enter your master password to open it."
     >
-      <UnlockForm vault={vault} onUnlocked={() => reopenSecret(noteId)} />
+      <UnlockForm
+        vault={vault}
+        onUnlocked={() => {
+          reopenSecret(noteId);
+          onUnlocked?.();
+        }}
+      />
       <button
         type="button"
         onClick={() => void openVault()}
@@ -88,6 +99,49 @@ function Card({
           <p className="text-sm text-muted-foreground">{text}</p>
         </div>
         {children}
+      </div>
+    </div>
+  );
+}
+
+/** Longest the opening cover can stay, in case its animation never ends. */
+const OPENING_MAX_MS = 1000;
+
+/**
+ * Secret page unlock (D84, signature moment): a copy of the locked card that
+ * swings open like a notebook cover on its left edge, over the page that is
+ * already opening underneath. It never takes clicks, so nothing waits for it.
+ */
+export function SecretOpening({
+  className,
+  onDone,
+}: {
+  className?: string;
+  onDone: () => void;
+}) {
+  useEffect(() => {
+    const timer = setTimeout(onDone, OPENING_MAX_MS);
+    return () => clearTimeout(timer);
+  }, [onDone]);
+
+  return (
+    <div
+      aria-hidden
+      className={cn(
+        "secret-opening pointer-events-none absolute flex items-center justify-center p-4",
+        className,
+      )}
+    >
+      <div
+        className="secret-cover grid w-full max-w-sm gap-4 rounded-xl border bg-background p-6 text-center shadow-lg"
+        onAnimationEnd={(event) => {
+          if (event.animationName === "secret-cover-open") onDone();
+        }}
+      >
+        <div className="grid justify-items-center gap-2">
+          <ShieldCheck className="motion-icon-pop size-6 text-primary" />
+          <h2 className="font-semibold">Unlocked</h2>
+        </div>
       </div>
     </div>
   );
