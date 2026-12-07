@@ -137,6 +137,12 @@
   animation: motion-slide-from-start var(--motion-slow) var(--ease-calm)
     backwards;
 }
+/* Conflict (D32): the side not chosen fades while the dialog closes. */
+.conflict-diff[data-choice="mine"] .diff-removed,
+.conflict-diff[data-choice="other"] .diff-added {
+  opacity: 0.2;
+  transition: opacity var(--motion-fast) var(--ease-exit);
+}
 /* Secret page unlock (signature moment): the open cover over the page. */
 .secret-opening {
   perspective: 1200px;
