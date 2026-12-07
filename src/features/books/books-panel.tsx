@@ -6,6 +6,7 @@ import { Spinner } from "@/components/spinner";
 import { NavLink, useNavigate } from "react-router";
 import { motion } from "motion/react";
 import { SPRING_PLAYFUL } from "@/lib/motion";
+import { useBookRowSlide, withBooksLayout } from "./book-layout";
 import { useRouteIds } from "@/app/use-route-ids";
 import {
   ArrowDown,
@@ -320,6 +321,8 @@ function BookItem({ book, previous, next, noteCount }: BookItemProps) {
     // Other books make room with the motion system's calm curve (D84).
     transition: { duration: 240, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
   });
+  // Slides to its new place after Move up / Move down (D84).
+  const rowRef = useBookRowSlide<HTMLLIElement>(setNodeRef, isDragging);
   const noteOver =
     isOver && (active?.data.current as DragData | undefined)?.type === "note";
 
@@ -341,8 +344,11 @@ function BookItem({ book, previous, next, noteCount }: BookItemProps) {
         onSelect={() =>
           previous &&
           allowAction("reorder", TOGGLE_GAP_MS) &&
-          swapBookOrder(uid, book, previous).catch((error) =>
-            console.error("Reorder failed", error),
+          withBooksLayout(
+            () =>
+              void swapBookOrder(uid, book, previous).catch((error) =>
+                console.error("Reorder failed", error),
+              ),
           )
         }
       >
@@ -353,8 +359,11 @@ function BookItem({ book, previous, next, noteCount }: BookItemProps) {
         onSelect={() =>
           next &&
           allowAction("reorder", TOGGLE_GAP_MS) &&
-          swapBookOrder(uid, book, next, "down").catch((error) =>
-            console.error("Reorder failed", error),
+          withBooksLayout(
+            () =>
+              void swapBookOrder(uid, book, next, "down").catch((error) =>
+                console.error("Reorder failed", error),
+              ),
           )
         }
       >
@@ -373,7 +382,7 @@ function BookItem({ book, previous, next, noteCount }: BookItemProps) {
       menu={menuItems(contextKit)}
     >
       <li
-        ref={setNodeRef}
+        ref={rowRef}
         style={{
           transform: CSS.Translate.toString(transform),
           transition,

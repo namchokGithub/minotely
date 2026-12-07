@@ -1189,7 +1189,8 @@ and cover crossfade; Hide preview and the Raw Markdown switch fade. Phase 2 (don
 (Motion `layout="position"`, so a card that changes size never stretches its text) after a pin, sort, view change or
 move up/down, and deleted rows fold away; this layout tracking is on only for 700 ms after such an action
 (`pulseNotesLayout`), so typing, which re-renders the list, measures nothing. Trash rows fold away on restore and
-delete forever. Books make room during a drag with the calm curve (Move up/down still jumps). Images fade in when
+delete forever. Books make room during a drag with the calm curve, and slide to their new place after Move up/down (a short
+measure-and-slide on the `translate` property, since dnd-kit owns the row's `transform`). Images fade in when
 they load or are replaced, an upload brightens when done, the Images storage bar fills from empty, and an image
 asked to be deleted settles back and turns gray until Undo. Phase 3 (done): a Secret page unlocked from its
 password card swings open like a notebook cover (400 ms, a copy of the card over the page, which opens underneath at
