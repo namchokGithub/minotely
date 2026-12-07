@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
+@import "./app/motion.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -218,11 +219,39 @@ body {
   .minotely-editor ul[data-type="taskList"] li > label {
     @apply mt-1.5 flex shrink-0 select-none;
   }
+  /* Checkbox (D84): drawn by the app so ticking it can pop and draw the check. */
   .minotely-editor ul[data-type="taskList"] li > label input {
-    @apply size-4 cursor-pointer accent-primary;
+    @apply grid size-4 cursor-pointer appearance-none rounded-[0.25rem] border-[1.5px] border-foreground/35 bg-background bg-no-repeat transition-colors duration-(--motion-fast) outline-none focus-visible:ring-2 focus-visible:ring-ring/50;
+  }
+  .minotely-editor ul[data-type="taskList"] li > label input:checked {
+    --check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fafafa' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.5 8.5 3 3 6-7'/%3E%3C/svg%3E");
+    border-color: var(--primary);
+    background-color: var(--primary);
+    /* A cover in the box color slides off to the right: the check draws left to right. */
+    background-image:
+      linear-gradient(var(--primary), var(--primary)), var(--check);
+    background-position:
+      right center,
+      center;
+    background-size:
+      0 100%,
+      100% 100%;
+  }
+  /* Only a box just ticked by hand animates (checklist-motion.ts), not every ticked box as a note opens. */
+  .minotely-editor
+    ul[data-type="taskList"]
+    li
+    > label
+    input.check-animate:checked {
+    animation:
+      motion-check-draw var(--motion-slow) var(--ease-calm) backwards,
+      motion-icon-pop var(--motion-signature) var(--ease-spring);
+  }
+  .dark .minotely-editor ul[data-type="taskList"] li > label input:checked {
+    --check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23262626' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.5 8.5 3 3 6-7'/%3E%3C/svg%3E");
   }
   .minotely-editor ul[data-type="taskList"] li > div {
-    @apply min-w-0 flex-1;
+    @apply min-w-0 flex-1 transition-colors duration-(--motion-base);
   }
   .minotely-editor ul[data-type="taskList"] li[data-checked="true"] > div {
     @apply text-muted-foreground line-through;
@@ -838,7 +867,7 @@ body {
     inset 0 -1px 0 var(--border);
 }
 
-/* Motion stays at 150–250 ms; switch it off for reduced-motion users. */
+/* Motion system (D84, app/motion.css); switched off for reduced-motion users. */
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,

@@ -9,6 +9,7 @@ import {
 import { dropdownKit, type MenuKit } from "@/components/menu-kit";
 import { useUid } from "@/features/auth/auth-context";
 import { setNoteFont, setNotePaperStyle } from "@/features/notes/api";
+import { withViewTransition } from "@/lib/motion";
 import type { Note, PaperStyle } from "@/features/notes/types";
 import {
   updateSettings,
@@ -81,8 +82,16 @@ export function AppearanceItems({
       <k.RadioGroup
         value={note.paperStyle}
         onValueChange={(value) =>
-          setNotePaperStyle(uid, note.id, value as PaperStyle).catch(
-            logError("Paper style"),
+          // Soft crossfade of the paper only; the text moves at once (D84).
+          withViewTransition(
+            () =>
+              void setNotePaperStyle(uid, note.id, value as PaperStyle).catch(
+                logError("Paper style"),
+              ),
+            {
+              kind: "paper",
+              settled: () => document.querySelector(`.paper-${value}`) !== null,
+            },
           )
         }
       >

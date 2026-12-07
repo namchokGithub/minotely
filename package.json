@@ -40,6 +40,7 @@
     "highlight.js": "^11.12.0",
     "lowlight": "^3.3.0",
     "lucide-react": "^1.66.0",
+    "motion": "^15.0.1",
     "nspell": "^2.1.5",
     "prosemirror-search": "^1.1.1",
     "radix-ui": "^1.8.1",

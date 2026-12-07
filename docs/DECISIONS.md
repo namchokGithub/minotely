@@ -89,7 +89,7 @@ Books and notes have a numeric `order` (notes created before M3 fall back to `cr
 the `order` of two neighbors in one batch, from the item menu. It works with mouse, keyboard and touch without a
 drag-and-drop dependency; drag can be added later if wanted.
 
-## D15 — Motion with CSS, not the Motion library (2026-11-01)
+## D15 — Motion with CSS, not the Motion library (2026-11-01) — replaced by D84
 
 The required motion (sidebar width, note fade-in, hover colors) is done with Tailwind transitions and
 `tw-animate-css` at 150–250 ms, plus a global `prefers-reduced-motion` override. The Motion library is not
@@ -1160,3 +1160,30 @@ leaving existing block `image` nodes (D55) and Column Layout (D66) completely un
   `inlineImage` nodes.
 - Upload & storage: `withoutUploads`, `replaceImageFile`, and background replacement handle both `image` and
   `inlineImage`; Cloudinary usage scanning reads `note.content` directly so inline uploads are tracked automatically.
+
+## D84 — Motion system: calm, fluid, a little playful (2026-12-07)
+
+Replaces D15. Feel: 80 % elegance, 20 % play; motion helps reading the app and never slows writing. One set of
+values for every animation, in `src/app/motion.css` (CSS variables and keyframes) and `src/lib/motion.ts` (the same
+values for Motion for React and View Transitions; change both together):
+
+- Speeds: 120 ms (hover, small state), 180 ms (most enter/exit), 240 ms (larger moves, crossfades), 400 ms only for
+  signature moments (icon pop, Secret page unlock).
+- Curves: calm `cubic-bezier(0.22, 1, 0.36, 1)` for nearly everything, exit `cubic-bezier(0.4, 0, 1, 1)`, and a
+  spring with about 4 % overshoot (CSS `linear()`, Motion springs) for pops, menus and sliding indicators.
+- Tools, in this order: CSS classes (`motion-pop` for every menu, popover, dialog and floating bar; `motion-fade`;
+  `motion-icon-pop`); Motion for React (`motion/react`, installed) for layout, shared-element and presence animation
+  (`layoutId` indicators, the sub-page tree); View Transitions (`withViewTransition`) for crossfades of the page
+  (theme, paper, cover). Browsers without View Transitions change at once.
+- Rules: animate transform, opacity and colors only (height only for short list rows); `scale`/`translate`
+  properties, not `transform`, so positioning is never overridden; editor text never animates while writing (a
+  "paper" view transition gives the text its own still layer); nothing animates on first paint or when a note
+  opens unless it is the note's own fade; `MotionConfig reducedMotion="user"` and the global reduced-motion rule
+  keep only instant changes. Motion loads after sign-in only (D18).
+
+Phase 1 (done): menus, the `/` menu, bubble toolbars, suggestion bar, find bar and dialogs share one pop; rails and
+expanded columns fade; the selected book and the Table of Contents heading have sliding indicators (the TOC now
+follows scrolling); sub-pages expand and collapse with a short stagger and a springy chevron; checkboxes draw their
+check when ticked by hand; Pin and the Synced check pop; a wrong Secret pages password shakes the form; theme, paper
+and cover crossfade; Hide preview and the Raw Markdown switch fade. Phase 2 (shared layout of cards, reorder, Trash
+and image states) and Phase 3 (Secret page unlock, panels, mobile navigation, Guide mascot) follow.

@@ -33,7 +33,8 @@ export function PanelRail({
   return (
     <div
       className={cn(
-        "hidden h-full w-12 flex-col items-center md:flex",
+        // Fades in as the column narrows to it (D84).
+        "motion-fade hidden h-full w-12 flex-col items-center md:flex",
         className,
       )}
     >

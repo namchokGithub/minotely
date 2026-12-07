@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useRef,
   useState,
   type ComponentProps,
   type FormEvent,
@@ -7,6 +8,7 @@ import {
 } from "react";
 import { Copy, Download, Lock, ShieldCheck, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { shake } from "@/lib/motion";
 import {
   Dialog,
   DialogContent,
@@ -289,10 +291,21 @@ function useAction() {
   return { busy, error, run };
 }
 
-function ErrorText({ error }: { error: string | null }) {
+/** An error under a form; `shakeForm` shakes the form once per error, e.g. a wrong password (D84). */
+function ErrorText({
+  error,
+  shakeForm = false,
+}: {
+  error: string | null;
+  shakeForm?: boolean;
+}) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (error && shakeForm) shake(ref.current?.closest("form"));
+  }, [error, shakeForm]);
   if (!error) return null;
   return (
-    <p role="alert" className="text-xs text-destructive">
+    <p ref={ref} role="alert" className="text-xs text-destructive">
       {error}
     </p>
   );
@@ -380,7 +393,7 @@ function SetupForm({ onCreated }: { onCreated: (key: string) => void }) {
         />
         I understand the password cannot be reset without the recovery key.
       </label>
-      <ErrorText error={error} />
+      <ErrorText error={error} shakeForm />
       <DialogFooter>
         <Button type="submit" disabled={busy || !!problem || !understood}>
           {busy && <Spinner label="Setting up…" />} Set up
@@ -496,7 +509,7 @@ export function UnlockForm({
         value={password}
         onChange={(event) => setPassword(event.target.value)}
       />
-      <ErrorText error={error} />
+      <ErrorText error={error} shakeForm />
       <Button type="submit" disabled={busy || !password}>
         {busy && <Spinner label="Unlocking…" />} Unlock
       </Button>
@@ -556,7 +569,7 @@ function ForgotForm({
       {password !== "" && confirm !== "" && problem && (
         <ErrorText error={problem} />
       )}
-      <ErrorText error={error} />
+      <ErrorText error={error} shakeForm />
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onBack}>
           Back
@@ -619,7 +632,7 @@ function ChangePasswordForm({
       {password !== "" && confirm !== "" && problem && (
         <ErrorText error={problem} />
       )}
-      <ErrorText error={error} />
+      <ErrorText error={error} shakeForm />
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onBack}>
           Back
@@ -667,7 +680,7 @@ function NewRecoveryForm({
         value={password}
         onChange={(event) => setPassword(event.target.value)}
       />
-      <ErrorText error={error} />
+      <ErrorText error={error} shakeForm />
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onBack}>
           Back

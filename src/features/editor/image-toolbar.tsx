@@ -113,7 +113,7 @@ export function ImageToolbar({ editor }: { editor: Editor }) {
         );
       }}
       options={{ placement: "top", offset: 8, flip: true }}
-      className="z-40 flex gap-0.5 rounded-lg border bg-popover p-0.5 shadow-md"
+      className="motion-pop z-40 flex origin-bottom gap-0.5 rounded-lg border bg-popover p-0.5 shadow-md"
     >
       {failedId && (
         <Button

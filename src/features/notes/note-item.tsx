@@ -3,6 +3,8 @@ import { useDraggable } from "@dnd-kit/core";
 import { toast } from "sonner";
 import { noteDragId, type DragData } from "@/app/dnd-ids";
 import { NavLink, useNavigate } from "react-router";
+import { motion } from "motion/react";
+import { ROW_VARIANTS, STILL_ROW, type RowMotion } from "./tree-motion";
 import {
   ArrowDown,
   ArrowUp,
@@ -105,6 +107,8 @@ type NoteItemProps = {
   reserveToggle?: boolean;
   /** Ancestors, shown under the title when the list is flat (tag filter). */
   path?: Note[];
+  /** Enter and leave (D84): moves only when a sub-page tree opens or closes. */
+  rowMotion?: RowMotion;
 };
 
 export function NoteItem({
@@ -120,6 +124,7 @@ export function NoteItem({
   onToggle,
   reserveToggle = false,
   path = [],
+  rowMotion = STILL_ROW,
 }: NoteItemProps) {
   const uid = useUid();
   const navigate = useNavigate();
@@ -394,8 +399,13 @@ export function NoteItem({
 
   return (
     <AppContextMenu label={`Actions for ${title}`} menu={menuItems(contextKit)}>
-      <li
+      <motion.li
         ref={setNodeRef}
+        custom={rowMotion}
+        variants={ROW_VARIANTS}
+        initial="closed"
+        animate="open"
+        exit="closed"
         className={cn("group relative", isDragging && "opacity-40")}
         style={
           {
@@ -422,7 +432,7 @@ export function NoteItem({
           >
             <ChevronRight
               className={cn(
-                "size-3.5 transition-transform duration-150 motion-reduce:transition-none",
+                "size-3.5 transition-transform duration-(--motion-base) ease-(--ease-spring) motion-reduce:transition-none",
                 !collapsed && "rotate-90",
               )}
             />
@@ -580,7 +590,7 @@ export function NoteItem({
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
-      </li>
+      </motion.li>
     </AppContextMenu>
   );
 }

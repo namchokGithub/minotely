@@ -49,7 +49,10 @@ export function CoverBanner({
   };
 
   return (
-    <div className="note-cover group/cover bg-muted select-none">
+    <div
+      className="note-cover group/cover bg-muted select-none"
+      data-cover-url={cover.imageUrl}
+    >
       <FramedImage url={shown.imageUrl} frame={shown} />
       {draft ? (
         <>

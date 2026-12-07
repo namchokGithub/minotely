@@ -1,5 +1,7 @@
 import { lazy, Suspense, useEffect, useState, type CSSProperties } from "react";
 import { Navigate } from "react-router";
+import { MotionConfig } from "motion/react";
+import { DURATION, EASE_CALM } from "@/lib/motion";
 import { PANEL_RAIL_WIDTH } from "@/components/panel-rail";
 import { Spinner } from "@/components/spinner";
 import { Toaster } from "@/components/ui/sonner";
@@ -127,147 +129,156 @@ export function AppLayout() {
   if (isSettings && !isMobile) return <Navigate to="/" replace />;
 
   return (
-    <div
-      className={cn(
-        "flex h-dvh overflow-hidden",
-        showBottomNav && "pb-14 md:pb-0",
-        resizing && "cursor-col-resize select-none",
-      )}
-      style={
-        {
-          "--library-w": `${widths.library}px`,
-          "--notes-w": `${widths.notes}px`,
-        } as CSSProperties
-      }
+    // Motion system (D84): one calm default for every Motion animation; reduced
+    // motion turns movement off and keeps fades.
+    <MotionConfig
+      reducedMotion="user"
+      transition={{ duration: DURATION.base, ease: EASE_CALM }}
     >
-      <h1 className="sr-only">Minotely</h1>
-      <a
-        href="#editor"
-        className="sr-only z-50 rounded-md bg-background px-3 py-2 text-sm shadow focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+      <div
+        className={cn(
+          "flex h-dvh overflow-hidden",
+          showBottomNav && "pb-14 md:pb-0",
+          resizing && "cursor-col-resize select-none",
+        )}
+        style={
+          {
+            "--library-w": `${widths.library}px`,
+            "--notes-w": `${widths.notes}px`,
+          } as CSSProperties
+        }
       >
-        Skip to editor
-      </a>
-      <LibraryDnd>
-        <aside
-          id="books-sidebar"
-          aria-label="Library"
-          className={cn(
-            "w-full flex-col overflow-hidden md:flex md:shrink-0 md:border-r",
-            !resizing && "md:transition-[width] md:duration-200 md:ease-out",
-            mobileScreen === "books" ? "flex" : "hidden",
-            libraryCollapsed ? "md:w-12" : "md:w-(--library-w)",
-          )}
+        <h1 className="sr-only">Minotely</h1>
+        <a
+          href="#editor"
+          className="sr-only z-50 rounded-md bg-background px-3 py-2 text-sm shadow focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
         >
-          <div
+          Skip to editor
+        </a>
+        <LibraryDnd>
+          <aside
+            id="books-sidebar"
+            aria-label="Library"
             className={cn(
-              "h-full w-full",
+              "w-full flex-col overflow-hidden md:flex md:shrink-0 md:border-r",
+              !resizing &&
+                "md:transition-[width] md:duration-(--motion-slow) md:ease-(--ease-calm)",
+              mobileScreen === "books" ? "flex" : "hidden",
               libraryCollapsed ? "md:w-12" : "md:w-(--library-w)",
             )}
           >
-            <BooksPanel />
-          </div>
-        </aside>
-        {!libraryCollapsed && (
-          <ResizeHandle
-            label="Resize Library"
-            controls="books-sidebar"
-            value={widths.library}
-            min={LIBRARY_WIDTH.min}
-            max={LIBRARY_WIDTH.max}
-            defaultValue={LIBRARY_WIDTH.default}
-            onChange={setLibraryWidth}
-            onResizingChange={setResizing}
-          />
-        )}
-
-        <section
-          id="notes-column"
-          aria-label={isTrash ? "Trash" : "Notes"}
-          className={cn(
-            "w-full flex-col overflow-hidden md:flex md:shrink-0 md:border-r",
-            !resizing && "md:transition-[width] md:duration-200 md:ease-out",
-            mobileScreen === "notes" ? "flex" : "hidden",
-            notesCollapsed ? "md:w-12" : "md:w-(--notes-w)",
+            <div
+              className={cn(
+                "h-full w-full",
+                libraryCollapsed ? "md:w-12" : "md:w-(--library-w)",
+              )}
+            >
+              <BooksPanel />
+            </div>
+          </aside>
+          {!libraryCollapsed && (
+            <ResizeHandle
+              label="Resize Library"
+              controls="books-sidebar"
+              value={widths.library}
+              min={LIBRARY_WIDTH.min}
+              max={LIBRARY_WIDTH.max}
+              defaultValue={LIBRARY_WIDTH.default}
+              onChange={setLibraryWidth}
+              onResizingChange={setResizing}
+            />
           )}
-        >
-          <div
+
+          <section
+            id="notes-column"
+            aria-label={isTrash ? "Trash" : "Notes"}
             className={cn(
-              "h-full w-full",
+              "w-full flex-col overflow-hidden md:flex md:shrink-0 md:border-r",
+              !resizing &&
+                "md:transition-[width] md:duration-(--motion-slow) md:ease-(--ease-calm)",
+              mobileScreen === "notes" ? "flex" : "hidden",
               notesCollapsed ? "md:w-12" : "md:w-(--notes-w)",
             )}
           >
-            {isTrash ? <TrashPanel /> : <NotesPanel bookId={bookId} />}
-          </div>
-        </section>
-        {!notesCollapsed && (
-          <ResizeHandle
-            label="Resize Notes"
-            controls="notes-column"
-            value={widths.notes}
-            min={NOTES_WIDTH.min}
-            max={NOTES_WIDTH.max}
-            defaultValue={NOTES_WIDTH.default}
-            onChange={setNotesWidth}
-            onResizingChange={setResizing}
+            <div
+              className={cn(
+                "h-full w-full",
+                notesCollapsed ? "md:w-12" : "md:w-(--notes-w)",
+              )}
+            >
+              {isTrash ? <TrashPanel /> : <NotesPanel bookId={bookId} />}
+            </div>
+          </section>
+          {!notesCollapsed && (
+            <ResizeHandle
+              label="Resize Notes"
+              controls="notes-column"
+              value={widths.notes}
+              min={NOTES_WIDTH.min}
+              max={NOTES_WIDTH.max}
+              defaultValue={NOTES_WIDTH.default}
+              onChange={setNotesWidth}
+              onResizingChange={setResizing}
+            />
+          )}
+        </LibraryDnd>
+
+        <main
+          id="editor"
+          tabIndex={-1}
+          className={cn(
+            "min-w-0 flex-1 flex-col md:flex",
+            mobileScreen === "editor" ? "flex" : "hidden",
+          )}
+        >
+          <Suspense
+            fallback={
+              <div className="flex flex-1 items-center justify-center text-muted-foreground">
+                <Spinner />
+              </div>
+            }
+          >
+            <EditorPanel bookId={bookId} noteId={noteId} />
+          </Suspense>
+        </main>
+
+        {isSettings && (
+          <section
+            aria-label="Settings"
+            className="flex w-full flex-col md:hidden"
+          >
+            <SettingsPanel />
+          </section>
+        )}
+        {showBottomNav && (
+          <BottomNav
+            active={
+              mobileScreen === "settings"
+                ? "settings"
+                : mobileScreen === "notes" && !isTrash
+                  ? "notes"
+                  : mobileScreen === "books"
+                    ? "books"
+                    : null
+            }
           />
         )}
-      </LibraryDnd>
 
-      <main
-        id="editor"
-        tabIndex={-1}
-        className={cn(
-          "min-w-0 flex-1 flex-col md:flex",
-          mobileScreen === "editor" ? "flex" : "hidden",
-        )}
-      >
-        <Suspense
-          fallback={
-            <div className="flex flex-1 items-center justify-center text-muted-foreground">
-              <Spinner />
-            </div>
-          }
-        >
-          <EditorPanel bookId={bookId} noteId={noteId} />
-        </Suspense>
-      </main>
-
-      {isSettings && (
-        <section
-          aria-label="Settings"
-          className="flex w-full flex-col md:hidden"
-        >
-          <SettingsPanel />
-        </section>
-      )}
-      {showBottomNav && (
-        <BottomNav
-          active={
-            mobileScreen === "settings"
-              ? "settings"
-              : mobileScreen === "notes" && !isTrash
-                ? "notes"
-                : mobileScreen === "books"
-                  ? "books"
-                  : null
-          }
+        <SearchDialog />
+        {/* Guide (D71): what the app can do, bottom right on every screen. */}
+        <GuideButton aboveBottomNav={showBottomNav} />
+        <VaultDialogHost />
+        <ImagesDialogHost />
+        <SuggestionDataHost />
+        {/* Here, not in the app root, so sonner loads after sign-in (D18). */}
+        {/* Top right, under the header row (D28). */}
+        <Toaster
+          position="top-right"
+          closeButton
+          offset={{ top: 64, right: 16 }}
+          mobileOffset={{ top: 64, right: 16, left: 16 }}
         />
-      )}
-
-      <SearchDialog />
-      {/* Guide (D71): what the app can do, bottom right on every screen. */}
-      <GuideButton aboveBottomNav={showBottomNav} />
-      <VaultDialogHost />
-      <ImagesDialogHost />
-      <SuggestionDataHost />
-      {/* Here, not in the app root, so sonner loads after sign-in (D18). */}
-      {/* Top right, under the header row (D28). */}
-      <Toaster
-        position="top-right"
-        closeButton
-        offset={{ top: 64, right: 16 }}
-        mobileOffset={{ top: 64, right: 16, left: 16 }}
-      />
-    </div>
+      </div>
+    </MotionConfig>
   );
 }

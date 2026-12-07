@@ -30,7 +30,7 @@ export function LinkBubble({ editor }: { editor: Editor }) {
         flip: true,
         shift: { padding: 8 },
       }}
-      className="z-40"
+      className="motion-pop z-40 origin-bottom-left"
     >
       <LinkBar editor={editor} />
     </BubbleMenu>

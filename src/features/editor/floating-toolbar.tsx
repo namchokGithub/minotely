@@ -29,7 +29,7 @@ export function FloatingToolbar({ editor }: { editor: Editor }) {
         flip: true,
         shift: { padding: 8 },
       }}
-      className="z-40 rounded-lg border bg-popover p-0.5 shadow-md"
+      className="motion-pop z-40 origin-bottom rounded-lg border bg-popover p-0.5 shadow-md"
     >
       {/* A dropdown trigger (Text color, Highlight, Text alignment) cancels
           pointerdown, so the browser sends no mousedown, and the BubbleMenu

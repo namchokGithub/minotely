@@ -76,6 +76,7 @@ import { usePageBackground, type PageBackground } from "./page-background";
 import { BackgroundLayer } from "./framed-image";
 import { CoverBanner } from "./cover-banner";
 import { askCoverUrl } from "./cover-request";
+import { withViewTransition } from "@/lib/motion";
 import type { NoteCover } from "@/features/notes/note-cover";
 import { PAGE_WIDTHS } from "./page-width";
 import { usePreviewHidden, useUiStore } from "@/stores/ui-store";
@@ -251,6 +252,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   );
   const rawTextarea = useRef<HTMLTextAreaElement>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [pinPopped, setPinPopped] = useState(false);
   const [find, setFind] = useState<FindState>(INITIAL_FIND);
   const updateFind = useCallback(
     (patch: Partial<FindState>) => setFind((f) => ({ ...f, ...patch })),
@@ -328,10 +330,23 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     coverRequested.current = true;
   };
   const saveCover = (cover: NoteCover | null) => {
-    setNoteCover(uid, note.id, cover).catch((error: unknown) => {
-      console.error("Saving the cover failed", error);
-      toast.error("Could not save the cover");
-    });
+    // The cover crossfades in or out; the text below moves at once (D84).
+    withViewTransition(
+      () =>
+        void setNoteCover(uid, note.id, cover).catch((error: unknown) => {
+          console.error("Saving the cover failed", error);
+          toast.error("Could not save the cover");
+        }),
+      {
+        kind: "paper",
+        settled: () => {
+          const shown = document.querySelector<HTMLElement>(".note-cover");
+          return cover
+            ? shown?.dataset.coverUrl === cover.imageUrl
+            : shown === null;
+        },
+      },
+    );
   };
   const askCover = () => {
     void askCoverUrl(note.cover).then((cover) => cover && saveCover(cover));
@@ -814,7 +829,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   };
 
   return (
-    <div className="flex min-h-0 flex-1 animate-in flex-col duration-200 fade-in-0">
+    <div className="motion-fade flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 items-center gap-2 border-b px-2 py-1.5 sm:px-3">
         <div className="min-w-0 flex-1 overflow-x-auto">
           {mode === "wysiwyg" && !previewHidden && (
@@ -856,12 +871,19 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
           aria-pressed={note.isPinned}
           aria-label={note.isPinned ? "Unpin note" : "Pin note"}
           title={note.isPinned ? "Unpin note" : "Pin note"}
-          onClick={() =>
-            allowAction(`pin:${note.id}`, TOGGLE_GAP_MS) &&
-            setNotePinned(uid, note.id, !note.isPinned).catch(logError("Pin"))
-          }
+          onClick={() => {
+            if (!allowAction(`pin:${note.id}`, TOGGLE_GAP_MS)) return;
+            setPinPopped(true);
+            setNotePinned(uid, note.id, !note.isPinned).catch(logError("Pin"));
+          }}
         >
-          {note.isPinned ? <PinOff /> : <Pin />}
+          {/* Pops when pinned or unpinned from here (D84), not when a note opens. */}
+          <span
+            key={String(note.isPinned)}
+            className={cn("flex", pinPopped && "motion-icon-pop")}
+          >
+            {note.isPinned ? <PinOff /> : <Pin />}
+          </span>
         </Button>
         {note.secret && (
           // Status only (D72): Make secret / Remove secret are in the note's menus.
@@ -1073,12 +1095,13 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                 />
               </div>
               {previewHidden && <PreviewSkeleton />}
+              {/* Fades back in when shown again (D84): `hidden` restarts the animation. */}
               {/* Kept mounted while hidden, so the editor and its unsaved state stay. */}
-              <div className="note-body" hidden={previewHidden}>
+              <div className="note-body motion-fade" hidden={previewHidden}>
                 <TagEditor note={note} readOnly={note.isLocked} />
                 {mode === "markdown" ? (
                   <>
-                    <p className="mb-3 text-xs text-muted-foreground">
+                    <p className="motion-fade mb-3 text-xs text-muted-foreground">
                       Editing Markdown may remove text colors and custom
                       highlights.
                     </p>
@@ -1089,7 +1112,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                       readOnly={note.isLocked}
                       aria-label="Raw Markdown content"
                       spellCheck={false}
-                      className="min-h-[50vh] w-full resize-none overflow-hidden border-0 bg-transparent p-0 font-mono text-sm leading-6 shadow-none outline-none placeholder:text-muted-foreground/60 focus-visible:ring-0"
+                      className="motion-fade min-h-[50vh] w-full resize-none overflow-hidden border-0 bg-transparent p-0 font-mono text-sm leading-6 shadow-none outline-none placeholder:text-muted-foreground/60 focus-visible:ring-0"
                       placeholder="Write Markdown…"
                     />
                   </>
@@ -1141,7 +1164,11 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                           );
                         }}
                       >
-                        <EditorContent editor={editor} />
+                        {/* Fades in on switching back from Markdown (D84). */}
+                        <EditorContent
+                          editor={editor}
+                          className="motion-fade"
+                        />
                       </div>
                     </AppContextMenu>
                     <LinkBubble editor={editor} />
@@ -1248,7 +1275,18 @@ function SaveIndicator({ status }: { status: SaveStatus }) {
       aria-live="polite"
       className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground"
     >
-      {view?.icon}
+      {/* Each new status fades in; Synced pops its check (D84). */}
+      {view && (
+        <span
+          key={status}
+          className={cn(
+            "flex",
+            status === "synced" ? "motion-icon-pop" : "motion-fade",
+          )}
+        >
+          {view.icon}
+        </span>
+      )}
       {view && <span className="hidden sm:inline">{view.label}</span>}
     </span>
   );
@@ -1268,7 +1306,11 @@ const SKELETON_WIDTHS = [
 
 function PreviewSkeleton() {
   return (
-    <div role="img" aria-label="Preview hidden" className="grid gap-3 pt-4">
+    <div
+      role="img"
+      aria-label="Preview hidden"
+      className="motion-fade grid gap-3 pt-4"
+    >
       {SKELETON_WIDTHS.map((width, index) => (
         <span
           key={index}

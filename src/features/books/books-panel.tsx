@@ -4,6 +4,8 @@ import { CSS } from "@dnd-kit/utilities";
 import { bookDragId, type DragData } from "@/app/dnd-ids";
 import { Spinner } from "@/components/spinner";
 import { NavLink, useNavigate } from "react-router";
+import { motion } from "motion/react";
+import { SPRING_PLAYFUL } from "@/lib/motion";
 import { useRouteIds } from "@/app/use-route-ids";
 import {
   ArrowDown,
@@ -113,7 +115,8 @@ export function BooksPanel() {
       )}
       <div
         className={cn(
-          "flex h-full flex-col bg-sidebar text-sidebar-foreground",
+          // Fades in again when the column expands (D84).
+          "motion-fade flex h-full flex-col bg-sidebar text-sidebar-foreground",
           // Collapsed (D44): the rail above replaces the panel on 768px and up; phones keep the panel.
           collapsed && "md:hidden",
         )}
@@ -209,9 +212,24 @@ export function BooksPanel() {
 
 const railLinkClass = ({ isActive }: { isActive: boolean }) =>
   cn(
-    "flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 outline-none hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring/50",
-    isActive && "bg-sidebar-accent text-sidebar-foreground",
+    "relative isolate flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors duration-(--motion-fast) outline-none hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring/50",
+    isActive && "text-sidebar-foreground",
   );
+
+/**
+ * The selected book's highlight (D84): one shared element that slides from the
+ * old row to the new one. `id` keeps the full list and the rail apart.
+ */
+function ActiveIndicator({ id }: { id: string }) {
+  return (
+    <motion.span
+      layoutId={id}
+      aria-hidden="true"
+      className="absolute inset-0 -z-10 rounded-md bg-sidebar-accent"
+      transition={SPRING_PLAYFUL}
+    />
+  );
+}
 
 /**
  * Collapsed Library (D44): one icon per book, in Library order, then Trash
@@ -242,7 +260,12 @@ function BookRailLinks({
               aria-label={`${name}, ${count} ${count === 1 ? "note" : "notes"}`}
               className={railLinkClass}
             >
-              <BookGlyph icon={book.icon} color={book.color} />
+              {({ isActive }) => (
+                <>
+                  {isActive && <ActiveIndicator id="book-rail-active" />}
+                  <BookGlyph icon={book.icon} color={book.color} />
+                </>
+              )}
             </NavLink>
           );
         })}
@@ -254,7 +277,12 @@ function BookRailLinks({
           aria-label="Trash"
           className={railLinkClass}
         >
-          <Trash2 className="size-4" />
+          {({ isActive }) => (
+            <>
+              {isActive && <ActiveIndicator id="book-rail-active" />}
+              <Trash2 className="size-4" />
+            </>
+          )}
         </NavLink>
         <div className="mt-0.5 flex justify-center">
           <DataMenu side="right" />
@@ -360,20 +388,25 @@ function BookItem({ book, previous, next, noteCount }: BookItemProps) {
           {...listeners}
           className={({ isActive }) =>
             cn(
-              "flex h-9 touch-manipulation items-center select-none [-webkit-touch-callout:none] gap-2 rounded-md px-2 pr-9 text-sm transition-colors duration-150 hover:bg-sidebar-accent outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
-              isActive && "bg-sidebar-accent font-medium",
+              "relative isolate flex h-9 touch-manipulation items-center select-none [-webkit-touch-callout:none] gap-2 rounded-md px-2 pr-9 text-sm transition-colors duration-(--motion-fast) hover:bg-sidebar-accent outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+              isActive && "font-medium",
             )
           }
         >
-          <BookGlyph icon={book.icon} color={book.color} />
-          <span className="truncate">{book.name}</span>
-          {noteCount !== undefined && (
-            <span className="ml-auto shrink-0 text-xs text-muted-foreground tabular-nums">
-              <span aria-hidden>{noteCount}</span>
-              <span className="sr-only">
-                , {noteCount} {noteCount === 1 ? "note" : "notes"}
-              </span>
-            </span>
+          {({ isActive }) => (
+            <>
+              {isActive && <ActiveIndicator id="book-active" />}
+              <BookGlyph icon={book.icon} color={book.color} />
+              <span className="truncate">{book.name}</span>
+              {noteCount !== undefined && (
+                <span className="ml-auto shrink-0 text-xs text-muted-foreground tabular-nums">
+                  <span aria-hidden>{noteCount}</span>
+                  <span className="sr-only">
+                    , {noteCount} {noteCount === 1 ? "note" : "notes"}
+                  </span>
+                </span>
+              )}
+            </>
           )}
         </NavLink>
 

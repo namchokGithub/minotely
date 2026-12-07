@@ -1,0 +1,124 @@
+/*
+ * Minotely motion system (D84): calm, fluid, a little playful — 80% elegance,
+ * 20% play. Every animation in the app takes its speed and curve from here
+ * (CSS) or from src/lib/motion.ts (Motion for React, View Transitions), which
+ * mirrors these values. Only transform, opacity and colors move; text in the
+ * editor never animates while writing.
+ */
+:root {
+  /* Speeds: hover and small state changes, most enter/exit, larger moves. */
+  --motion-fast: 120ms;
+  --motion-base: 180ms;
+  --motion-slow: 240ms;
+  /* Signature moments only (unlock, icon pop). */
+  --motion-signature: 400ms;
+
+  /* Calm: quick start, long soft landing. Used for nearly everything. */
+  --ease-calm: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Leaving: gentle start, quick finish, so what closes gets out of the way. */
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  /* Playful: a small overshoot (about 4%) that settles; for pops and menus. */
+  --ease-spring: linear(
+    0,
+    0.25 6%,
+    0.61 14%,
+    0.88 23%,
+    1.02 32%,
+    1.045 40%,
+    1.03 50%,
+    1.008 64%,
+    0.998 80%,
+    1
+  );
+}
+
+@keyframes motion-pop-in {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+@keyframes motion-pop-out {
+  to {
+    opacity: 0;
+    scale: 0.98;
+  }
+}
+@keyframes motion-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes motion-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes motion-icon-pop {
+  0% {
+    scale: 0.6;
+    rotate: -12deg;
+  }
+}
+@keyframes motion-check-draw {
+  from {
+    background-size:
+      100% 100%,
+      100% 100%;
+  }
+}
+
+/*
+ * Menus and popovers (one look everywhere): fade and scale from where they
+ * open. Radix menus and dialogs set data-state; Tiptap's bubble menus, the `/`
+ * menu and the suggestion bar are added to the page when shown, so the
+ * animation runs on entry. Uses `scale`, not `transform`, so it never fights
+ * positioning (`translate`, top/left).
+ */
+/* `backwards`, not `both`: a scale kept after the animation would make the
+   menu the containing block of its fixed submenu, and its overflow would clip it. */
+.motion-pop:not([data-state="closed"]) {
+  animation: motion-pop-in var(--motion-base) var(--ease-spring) backwards;
+}
+.motion-pop[data-state="closed"] {
+  animation: motion-pop-out var(--motion-fast) var(--ease-exit) forwards;
+}
+/* Overlays and content that only fades. */
+.motion-fade:not([data-state="closed"]) {
+  animation: motion-fade-in var(--motion-base) var(--ease-calm) backwards;
+}
+.motion-fade[data-state="closed"] {
+  animation: motion-fade-out var(--motion-fast) var(--ease-exit) forwards;
+}
+/* A small icon that changes state (pin, sync status). */
+.motion-icon-pop {
+  animation: motion-icon-pop var(--motion-signature) var(--ease-spring)
+    backwards;
+}
+
+/*
+ * View Transitions (src/lib/motion.ts): the default root crossfade uses the
+ * calm curve. During a "paper" transition the editor text is its own layer
+ * that moves at once, so only the paper, background and cover crossfade.
+ */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--motion-slow);
+  animation-timing-function: var(--ease-calm);
+}
+html[data-transition="paper"] .minotely-editor {
+  view-transition-name: editor-text;
+}
+html[data-transition="paper"] .note-title-row {
+  view-transition-name: note-title;
+}
+::view-transition-group(editor-text),
+::view-transition-group(note-title),
+::view-transition-new(editor-text),
+::view-transition-new(note-title) {
+  animation: none;
+}
+::view-transition-old(editor-text),
+::view-transition-old(note-title) {
+  display: none;
+}

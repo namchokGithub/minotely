@@ -25,6 +25,7 @@ import { NoteImage } from "./image";
 import { InlineImage } from "./inline-image";
 import { TextAlignment } from "./text-align";
 import { ParagraphIndent } from "./paragraph-indent";
+import { ChecklistMotion } from "./checklist-motion";
 import { TextFont } from "./text-font";
 import { CodeBlock } from "./code-block";
 import { LayoutShortcuts } from "./layout-shortcuts";
@@ -95,6 +96,8 @@ export const editorExtensions = [
         `${checked ? "Done" : "To do"}: ${node.textContent || "empty task"}`,
     },
   }),
+  // Draws the check when a box is ticked (D84).
+  ChecklistMotion,
   LinkShortcuts,
   LayoutShortcuts,
   Highlight.configure({ multicolor: true }),

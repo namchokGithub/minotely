@@ -1,4 +1,5 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { AnimatePresence } from "motion/react";
 import { Spinner } from "@/components/spinner";
 import { Link, useNavigate } from "react-router";
 import {
@@ -86,6 +87,17 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
   const tags = collectTags(notes.data ?? []);
   const collapsedNotes = useUiStore((state) => state.collapsedNotes);
   const toggleNoteCollapsed = useUiStore((state) => state.toggleNoteCollapsed);
+  // Expand / collapse (D84): rows under the page that was toggled move for a
+  // moment; everything else in the list changes at once.
+  const [treeMotion, setTreeMotion] = useState<string | null>(null);
+  const treeMotionTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(treeMotionTimer.current), []);
+  const toggleTree = (noteId: string) => {
+    setTreeMotion(noteId);
+    clearTimeout(treeMotionTimer.current);
+    treeMotionTimer.current = setTimeout(() => setTreeMotion(null), 500);
+    toggleNoteCollapsed(noteId);
+  };
   // This device's unsynced edits move notes up under Updated at once (D60).
   const localEdits = useLocalEdits(uid);
   const bookNotes = withLocalEdits(notes.data ?? [], localEdits);
@@ -108,6 +120,7 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
           new Set(collapsedNotes.filter((id) => !openPath.includes(id))),
         );
   const visible = rows.map((row) => row.note);
+  const toggledIndex = rows.findIndex((row) => row.note.id === treeMotion);
   const hasTree =
     !tagFilter &&
     !cards &&
@@ -162,7 +175,12 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
         </PanelRail>
       )}
       {/* Collapsed (D44): the rail above replaces the panel on 768px and up; phones keep the panel. */}
-      <div className={cn("flex h-full flex-col", collapsed && "md:hidden")}>
+      <div
+        className={cn(
+          "motion-fade flex h-full flex-col",
+          collapsed && "md:hidden",
+        )}
+      >
         <header className="flex h-14 items-center gap-1 px-2">
           <Button variant="ghost" size="icon-sm" asChild className="md:hidden">
             <Link to="/" aria-label="Back to books">
@@ -347,39 +365,48 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
                 view.value === "grid" && "grid-cols-2 gap-2",
               )}
             >
-              {rows.map((row) => {
-                const { note } = row;
-                const canReorder = noteSort === "custom";
-                // Move up / down only among siblings with the same pin state.
-                const sibling = (other: TreeNode | undefined) =>
-                  canReorder && other?.note.isPinned === note.isPinned
-                    ? other?.note
-                    : undefined;
-                const siblings = rows.filter(
-                  (other) =>
-                    other.depth === row.depth &&
-                    effectiveParentId(other.note.id, bookNotes) ===
-                      effectiveParentId(note.id, bookNotes),
-                );
-                const at = siblings.indexOf(row);
-                return (
-                  <NoteItem
-                    key={note.id}
-                    view={view.value}
-                    note={note}
-                    books={books ?? []}
-                    previous={sibling(siblings[at - 1])}
-                    next={sibling(siblings[at + 1])}
-                    showReorder={canReorder}
-                    depth={row.depth}
-                    childCount={row.children.length}
-                    collapsed={collapsedNotes.includes(note.id)}
-                    onToggle={() => toggleNoteCollapsed(note.id)}
-                    reserveToggle={hasTree}
-                    path={tagFilter ? pathOf(note.id, bookNotes) : []}
-                  />
-                );
-              })}
+              <AnimatePresence
+                initial={false}
+                custom={{ animate: treeMotion !== null, order: 0 }}
+              >
+                {rows.map((row, index) => {
+                  const { note } = row;
+                  const canReorder = noteSort === "custom";
+                  // Move up / down only among siblings with the same pin state.
+                  const sibling = (other: TreeNode | undefined) =>
+                    canReorder && other?.note.isPinned === note.isPinned
+                      ? other?.note
+                      : undefined;
+                  const siblings = rows.filter(
+                    (other) =>
+                      other.depth === row.depth &&
+                      effectiveParentId(other.note.id, bookNotes) ===
+                        effectiveParentId(note.id, bookNotes),
+                  );
+                  const at = siblings.indexOf(row);
+                  return (
+                    <NoteItem
+                      key={note.id}
+                      view={view.value}
+                      note={note}
+                      books={books ?? []}
+                      previous={sibling(siblings[at - 1])}
+                      next={sibling(siblings[at + 1])}
+                      showReorder={canReorder}
+                      depth={row.depth}
+                      childCount={row.children.length}
+                      collapsed={collapsedNotes.includes(note.id)}
+                      onToggle={() => toggleTree(note.id)}
+                      reserveToggle={hasTree}
+                      path={tagFilter ? pathOf(note.id, bookNotes) : []}
+                      rowMotion={{
+                        animate: treeMotion !== null,
+                        order: Math.max(0, index - toggledIndex - 1),
+                      }}
+                    />
+                  );
+                })}
+              </AnimatePresence>
             </ul>
           )}
         </div>

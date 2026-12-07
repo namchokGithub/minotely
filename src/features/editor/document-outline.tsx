@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useEditorState, type Editor } from "@tiptap/react";
+import { motion } from "motion/react";
+import { SPRING_PLAYFUL } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 type OutlineHeading = { level: number; text: string; pos: number };
@@ -21,7 +23,8 @@ function sameHeadings(a: OutlineHeading[], b: OutlineHeading[] | null) {
 /**
  * Document Outline, shown as "Table of Contents" (D47): headings of the open
  * note as short bars at the right edge; hovering or focusing shows their text,
- * clicking the bars keeps the list open, and a heading scrolls to it.
+ * clicking the bars keeps the list open, and a heading scrolls to it. The
+ * heading being read is marked, and the mark slides as the page scrolls (D84).
  */
 export function DocumentOutline({ editor }: { editor: Editor }) {
   const [pinned, setPinned] = useState(false);
@@ -58,6 +61,8 @@ export function DocumentOutline({ editor }: { editor: Editor }) {
     equalityFn: sameHeadings,
   });
 
+  const active = useActiveHeading(editor, headings);
+
   if (headings.length === 0) return null;
 
   const goTo = (pos: number) => {
@@ -93,12 +98,13 @@ export function DocumentOutline({ editor }: { editor: Editor }) {
         onClick={() => setPinned((open) => !open)}
       >
         <span className="sr-only">Table of Contents</span>
-        {headings.slice(0, 40).map((heading) => (
+        {headings.slice(0, 40).map((heading, index) => (
           <span
             key={heading.pos}
             aria-hidden="true"
             className={cn(
-              "h-0.5 rounded-full bg-muted-foreground/40",
+              "h-0.5 rounded-full transition-colors duration-(--motion-base) ease-(--ease-calm)",
+              index === active ? "bg-foreground/70" : "bg-muted-foreground/40",
               BAR_WIDTH[heading.level] ?? "w-2",
             )}
           />
@@ -108,20 +114,30 @@ export function DocumentOutline({ editor }: { editor: Editor }) {
       <ol
         id="document-outline-list"
         className={cn(
-          "absolute top-0 right-0 max-h-[70vh] w-64 overflow-y-auto rounded-lg border bg-popover p-1 text-sm text-popover-foreground shadow-md transition-opacity duration-150",
+          "absolute top-0 right-0 max-h-[70vh] w-64 overflow-y-auto rounded-lg border bg-popover p-1 text-sm text-popover-foreground shadow-md transition-opacity duration-(--motion-base) ease-(--ease-calm)",
           pinned
             ? "visible opacity-100"
             : "invisible opacity-0 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100",
         )}
       >
-        {headings.map((heading) => (
-          <li key={heading.pos}>
+        {headings.map((heading, index) => (
+          <li key={heading.pos} className="relative">
+            {index === active && (
+              <motion.span
+                layoutId="toc-active"
+                aria-hidden="true"
+                className="absolute inset-y-1.5 left-0.5 w-0.5 rounded-full bg-foreground"
+                transition={SPRING_PLAYFUL}
+              />
+            )}
             <button
               type="button"
+              aria-current={index === active ? "location" : undefined}
               className={cn(
-                "block w-full truncate rounded-md py-1 pr-2 text-left transition-colors duration-150 outline-none hover:bg-muted focus-visible:bg-muted",
+                "block w-full truncate rounded-md py-1 pr-2 text-left transition-colors duration-(--motion-fast) outline-none hover:bg-muted focus-visible:bg-muted",
                 INDENT[heading.level] ?? "pl-8",
                 heading.level === 1 && "font-medium",
+                index !== active && "text-muted-foreground",
               )}
               onClick={() => {
                 setPinned(false);
@@ -135,4 +151,42 @@ export function DocumentOutline({ editor }: { editor: Editor }) {
       </ol>
     </nav>
   );
+}
+
+/**
+ * Index of the heading being read: the last one at or above a line a little
+ * below the top of the scrolling page; -1 above the first heading.
+ */
+function useActiveHeading(editor: Editor, headings: OutlineHeading[]) {
+  const [active, setActive] = useState(-1);
+  useEffect(() => {
+    const scroller = editor.view.dom.closest<HTMLElement>(".overflow-y-auto");
+    if (!scroller || headings.length === 0) return;
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const line = scroller.getBoundingClientRect().top + 96;
+      let found = -1;
+      headings.forEach((heading, index) => {
+        const element = editor.view.nodeDOM(heading.pos);
+        if (
+          element instanceof HTMLElement &&
+          element.getBoundingClientRect().top <= line
+        ) {
+          found = index;
+        }
+      });
+      setActive(found);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
+    };
+    measure();
+    scroller.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      scroller.removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(frame);
+    };
+  }, [editor, headings]);
+  return active;
 }
