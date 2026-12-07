@@ -48,6 +48,10 @@ export function useBookRowSlide<T extends HTMLElement>(
 
   useLayoutEffect(() => {
     const node = row.current;
+    if (isDragging && node) {
+      // Cancel any in-flight Move up/down slide so dnd-kit owns the row cleanly.
+      for (const anim of node.getAnimations()) anim.cancel();
+    }
     if (!measuring || !node || isDragging) {
       lastTop.current = null;
       return;

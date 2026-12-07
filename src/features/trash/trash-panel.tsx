@@ -128,23 +128,26 @@ export function TrashPanel() {
             </PanelMessage>
           ) : notes.isError ? (
             <PanelMessage>Could not load Trash.</PanelMessage>
-          ) : sorted.length === 0 ? (
-            <PanelMessage>Trash is empty.</PanelMessage>
           ) : (
-            <ul className="grid gap-0.5">
-              {/* Restored and deleted rows fold away (D84). */}
-              <AnimatePresence initial={false} custom={TRASH_ROW}>
-                {sorted.map((note) => (
-                  <TrashItem
-                    key={note.id}
-                    note={note}
-                    books={books ?? []}
-                    trashNotes={notes.data ?? []}
-                    liveNotes={liveNotes ?? []}
-                  />
-                ))}
-              </AnimatePresence>
-            </ul>
+            <>
+              <ul className="grid gap-0.5">
+                {/* Restored and deleted rows fold away, including the last row (D84). */}
+                <AnimatePresence initial={false} custom={TRASH_ROW}>
+                  {sorted.map((note) => (
+                    <TrashItem
+                      key={note.id}
+                      note={note}
+                      books={books ?? []}
+                      trashNotes={notes.data ?? []}
+                      liveNotes={liveNotes ?? []}
+                    />
+                  ))}
+                </AnimatePresence>
+              </ul>
+              {sorted.length === 0 && (
+                <PanelMessage>Trash is empty.</PanelMessage>
+              )}
+            </>
           )}
         </div>
 

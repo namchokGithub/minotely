@@ -69,17 +69,23 @@ export function AppLayout() {
     className: "",
   });
   if (screenMotion.screen !== mobileScreen) {
-    const from = SCREEN_DEPTH[screenMotion.screen];
-    const to = SCREEN_DEPTH[mobileScreen];
-    setScreenMotion({
-      screen: mobileScreen,
-      className:
-        from === null || to === null || from === to
-          ? "motion-fade"
-          : to > from
-            ? "motion-slide-forward"
-            : "motion-slide-back",
-    });
+    if (isMobile) {
+      const from = SCREEN_DEPTH[screenMotion.screen];
+      const to = SCREEN_DEPTH[mobileScreen];
+      setScreenMotion({
+        screen: mobileScreen,
+        className:
+          from === null || to === null || from === to
+            ? "motion-fade"
+            : to > from
+              ? "motion-slide-forward"
+              : "motion-slide-back",
+      });
+    } else {
+      setScreenMotion({ screen: mobileScreen, className: "" });
+    }
+  } else if (!isMobile && screenMotion.className !== "") {
+    setScreenMotion({ screen: mobileScreen, className: "" });
   }
   const screenClass = (screen: typeof mobileScreen) =>
     isMobile && screen === mobileScreen ? screenMotion.className : "";

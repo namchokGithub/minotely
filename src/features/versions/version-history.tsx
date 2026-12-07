@@ -149,7 +149,7 @@ export function VersionHistory({
                     {version.id === selectedId && (
                       // Slides to the version opened (D84).
                       <motion.span
-                        layoutId="version-active"
+                        layoutId={`version-active-${noteId}`}
                         aria-hidden="true"
                         className="absolute inset-0 rounded-lg bg-muted"
                         transition={SPRING_PLAYFUL}

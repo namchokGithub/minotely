@@ -419,7 +419,7 @@ export function NoteItem({
         custom={rowMotion}
         variants={ROW_VARIANTS}
         // Position only: a resized card snaps to its size, so its text never stretches.
-        layout={layout ? "position" : false}
+        layout={layout && !isDragging ? "position" : false}
         transition={{ layout: SPRING_CALM }}
         {...rowStates(rowMotion.card)}
         className={cn("group relative", isDragging && "opacity-40")}

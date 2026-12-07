@@ -56,6 +56,7 @@ import {
 } from "@/features/notes/api";
 import type { Note, NoteContentFields } from "@/features/notes/types";
 import { pulseNotesLayout } from "@/features/notes/layout-motion";
+import { prefersReducedMotion } from "@/lib/motion";
 import { AppearanceItems, AppearanceMenu } from "./appearance-menu";
 import { ZoomControl } from "./zoom-control";
 import { toZoom } from "./page-zoom";
@@ -162,6 +163,8 @@ export function EditorPanel({ bookId, noteId }: EditorPanelProps) {
   // Secret page just unlocked here: its cover swings open over the page (D84).
   const [opening, setOpening] = useState<string | null>(null);
   const endOpening = useCallback(() => setOpening(null), []);
+  // Leaving the note mid-animation clears it so returning later never replays it.
+  if (opening !== null && opening !== noteId) setOpening(null);
 
   let body: ReactNode;
   if (!noteId) body = <PanelMessage>Select a note.</PanelMessage>;
@@ -174,7 +177,9 @@ export function EditorPanel({ bookId, noteId }: EditorPanelProps) {
         key={note.id}
         noteId={note.id}
         failed={note.secret.status === "failed"}
-        onUnlocked={() => setOpening(note.id)}
+        onUnlocked={() => {
+          if (!prefersReducedMotion()) setOpening(note.id);
+        }}
       />
     );
   } else body = <DraftLoader key={note.id} note={note} />;
