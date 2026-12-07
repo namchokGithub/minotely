@@ -10,6 +10,7 @@ import {
 import { Spinner } from "@/components/spinner";
 import { Link } from "react-router";
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
+import { TextSelection } from "@tiptap/pm/state";
 import { toast } from "sonner";
 import {
   AlertCircle,
@@ -278,6 +279,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     null,
   );
   const rawTextarea = useRef<HTMLTextAreaElement>(null);
+  const pagePointerDown = useRef<{ x: number; y: number } | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [pinPopped, setPinPopped] = useState(false);
   const [find, setFind] = useState<FindState>(INITIAL_FIND);
@@ -1049,6 +1051,81 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
               onContextMenu={(event) => event.stopPropagation()}
               onPointerDown={(event) => {
                 if (event.pointerType !== "mouse") event.stopPropagation();
+                pagePointerDown.current =
+                  event.button === 0
+                    ? { x: event.clientX, y: event.clientY }
+                    : null;
+              }}
+              onClick={(event) => {
+                const down = pagePointerDown.current;
+                pagePointerDown.current = null;
+                if (
+                  !event.nativeEvent.isTrusted ||
+                  event.defaultPrevented ||
+                  previewHidden ||
+                  note.isLocked ||
+                  event.shiftKey ||
+                  event.metaKey ||
+                  event.ctrlKey ||
+                  event.altKey
+                ) {
+                  return;
+                }
+                if (
+                  down &&
+                  Math.hypot(event.clientX - down.x, event.clientY - down.y) >=
+                    4
+                ) {
+                  return;
+                }
+                if (
+                  event.target instanceof Element &&
+                  event.target.closest(
+                    'button, input, textarea, select, a, [role="menu"], [role="dialog"], [data-block-controls], [data-block-selection-bar], [data-table-controls], [data-floating-toolbar], [data-radix-popper-content-wrapper]',
+                  )
+                ) {
+                  return;
+                }
+                const selection = window.getSelection();
+                if (selection && !selection.isCollapsed) return;
+
+                if (mode === "markdown") {
+                  const area = rawTextarea.current;
+                  if (!area) return;
+                  if (event.clientY <= area.getBoundingClientRect().bottom + 4)
+                    return;
+                  area.focus();
+                  const end = area.value.length;
+                  area.setSelectionRange(end, end);
+                  return;
+                }
+
+                if (!editor.isEditable) return;
+                const view = editor.view;
+                const lastEl = view.dom.lastElementChild;
+                const lastBottom = lastEl
+                  ? lastEl.getBoundingClientRect().bottom
+                  : view.dom.getBoundingClientRect().top;
+                if (event.clientY <= lastBottom + 4) return;
+
+                const { state } = view;
+                const endPos = state.doc.content.size;
+                if (state.doc.lastChild?.type.name === "paragraph") {
+                  const tr = state.tr
+                    .setSelection(
+                      TextSelection.near(state.doc.resolve(endPos), -1),
+                    )
+                    .scrollIntoView();
+                  view.dispatch(tr);
+                } else {
+                  const tr = state.tr.insert(
+                    endPos,
+                    state.schema.nodes.paragraph.create(),
+                  );
+                  tr.setSelection(TextSelection.create(tr.doc, endPos + 1));
+                  view.dispatch(tr.scrollIntoView());
+                }
+                view.focus();
               }}
               // Page width preset (D45); the page still shrinks to fit a narrower editor.
               style={
