@@ -60,16 +60,20 @@ export function NoteIconPicker({
   noteId,
   icon,
   readOnly,
+  variant = "inline",
 }: {
   uid: string;
   noteId: string;
   icon: string;
   readOnly: boolean;
+  variant?: "inline" | "cover";
 }) {
   const [custom, setCustom] = useState("");
   const save = (next: string) => setNoteIcon(uid, noteId, next).catch(logError);
 
   if (readOnly && !icon) return null;
+
+  const isCover = variant === "cover" && Boolean(icon);
 
   return (
     <DropdownMenu onOpenChange={(open) => open && setCustom("")}>
@@ -81,9 +85,11 @@ export function NoteIconPicker({
           title={icon ? "Change icon" : "Add icon"}
           className={cn(
             "shrink-0 self-center disabled:opacity-100",
-            icon
-              ? "size-10 text-2xl sm:text-3xl"
-              : "text-muted-foreground/60 hover:text-muted-foreground",
+            isCover
+              ? "size-16 rounded-xl border border-border/80 bg-background text-4xl leading-none shadow-sm hover:bg-background/95"
+              : icon
+                ? "size-10 text-2xl sm:text-3xl"
+                : "text-muted-foreground/60 hover:text-muted-foreground",
           )}
         >
           {icon || <SmilePlus />}

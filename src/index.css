@@ -778,6 +778,24 @@ body {
   margin-top: calc(var(--paper-row) * -1);
   margin-bottom: var(--paper-row);
 }
+/* Overlapping icon when a note has both cover and icon: half over the cover's bottom edge. */
+.note-cover-icon {
+  position: relative;
+  z-index: 2;
+  margin-top: -3rem;
+  margin-bottom: 0.75rem;
+}
+@media (width >= 40rem) {
+  .note-cover-icon {
+    margin-top: -3.5rem;
+    margin-bottom: 1rem;
+  }
+}
+.paper-lined .note-cover-icon {
+  height: calc(var(--paper-row) * 2);
+  margin-top: calc(var(--paper-row) * -2);
+  margin-bottom: 0;
+}
 /* Icon and title row (D46): two rows tall; the title fills it so its text keeps its place on the lines. */
 .paper-lined .note-title-row {
   box-sizing: border-box;

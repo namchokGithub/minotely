@@ -1156,6 +1156,17 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                   onChange={saveCover}
                 />
               )}
+              {note.cover && note.icon && (
+                <div className="note-cover-icon">
+                  <NoteIconPicker
+                    uid={uid}
+                    noteId={note.id}
+                    icon={note.icon}
+                    readOnly={note.isLocked}
+                    variant="cover"
+                  />
+                </div>
+              )}
               <PageBreadcrumb note={note} notes={bookNotes} />
               {/* Icon and title (D46). Lined paper sizes this row in CSS (D40). */}
               <div className="note-title-row group/title relative mb-2 flex items-center gap-2">
@@ -1170,12 +1181,14 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                     <ImageIcon /> Add cover
                   </Button>
                 )}
-                <NoteIconPicker
-                  uid={uid}
-                  noteId={note.id}
-                  icon={note.icon}
-                  readOnly={note.isLocked}
-                />
+                {!(note.cover && note.icon) && (
+                  <NoteIconPicker
+                    uid={uid}
+                    noteId={note.id}
+                    icon={note.icon}
+                    readOnly={note.isLocked}
+                  />
+                )}
                 <input
                   value={title}
                   placeholder="Untitled"
