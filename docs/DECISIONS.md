@@ -1191,5 +1191,11 @@ move up/down, and deleted rows fold away; this layout tracking is on only for 70
 (`pulseNotesLayout`), so typing, which re-renders the list, measures nothing. Trash rows fold away on restore and
 delete forever. Books make room during a drag with the calm curve (Move up/down still jumps). Images fade in when
 they load or are replaced, an upload brightens when done, the Images storage bar fills from empty, and an image
-asked to be deleted settles back and turns gray until Undo. Phase 3 (Secret page unlock, panels, mobile
-navigation, Guide mascot) follows.
+asked to be deleted settles back and turns gray until Undo. Phase 3 (done): a Secret page unlocked from its
+password card swings open like a notebook cover (400 ms, a copy of the card over the page, which opens underneath at
+once, so decrypting and typing never wait); Version history staggers its list, slides the selected marker, fades
+each preview and, on phones, slides between the list and a version; in the conflict dialog the changed lines rise in
+and the side not chosen fades while it closes (the choice and save run at once); phone screens slide in from the
+end when going deeper (Books → Notes → Editor), from the start going back, and Settings fades, using CSS on the
+screen being shown, so no screen unmounts; the Guide logo hops now and then, tilts on hover, springs into its
+corner after a drag, its greeting pops out of it, and the Guide panel grows from its corner.

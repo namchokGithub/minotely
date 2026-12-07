@@ -32,6 +32,14 @@ const EditorPanel = lazy(() =>
   })),
 );
 
+/** How deep each phone screen is; Settings sits beside them and fades (D84). */
+const SCREEN_DEPTH = {
+  books: 0,
+  notes: 1,
+  editor: 2,
+  settings: null,
+} as const;
+
 /**
  * Desktop (lg+): Books / Notes / Editor columns.
  * Tablet (md): the same; Books folds to a rail while a note is open.
@@ -40,7 +48,7 @@ const EditorPanel = lazy(() =>
  */
 export function AppLayout() {
   const { bookId, noteId, isTrash, isNotesHome, isSettings } = useRouteIds();
-  const mobileScreen = isSettings
+  const mobileScreen: keyof typeof SCREEN_DEPTH = isSettings
     ? "settings"
     : noteId
       ? "editor"
@@ -50,6 +58,31 @@ export function AppLayout() {
   // Bottom menu on phones, except while writing (D30).
   const showBottomNav = mobileScreen !== "editor";
   const isMobile = useMediaQuery("(max-width: 767.98px)");
+  // Phones (D84): a deeper screen slides in from the end, going back from the
+  // start, Settings fades. Not on first paint. Only the screen being shown
+  // animates; the others stay mounted and hidden, so the editor keeps its state.
+  const [screenMotion, setScreenMotion] = useState<{
+    screen: keyof typeof SCREEN_DEPTH;
+    className: string;
+  }>({
+    screen: mobileScreen,
+    className: "",
+  });
+  if (screenMotion.screen !== mobileScreen) {
+    const from = SCREEN_DEPTH[screenMotion.screen];
+    const to = SCREEN_DEPTH[mobileScreen];
+    setScreenMotion({
+      screen: mobileScreen,
+      className:
+        from === null || to === null || from === to
+          ? "motion-fade"
+          : to > from
+            ? "motion-slide-forward"
+            : "motion-slide-back",
+    });
+  }
+  const screenClass = (screen: typeof mobileScreen) =>
+    isMobile && screen === mobileScreen ? screenMotion.className : "";
   const setLastBookId = useUiStore((state) => state.setLastBookId);
   useEffect(() => {
     if (bookId) setLastBookId(bookId);
@@ -164,6 +197,7 @@ export function AppLayout() {
               !resizing &&
                 "md:transition-[width] md:duration-(--motion-slow) md:ease-(--ease-calm)",
               mobileScreen === "books" ? "flex" : "hidden",
+              screenClass("books"),
               libraryCollapsed ? "md:w-12" : "md:w-(--library-w)",
             )}
           >
@@ -197,6 +231,7 @@ export function AppLayout() {
               !resizing &&
                 "md:transition-[width] md:duration-(--motion-slow) md:ease-(--ease-calm)",
               mobileScreen === "notes" ? "flex" : "hidden",
+              screenClass("notes"),
               notesCollapsed ? "md:w-12" : "md:w-(--notes-w)",
             )}
           >
@@ -229,6 +264,7 @@ export function AppLayout() {
           className={cn(
             "min-w-0 flex-1 flex-col md:flex",
             mobileScreen === "editor" ? "flex" : "hidden",
+            screenClass("editor"),
           )}
         >
           <Suspense
@@ -245,7 +281,10 @@ export function AppLayout() {
         {isSettings && (
           <section
             aria-label="Settings"
-            className="flex w-full flex-col md:hidden"
+            className={cn(
+              "flex w-full flex-col md:hidden",
+              screenClass("settings"),
+            )}
           >
             <SettingsPanel />
           </section>

@@ -199,11 +199,14 @@ export function GuideButton({ aboveBottomNav }: { aboveBottomNav: boolean }) {
   };
 
   // The panel opens in the button's corner (wider screens; phones get a bottom sheet).
+  // It grows out of the logo's corner (D84); phones: from the bottom.
   const panelCorner = {
-    "bottom-right": "md:right-4 md:bottom-4 md:left-auto",
-    "bottom-left": "md:left-4 md:bottom-4",
-    "top-right": "md:right-4 md:top-4 md:bottom-auto md:left-auto",
-    "top-left": "md:left-4 md:top-4 md:bottom-auto",
+    "bottom-right":
+      "md:right-4 md:bottom-4 md:left-auto md:origin-bottom-right",
+    "bottom-left": "md:left-4 md:bottom-4 md:origin-bottom-left",
+    "top-right":
+      "md:right-4 md:top-4 md:bottom-auto md:left-auto md:origin-top-right",
+    "top-left": "md:left-4 md:top-4 md:bottom-auto md:origin-top-left",
   }[corner];
 
   return (
@@ -211,9 +214,9 @@ export function GuideButton({ aboveBottomNav }: { aboveBottomNav: boolean }) {
       <div
         className={cn(
           "pointer-events-none fixed z-30 size-16",
-          // Slides into its corner after a drag; follows the pointer while dragging.
+          // Springs into its corner after a drag (D84); follows the pointer while dragging.
           !live &&
-            "transition-[left,top] duration-200 ease-out motion-reduce:transition-none",
+            "transition-[left,top] duration-(--motion-slow) ease-(--ease-spring) motion-reduce:transition-none",
         )}
         style={{ left: point.left, top: point.top }}
       >
@@ -222,11 +225,17 @@ export function GuideButton({ aboveBottomNav }: { aboveBottomNav: boolean }) {
           role="status"
           aria-hidden={!greetingShown}
           className={cn(
-            "absolute top-1/2 w-max max-w-60 -translate-y-1/2 rounded-2xl border bg-popover px-3 py-2 text-sm text-popover-foreground shadow-md transition-[opacity,translate] duration-200 motion-reduce:transition-none",
-            onLeft ? "left-full ml-2" : "right-full mr-2",
+            // Pops out of the logo with the spring (D84).
+            "absolute top-1/2 w-max max-w-60 -translate-y-1/2 rounded-2xl border bg-popover px-3 py-2 text-sm text-popover-foreground shadow-md transition-[opacity,translate,scale] duration-(--motion-base) ease-(--ease-spring) motion-reduce:transition-none",
+            onLeft
+              ? "left-full ml-2 origin-left"
+              : "right-full mr-2 origin-right",
             greetingShown
-              ? "pointer-events-auto translate-x-0 opacity-100"
-              : cn("opacity-0", onLeft ? "-translate-x-2" : "translate-x-2"),
+              ? "pointer-events-auto translate-x-0 scale-100 opacity-100"
+              : cn(
+                  "scale-90 opacity-0",
+                  onLeft ? "-translate-x-2" : "translate-x-2",
+                ),
           )}
         >
           <button
@@ -286,7 +295,11 @@ export function GuideButton({ aboveBottomNav }: { aboveBottomNav: boolean }) {
             width={64}
             height={64}
             draggable={false}
-            className="size-16"
+            // Bobs now and then, tilts on hover; still while held or dragged (D84).
+            className={cn(
+              "guide-mascot size-16",
+              !holding && !live && "guide-idle",
+            )}
           />
         </button>
       </div>

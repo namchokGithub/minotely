@@ -45,7 +45,7 @@ Every item not `Done`. Keep in sync with the sections below.
 | M7.14 | Image upload (Cloudinary, compression, registry, cleanup, Images view); publish rules  | In progress |
 | M7.15 | Cover from URL; position and zoom for cover and background — publish rules             | In progress |
 | M7.16 | Multi-block selection (marquee, Shift/⌘+click, Esc), group drag & group styling        | In progress |
-| M8.1  | Motion system (D84): phases 1–2 done; phase 3 signature moments                        | In progress |
+| M8.1  | Motion system (D84): phases 1–3 built; manual check                                    | In progress |
 | M7.17 | Contextual GFM table editor (row/column drag, duplicate, column align, cell selection) | In progress |
 | M7.18 | Inline images in document flow (auto-wrap, resize, drag, align, Block ↔ Inline toggle) | In progress |
 

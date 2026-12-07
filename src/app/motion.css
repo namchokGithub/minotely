@@ -143,6 +143,32 @@
   opacity: 0.2;
   transition: opacity var(--motion-fast) var(--ease-exit);
 }
+/* Guide mascot (D71): a small hop every few seconds, a tilt on hover. */
+@keyframes guide-hop {
+  0%,
+  90%,
+  96%,
+  100% {
+    translate: 0 0;
+  }
+  93% {
+    translate: 0 -5px;
+  }
+  98% {
+    translate: 0 -2px;
+  }
+}
+.guide-idle {
+  animation: guide-hop 9s var(--ease-calm) 4s infinite;
+}
+.guide-mascot {
+  transition: rotate var(--motion-base) var(--ease-spring);
+}
+@media (hover: hover) {
+  button:hover > .guide-mascot {
+    rotate: -8deg;
+  }
+}
 /* Secret page unlock (signature moment): the open cover over the page. */
 .secret-opening {
   perspective: 1200px;
