@@ -14,6 +14,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useUid } from "@/features/auth/auth-context";
 import { useUiStore, type ThemePreference } from "@/stores/ui-store";
+import { LINK_COLORS, toLinkColor } from "@/features/editor/links";
 import {
   updateSettings,
   useSettings,
@@ -42,6 +43,8 @@ export function SettingsPanel() {
   const uid = useUid();
   const theme = useUiStore((state) => state.theme);
   const setTheme = useUiStore((state) => state.setTheme);
+  const linkColor = toLinkColor(useUiStore((state) => state.linkColor));
+  const setLinkColor = useUiStore((state) => state.setLinkColor);
   // Preview off for all notes, this device (D74).
   const previewHidden = useUiStore((state) => state.previewHidden);
   const setPreviewHidden = useUiStore((state) => state.setPreviewHidden);
@@ -99,6 +102,27 @@ export function SettingsPanel() {
           options={SIZES}
           onChange={(value) => void save({ fontSize: value as FontSize })}
         />
+        <fieldset>
+          <legend className="mb-2 text-sm font-medium">Link color</legend>
+          <div className="flex flex-wrap gap-2">
+            {LINK_COLORS.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                aria-label={c.label}
+                aria-pressed={linkColor === c.id}
+                onClick={() => setLinkColor(c.id)}
+                className={cn(
+                  "flex size-8 items-center justify-center rounded-full border transition-transform duration-150",
+                  linkColor === c.id
+                    ? "scale-110 ring-2 ring-ring ring-offset-2 ring-offset-background"
+                    : "border-foreground/15",
+                )}
+                style={{ background: c.value }}
+              />
+            ))}
+          </div>
+        </fieldset>
         <label className="flex h-12 cursor-pointer items-center gap-3 rounded-lg border px-3 text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring/50">
           <EyeOff className="size-4" aria-hidden />
           <span className="flex-1">Hide preview of all notes</span>

@@ -31,14 +31,37 @@ import { TextFont } from "./text-font";
 import { CodeBlock } from "./code-block";
 import { LayoutShortcuts } from "./layout-shortcuts";
 import { Extension, type JSONContent } from "@tiptap/react";
-import { insertOrEditLink, openLink } from "./links";
+import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { insertOrEditLink, isLinkColor, openLink } from "./links";
 
 /**
  * ⌥Enter / Alt+Enter opens the link under the cursor in a new tab (M5.7).
+ * Ctrl/⌘+Click opens any link in a new tab (D87).
  * Ctrl/⌘+K inserts a link or moves focus to the link bar (D27).
+ * Optional per-link `color` attribute (`data-link-color`) overrides the device link color (D87).
  */
 const LinkShortcuts = Extension.create({
   name: "linkShortcuts",
+  addGlobalAttributes() {
+    return [
+      {
+        types: ["link"],
+        attributes: {
+          color: {
+            default: null,
+            parseHTML: (element) => {
+              const value = element.getAttribute("data-link-color");
+              return isLinkColor(value) ? value : null;
+            },
+            renderHTML: (attributes) =>
+              isLinkColor(attributes.color)
+                ? { "data-link-color": attributes.color }
+                : {},
+          },
+        },
+      },
+    ];
+  },
   addKeyboardShortcuts() {
     return {
       "Mod-k": () => insertOrEditLink(this.editor),
@@ -48,6 +71,28 @@ const LinkShortcuts = Extension.create({
         return true;
       },
     };
+  },
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        key: new PluginKey("linkModClick"),
+        props: {
+          handleDOMEvents: {
+            click: (view, event) => {
+              if (!(event.metaKey || event.ctrlKey)) return false;
+              const target =
+                event.target instanceof Element
+                  ? event.target.closest("a[href]")
+                  : null;
+              if (!target || !view.dom.contains(target)) return false;
+              event.preventDefault();
+              openLink(target.getAttribute("href"));
+              return true;
+            },
+          },
+        },
+      }),
+    ];
   },
 });
 

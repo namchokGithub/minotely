@@ -1,13 +1,25 @@
 import { useState, type KeyboardEvent } from "react";
 import { getMarkRange, useEditorState, type Editor } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
-import { ExternalLink, Trash2 } from "lucide-react";
+import { ExternalLink, Palette, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { HintTooltip } from "@/components/ui/tooltip";
+import {
+  LINK_COLORS,
   LINK_URL_FIELD,
   NEW_LINK_HREF,
+  isLinkColor,
+  linkColorHex,
   normalizeHref,
   openLink,
+  type LinkColor,
 } from "./links";
 
 const isMac =
@@ -15,8 +27,8 @@ const isMac =
   /Mac|iPhone|iPad/.test(navigator.platform);
 
 /**
- * Floating bar above the link under the cursor (M5.7): Alias, Link, Open in new tab,
- * Remove (keeps the text), and the ⌥Enter hint.
+ * Floating bar above the link under the cursor (M5.7, D87): Alias, Link,
+ * Link color, Open in new tab, Remove (keeps the text), and Ctrl/⌘+Click hint.
  */
 export function LinkBubble({ editor }: { editor: Editor }) {
   return (
@@ -32,7 +44,28 @@ export function LinkBubble({ editor }: { editor: Editor }) {
       }}
       className="motion-pop z-40 origin-bottom-left"
     >
-      <LinkBar editor={editor} />
+      {/* Keep BubbleMenu open when clicking the Link color dropdown trigger
+          (DropdownMenuTrigger cancels pointerdown so no native mousedown fires;
+          TooltipTrigger overwrites data-slot on the button, so match button). */}
+      <div
+        data-floating-toolbar=""
+        onPointerDownCapture={(event) => {
+          if (
+            event.target instanceof Element &&
+            event.target.closest("button")
+          ) {
+            event.currentTarget.dispatchEvent(
+              new MouseEvent("mousedown", {
+                bubbles: true,
+                clientX: event.clientX,
+                clientY: event.clientY,
+              }),
+            );
+          }
+        }}
+      >
+        <LinkBar editor={editor} />
+      </div>
     </BubbleMenu>
   );
 }
@@ -48,10 +81,12 @@ function LinkBar({ editor }: { editor: Editor }) {
         state.schema.marks.link,
       );
       if (!range) return null;
+      const attrs = e.getAttributes("link");
       return {
         from: range.from,
         to: range.to,
-        href: String(e.getAttributes("link").href ?? ""),
+        href: String(attrs.href ?? ""),
+        color: isLinkColor(attrs.color) ? attrs.color : null,
         alias: state.doc.textBetween(range.from, range.to),
       };
     },
@@ -63,7 +98,13 @@ function LinkBar({ editor }: { editor: Editor }) {
   );
 }
 
-type LinkInfo = { from: number; to: number; href: string; alias: string };
+type LinkInfo = {
+  from: number;
+  to: number;
+  href: string;
+  color: LinkColor | null;
+  alias: string;
+};
 
 function LinkForm({ editor, link }: { editor: Editor; link: LinkInfo }) {
   const [alias, setAlias] = useState(link.alias);
@@ -73,6 +114,11 @@ function LinkForm({ editor, link }: { editor: Editor; link: LinkInfo }) {
   const [invalid, setInvalid] = useState(false);
   const range = { from: link.from, to: link.to };
 
+  const linkAttrs = (nextHref: string, nextColor: LinkColor | null) => ({
+    href: nextHref,
+    ...(nextColor ? { color: nextColor } : { color: null }),
+  });
+
   const saveAlias = () => {
     const text = alias.trim() ? alias : link.alias;
     if (text === link.alias) return setAlias(link.alias);
@@ -81,7 +127,7 @@ function LinkForm({ editor, link }: { editor: Editor; link: LinkInfo }) {
       .insertContentAt(range, {
         type: "text",
         text,
-        marks: [{ type: "link", attrs: { href: link.href } }],
+        marks: [{ type: "link", attrs: linkAttrs(link.href, link.color) }],
       })
       .run();
   };
@@ -96,9 +142,18 @@ function LinkForm({ editor, link }: { editor: Editor; link: LinkInfo }) {
     const ok = editor
       .chain()
       .setTextSelection(range)
-      .setLink({ href: next })
+      .setLink(linkAttrs(next, link.color) as { href: string })
       .run();
     setInvalid(!ok);
+  };
+
+  const setColor = (color: LinkColor | null) => {
+    editor
+      .chain()
+      .focus()
+      .setTextSelection(range)
+      .setLink(linkAttrs(link.href, color) as { href: string })
+      .run();
   };
 
   const remove = () => {
@@ -121,6 +176,8 @@ function LinkForm({ editor, link }: { editor: Editor; link: LinkInfo }) {
       editor.commands.focus();
     }
   };
+
+  const swatchHex = link.color ? linkColorHex(link.color) : undefined;
 
   return (
     <div
@@ -153,27 +210,58 @@ function LinkForm({ editor, link }: { editor: Editor; link: LinkInfo }) {
         onBlur={saveHref}
         onKeyDown={(event) => onKeyDown(event, saveHref)}
       />
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-label="Open link in new tab"
-        title="Open in new tab"
-        onClick={() => openLink(normalizeHref(href) || link.href)}
+      <DropdownMenu>
+        <HintTooltip label="Link color" side="top">
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon-sm" aria-label="Link color">
+              <Palette style={swatchHex ? { color: swatchHex } : undefined} />
+            </Button>
+          </DropdownMenuTrigger>
+        </HintTooltip>
+        <DropdownMenuContent align="end" className="w-40">
+          {LINK_COLORS.map((c) => (
+            <DropdownMenuItem key={c.id} onSelect={() => setColor(c.id)}>
+              <span
+                className="size-3 rounded-full border border-foreground/15"
+                style={{ background: c.value }}
+              />
+              {c.label}
+              {link.color === c.id && " ✓"}
+            </DropdownMenuItem>
+          ))}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => setColor(null)}>
+            Default
+            {link.color === null && " ✓"}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <HintTooltip
+        label={`Open in new tab (${isMac ? "⌘+Click / ⌥Enter" : "Ctrl+Click / Alt+Enter"})`}
+        side="top"
       >
-        <ExternalLink />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-label="Remove link, keep text"
-        title="Remove link"
-        className="text-destructive"
-        onClick={remove}
-      >
-        <Trash2 />
-      </Button>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Open link in new tab"
+          onClick={() => openLink(normalizeHref(href) || link.href)}
+        >
+          <ExternalLink />
+        </Button>
+      </HintTooltip>
+      <HintTooltip label="Remove link" side="top">
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Remove link, keep text"
+          className="text-destructive"
+          onClick={remove}
+        >
+          <Trash2 />
+        </Button>
+      </HintTooltip>
       <kbd className="hidden px-1 text-xs text-muted-foreground sm:inline">
-        {isMac ? "⌥Enter" : "Alt+Enter"}
+        {isMac ? "⌘+Click" : "Ctrl+Click"}
       </kbd>
     </div>
   );

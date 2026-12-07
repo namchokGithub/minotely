@@ -194,15 +194,47 @@ body {
   .minotely-editor hr {
     @apply my-6;
   }
-  /* Links (D23): light-yellow #fff200 tint + underline, text keeps the readable body color. */
+  /* Links (D23, D87): uses --link-color (default yellow #fff200, device or per-link color). */
   .minotely-editor a {
-    @apply rounded-sm px-0.5 underline decoration-2 underline-offset-4;
+    @apply cursor-pointer rounded-sm px-0.5 underline decoration-2 underline-offset-4;
     color: inherit;
-    background-color: rgb(255 242 0 / 0.28);
-    text-decoration-color: #fff200;
+    background-color: color-mix(
+      in srgb,
+      var(--link-color, #fff200) 28%,
+      transparent
+    );
+    text-decoration-color: var(--link-color, #fff200);
   }
   .dark .minotely-editor a {
-    background-color: rgb(255 242 0 / 0.16);
+    background-color: color-mix(
+      in srgb,
+      var(--link-color, #fff200) 16%,
+      transparent
+    );
+  }
+  .minotely-editor a[data-link-color="yellow"] {
+    --link-color: #fff200;
+  }
+  .minotely-editor a[data-link-color="blue"] {
+    --link-color: #3b82f6;
+  }
+  .minotely-editor a[data-link-color="green"] {
+    --link-color: #22c55e;
+  }
+  .minotely-editor a[data-link-color="orange"] {
+    --link-color: #f97316;
+  }
+  .minotely-editor a[data-link-color="red"] {
+    --link-color: #ef4444;
+  }
+  .minotely-editor a[data-link-color="purple"] {
+    --link-color: #a855f7;
+  }
+  .minotely-editor a[data-link-color="pink"] {
+    --link-color: #ec4899;
+  }
+  .minotely-editor a[data-link-color="gray"] {
+    --link-color: #71717a;
   }
   /* A globe before each link's text (drawn only, not stored); inline-block keeps the underline off it. */
   .minotely-editor a[href]::before {

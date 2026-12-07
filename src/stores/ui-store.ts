@@ -4,6 +4,11 @@ import type { NoteSort, NoteView } from "@/features/notes/types";
 import { clamp, LIBRARY_WIDTH, NOTES_WIDTH } from "@/app/panel-sizes";
 import { isPageWidth, type PageWidth } from "@/features/editor/page-width";
 import { toCodeTheme, type CodeTheme } from "@/features/editor/code-theme";
+import {
+  DEFAULT_LINK_COLOR,
+  toLinkColor,
+  type LinkColor,
+} from "@/features/editor/links";
 import { toZoom } from "@/features/editor/page-zoom";
 
 export type ThemePreference = "system" | "light" | "dark";
@@ -52,6 +57,8 @@ type UiState = {
   guideCorner: GuideCorner;
   /** Code block theme for all notes, this device only (D70). */
   codeTheme: CodeTheme;
+  /** Default link highlight/underline color, this device only (D87). */
+  linkColor: LinkColor;
   /** Notes whose sub-pages are hidden in the Notes column, this device (D49). */
   collapsedNotes: string[];
   searchOpen: boolean;
@@ -75,6 +82,7 @@ type UiState = {
   toggleNotePreview: (noteId: string) => void;
   setGuideCorner: (guideCorner: GuideCorner) => void;
   setCodeTheme: (codeTheme: CodeTheme) => void;
+  setLinkColor: (linkColor: LinkColor) => void;
   toggleNoteCollapsed: (noteId: string) => void;
   setSearchOpen: (searchOpen: boolean) => void;
   setLibraryWidth: (width: number) => void;
@@ -100,6 +108,7 @@ export const useUiStore = create<UiState>()(
       hiddenPreviews: [],
       guideCorner: "bottom-right",
       codeTheme: "auto",
+      linkColor: DEFAULT_LINK_COLOR,
       collapsedNotes: [],
       searchOpen: false,
       libraryWidth: LIBRARY_WIDTH.default,
@@ -143,6 +152,7 @@ export const useUiStore = create<UiState>()(
             : [...state.collapsedNotes, noteId],
         })),
       setCodeTheme: (codeTheme) => set({ codeTheme: toCodeTheme(codeTheme) }),
+      setLinkColor: (linkColor) => set({ linkColor: toLinkColor(linkColor) }),
       setBooksSidebarOpen: (booksSidebarOpen) => set({ booksSidebarOpen }),
       setSearchOpen: (searchOpen) => set({ searchOpen }),
       setLastBookId: (lastBookId) => set({ lastBookId }),
@@ -178,6 +188,7 @@ export const useUiStore = create<UiState>()(
         hiddenPreviews: state.hiddenPreviews,
         guideCorner: state.guideCorner,
         codeTheme: state.codeTheme,
+        linkColor: state.linkColor,
         collapsedNotes: state.collapsedNotes,
         libraryWidth: state.libraryWidth,
         notesWidth: state.notesWidth,
