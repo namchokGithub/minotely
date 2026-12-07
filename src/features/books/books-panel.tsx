@@ -317,6 +317,8 @@ function BookItem({ book, previous, next, noteCount }: BookItemProps) {
   } = useSortable({
     id: bookDragId(book.id),
     data: { type: "book", book } satisfies DragData,
+    // Other books make room with the motion system's calm curve (D84).
+    transition: { duration: 240, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
   });
   const noteOver =
     isOver && (active?.data.current as DragData | undefined)?.type === "note";

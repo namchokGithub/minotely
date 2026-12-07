@@ -608,6 +608,10 @@ body {
   .minotely-editor img[data-upload] {
     opacity: 0.5;
   }
+  /* Upload done (D84): the dimmed copy brightens into the uploaded image. */
+  .minotely-editor img {
+    transition: opacity var(--motion-slow) var(--ease-calm);
+  }
   .minotely-editor
     [data-resize-wrapper]:has(> img[data-upload="uploading"])::after {
     content: "";

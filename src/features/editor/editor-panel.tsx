@@ -55,6 +55,7 @@ import {
   useNotes,
 } from "@/features/notes/api";
 import type { Note, NoteContentFields } from "@/features/notes/types";
+import { pulseNotesLayout } from "@/features/notes/layout-motion";
 import { AppearanceItems, AppearanceMenu } from "./appearance-menu";
 import { ZoomControl } from "./zoom-control";
 import { toZoom } from "./page-zoom";
@@ -874,6 +875,8 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
           onClick={() => {
             if (!allowAction(`pin:${note.id}`, TOGGLE_GAP_MS)) return;
             setPinPopped(true);
+            // Its row in the Notes column slides to its new place (D84).
+            pulseNotesLayout();
             setNotePinned(uid, note.id, !note.isPinned).catch(logError("Pin"));
           }}
         >

@@ -1,3 +1,5 @@
+import { motion } from "motion/react";
+import { DURATION, EASE_CALM } from "@/lib/motion";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
@@ -188,11 +190,14 @@ export default function ImagesDialog({ onClose }: { onClose: () => void }) {
                 role="img"
                 aria-label={`In use ${formatSize(usedBytes)}, unused ${formatSize(totalBytes - usedBytes)}`}
               >
-                <div
+                {/* Fills from empty on opening and follows deletes (D84). */}
+                <motion.div
                   className="bg-foreground/70"
-                  style={{
+                  initial={{ width: 0 }}
+                  animate={{
                     width: `${totalBytes ? (usedBytes / totalBytes) * 100 : 0}%`,
                   }}
+                  transition={{ duration: DURATION.signature, ease: EASE_CALM }}
                 />
               </div>
               <p className="flex flex-wrap items-center gap-x-4 text-xs text-muted-foreground">
@@ -326,7 +331,13 @@ function ImageCard({
 }) {
   const inUse = notes.length > 0;
   return (
-    <li className="grid content-start overflow-hidden rounded-lg border">
+    <li
+      className={cn(
+        // Asked to delete (D79): the card settles back and dims; Undo lifts it again (D84).
+        "grid content-start overflow-hidden rounded-lg border transition-[scale,opacity] duration-(--motion-slow) ease-(--ease-calm)",
+        image.deleteRequestedAt && !inUse && "scale-[0.97]",
+      )}
+    >
       <a
         href={image.url}
         target="_blank"
@@ -339,8 +350,8 @@ function ImageCard({
           alt=""
           loading="lazy"
           className={cn(
-            "aspect-square w-full object-cover",
-            image.deleteRequestedAt && !inUse && "opacity-40",
+            "aspect-square w-full object-cover transition-[opacity,filter] duration-(--motion-slow) ease-(--ease-calm)",
+            image.deleteRequestedAt && !inUse && "opacity-40 grayscale",
           )}
         />
       </a>

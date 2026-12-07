@@ -1185,5 +1185,11 @@ Phase 1 (done): menus, the `/` menu, bubble toolbars, suggestion bar, find bar a
 expanded columns fade; the selected book and the Table of Contents heading have sliding indicators (the TOC now
 follows scrolling); sub-pages expand and collapse with a short stagger and a springy chevron; checkboxes draw their
 check when ticked by hand; Pin and the Synced check pop; a wrong Secret pages password shakes the form; theme, paper
-and cover crossfade; Hide preview and the Raw Markdown switch fade. Phase 2 (shared layout of cards, reorder, Trash
-and image states) and Phase 3 (Secret page unlock, panels, mobile navigation, Guide mascot) follow.
+and cover crossfade; Hide preview and the Raw Markdown switch fade. Phase 2 (done): Notes rows and cards slide to their new place
+(Motion `layout="position"`, so a card that changes size never stretches its text) after a pin, sort, view change or
+move up/down, and deleted rows fold away; this layout tracking is on only for 700 ms after such an action
+(`pulseNotesLayout`), so typing, which re-renders the list, measures nothing. Trash rows fold away on restore and
+delete forever. Books make room during a drag with the calm curve (Move up/down still jumps). Images fade in when
+they load or are replaced, an upload brightens when done, the Images storage bar fills from empty, and an image
+asked to be deleted settles back and turns gray until Undo. Phase 3 (Secret page unlock, panels, mobile
+navigation, Guide mascot) follows.

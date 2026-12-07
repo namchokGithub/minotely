@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence } from "motion/react";
+import { useNotesLayoutMotion, withNotesLayout } from "./layout-motion";
 import { Spinner } from "@/components/spinner";
 import { Link, useNavigate } from "react-router";
 import {
@@ -121,6 +122,8 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
         );
   const visible = rows.map((row) => row.note);
   const toggledIndex = rows.findIndex((row) => row.note.id === treeMotion);
+  // Rows slide to new places only right after the user acts (D84).
+  const layoutMotion = useNotesLayoutMotion();
   const hasTree =
     !tagFilter &&
     !cards &&
@@ -225,7 +228,7 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
                       <DropdownMenuRadioGroup
                         value={noteSort}
                         onValueChange={(value) =>
-                          setNoteSort(value as NoteSort)
+                          withNotesLayout(() => setNoteSort(value as NoteSort))
                         }
                       >
                         {(Object.keys(SORT_LABELS) as NoteSort[]).map((key) => (
@@ -244,7 +247,7 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
                       <DropdownMenuRadioGroup
                         value={view.value}
                         onValueChange={(value) =>
-                          setNoteView(value as NoteView)
+                          withNotesLayout(() => setNoteView(value as NoteView))
                         }
                       >
                         {VIEWS.map((v) => (
@@ -367,7 +370,11 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
             >
               <AnimatePresence
                 initial={false}
-                custom={{ animate: treeMotion !== null, order: 0 }}
+                custom={{
+                  animate: treeMotion !== null || layoutMotion,
+                  order: 0,
+                  card: cards,
+                }}
               >
                 {rows.map((row, index) => {
                   const { note } = row;
@@ -400,9 +407,11 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
                       reserveToggle={hasTree}
                       path={tagFilter ? pathOf(note.id, bookNotes) : []}
                       rowMotion={{
-                        animate: treeMotion !== null,
+                        animate: treeMotion !== null || layoutMotion,
                         order: Math.max(0, index - toggledIndex - 1),
+                        card: cards,
                       }}
+                      layout={layoutMotion}
                     />
                   );
                 })}

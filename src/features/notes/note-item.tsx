@@ -4,7 +4,14 @@ import { toast } from "sonner";
 import { noteDragId, type DragData } from "@/app/dnd-ids";
 import { NavLink, useNavigate } from "react-router";
 import { motion } from "motion/react";
-import { ROW_VARIANTS, STILL_ROW, type RowMotion } from "./tree-motion";
+import { SPRING_CALM } from "@/lib/motion";
+import {
+  ROW_VARIANTS,
+  rowStates,
+  STILL_ROW,
+  type RowMotion,
+} from "./tree-motion";
+import { pulseNotesLayout } from "./layout-motion";
 import {
   ArrowDown,
   ArrowUp,
@@ -107,8 +114,10 @@ type NoteItemProps = {
   reserveToggle?: boolean;
   /** Ancestors, shown under the title when the list is flat (tag filter). */
   path?: Note[];
-  /** Enter and leave (D84): moves only when a sub-page tree opens or closes. */
+  /** Enter and leave (D84): moves only after the user acts on the list. */
   rowMotion?: RowMotion;
+  /** Slide to a new place (pin, sort, view, reorder) while the list asks for it (D84). */
+  layout?: boolean;
 };
 
 export function NoteItem({
@@ -125,6 +134,7 @@ export function NoteItem({
   reserveToggle = false,
   path = [],
   rowMotion = STILL_ROW,
+  layout = false,
 }: NoteItemProps) {
   const uid = useUid();
   const navigate = useNavigate();
@@ -259,6 +269,7 @@ export function NoteItem({
     const activeInBranch =
       activeNoteId === note.id ||
       descendantsOf(note.id, allNotes).some((d) => d.id === activeNoteId);
+    pulseNotesLayout();
     deleteBranch(uid, note, allNotes).catch(logError("Delete note"));
     if (activeInBranch) navigate(`/books/${note.bookId}`);
   };
@@ -267,12 +278,14 @@ export function NoteItem({
   const menuItems = (k: MenuKit) => (
     <>
       <k.Item
-        onSelect={() =>
-          allowAction(`pin:${note.id}`, TOGGLE_GAP_MS) &&
+        onSelect={() => {
+          if (!allowAction(`pin:${note.id}`, TOGGLE_GAP_MS)) return;
+          // The row slides to its new place among pinned notes (D84).
+          pulseNotesLayout();
           setNotePinned(uid, note.id, !note.isPinned).catch(
             logError("Pin note"),
-          )
-        }
+          );
+        }}
       >
         {note.isPinned ? (
           <>
@@ -354,7 +367,8 @@ export function NoteItem({
             onSelect={() =>
               previous &&
               allowAction("reorder", TOGGLE_GAP_MS) &&
-              swapNoteOrder(uid, note, previous).catch(logError("Reorder"))
+              (pulseNotesLayout(),
+              swapNoteOrder(uid, note, previous).catch(logError("Reorder")))
             }
           >
             <ArrowUp /> Move up
@@ -364,7 +378,8 @@ export function NoteItem({
             onSelect={() =>
               next &&
               allowAction("reorder", TOGGLE_GAP_MS) &&
-              swapNoteOrder(uid, note, next, "down").catch(logError("Reorder"))
+              (pulseNotesLayout(),
+              swapNoteOrder(uid, note, next, "down").catch(logError("Reorder")))
             }
           >
             <ArrowDown /> Move down
@@ -403,9 +418,10 @@ export function NoteItem({
         ref={setNodeRef}
         custom={rowMotion}
         variants={ROW_VARIANTS}
-        initial="closed"
-        animate="open"
-        exit="closed"
+        // Position only: a resized card snaps to its size, so its text never stretches.
+        layout={layout ? "position" : false}
+        transition={{ layout: SPRING_CALM }}
+        {...rowStates(rowMotion.card)}
         className={cn("group relative", isDragging && "opacity-40")}
         style={
           {

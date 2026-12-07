@@ -1,3 +1,9 @@
+import { AnimatePresence, motion } from "motion/react";
+import {
+  ROW_VARIANTS,
+  rowStates,
+  type RowMotion,
+} from "@/features/notes/tree-motion";
 import { useEffect, useState, type ReactNode } from "react";
 import { Spinner } from "@/components/spinner";
 import { Link } from "react-router";
@@ -43,6 +49,9 @@ const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 function logError(action: string) {
   return (error: unknown) => console.error(`${action} failed`, error);
 }
+
+/** Trash rows change only by the user's own restore and delete: always animated (D84). */
+const TRASH_ROW: RowMotion = { animate: true, order: 0 };
 
 export function TrashPanel() {
   const uid = useUid();
@@ -123,15 +132,18 @@ export function TrashPanel() {
             <PanelMessage>Trash is empty.</PanelMessage>
           ) : (
             <ul className="grid gap-0.5">
-              {sorted.map((note) => (
-                <TrashItem
-                  key={note.id}
-                  note={note}
-                  books={books ?? []}
-                  trashNotes={notes.data ?? []}
-                  liveNotes={liveNotes ?? []}
-                />
-              ))}
+              {/* Restored and deleted rows fold away (D84). */}
+              <AnimatePresence initial={false} custom={TRASH_ROW}>
+                {sorted.map((note) => (
+                  <TrashItem
+                    key={note.id}
+                    note={note}
+                    books={books ?? []}
+                    trashNotes={notes.data ?? []}
+                    liveNotes={liveNotes ?? []}
+                  />
+                ))}
+              </AnimatePresence>
             </ul>
           )}
         </div>
@@ -231,8 +243,13 @@ function TrashItem({
 
   return (
     <AppContextMenu label={`Actions for ${title}`} menu={menuItems(contextKit)}>
-      <li className="group relative">
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-0.5 rounded-md px-3 py-2 pr-9 transition-colors duration-150 hover:bg-muted">
+      <motion.li
+        custom={TRASH_ROW}
+        variants={ROW_VARIANTS}
+        {...rowStates(false)}
+        className="group relative"
+      >
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-0.5 rounded-md px-3 py-2 pr-9 transition-colors duration-(--motion-fast) hover:bg-muted">
           <span className="truncate text-sm font-medium">
             {note.icon && <span aria-hidden="true">{note.icon} </span>}
             {title}
@@ -298,7 +315,7 @@ function TrashItem({
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
-      </li>
+      </motion.li>
     </AppContextMenu>
   );
 }

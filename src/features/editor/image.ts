@@ -1,3 +1,4 @@
+import { prefersReducedMotion } from "@/lib/motion";
 import Image from "@tiptap/extension-image";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
@@ -188,6 +189,13 @@ const imageFrames = new Plugin({
       box?.classList.remove("image-unavailable");
       box?.removeAttribute("title");
       fitRows();
+      // A loaded or replaced image fades in (D84).
+      if (!prefersReducedMotion()) {
+        img.animate(
+          { opacity: ["0", getComputedStyle(img).opacity] },
+          { duration: 240, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+        );
+      }
     };
     view.dom.addEventListener("error", onError, true);
     view.dom.addEventListener("load", onLoad, true);
