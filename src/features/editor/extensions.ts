@@ -12,6 +12,7 @@ import { Placeholder } from "@tiptap/extensions";
 import UniqueID from "@tiptap/extension-unique-id";
 import { Callout, CalloutAlertMarkdown } from "./callout";
 import { Column, Columns, ColumnsNormalize } from "./columns";
+import { ListNormalize } from "./list-normalize";
 import { HtmlComment } from "./html-comment";
 import {
   HtmlTagInputRules,
@@ -116,6 +117,8 @@ export const editorExtensions = [
   Columns,
   Column,
   ColumnsNormalize,
+  // Merge adjacent lists of the same kind so Tab nesting always works.
+  ListNormalize,
   // GitHub inline HTML (D64).
   Subscript,
   Superscript,
