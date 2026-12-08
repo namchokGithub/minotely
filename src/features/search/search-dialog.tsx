@@ -70,9 +70,16 @@ function SearchBody({ onDone }: { onDone: () => void }) {
     onDone();
   };
 
+  const showEmpty =
+    input.trim() !== "" && results.length === 0 && !notes.isPending;
+  // Empty search: the input alone, without a divider over an empty list.
+  const showList = results.length > 0 || showEmpty;
+
   return (
     <div className="flex max-h-[70dvh] flex-col">
-      <div className="flex items-center gap-2 border-b px-3">
+      <div
+        className={cn("flex items-center gap-2 px-3", showList && "border-b")}
+      >
         <Search className="size-4 shrink-0 text-muted-foreground" />
         <input
           autoFocus
@@ -115,11 +122,11 @@ function SearchBody({ onDone }: { onDone: () => void }) {
 
       <ul
         id="search-results"
-        className="overflow-y-auto p-1"
+        className={cn("overflow-y-auto p-1", !showList && "hidden")}
         role="listbox"
         aria-label="Results"
       >
-        {input.trim() && results.length === 0 && !notes.isPending && (
+        {showEmpty && (
           <li className="px-3 py-6 text-center text-sm text-muted-foreground">
             No notes found.
           </li>
