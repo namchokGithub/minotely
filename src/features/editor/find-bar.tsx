@@ -107,7 +107,7 @@ export function FindBar({ editor, state, onChange, readOnly }: FindBarProps) {
     <div
       role="search"
       aria-label="Find in note"
-      className="absolute top-2 right-2 z-30 flex w-[min(24rem,calc(100%-1rem))] animate-in gap-1 rounded-lg border bg-popover p-1.5 text-popover-foreground shadow-md duration-150 fade-in-0 slide-in-from-top-1"
+      className="absolute top-2 right-2 z-30 flex w-[min(24rem,calc(100%-1rem))] origin-top-right gap-1 rounded-lg border bg-popover p-1.5 text-popover-foreground shadow-md motion-pop"
     >
       {!readOnly && (
         <Button

@@ -284,6 +284,18 @@ export function useAutoSave(
       if (pending && !blocked) setLiveStatus("offline");
     }
 
+    /**
+     * Mounts the saver: takes this note's drafts and turns it back on after a
+     * `dispose`. React runs effect cleanups and then the effects again with the
+     * same memoized saver (StrictMode, Fast Refresh); without this every edit
+     * and Ctrl/⌘+S would be ignored.
+     */
+    function attach() {
+      disposed = false;
+      activeSavers.set(noteId, gen);
+      scheduleSync();
+    }
+
     function dispose() {
       disposed = true;
       clearTimeout(timer);
@@ -295,6 +307,7 @@ export function useAutoSave(
     return {
       change,
       flush,
+      attach,
       dispose,
       saveNow,
       syncNow,
@@ -305,6 +318,7 @@ export function useAutoSave(
   }, [uid, noteId, startBase]);
 
   useEffect(() => {
+    saver.attach();
     const flushNow = () => void saver.flush();
     const onVisibility = () => {
       if (document.visibilityState === "hidden") flushNow();

@@ -124,12 +124,16 @@ users/
       {noteId}/
         bookId
         title
-        icon (one emoji, or empty — D46)
+        icon (one emoji with any skin tone, `lucide:<name>:<color>` with a color key, or empty — D46, D87)
         parentId (parent note id in the same book; missing = top level — D49)
         content (Tiptap JSON string — D10)
         plainText
         tags
+        status (optional: draft, planned, todo, in-progress, researching, in-review, on-hold, blocked, completed,
+                verified, archived; missing = none — D89)
+        priority (optional: low, medium, high, urgent; missing = none — D89)
         isPinned
+        isStarred (optional bool; in Starred — D88; missing = not starred)
         isLocked
         secret { iv, data } (Secret page — D72: title, content and plainText encrypted together with AES-GCM;
           the plain fields are then "", an empty doc and ""; missing = normal note)

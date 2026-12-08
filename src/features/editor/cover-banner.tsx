@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import { RefreshCw } from "lucide-react";
 import { toast } from "sonner";
+import { Spinner } from "@/components/spinner";
 import { Button } from "@/components/ui/button";
+import { useImageLoad } from "@/features/images/use-image-load";
+import { cn } from "@/lib/utils";
 import type { ImageFrame } from "@/features/notes/note-background";
 import type { NoteCover } from "@/features/notes/note-cover";
 import { FrameZoom, FramedImage } from "./framed-image";
@@ -10,7 +14,8 @@ import { askCoverUrl } from "./cover-request";
 /**
  * The note's cover at the top of the page (D83), as wide as the page. On
  * hover: Change, Reposition (drag and zoom, then Save or Cancel) and Remove.
- * Locked notes show the cover only.
+ * Locked notes show the cover only. The image fades in once loaded; a spinner
+ * shows while it loads, and Reload when it is slow or fails (even when locked).
  */
 export function CoverBanner({
   cover,
@@ -27,6 +32,7 @@ export function CoverBanner({
   const drag = useFrameDrag(shown, setFrame);
   const surface = useRef<HTMLDivElement>(null);
   const repositioning = draft !== null;
+  const load = useImageLoad(shown.imageUrl, { probe: true });
   // Focus on entering Reposition, so arrow keys work at once.
   useEffect(() => {
     if (repositioning) surface.current?.focus({ preventScroll: true });
@@ -49,8 +55,31 @@ export function CoverBanner({
   };
 
   return (
-    <div className="note-cover group/cover bg-muted select-none">
-      <FramedImage url={shown.imageUrl} frame={shown} />
+    <div
+      className="note-cover group/cover bg-muted select-none"
+      data-cover-url={cover.imageUrl}
+    >
+      <FramedImage
+        url={load.src}
+        frame={shown}
+        className={cn(
+          "transition-opacity duration-(--motion-slow) ease-(--ease-calm)",
+          load.status !== "loaded" && "opacity-0",
+        )}
+      />
+      {load.status === "loading" && !load.showReload && (
+        <span className="pointer-events-none absolute top-2 right-2 flex size-7 items-center justify-center rounded-full bg-background/70">
+          <Spinner />
+        </span>
+      )}
+      {load.showReload && !repositioning && (
+        <div className="motion-fade absolute top-2 right-2 flex items-center gap-2 rounded-lg bg-popover/95 py-1 pr-1 pl-2.5 text-xs text-popover-foreground shadow-md">
+          {load.status === "failed" ? "Could not load cover" : "Cover is slow"}
+          <Button variant="outline" size="xs" onClick={load.reload}>
+            <RefreshCw /> Reload
+          </Button>
+        </div>
+      )}
       {draft ? (
         <>
           <div

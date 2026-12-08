@@ -89,7 +89,7 @@ Books and notes have a numeric `order` (notes created before M3 fall back to `cr
 the `order` of two neighbors in one batch, from the item menu. It works with mouse, keyboard and touch without a
 drag-and-drop dependency; drag can be added later if wanted.
 
-## D15 — Motion with CSS, not the Motion library (2026-11-01)
+## D15 — Motion with CSS, not the Motion library (2026-11-01) — replaced by D84
 
 The required motion (sidebar width, note fade-in, hover colors) is done with Tailwind transitions and
 `tw-animate-css` at 150–250 ms, plus a global `prefers-reduced-motion` override. The Motion library is not
@@ -1160,3 +1160,117 @@ leaving existing block `image` nodes (D55) and Column Layout (D66) completely un
   `inlineImage` nodes.
 - Upload & storage: `withoutUploads`, `replaceImageFile`, and background replacement handle both `image` and
   `inlineImage`; Cloudinary usage scanning reads `note.content` directly so inline uploads are tracked automatically.
+
+## D84 — Motion system: calm, fluid, a little playful (2026-12-07)
+
+Replaces D15. Feel: 80 % elegance, 20 % play; motion helps reading the app and never slows writing. One set of
+values for every animation, in `src/app/motion.css` (CSS variables and keyframes) and `src/lib/motion.ts` (the same
+values for Motion for React and View Transitions; change both together):
+
+- Speeds: 120 ms (hover, small state), 180 ms (most enter/exit), 240 ms (larger moves, crossfades), 400 ms only for
+  signature moments (icon pop, Secret page unlock).
+- Curves: calm `cubic-bezier(0.22, 1, 0.36, 1)` for nearly everything, exit `cubic-bezier(0.4, 0, 1, 1)`, and a
+  spring with about 4 % overshoot (CSS `linear()`, Motion springs) for pops, menus and sliding indicators.
+- Tools, in this order: CSS classes (`motion-pop` for every menu, popover, dialog and floating bar; `motion-fade`;
+  `motion-icon-pop`); Motion for React (`motion/react`, installed) for layout, shared-element and presence animation
+  (`layoutId` indicators, the sub-page tree); View Transitions (`withViewTransition`) for crossfades of the page
+  (theme, paper, cover). Browsers without View Transitions change at once.
+- Rules: animate transform, opacity and colors only (height only for short list rows); `scale`/`translate`
+  properties, not `transform`, so positioning is never overridden; editor text never animates while writing (a
+  "paper" view transition gives the text its own still layer); nothing animates on first paint or when a note
+  opens unless it is the note's own fade; `MotionConfig reducedMotion="user"` and the global reduced-motion rule
+  keep only instant changes. Motion loads after sign-in only (D18).
+
+Phase 1 (done): menus, the `/` menu, bubble toolbars, suggestion bar, find bar and dialogs share one pop; rails and
+expanded columns fade; the selected book and the Table of Contents heading have sliding indicators (the TOC now
+follows scrolling); sub-pages expand and collapse with a short stagger and a springy chevron; checkboxes draw their
+check when ticked by hand; Pin and the Synced check pop; a wrong Secret pages password shakes the form; theme, paper
+and cover crossfade; Hide preview and the Raw Markdown switch fade. Phase 2 (done): Notes rows and cards slide to their new place
+(Motion `layout="position"`, so a card that changes size never stretches its text) after a pin, sort, view change or
+move up/down, and deleted rows fold away; this layout tracking is on only for 700 ms after such an action
+(`pulseNotesLayout`), so typing, which re-renders the list, measures nothing. Trash rows fold away on restore and
+delete forever. Books make room during a drag with the calm curve, and slide to their new place after Move up/down (a short
+measure-and-slide on the `translate` property, since dnd-kit owns the row's `transform`). Images fade in when
+they load or are replaced, an upload brightens when done, the Images storage bar fills from empty, and an image
+asked to be deleted settles back and turns gray until Undo. Phase 3 (done): a Secret page unlocked from its
+password card swings open like a notebook cover (400 ms, a copy of the card over the page, which opens underneath at
+once, so decrypting and typing never wait); Version history staggers its list, slides the selected marker, fades
+each preview and, on phones, slides between the list and a version; in the conflict dialog the changed lines rise in
+and the side not chosen fades while it closes (the choice and save run at once); phone screens slide in from the
+end when going deeper (Books → Notes → Editor), from the start going back, and Settings fades, using CSS on the
+screen being shown, so no screen unmounts; the Guide logo hops now and then, tilts on hover, springs into its
+corner after a drag, its greeting pops out of it, and the Guide panel grows from its corner.
+
+## D87 — Note icons: emoji with skin tones, colored Lucide icons, a random first icon (2026-12-08)
+
+Extends D46 (one emoji). A note's `icon` is one emoji (any skin tone; up to 16 UTF-16 units, as before) or a
+Lucide icon stored as `lucide:<name>:<color>` (up to 64 characters). The color is one of ten fixed keys (`default`,
+which follows the text color, `gray`, `brown`, `orange`, `yellow`, `green`, `blue`, `purple`, `pink`, `red`), the
+same in Light and Dark; Security Rules check the pattern and the keys. No upload: no file storage for icons.
+
+- Picker: a popover with Emoji and Icon tabs, Remove, a filter, Random and a skin-tone or color choice. Emoji come
+  from `emojibase-data` (English data and Thai labels and tags, so both languages search), by group, with Recent;
+  emoji newer than 15.1 are left out because many systems cannot draw them. Skin tone and Recent are kept on this
+  device. Icons are a curated set of about 300 Lucide icons by category (`note-icon-set.ts`), searched by name,
+  category and the topic words below. Emoji data and the icon set load only when needed, in their own chunks;
+  `lucide-react/dynamic` was not used because it splits into one chunk per icon (about 4,500).
+- "Add icon" picks at once, without opening the picker: an emoji or an icon (random color), half and half, from a
+  rough topic map of English and Thai title words (`icon-topics.ts`; English words match whole words), or a general
+  set when no topic fits. Clicking the icon opens the picker.
+- Every place that shows a note icon uses `NoteIconView`. An app version from before D87 shows a Lucide icon as its
+  stored text until it is updated. Security Rules must be published before the app.
+
+## D88 — Starred notes (2026-12-08)
+
+A note can be starred (`isStarred`, optional bool; missing = not starred, so creating notes never depends on it).
+Starring is a bookmark, not an order: the note keeps its place in its book's list and shows only a small yellow star
+before its title; Pin still raises a note to the top on its own. Like pin, starring keeps `updatedAt`.
+
+- Starred is a shortcut at the top of the Library (and the collapsed rail) with a count, not a book: it cannot be
+  edited, deleted, reordered or dropped on, and no Book document exists for it. Route `/starred`.
+- The Notes column lists every starred note outside Trash from all books, flat, in the column's sort and view, each
+  with its book and parent pages under the title; no New note and no Move up/down there.
+- Opening a starred note opens it in its own book (`/books/:bookId/notes/:noteId`), so the Notes column switches to
+  that book, as from Search. Keeping the Starred list open (a `/starred/notes/:id` route) was not chosen: it would
+  change routing, the editor panel and phone navigation.
+- Star and unstar from the star button in the note header or Add to / Remove from Starred in the note's ⋯ and
+  right-click menus (one MenuKit list, D26). Trash keeps the star; Restore brings it back.
+
+## D89 — Page properties: status and priority (2026-12-08)
+
+A note has optional page properties: `status`, one of eleven fixed keys in three groups (Not started: draft,
+planned, todo; In progress: in-progress, researching, in-review, on-hold, blocked; Completed: completed, verified,
+archived), and `priority` (low, medium, high, urgent). Missing means none; new notes never get them, so creating a
+note does not depend on the Security Rules that allow them. Labels, colors, icons and the Thai descriptions live in
+`src/features/notes/note-properties.ts`; only keys are stored. Changing either bumps `updatedAt`, like tags.
+
+- Under the note title, Properties (folding as one, folded by default, kept on this device) lists Status, Priority and Tags; tags
+  moved there unchanged, with a divider below. Read-only when the note is locked. On Lined paper the toggle, each
+  row and each line of tags is one row and the divider takes one row (D40).
+- The Notes list shows the status chip, and a flag for High and Urgent priority only, before the date in every
+  view. Notes options has Filter by status, like Filter by tag (both can be on; the list is then flat with paths).
+- Like tags and icons, status and priority of a Secret page are not encrypted. Markdown export does not include
+  them yet.
+
+## D90 — Image loading state and Reload (2026-12-08)
+
+Images that load slowly or fail get one shared treatment through `useImageLoad` in
+`src/features/images/use-image-load.ts`: loading, loaded or failed; slow after 8 s of loading in view; and
+`reload()`. Reload adds a cache-busting `reload=n` query to the shown URL only. The stored URL never changes, so
+Reload never saves anything and works on locked notes too.
+
+- Images dialog thumbnails: a spinner while loading, then Reload when slow or failed (in both views).
+- Cover: CSS backgrounds have no load events, so the hook probes the image with `new Image()`. The cover fades in
+  once loaded, shows a small spinner at the top right while loading, and shows "Cover is slow" or "Could not load
+  cover" with Reload there. It is hidden while repositioning.
+- Page background: the same probe. The color shows first and the image fades in over it. There is no spinner,
+  because the page is already readable. When the image is slow or fails, a small chip at the bottom left of the
+  editor area says "Background is slow" or "Could not load background", with Reload. Note cards in the list are
+  unchanged.
+- Content images (block images): a plugin in `image.ts` puts classes on each image's box, and the note never
+  changes. While an image loads it shows a softly pulsing placeholder (at least 6rem tall, 16rem wide when it has
+  no stored width). The placeholder can be selected, although Tiptap hides an image until it loads. After 8 s in
+  view it shows "Slow to load · select it, then Reload", and failed images keep "Image unavailable". The image
+  toolbar's Reload sends `minotely:image-reload` so the loading state shows again. There is no React NodeView, so
+  typing, dragging, resizing and columns are untouched. Inline images only get the existing "Image unavailable"
+  state.

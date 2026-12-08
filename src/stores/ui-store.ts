@@ -4,6 +4,11 @@ import type { NoteSort, NoteView } from "@/features/notes/types";
 import { clamp, LIBRARY_WIDTH, NOTES_WIDTH } from "@/app/panel-sizes";
 import { isPageWidth, type PageWidth } from "@/features/editor/page-width";
 import { toCodeTheme, type CodeTheme } from "@/features/editor/code-theme";
+import {
+  DEFAULT_LINK_COLOR,
+  toLinkColor,
+  type LinkColor,
+} from "@/features/editor/links";
 import { toZoom } from "@/features/editor/page-zoom";
 
 export type ThemePreference = "system" | "light" | "dark";
@@ -50,8 +55,12 @@ type UiState = {
   hiddenPreviews: string[];
   /** The corner the Guide button was dragged to, this device (D71). */
   guideCorner: GuideCorner;
+  /** Properties under the note title expanded, this device (D89); folded by default. */
+  propertiesExpanded: boolean;
   /** Code block theme for all notes, this device only (D70). */
   codeTheme: CodeTheme;
+  /** Default link highlight/underline color, this device only (D87). */
+  linkColor: LinkColor;
   /** Notes whose sub-pages are hidden in the Notes column, this device (D49). */
   collapsedNotes: string[];
   searchOpen: boolean;
@@ -74,7 +83,9 @@ type UiState = {
   setPreviewHidden: (previewHidden: boolean) => void;
   toggleNotePreview: (noteId: string) => void;
   setGuideCorner: (guideCorner: GuideCorner) => void;
+  toggleProperties: () => void;
   setCodeTheme: (codeTheme: CodeTheme) => void;
+  setLinkColor: (linkColor: LinkColor) => void;
   toggleNoteCollapsed: (noteId: string) => void;
   setSearchOpen: (searchOpen: boolean) => void;
   setLibraryWidth: (width: number) => void;
@@ -99,7 +110,9 @@ export const useUiStore = create<UiState>()(
       previewHidden: false,
       hiddenPreviews: [],
       guideCorner: "bottom-right",
+      propertiesExpanded: false,
       codeTheme: "auto",
+      linkColor: DEFAULT_LINK_COLOR,
       collapsedNotes: [],
       searchOpen: false,
       libraryWidth: LIBRARY_WIDTH.default,
@@ -136,6 +149,8 @@ export const useUiStore = create<UiState>()(
         }),
       setGuideCorner: (guideCorner) =>
         set({ guideCorner: toGuideCorner(guideCorner) }),
+      toggleProperties: () =>
+        set((state) => ({ propertiesExpanded: !state.propertiesExpanded })),
       toggleNoteCollapsed: (noteId) =>
         set((state) => ({
           collapsedNotes: state.collapsedNotes.includes(noteId)
@@ -143,6 +158,7 @@ export const useUiStore = create<UiState>()(
             : [...state.collapsedNotes, noteId],
         })),
       setCodeTheme: (codeTheme) => set({ codeTheme: toCodeTheme(codeTheme) }),
+      setLinkColor: (linkColor) => set({ linkColor: toLinkColor(linkColor) }),
       setBooksSidebarOpen: (booksSidebarOpen) => set({ booksSidebarOpen }),
       setSearchOpen: (searchOpen) => set({ searchOpen }),
       setLastBookId: (lastBookId) => set({ lastBookId }),
@@ -177,7 +193,9 @@ export const useUiStore = create<UiState>()(
         previewHidden: state.previewHidden,
         hiddenPreviews: state.hiddenPreviews,
         guideCorner: state.guideCorner,
+        propertiesExpanded: state.propertiesExpanded,
         codeTheme: state.codeTheme,
+        linkColor: state.linkColor,
         collapsedNotes: state.collapsedNotes,
         libraryWidth: state.libraryWidth,
         notesWidth: state.notesWidth,

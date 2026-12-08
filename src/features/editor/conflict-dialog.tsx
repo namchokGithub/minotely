@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Spinner } from "@/components/spinner";
 import { cn } from "@/lib/utils";
+import { STAGGER, STAGGER_MAX } from "@/lib/motion";
 import { contentToMarkdown } from "@/features/data/markdown";
 import type { NoteContentFields } from "@/features/notes/types";
 import { parseContent } from "./extensions";
@@ -47,6 +48,11 @@ export function ConflictDialog({
 }: ConflictDialogProps) {
   const [comparison, setComparison] = useState<Comparison | null>(null);
   const [failed, setFailed] = useState<NoteContentFields | null>(null);
+  // The side chosen: the other side fades while the dialog closes (D84).
+  const [choice, setChoice] = useState<{
+    remote: NoteContentFields;
+    side: "mine" | "other";
+  } | null>(null);
 
   useEffect(() => {
     if (!remote) return;
@@ -76,7 +82,18 @@ export function ConflictDialog({
     };
   }, [remote, getMine]);
 
-  const current = comparison?.remote === remote ? comparison : null;
+  // While closing (`remote` is null) the last comparison stays, not a spinner.
+  const current =
+    comparison && (remote === null || comparison.remote === remote)
+      ? comparison
+      : null;
+  const chosen =
+    choice && (remote === null || choice.remote === remote)
+      ? choice.side
+      : undefined;
+  // Changed lines rise in one after another (D84).
+  let changedIndex = 0;
+  const riseDelay = () => `${Math.min(changedIndex++, STAGGER_MAX) * STAGGER}s`;
   const noDiff =
     current &&
     !current.titles &&
@@ -111,7 +128,10 @@ export function ConflictDialog({
             )}
           </div>
 
-          <div className="max-h-[50vh] overflow-auto rounded-md border bg-background font-mono text-xs leading-5">
+          <div
+            data-choice={chosen}
+            className="conflict-diff max-h-[50vh] overflow-auto rounded-md border bg-background font-mono text-xs leading-5"
+          >
             {!current && failed !== remote && (
               <div className="flex justify-center p-4">
                 <Spinner />
@@ -159,17 +179,35 @@ export function ConflictDialog({
                   … {row.count} unchanged {row.count === 1 ? "line" : "lines"}
                 </div>
               ) : (
-                <DiffLine key={index} kind={row.kind} parts={row.parts} />
+                <DiffLine
+                  key={index}
+                  kind={row.kind}
+                  parts={row.parts}
+                  delay={row.kind === "same" ? undefined : riseDelay()}
+                />
               ),
             )}
           </div>
         </div>
 
         <AlertDialogFooter>
-          <AlertDialogCancel onClick={() => remote && onUseOther(remote)}>
+          <AlertDialogCancel
+            onClick={() => {
+              if (!remote) return;
+              setChoice({ remote, side: "other" });
+              onUseOther(remote);
+            }}
+          >
             Use other version
           </AlertDialogCancel>
-          <AlertDialogAction onClick={onKeepMine}>Keep mine</AlertDialogAction>
+          <AlertDialogAction
+            onClick={() => {
+              if (remote) setChoice({ remote, side: "mine" });
+              onKeepMine();
+            }}
+          >
+            Keep mine
+          </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
@@ -181,14 +219,19 @@ const SIGN = { same: " ", removed: "−", added: "+" } as const;
 function DiffLine({
   kind,
   parts,
+  delay,
 }: {
   kind: "same" | "removed" | "added";
   parts: DiffPart[];
+  /** Changed lines rise in after this delay (D84). */
+  delay?: string;
 }) {
   return (
     <div
+      style={delay ? { animationDelay: delay } : undefined}
       className={cn(
         "flex",
+        delay && "motion-rise",
         kind === "removed" && "diff-removed",
         kind === "added" && "diff-added",
       )}

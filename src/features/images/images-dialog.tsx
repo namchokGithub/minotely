@@ -1,4 +1,7 @@
-import { useMemo, useState } from "react";
+import { motion } from "motion/react";
+import { DURATION, EASE_CALM } from "@/lib/motion";
+import { useMemo, useRef, useState, type ReactNode } from "react";
+import { LayoutGrid, List, RefreshCw } from "lucide-react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { Spinner } from "@/components/spinner";
@@ -32,6 +35,8 @@ import {
 import type { Note } from "@/features/notes/types";
 import { cancelImageDelete, requestImagesDelete, useImages } from "./api";
 import type { UploadedImage } from "./types";
+import { NoteIconView } from "@/features/notes/note-icon-view";
+import { useImageLoad } from "./use-image-load";
 
 /**
  * Images (D79): storage used by uploaded images (D76) and where each one is
@@ -56,6 +61,12 @@ function thumbnail(url: string) {
   );
 }
 
+/** Grid cards or a list with small thumbnails; kept on this device. */
+type ImagesView = "grid" | "list";
+const VIEW_KEY = "minotely:images-view";
+const readView = (): ImagesView =>
+  localStorage.getItem(VIEW_KEY) === "list" ? "list" : "grid";
+
 export default function ImagesDialog({ onClose }: { onClose: () => void }) {
   const uid = useUid();
   const navigate = useNavigate();
@@ -66,6 +77,7 @@ export default function ImagesDialog({ onClose }: { onClose: () => void }) {
   const [sort, setSort] = useState<Sort>("newest");
   const [confirm, setConfirm] = useState<UploadedImage[] | null>(null);
   const [limit, setLimit] = useState(PAGE_SIZE);
+  const [view, setView] = useState<ImagesView>(readView);
 
   const loading = images.isPending || live.isPending || trash.isPending;
   const notes = useMemo(
@@ -188,11 +200,14 @@ export default function ImagesDialog({ onClose }: { onClose: () => void }) {
                 role="img"
                 aria-label={`In use ${formatSize(usedBytes)}, unused ${formatSize(totalBytes - usedBytes)}`}
               >
-                <div
+                {/* Fills from empty on opening and follows deletes (D84). */}
+                <motion.div
                   className="bg-foreground/70"
-                  style={{
+                  initial={{ width: 0 }}
+                  animate={{
                     width: `${totalBytes ? (usedBytes / totalBytes) * 100 : 0}%`,
                   }}
+                  transition={{ duration: DURATION.signature, ease: EASE_CALM }}
                 />
               </div>
               <p className="flex flex-wrap items-center gap-x-4 text-xs text-muted-foreground">
@@ -248,12 +263,42 @@ export default function ImagesDialog({ onClose }: { onClose: () => void }) {
                   { value: "largest", label: "Largest" },
                 ]}
               />
+              <Segmented
+                label="View"
+                value={view}
+                onChange={(value) => {
+                  setView(value);
+                  localStorage.setItem(VIEW_KEY, value);
+                }}
+                options={[
+                  {
+                    value: "grid",
+                    label: <LayoutGrid className="size-3.5" />,
+                    title: "Grid",
+                  },
+                  {
+                    value: "list",
+                    label: <List className="size-3.5" />,
+                    title: "List",
+                  },
+                ]}
+              />
             </div>
 
-            <ul className="-mx-1 grid min-h-0 grid-cols-2 gap-3 overflow-y-auto px-1 pb-1 sm:grid-cols-3 md:grid-cols-4">
+            <ul
+              className={cn(
+                // `auto-rows-max`: rows keep their full height in the scrolling
+                // list; without it many images squeeze each card's details away.
+                "-mx-1 grid min-h-0 auto-rows-max overflow-y-auto px-1 pb-1",
+                view === "grid"
+                  ? "grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4"
+                  : "gap-1.5",
+              )}
+            >
               {shown.slice(0, limit).map((image) => (
                 <ImageCard
                   key={image.id}
+                  view={view}
                   image={image}
                   notes={usedIn.get(image.id) ?? []}
                   onOpenNote={openNote}
@@ -312,6 +357,138 @@ export default function ImagesDialog({ onClose }: { onClose: () => void }) {
 }
 
 function ImageCard({
+  view,
+  image,
+  notes,
+  onOpenNote,
+  onDelete,
+  onUndo,
+}: {
+  view: ImagesView;
+  image: UploadedImage;
+  notes: Note[];
+  onOpenNote: (note: Note) => void;
+  onDelete: () => void;
+  onUndo: () => void;
+}) {
+  const inUse = notes.length > 0;
+  const asked = Boolean(image.deleteRequestedAt) && !inUse;
+  const list = view === "list";
+  return (
+    <li
+      className={cn(
+        // Asked to delete (D79): the card settles back and dims; Undo lifts it again (D84).
+        "overflow-hidden rounded-lg border transition-[scale,opacity] duration-(--motion-slow) ease-(--ease-calm)",
+        list ? "flex items-start gap-3 p-2" : "grid content-start",
+        asked && (list ? "scale-[0.99]" : "scale-[0.97]"),
+      )}
+    >
+      <Thumbnail url={image.url} list={list} dimmed={asked} />
+      <div
+        className={cn(
+          "grid min-w-0 gap-1 text-xs",
+          list ? "flex-1 sm:grid-cols-[10rem_minmax(0,1fr)]" : "p-2",
+        )}
+      >
+        <span className="grid gap-1">
+          <span className="tabular-nums">
+            {formatSize(image.bytes)}
+            {image.width > 0 && ` · ${image.width}×${image.height}`}
+          </span>
+          <span className="text-muted-foreground">
+            {dateFormat.format(image.createdAt)}
+          </span>
+        </span>
+        <ImageUse
+          image={image}
+          notes={notes}
+          onOpenNote={onOpenNote}
+          onDelete={onDelete}
+          onUndo={onUndo}
+        />
+      </div>
+    </li>
+  );
+}
+
+/**
+ * An image's thumbnail, which opens the full image: a spinner while it loads,
+ * and Reload when it is slow (in view for SLOW_MS) or fails. Reload asks for a
+ * fresh copy with a cache-busting query (Cloudinary ignores it).
+ */
+function Thumbnail({
+  url,
+  list,
+  dimmed,
+}: {
+  url: string;
+  list: boolean;
+  dimmed: boolean;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const load = useImageLoad(thumbnail(url), { box });
+  const { status: state, showReload, reload } = load;
+
+  return (
+    <div
+      ref={box}
+      className={cn(
+        "relative shrink-0 bg-muted",
+        list ? "size-14 overflow-hidden rounded-md" : "aspect-square w-full",
+      )}
+    >
+      <a
+        href={url}
+        target="_blank"
+        rel="noreferrer"
+        aria-label="Open the image"
+        className="block size-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+      >
+        <img
+          key={load.src}
+          src={load.src}
+          alt=""
+          loading="lazy"
+          // A cached image may finish before React listens.
+          ref={(img) => {
+            if (state === "loading" && img?.complete && img.naturalWidth > 0)
+              load.onLoad();
+          }}
+          onLoad={load.onLoad}
+          onError={load.onError}
+          className={cn(
+            "size-full object-cover transition-[opacity,filter] duration-(--motion-slow) ease-(--ease-calm)",
+            state !== "loaded" && "opacity-0",
+            dimmed && state === "loaded" && "opacity-40 grayscale",
+          )}
+        />
+      </a>
+      {state === "loading" && !showReload && (
+        <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <Spinner />
+        </span>
+      )}
+      {showReload && (
+        <span className="motion-fade absolute inset-0 flex flex-col items-center justify-center gap-1 text-xs text-muted-foreground">
+          {state === "failed" && !list && <span>Could not load</span>}
+          <Button
+            variant="outline"
+            size={list ? "icon-xs" : "xs"}
+            aria-label="Reload image"
+            title="Reload image"
+            onClick={reload}
+          >
+            <RefreshCw />
+            {!list && "Reload"}
+          </Button>
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** Where the image is used, or that it is unused, with Delete or Undo. */
+function ImageUse({
   image,
   notes,
   onOpenNote,
@@ -324,85 +501,58 @@ function ImageCard({
   onDelete: () => void;
   onUndo: () => void;
 }) {
-  const inUse = notes.length > 0;
-  return (
-    <li className="grid content-start overflow-hidden rounded-lg border">
-      <a
-        href={image.url}
-        target="_blank"
-        rel="noreferrer"
-        aria-label="Open the image"
-        className="block bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-      >
-        <img
-          src={thumbnail(image.url)}
-          alt=""
-          loading="lazy"
-          className={cn(
-            "aspect-square w-full object-cover",
-            image.deleteRequestedAt && !inUse && "opacity-40",
-          )}
-        />
-      </a>
-      <div className="grid gap-1 p-2 text-xs">
-        <span className="tabular-nums">
-          {formatSize(image.bytes)}
-          {image.width > 0 && ` · ${image.width}×${image.height}`}
-        </span>
-        <span className="text-muted-foreground">
-          {dateFormat.format(image.createdAt)}
-        </span>
-        {inUse ? (
-          <span className="grid gap-0.5">
-            <span className="text-muted-foreground">In use in</span>
-            {notes.slice(0, 2).map((note) => (
-              <button
-                key={note.id}
-                type="button"
-                onClick={() => onOpenNote(note)}
-                className="truncate text-left underline-offset-2 hover:underline focus-visible:underline focus-visible:outline-none"
-              >
-                {note.icon && <span aria-hidden="true">{note.icon} </span>}
-                {note.title.trim() || "Untitled"}
-                {note.deletedAt && " (Trash)"}
-              </button>
-            ))}
-            {notes.length > 2 && (
-              <span className="text-muted-foreground">
-                and {notes.length - 2} more
-              </span>
-            )}
-          </span>
-        ) : image.deleteRequestedAt ? (
-          <span className="flex items-center justify-between gap-1">
-            <span className="text-destructive">Deletes at next cleanup</span>
-            <Button variant="ghost" size="xs" onClick={onUndo}>
-              Undo
-            </Button>
-          </span>
-        ) : (
-          <span className="flex items-center justify-between gap-1">
-            <span className="text-muted-foreground">
-              {image.unusedSince
-                ? `Unused · deleted ${dateFormat.format(
-                    new Date(
-                      image.unusedSince.getTime() + UNUSED_DAYS * DAY_MS,
-                    ),
-                  )}`
-                : "Unused"}
-            </span>
-            <Button
-              variant="ghost"
-              size="xs"
-              className="text-destructive hover:text-destructive"
-              onClick={onDelete}
-            >
-              Delete
-            </Button>
+  if (notes.length > 0) {
+    return (
+      <span className="grid min-w-0 gap-0.5">
+        <span className="text-muted-foreground">In use in</span>
+        {notes.slice(0, 2).map((note) => (
+          <button
+            key={note.id}
+            type="button"
+            onClick={() => onOpenNote(note)}
+            className="truncate text-left underline-offset-2 hover:underline focus-visible:underline focus-visible:outline-none"
+          >
+            <NoteIconView icon={note.icon} className="mr-[0.3em]" />
+            {note.title.trim() || "Untitled"}
+            {note.deletedAt && " (Trash)"}
+          </button>
+        ))}
+        {notes.length > 2 && (
+          <span className="text-muted-foreground">
+            and {notes.length - 2} more
           </span>
         )}
-      </div>
-    </li>
+      </span>
+    );
+  }
+  if (image.deleteRequestedAt) {
+    return (
+      <span className="flex items-center justify-between gap-1">
+        <span className="text-destructive">Deletes at next cleanup</span>
+        <Button variant="ghost" size="xs" onClick={onUndo}>
+          Undo
+        </Button>
+      </span>
+    );
+  }
+  return (
+    <span className="flex items-center justify-between gap-1">
+      <span className="text-muted-foreground">
+        {image.unusedSince
+          ? `Unused · deleted ${dateFormat.format(
+              new Date(image.unusedSince.getTime() + UNUSED_DAYS * DAY_MS),
+            )}`
+          : "Unused"}
+      </span>
+      <Button
+        variant="ghost"
+        size="xs"
+        className="text-destructive hover:text-destructive"
+        onClick={onDelete}
+      >
+        Delete
+      </Button>
+    </span>
   );
 }
 
@@ -415,7 +565,7 @@ function Segmented<T extends string>({
 }: {
   label: string;
   value: T;
-  options: { value: T; label: string }[];
+  options: { value: T; label: ReactNode; title?: string }[];
   onChange: (value: T) => void;
   className?: string;
 }) {
@@ -430,6 +580,8 @@ function Segmented<T extends string>({
           key={option.value}
           type="button"
           aria-pressed={value === option.value}
+          title={option.title}
+          aria-label={option.title}
           onClick={() => onChange(option.value)}
           className={cn(
             "rounded-md px-2.5 py-1 text-xs transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring/50",

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { ChevronLeft, Save } from "lucide-react";
+import { motion } from "motion/react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,6 +14,8 @@ import {
 import { Spinner } from "@/components/spinner";
 import { listVersions, type NoteVersion } from "@/lib/db";
 import { cn } from "@/lib/utils";
+import { SPRING_PLAYFUL, STAGGER, STAGGER_MAX } from "@/lib/motion";
+import { useMediaQuery } from "@/lib/use-media-query";
 import { editorExtensions, parseContent } from "@/features/editor/extensions";
 import type { SyncResult } from "@/features/editor/use-auto-save";
 import { saveVersion } from "./api";
@@ -51,6 +54,9 @@ export function VersionHistory({
   const [versions, setVersions] = useState<NoteVersion[] | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
+  // Phones show the list or one version; going back slides the list in from the start (D84).
+  const isPhone = useMediaQuery("(max-width: 639.98px)");
+  const [wentBack, setWentBack] = useState(false);
   const selected = versions?.find((v) => v.id === selectedId) ?? null;
 
   const load = useCallback(
@@ -90,7 +96,13 @@ export function VersionHistory({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) setWentBack(false);
+        onOpenChange(next);
+      }}
+    >
       <DialogContent className="flex h-[85dvh] flex-col gap-3 sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle>Version history</DialogTitle>
@@ -104,6 +116,7 @@ export function VersionHistory({
             className={cn(
               "flex min-h-0 w-full flex-col gap-2 sm:w-60 sm:shrink-0",
               selected && "hidden sm:flex",
+              isPhone && wentBack && "motion-slide-back",
             )}
           >
             <Button
@@ -124,16 +137,32 @@ export function VersionHistory({
               </p>
             ) : (
               <ul className="grid min-h-0 gap-0.5 overflow-y-auto">
-                {versions.map((version) => (
-                  <li key={version.id}>
+                {versions.map((version, index) => (
+                  // Versions arrive one after another; a new one rises in (D84).
+                  <li
+                    key={version.id}
+                    className="motion-rise relative"
+                    style={{
+                      animationDelay: `${Math.min(index, STAGGER_MAX) * STAGGER}s`,
+                    }}
+                  >
+                    {version.id === selectedId && (
+                      // Slides to the version opened (D84).
+                      <motion.span
+                        layoutId={`version-active-${noteId}`}
+                        aria-hidden="true"
+                        className="absolute inset-0 rounded-lg bg-muted"
+                        transition={SPRING_PLAYFUL}
+                      />
+                    )}
                     <button
                       type="button"
                       aria-current={version.id === selectedId}
-                      className={cn(
-                        "w-full rounded-lg px-2 py-1.5 text-left transition-colors duration-150 hover:bg-muted",
-                        version.id === selectedId && "bg-muted",
-                      )}
-                      onClick={() => setSelectedId(version.id)}
+                      className="relative w-full rounded-lg px-2 py-1.5 text-left transition-colors duration-150 hover:bg-muted/60"
+                      onClick={() => {
+                        setWentBack(false);
+                        setSelectedId(version.id);
+                      }}
                     >
                       <span className="block">
                         {timeFormat.format(version.createdAt)}
@@ -152,6 +181,7 @@ export function VersionHistory({
             className={cn(
               "min-h-0 min-w-0 flex-1 flex-col sm:flex sm:border-l sm:pl-3",
               selected ? "flex" : "hidden",
+              isPhone && "motion-slide-forward",
             )}
           >
             {selected ? (
@@ -160,7 +190,10 @@ export function VersionHistory({
                   variant="ghost"
                   size="sm"
                   className="mb-1 self-start sm:hidden"
-                  onClick={() => setSelectedId(null)}
+                  onClick={() => {
+                    setWentBack(true);
+                    setSelectedId(null);
+                  }}
                 >
                   <ChevronLeft />
                   Versions
@@ -192,7 +225,8 @@ function VersionPreview({ version }: { version: NoteVersion }) {
   });
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto pr-1">
+    // Each version fades in when opened (D84).
+    <div className="motion-fade min-h-0 flex-1 overflow-y-auto pr-1">
       <h3 className="mb-2 text-xl font-semibold tracking-tight">
         {version.title.trim() || "Untitled"}
       </h3>

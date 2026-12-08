@@ -67,7 +67,7 @@ service cloud.firestore {
 
     function validNote(d, noteId) {
       return d.keys().hasOnly([
-          "bookId", "parentId", "title", "icon", "content", "plainText", "tags", "isPinned", "isLocked",
+          "bookId", "parentId", "title", "icon", "content", "plainText", "tags", "status", "priority", "isPinned", "isStarred", "isLocked",
           "paperStyle", "background", "cover", "fontFamily", "secret", "order", "createdAt", "updatedAt", "deletedAt"
         ])
         && d.bookId is string && d.bookId.size() > 0
@@ -76,12 +76,22 @@ service cloud.firestore {
         && (!d.keys().hasAny(["parentId"]) || (d.parentId is string
           && d.parentId.size() > 0 && d.parentId.size() <= 128 && d.parentId != noteId))
         && d.title is string && d.title.size() <= 200
-        // Notes created before D46 have no `icon`; one emoji, or "".
-        && d.get("icon", "") is string && d.get("icon", "").size() <= 16
+        // Notes created before D46 have no `icon`; one emoji, "", or a Lucide icon
+        // with a color key (D87; keep the colors in step with src/features/notes/note-icon.ts).
+        && d.get("icon", "") is string
+        && (d.get("icon", "").size() <= 16
+          || (d.get("icon", "").size() <= 64
+            && d.get("icon", "").matches("^lucide:[a-z0-9]+(-[a-z0-9]+)*:(default|gray|brown|orange|yellow|green|blue|purple|pink|red)$")))
         && d.content is string
         && d.plainText is string
         && d.tags is list && d.tags.size() <= 20
         && d.isPinned is bool
+        // Page properties (D89); missing = none. Keep in step with src/features/notes/note-properties.ts.
+        && (!d.keys().hasAny(["status"]) || d.status in ["draft", "planned", "todo", "in-progress",
+          "researching", "in-review", "on-hold", "blocked", "completed", "verified", "archived"])
+        && (!d.keys().hasAny(["priority"]) || d.priority in ["low", "medium", "high", "urgent"])
+        // Starred (D88); notes never starred have no `isStarred`.
+        && d.get("isStarred", false) is bool
         // Notes created before M5.6 have no `isLocked`.
         && d.get("isLocked", false) is bool
         && d.paperStyle in ["plain", "margin", "lined", "grid", "dotted"]

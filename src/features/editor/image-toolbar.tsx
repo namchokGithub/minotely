@@ -9,6 +9,7 @@ import {
   ImageUp,
   Link2,
   RectangleHorizontal,
+  RefreshCw,
   RotateCw,
   WrapText,
 } from "lucide-react";
@@ -16,7 +17,8 @@ import { Button } from "@/components/ui/button";
 import { HintTooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { isUploadConfigured } from "@/lib/cloudinary";
-import { IMAGE_ALIGNS, type ImageAlign } from "./image";
+import { IMAGE_ALIGNS, IMAGE_RELOAD_EVENT, type ImageAlign } from "./image";
+import { getSelectedBlockPositions } from "./block-selection";
 import { DEFAULT_INLINE_IMAGE_WIDTH } from "./inline-image";
 import { requestImageUrl } from "./image-url-request";
 import {
@@ -103,7 +105,8 @@ export function ImageToolbar({ editor }: { editor: Editor }) {
     <BubbleMenu
       editor={editor}
       pluginKey="imageToolbar"
-      shouldShow={({ editor: e }) => {
+      shouldShow={({ editor: e, state }) => {
+        if (getSelectedBlockPositions(state).length > 0) return false;
         const image = selectedImage(e);
         // Nothing to do while an upload runs; a failed one offers Retry.
         return (
@@ -113,7 +116,7 @@ export function ImageToolbar({ editor }: { editor: Editor }) {
         );
       }}
       options={{ placement: "top", offset: 8, flip: true }}
-      className="z-40 flex gap-0.5 rounded-lg border bg-popover p-0.5 shadow-md"
+      className="motion-pop z-40 flex origin-bottom gap-0.5 rounded-lg border bg-popover p-0.5 shadow-md"
     >
       {failedId && (
         <Button
@@ -174,6 +177,18 @@ export function ImageToolbar({ editor }: { editor: Editor }) {
             onClick={() => editImageUrl(editor)}
           >
             <Link2 />
+          </Button>
+        </HintTooltip>
+      )}
+      {!uploading && (
+        <HintTooltip label="Reload image" side="top">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Reload image"
+            onClick={() => reloadImage(editor)}
+          >
+            <RefreshCw />
           </Button>
         </HintTooltip>
       )}
@@ -282,6 +297,38 @@ function convertInlineToBlock(editor: Editor) {
   tr.setSelection(NodeSelection.create(tr.doc, parentPos + imageOffset));
   editor.view.dispatch(tr.scrollIntoView());
   editor.view.focus();
+}
+
+/**
+ * Loads the selected image again (slow or failed to load): sets the same
+ * address on the shown image, which starts a new request. Only the page
+ * changes; the note does not, so nothing is saved.
+ */
+function reloadImage(editor: Editor) {
+  const dom = editor.view.nodeDOM(editor.state.selection.from);
+  const img =
+    dom instanceof HTMLImageElement
+      ? dom
+      : dom instanceof HTMLElement
+        ? dom.querySelector("img")
+        : null;
+  const src = img?.getAttribute("src");
+  if (!img || !src || src.startsWith("blob:")) return;
+  // Shows the loading placeholder again, and Slow if it stalls (D90).
+  const markLoading = () => img.dispatchEvent(new Event(IMAGE_RELOAD_EVENT));
+  if (img.complete) {
+    // Loaded or failed: the same address loads it again.
+    img.src = src;
+    markLoading();
+  } else {
+    // Still loading: drop the stalled request first, then ask again.
+    img.removeAttribute("src");
+    requestAnimationFrame(() => {
+      img.setAttribute("src", src);
+      markLoading();
+    });
+  }
+  editor.commands.focus();
 }
 
 /** Asks for a new https URL for the selected image (D55, D86); the size and alignment stay. */

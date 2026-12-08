@@ -1,9 +1,12 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { AnimatePresence } from "motion/react";
+import { useNotesLayoutMotion, withNotesLayout } from "./layout-motion";
 import { Spinner } from "@/components/spinner";
 import { Link, useNavigate } from "react-router";
 import {
   ArrowUpDown,
   ChevronLeft,
+  CircleDot,
   FileUp,
   GalleryVerticalEnd,
   LayoutGrid,
@@ -49,6 +52,8 @@ import { sortNotes } from "./sort";
 import { useLocalEdits, withLocalEdits } from "./local-edits";
 import { collectTags } from "./tags";
 import type { NoteSort, NoteView } from "./types";
+import { NOTE_STATUSES, STATUS_INFO, type NoteStatus } from "./note-properties";
+import { StatusChip } from "./status-chip";
 
 const SORT_LABELS: Record<NoteSort, string> = {
   updated: "Last updated",
@@ -79,6 +84,14 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
   // Tag filter belongs to one book; switching books clears it.
   const [filter, setFilter] = useState<{ bookId?: string; tag: string }>();
   const tagFilter = filter?.bookId === bookId ? filter?.tag : undefined;
+  // Filter by page status (D89), like the tag filter: for this book only.
+  const [statusPick, setStatusPick] = useState<{
+    bookId?: string;
+    status: NoteStatus;
+  }>();
+  const statusFilter =
+    statusPick?.bookId === bookId ? statusPick?.status : undefined;
+  const flatFilter = Boolean(tagFilter || statusFilter);
 
   const { data: books } = useBooks();
   const book = books?.find((b) => b.id === bookId);
@@ -86,6 +99,17 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
   const tags = collectTags(notes.data ?? []);
   const collapsedNotes = useUiStore((state) => state.collapsedNotes);
   const toggleNoteCollapsed = useUiStore((state) => state.toggleNoteCollapsed);
+  // Expand / collapse (D84): rows under the page that was toggled move for a
+  // moment; everything else in the list changes at once.
+  const [treeMotion, setTreeMotion] = useState<string | null>(null);
+  const treeMotionTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(treeMotionTimer.current), []);
+  const toggleTree = (noteId: string) => {
+    setTreeMotion(noteId);
+    clearTimeout(treeMotionTimer.current);
+    treeMotionTimer.current = setTimeout(() => setTreeMotion(null), 500);
+    toggleNoteCollapsed(noteId);
+  };
   // This device's unsynced edits move notes up under Updated at once (D60).
   const localEdits = useLocalEdits(uid);
   const bookNotes = withLocalEdits(notes.data ?? [], localEdits);
@@ -95,9 +119,13 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
     : [];
   // Sub-pages (D49): a tree, or a flat list with paths while a tag filter is on.
   // Gallery and Grid (D75) show top-level pages only, each with its sub-page count.
-  const rows: TreeNode[] = tagFilter
+  const rows: TreeNode[] = flatFilter
     ? sortNotes(
-        bookNotes.filter((n) => n.tags.includes(tagFilter)),
+        bookNotes.filter(
+          (n) =>
+            (!tagFilter || n.tags.includes(tagFilter)) &&
+            (!statusFilter || n.status === statusFilter),
+        ),
         noteSort,
       ).map((note) => ({ note, depth: 1, children: [] }))
     : cards
@@ -108,8 +136,11 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
           new Set(collapsedNotes.filter((id) => !openPath.includes(id))),
         );
   const visible = rows.map((row) => row.note);
+  const toggledIndex = rows.findIndex((row) => row.note.id === treeMotion);
+  // Rows slide to new places only right after the user acts (D84).
+  const layoutMotion = useNotesLayoutMotion();
   const hasTree =
-    !tagFilter &&
+    !flatFilter &&
     !cards &&
     bookNotes.some((n) => effectiveParentId(n.id, bookNotes));
 
@@ -162,7 +193,12 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
         </PanelRail>
       )}
       {/* Collapsed (D44): the rail above replaces the panel on 768px and up; phones keep the panel. */}
-      <div className={cn("flex h-full flex-col", collapsed && "md:hidden")}>
+      <div
+        className={cn(
+          "motion-fade flex h-full flex-col",
+          collapsed && "md:hidden",
+        )}
+      >
         <header className="flex h-14 items-center gap-1 px-2">
           <Button variant="ghost" size="icon-sm" asChild className="md:hidden">
             <Link to="/" aria-label="Back to books">
@@ -207,7 +243,7 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
                       <DropdownMenuRadioGroup
                         value={noteSort}
                         onValueChange={(value) =>
-                          setNoteSort(value as NoteSort)
+                          withNotesLayout(() => setNoteSort(value as NoteSort))
                         }
                       >
                         {(Object.keys(SORT_LABELS) as NoteSort[]).map((key) => (
@@ -226,7 +262,7 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
                       <DropdownMenuRadioGroup
                         value={view.value}
                         onValueChange={(value) =>
-                          setNoteView(value as NoteView)
+                          withNotesLayout(() => setNoteView(value as NoteView))
                         }
                       >
                         {VIEWS.map((v) => (
@@ -254,6 +290,32 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
                         {tags.map((tag) => (
                           <DropdownMenuRadioItem key={tag} value={tag}>
                             #{tag}
+                          </DropdownMenuRadioItem>
+                        ))}
+                      </DropdownMenuRadioGroup>
+                    </DropdownMenuSubContent>
+                  </DropdownMenuSub>
+                  <DropdownMenuSub>
+                    <DropdownMenuSubTrigger>
+                      <CircleDot /> Filter by status
+                    </DropdownMenuSubTrigger>
+                    <DropdownMenuSubContent className="max-h-80 overflow-y-auto">
+                      <DropdownMenuRadioGroup
+                        value={statusFilter ?? ""}
+                        onValueChange={(status) =>
+                          setStatusPick(
+                            status
+                              ? { bookId, status: status as NoteStatus }
+                              : undefined,
+                          )
+                        }
+                      >
+                        <DropdownMenuRadioItem value="">
+                          All notes
+                        </DropdownMenuRadioItem>
+                        {NOTE_STATUSES.map((status) => (
+                          <DropdownMenuRadioItem key={status} value={status}>
+                            <StatusChip status={status} size="sm" />
                           </DropdownMenuRadioItem>
                         ))}
                       </DropdownMenuRadioGroup>
@@ -298,16 +360,29 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
           )}
         </header>
 
-        {tagFilter && (
-          <div className="px-3 pb-2">
-            <button
-              type="button"
-              onClick={() => setFilter(undefined)}
-              className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs transition-colors duration-150 hover:bg-muted/70"
-              aria-label={`Clear tag filter #${tagFilter}`}
-            >
-              #{tagFilter} <X className="size-3" />
-            </button>
+        {flatFilter && (
+          <div className="flex flex-wrap gap-1.5 px-3 pb-2">
+            {tagFilter && (
+              <button
+                type="button"
+                onClick={() => setFilter(undefined)}
+                className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs transition-colors duration-150 hover:bg-muted/70"
+                aria-label={`Clear tag filter #${tagFilter}`}
+              >
+                #{tagFilter} <X className="size-3" />
+              </button>
+            )}
+            {statusFilter && (
+              <button
+                type="button"
+                onClick={() => setStatusPick(undefined)}
+                className="inline-flex items-center gap-1 rounded-full text-xs transition-opacity duration-150 hover:opacity-80"
+                aria-label={`Clear status filter ${STATUS_INFO[statusFilter].label}`}
+              >
+                <StatusChip status={statusFilter} size="sm" />
+                <X className="size-3 text-muted-foreground" />
+              </button>
+            )}
           </div>
         )}
 
@@ -334,7 +409,7 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
             <PanelMessage>Could not load notes.</PanelMessage>
           ) : visible.length === 0 ? (
             <PanelMessage>
-              {tagFilter ? "No notes with this tag." : "No notes yet."}
+              {flatFilter ? "No notes match this filter." : "No notes yet."}
             </PanelMessage>
           ) : (
             <ul
@@ -347,39 +422,54 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
                 view.value === "grid" && "grid-cols-2 gap-2",
               )}
             >
-              {rows.map((row) => {
-                const { note } = row;
-                const canReorder = noteSort === "custom";
-                // Move up / down only among siblings with the same pin state.
-                const sibling = (other: TreeNode | undefined) =>
-                  canReorder && other?.note.isPinned === note.isPinned
-                    ? other?.note
-                    : undefined;
-                const siblings = rows.filter(
-                  (other) =>
-                    other.depth === row.depth &&
-                    effectiveParentId(other.note.id, bookNotes) ===
-                      effectiveParentId(note.id, bookNotes),
-                );
-                const at = siblings.indexOf(row);
-                return (
-                  <NoteItem
-                    key={note.id}
-                    view={view.value}
-                    note={note}
-                    books={books ?? []}
-                    previous={sibling(siblings[at - 1])}
-                    next={sibling(siblings[at + 1])}
-                    showReorder={canReorder}
-                    depth={row.depth}
-                    childCount={row.children.length}
-                    collapsed={collapsedNotes.includes(note.id)}
-                    onToggle={() => toggleNoteCollapsed(note.id)}
-                    reserveToggle={hasTree}
-                    path={tagFilter ? pathOf(note.id, bookNotes) : []}
-                  />
-                );
-              })}
+              <AnimatePresence
+                initial={false}
+                custom={{
+                  animate: treeMotion !== null || layoutMotion,
+                  order: 0,
+                  card: cards,
+                }}
+              >
+                {rows.map((row, index) => {
+                  const { note } = row;
+                  const canReorder = noteSort === "custom";
+                  // Move up / down only among siblings with the same pin state.
+                  const sibling = (other: TreeNode | undefined) =>
+                    canReorder && other?.note.isPinned === note.isPinned
+                      ? other?.note
+                      : undefined;
+                  const siblings = rows.filter(
+                    (other) =>
+                      other.depth === row.depth &&
+                      effectiveParentId(other.note.id, bookNotes) ===
+                        effectiveParentId(note.id, bookNotes),
+                  );
+                  const at = siblings.indexOf(row);
+                  return (
+                    <NoteItem
+                      key={note.id}
+                      view={view.value}
+                      note={note}
+                      books={books ?? []}
+                      previous={sibling(siblings[at - 1])}
+                      next={sibling(siblings[at + 1])}
+                      showReorder={canReorder}
+                      depth={row.depth}
+                      childCount={row.children.length}
+                      collapsed={collapsedNotes.includes(note.id)}
+                      onToggle={() => toggleTree(note.id)}
+                      reserveToggle={hasTree}
+                      path={flatFilter ? pathOf(note.id, bookNotes) : []}
+                      rowMotion={{
+                        animate: treeMotion !== null || layoutMotion,
+                        order: Math.max(0, index - toggledIndex - 1),
+                        card: cards,
+                      }}
+                      layout={layoutMotion}
+                    />
+                  );
+                })}
+              </AnimatePresence>
             </ul>
           )}
         </div>

@@ -22,8 +22,10 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
+  DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { isMac, shortcut, shortcutKey } from "@/lib/shortcuts";
 import { cn } from "@/lib/utils";
 import { cssZoom } from "./page-zoom";
 import {
@@ -112,6 +114,37 @@ export function TableControls({ editor, container }: TableControlsProps) {
   useEffect(() => {
     dragRef.current = drag;
   }, [drag]);
+
+  // Keyboard shortcuts while editing inside a table: Mod+Alt+Arrow inserts row/column.
+  useEffect(() => {
+    const dom = editor.view.dom;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!editor.isEditable || editor.isDestroyed) return;
+      const mod = isMac ? event.metaKey : event.ctrlKey;
+      if (!mod || !event.altKey || event.shiftKey) return;
+      const info = getTableInfoAtPos(
+        editor.state.doc,
+        editor.state.selection.$from.pos,
+      );
+      if (!info) return;
+      if (event.key === "ArrowUp") {
+        if (info.rowIndex < 1) return;
+        event.preventDefault();
+        insertRowAt(editor.view, info.tablePos, info.rowIndex);
+      } else if (event.key === "ArrowDown") {
+        event.preventDefault();
+        insertRowAt(editor.view, info.tablePos, info.rowIndex + 1);
+      } else if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        insertColumnAt(editor.view, info.tablePos, info.colIndex);
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault();
+        insertColumnAt(editor.view, info.tablePos, info.colIndex + 1);
+      }
+    };
+    dom.addEventListener("keydown", onKeyDown);
+    return () => dom.removeEventListener("keydown", onKeyDown);
+  }, [editor]);
 
   // Focused cell inside a table (also triggers re-render when table content/structure changes).
   const focusedState = useEditorState({
@@ -543,7 +576,27 @@ export function TableControls({ editor, container }: TableControlsProps) {
         >
           <GripHorizontal className="size-3" />
         </button>
-        <DropdownMenuContent align="center" side="top" className="w-48">
+        <DropdownMenuContent
+          align="center"
+          side="top"
+          className="w-56"
+          onKeyDown={(event) => {
+            if (event.key === "Backspace" || event.key === "Delete") {
+              event.preventDefault();
+              deleteColumnAt(editor.view, cursor.tablePos, colIndex);
+              setOpenMenu(null);
+            } else if (
+              (event.metaKey || event.ctrlKey) &&
+              !event.altKey &&
+              !event.shiftKey &&
+              shortcutKey(event.nativeEvent) === "d"
+            ) {
+              event.preventDefault();
+              duplicateColumnAt(editor.view, cursor.tablePos, colIndex);
+              setOpenMenu(null);
+            }
+          }}
+        >
           <DropdownMenuLabel>Column {colIndex + 1}</DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuItem
@@ -552,6 +605,9 @@ export function TableControls({ editor, container }: TableControlsProps) {
             }
           >
             <ArrowLeftToLine /> Insert left
+            <DropdownMenuShortcut>
+              {shortcut("Mod+Alt+←").label}
+            </DropdownMenuShortcut>
           </DropdownMenuItem>
           <DropdownMenuItem
             onSelect={() =>
@@ -559,6 +615,9 @@ export function TableControls({ editor, container }: TableControlsProps) {
             }
           >
             <ArrowRightToLine /> Insert right
+            <DropdownMenuShortcut>
+              {shortcut("Mod+Alt+→").label}
+            </DropdownMenuShortcut>
           </DropdownMenuItem>
           <DropdownMenuItem
             onSelect={() =>
@@ -566,6 +625,9 @@ export function TableControls({ editor, container }: TableControlsProps) {
             }
           >
             <Copy /> Duplicate column
+            <DropdownMenuShortcut>
+              {shortcut("Mod+D").label}
+            </DropdownMenuShortcut>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           {ALIGN_OPTIONS.map(({ value, label, icon: Icon }) => (
@@ -587,6 +649,7 @@ export function TableControls({ editor, container }: TableControlsProps) {
             }
           >
             <Trash2 /> Delete column
+            <DropdownMenuShortcut>{isMac ? "⌫" : "Del"}</DropdownMenuShortcut>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -626,7 +689,28 @@ export function TableControls({ editor, container }: TableControlsProps) {
         >
           <GripVertical className="size-3" />
         </button>
-        <DropdownMenuContent align="start" side="left" className="w-48">
+        <DropdownMenuContent
+          align="start"
+          side="left"
+          className="w-56"
+          onKeyDown={(event) => {
+            if (event.key === "Backspace" || event.key === "Delete") {
+              if (rowIndex === 0) return;
+              event.preventDefault();
+              deleteRowAt(editor.view, cursor.tablePos, rowIndex);
+              setOpenMenu(null);
+            } else if (
+              (event.metaKey || event.ctrlKey) &&
+              !event.altKey &&
+              !event.shiftKey &&
+              shortcutKey(event.nativeEvent) === "d"
+            ) {
+              event.preventDefault();
+              duplicateRowAt(editor.view, cursor.tablePos, rowIndex);
+              setOpenMenu(null);
+            }
+          }}
+        >
           <DropdownMenuLabel>
             {rowIndex === 0 ? "Header row" : `Row ${rowIndex + 1}`}
           </DropdownMenuLabel>
@@ -638,6 +722,9 @@ export function TableControls({ editor, container }: TableControlsProps) {
               }
             >
               <ArrowUpToLine /> Insert above
+              <DropdownMenuShortcut>
+                {shortcut("Mod+Alt+↑").label}
+              </DropdownMenuShortcut>
             </DropdownMenuItem>
           )}
           <DropdownMenuItem
@@ -646,6 +733,9 @@ export function TableControls({ editor, container }: TableControlsProps) {
             }
           >
             <ArrowDownToLine /> Insert below
+            <DropdownMenuShortcut>
+              {shortcut("Mod+Alt+↓").label}
+            </DropdownMenuShortcut>
           </DropdownMenuItem>
           <DropdownMenuItem
             onSelect={() =>
@@ -653,6 +743,9 @@ export function TableControls({ editor, container }: TableControlsProps) {
             }
           >
             <Copy /> Duplicate row
+            <DropdownMenuShortcut>
+              {shortcut("Mod+D").label}
+            </DropdownMenuShortcut>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
@@ -661,6 +754,7 @@ export function TableControls({ editor, container }: TableControlsProps) {
             onSelect={() => deleteRowAt(editor.view, cursor.tablePos, rowIndex)}
           >
             <Trash2 /> Delete row
+            <DropdownMenuShortcut>{isMac ? "⌫" : "Del"}</DropdownMenuShortcut>
           </DropdownMenuItem>
           <DropdownMenuItem
             variant="destructive"

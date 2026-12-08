@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { pathOf } from "@/features/notes/tree";
 import type { Note } from "@/features/notes/types";
+import { NoteIconView } from "@/features/notes/note-icon-view";
 
 const titleOf = (note: Note) => note.title.trim() || "Untitled";
 
@@ -10,7 +11,7 @@ function PageLink({ note }: { note: Note }) {
       to={`/books/${note.bookId}/notes/${note.id}`}
       className="inline-flex min-w-0 items-center gap-1 rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
     >
-      {note.icon && <span aria-hidden="true">{note.icon}</span>}
+      <NoteIconView icon={note.icon} />
       <span className="truncate">{titleOf(note)}</span>
     </Link>
   );

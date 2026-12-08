@@ -6,6 +6,7 @@ import {
   Check,
   ClipboardPaste,
   Code,
+  Columns2,
   Copy,
   EyeOff,
   FileCode2,
@@ -46,6 +47,11 @@ import {
   turnSelectedBlocksInto,
 } from "./block-selection";
 import { BLOCK_TYPE_LIST } from "./block-types";
+import {
+  applyColumnCount,
+  COLUMN_COUNTS,
+  resolveColumnsTarget,
+} from "./columns";
 import { insertOrEditLink } from "./links";
 import { copySelectionAsMarkdown } from "./copy-markdown";
 import { pasteAsMarkdown } from "./paste-markdown";
@@ -115,7 +121,11 @@ export function EditorContextItems({
     }
   };
   const chain = () => editor.chain().focus();
+  const selectedPositions = getSelectedBlockPositions(editor.state);
   const hasBlocks = () => getSelectedBlockPositions(editor.state).length > 0;
+  const columnsTarget = editable
+    ? resolveColumnsTarget(editor.state, selectedPositions)
+    : null;
   const turnIntoTypes = BLOCK_TYPE_LIST.filter((type) => type.turnInto);
   const hint = (keys: string) => (
     <ContextMenuShortcut>{shortcut(keys).label}</ContextMenuShortcut>
@@ -326,6 +336,32 @@ export function EditorContextItems({
                     }}
                   >
                     <Icon /> {type.label}
+                  </ContextMenuItem>
+                );
+              })}
+            </ContextMenuSubContent>
+          </ContextMenuSub>
+          <ContextMenuSub>
+            <ContextMenuSubTrigger disabled={!columnsTarget}>
+              <Columns2 /> Columns
+            </ContextMenuSubTrigger>
+            <ContextMenuSubContent className="w-44">
+              {COLUMN_COUNTS.map((count) => {
+                const current = columnsTarget?.currentCount === count;
+                return (
+                  <ContextMenuItem
+                    key={count}
+                    disabled={current}
+                    onSelect={() =>
+                      applyColumnCount(
+                        editor,
+                        count,
+                        getSelectedBlockPositions(editor.state),
+                      )
+                    }
+                  >
+                    {count === 1 ? "1 column" : `${count} columns`}
+                    {current && <Check className="ml-auto size-4" />}
                   </ContextMenuItem>
                 );
               })}

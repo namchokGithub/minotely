@@ -11,14 +11,16 @@ import type { Node as PMNode } from "@tiptap/pm/model";
 import { TextSelection } from "@tiptap/pm/state";
 import {
   AlignCenter,
+  ArrowDownToLine,
   ArrowRightLeft,
+  ArrowUpToLine,
+  Check,
   Columns2,
   Copy,
   GripVertical,
   Link2,
   Plus,
   Repeat2,
-  Rows2,
   Trash2,
   X,
 } from "lucide-react";
@@ -46,7 +48,7 @@ import {
   useAllNotes,
 } from "@/features/notes/api";
 import type { Note } from "@/features/notes/types";
-import { isMac } from "@/lib/shortcuts";
+import { isMac, shortcut, shortcutKey } from "@/lib/shortcuts";
 import {
   blockAt,
   dropLineStore,
@@ -68,10 +70,16 @@ import {
 } from "./block-selection";
 import { BLOCK_TYPE_LIST, turnBlockInto } from "./block-types";
 import { EditorToolbar } from "./editor-toolbar";
+import {
+  applyColumnCount,
+  COLUMN_COUNTS,
+  resolveColumnsTarget,
+} from "./columns";
 import { parseContent } from "./extensions";
 import { IMAGE_ALIGNS } from "./image";
 import { withoutUploads } from "./image-upload";
 import { cssZoom } from "./page-zoom";
+import { NoteIconView } from "@/features/notes/note-icon-view";
 
 /**
  * The block under the pointer, in page-column coordinates. Blocks in a column
@@ -269,23 +277,33 @@ export function BlockControls({
         ? getSelectedBlockPositions(view.state)
         : [];
       let active = false;
+      let lastX = startX;
+      let lastY = startY;
+      let rafId = 0;
+      let lastFrame = 0;
 
-      const onMove = (moveEvent: MouseEvent) => {
+      const EDGE_ZONE = 48;
+      const MAX_SCROLL_SPEED = 18;
+
+      const updateMarquee = () => {
+        if (editor.isDestroyed) return;
         const anchorY = startY - (scrollContainer.scrollTop - startScrollTop);
-        const dx = moveEvent.clientX - startX;
-        const dy = moveEvent.clientY - anchorY;
-        if (!active && Math.hypot(dx, dy) < 4) return;
-        if (!active) {
-          active = true;
-          window.getSelection()?.removeAllRanges();
-          document.body.classList.add("block-marquee-active");
-        }
-        moveEvent.preventDefault();
-        const left = Math.min(startX, moveEvent.clientX);
-        const right = Math.max(startX, moveEvent.clientX);
-        const top = Math.min(anchorY, moveEvent.clientY);
-        const bottom = Math.max(anchorY, moveEvent.clientY);
-        setMarquee({ left, top, width: right - left, height: bottom - top });
+        const left = Math.min(startX, lastX);
+        const right = Math.max(startX, lastX);
+        const top = Math.min(anchorY, lastY);
+        const bottom = Math.max(anchorY, lastY);
+
+        // Clip the visible box to the scroll viewport so it never covers the toolbar,
+        // while hit-testing uses the full unclamped range so off-screen blocks stay selected.
+        const viewport = scrollContainer.getBoundingClientRect();
+        const boxTop = Math.max(top, viewport.top);
+        const boxBottom = Math.min(bottom, viewport.bottom);
+        setMarquee({
+          left,
+          top: boxTop,
+          width: right - left,
+          height: Math.max(0, boxBottom - boxTop),
+        });
 
         const blocks = collectSelectableBlocks(view);
         const hitPositions = blocks
@@ -300,9 +318,67 @@ export function BlockControls({
         setBlockSelection(view, [...basePositions, ...hitPositions]);
       };
 
+      const stepAutoScroll = (now: number) => {
+        if (!active || editor.isDestroyed) {
+          rafId = 0;
+          return;
+        }
+        const scale = lastFrame ? Math.min((now - lastFrame) / 16, 2.5) : 1;
+        lastFrame = now;
+        const rect = scrollContainer.getBoundingClientRect();
+        let delta = 0;
+        if (lastY < rect.top + EDGE_ZONE) {
+          const intensity = Math.min(
+            1.5,
+            (rect.top + EDGE_ZONE - lastY) / EDGE_ZONE,
+          );
+          delta = -Math.ceil(MAX_SCROLL_SPEED * intensity * scale);
+        } else if (lastY > rect.bottom - EDGE_ZONE) {
+          const intensity = Math.min(
+            1.5,
+            (lastY - (rect.bottom - EDGE_ZONE)) / EDGE_ZONE,
+          );
+          delta = Math.ceil(MAX_SCROLL_SPEED * intensity * scale);
+        }
+        if (delta !== 0) {
+          const before = scrollContainer.scrollTop;
+          scrollContainer.scrollTop += delta;
+          if (scrollContainer.scrollTop !== before) updateMarquee();
+        }
+        rafId = requestAnimationFrame(stepAutoScroll);
+      };
+
+      const onScroll = () => {
+        if (active) updateMarquee();
+      };
+
+      const onMove = (moveEvent: MouseEvent) => {
+        lastX = moveEvent.clientX;
+        lastY = moveEvent.clientY;
+        const anchorY = startY - (scrollContainer.scrollTop - startScrollTop);
+        const dx = lastX - startX;
+        const dy = lastY - anchorY;
+        if (!active && Math.hypot(dx, dy) < 4) return;
+        if (!active) {
+          active = true;
+          window.getSelection()?.removeAllRanges();
+          document.body.classList.add("block-marquee-active");
+          lastFrame = 0;
+          rafId = requestAnimationFrame(stepAutoScroll);
+        }
+        moveEvent.preventDefault();
+        updateMarquee();
+      };
+
       const detach = () => {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
         window.removeEventListener("mousemove", onMove);
         window.removeEventListener("mouseup", onUp);
+        window.removeEventListener("blur", onUp);
+        scrollContainer.removeEventListener("scroll", onScroll);
         document.body.classList.remove("block-marquee-active");
         cleanupDrag = null;
       };
@@ -322,6 +398,8 @@ export function BlockControls({
       cleanupDrag = detach;
       window.addEventListener("mousemove", onMove);
       window.addEventListener("mouseup", onUp);
+      window.addEventListener("blur", onUp);
+      scrollContainer.addEventListener("scroll", onScroll, { passive: true });
     };
 
     scrollContainer.addEventListener("mousedown", onMouseDown);
@@ -633,8 +711,47 @@ function BlockActionMenu({
   const otherBooks = (books ?? []).filter((book) => notesByBook.has(book.id));
   const turnIntoTypes = BLOCK_TYPE_LIST.filter((type) => type.turnInto);
 
+  const insertEmptyLine = (pos: number, node: PMNode, above: boolean) => {
+    if (editor.isDestroyed || !editor.isEditable) return;
+    const at = above ? pos : pos + node.nodeSize;
+    const { state, view } = editor;
+    if (isListItem(node)) {
+      const item = node.type.create(
+        node.type.name === "taskItem" ? { checked: false } : null,
+        state.schema.nodes.paragraph.create(),
+      );
+      const tr = state.tr.insert(at, item).setMeta("clearBlockSelection", true);
+      tr.setSelection(TextSelection.create(tr.doc, at + 2));
+      view.dispatch(tr.scrollIntoView());
+      view.focus();
+      return;
+    }
+    const tr = state.tr
+      .insert(at, state.schema.nodes.paragraph.create())
+      .setMeta("clearBlockSelection", true);
+    tr.setSelection(TextSelection.create(tr.doc, at + 1));
+    view.dispatch(tr.scrollIntoView());
+    view.focus();
+  };
+
+  const insertLineAroundColumns = (columnsPos: number, above: boolean) => {
+    if (editor.isDestroyed || !editor.isEditable) return;
+    const columns = editor.state.doc.nodeAt(columnsPos);
+    if (columns?.type.name !== "columns") return;
+    insertEmptyLine(columnsPos, columns, above);
+  };
+
   if (target.mode === "group") {
     const count = target.positions.length;
+
+    const insertLineGroup = (above: boolean) => {
+      const positions = getSelectedBlockPositions(editor.state);
+      if (positions.length === 0) return;
+      const edgePos = above ? positions[0] : positions[positions.length - 1];
+      const edgeNode = editor.state.doc.nodeAt(edgePos);
+      if (!edgeNode) return;
+      insertEmptyLine(edgePos, edgeNode, above);
+    };
 
     const removeGroup = () => {
       deleteSelectedBlocks(editor.view);
@@ -740,22 +857,45 @@ function BlockActionMenu({
       );
     };
 
+    const groupColumnsTarget = resolveColumnsTarget(
+      editor.state,
+      target.positions,
+    );
+
     return (
       <DropdownMenuContent
         align="start"
         side="bottom"
         className="w-52"
         onKeyDown={(event) => {
-          if (event.key !== "Backspace" && event.key !== "Delete") return;
-          event.preventDefault();
-          removeGroup();
-          onClose();
+          if (event.key === "Backspace" || event.key === "Delete") {
+            event.preventDefault();
+            removeGroup();
+            onClose();
+          } else if (
+            (event.metaKey || event.ctrlKey) &&
+            !event.altKey &&
+            !event.shiftKey &&
+            shortcutKey(event.nativeEvent) === "d"
+          ) {
+            event.preventDefault();
+            duplicateGroup();
+            onClose();
+          }
         }}
       >
         <DropdownMenuLabel>{count} blocks selected</DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => insertLineGroup(true)}>
+          <ArrowUpToLine /> Insert line above
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => insertLineGroup(false)}>
+          <ArrowDownToLine /> Insert line below
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={duplicateGroup}>
           <Copy /> Duplicate
+          <DropdownMenuShortcut>{shortcut("Mod+D").label}</DropdownMenuShortcut>
         </DropdownMenuItem>
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>
@@ -776,6 +916,51 @@ function BlockActionMenu({
           </DropdownMenuSubContent>
         </DropdownMenuSub>
         <DropdownMenuSub>
+          <DropdownMenuSubTrigger disabled={!groupColumnsTarget}>
+            <Columns2 /> Columns
+          </DropdownMenuSubTrigger>
+          <DropdownMenuSubContent className="w-52">
+            {COLUMN_COUNTS.map((colCount) => {
+              const current = groupColumnsTarget?.currentCount === colCount;
+              return (
+                <DropdownMenuItem
+                  key={colCount}
+                  disabled={current}
+                  onSelect={() =>
+                    applyColumnCount(
+                      editor,
+                      colCount,
+                      getSelectedBlockPositions(editor.state),
+                    )
+                  }
+                >
+                  {colCount === 1 ? "1 column" : `${colCount} columns`}
+                  {current && <Check className="ml-auto size-4" />}
+                </DropdownMenuItem>
+              );
+            })}
+            {groupColumnsTarget?.kind === "columns" && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onSelect={() =>
+                    insertLineAroundColumns(groupColumnsTarget.pos, true)
+                  }
+                >
+                  <ArrowUpToLine /> Insert line above columns
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onSelect={() =>
+                    insertLineAroundColumns(groupColumnsTarget.pos, false)
+                  }
+                >
+                  <ArrowDownToLine /> Insert line below columns
+                </DropdownMenuItem>
+              </>
+            )}
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+        <DropdownMenuSub>
           <DropdownMenuSubTrigger disabled={otherBooks.length === 0}>
             <ArrowRightLeft /> Move to
           </DropdownMenuSubTrigger>
@@ -790,7 +975,7 @@ function BlockActionMenu({
                       key={note.id}
                       onSelect={() => void moveGroupTo(note)}
                     >
-                      {note.icon && <span aria-hidden="true">{note.icon}</span>}
+                      <NoteIconView icon={note.icon} />
                       <span className="truncate">
                         {note.title.trim() || "Untitled"}
                       </span>
@@ -908,24 +1093,19 @@ function BlockActionMenu({
     }
   }
   if (node.type.name === "columns") columnsPos = pos;
+  const columnsNode =
+    columnsPos !== null ? editor.state.doc.nodeAt(columnsPos) : null;
+  const columnsTarget =
+    columnsPos !== null && columnsNode?.type.name === "columns"
+      ? ({
+          kind: "columns",
+          pos: columnsPos,
+          currentCount: columnsNode.childCount,
+        } as const)
+      : null;
   const topLevel = $pos.depth === 0 && columnsPos === null;
   const sideBySide = () => {
     if (stillThere()) editor.chain().focus().setSideBySide(pos).run();
-  };
-  const unwrapColumns = () => {
-    if (!stillThere() || columnsPos === null) return;
-    const columns = editor.state.doc.nodeAt(columnsPos);
-    if (columns?.type.name !== "columns") return;
-    const blocks: PMNode[] = [];
-    columns.forEach((column) => column.forEach((block) => blocks.push(block)));
-    editor.view.dispatch(
-      editor.state.tr.replaceWith(
-        columnsPos,
-        columnsPos + columns.nodeSize,
-        blocks,
-      ),
-    );
-    editor.commands.focus();
   };
 
   return (
@@ -933,16 +1113,42 @@ function BlockActionMenu({
       align="start"
       side="bottom"
       className="w-52"
-      // Backspace or Delete while the menu is open deletes the block, like the Delete item.
+      // Backspace/Delete deletes and Mod+D duplicates while the menu is open.
       onKeyDown={(event) => {
-        if (event.key !== "Backspace" && event.key !== "Delete") return;
-        event.preventDefault();
-        remove();
-        onClose();
+        if (event.key === "Backspace" || event.key === "Delete") {
+          event.preventDefault();
+          remove();
+          onClose();
+        } else if (
+          (event.metaKey || event.ctrlKey) &&
+          !event.altKey &&
+          !event.shiftKey &&
+          shortcutKey(event.nativeEvent) === "d"
+        ) {
+          event.preventDefault();
+          duplicate();
+          onClose();
+        }
       }}
     >
+      <DropdownMenuItem
+        onSelect={() => {
+          if (stillThere()) insertEmptyLine(pos, node, true);
+        }}
+      >
+        <ArrowUpToLine /> Insert line above
+      </DropdownMenuItem>
+      <DropdownMenuItem
+        onSelect={() => {
+          if (stillThere()) insertEmptyLine(pos, node, false);
+        }}
+      >
+        <ArrowDownToLine /> Insert line below
+      </DropdownMenuItem>
+      <DropdownMenuSeparator />
       <DropdownMenuItem onSelect={duplicate}>
         <Copy /> Duplicate
+        <DropdownMenuShortcut>{shortcut("Mod+D").label}</DropdownMenuShortcut>
       </DropdownMenuItem>
       {canTurnInto && (
         <DropdownMenuSub>
@@ -992,7 +1198,7 @@ function BlockActionMenu({
                     key={note.id}
                     onSelect={() => void moveTo(note)}
                   >
-                    {note.icon && <span aria-hidden="true">{note.icon}</span>}
+                    <NoteIconView icon={note.icon} />
                     <span className="truncate">
                       {note.title.trim() || "Untitled"}
                     </span>
@@ -1003,10 +1209,49 @@ function BlockActionMenu({
           ))}
         </DropdownMenuSubContent>
       </DropdownMenuSub>
-      {columnsPos !== null && (
-        <DropdownMenuItem onSelect={unwrapColumns}>
-          <Rows2 /> Unwrap columns
-        </DropdownMenuItem>
+      {columnsTarget && (
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger>
+            <Columns2 /> Columns
+          </DropdownMenuSubTrigger>
+          <DropdownMenuSubContent className="w-52">
+            {COLUMN_COUNTS.map((colCount) => {
+              const current = columnsTarget.currentCount === colCount;
+              return (
+                <DropdownMenuItem
+                  key={colCount}
+                  disabled={current}
+                  onSelect={() => {
+                    if (!stillThere()) return;
+                    applyColumnCount(editor, colCount, [], columnsTarget);
+                  }}
+                >
+                  {colCount === 1 ? "1 column" : `${colCount} columns`}
+                  {current && <Check className="ml-auto size-4" />}
+                </DropdownMenuItem>
+              );
+            })}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onSelect={() => {
+                if (stillThere()) {
+                  insertLineAroundColumns(columnsTarget.pos, true);
+                }
+              }}
+            >
+              <ArrowUpToLine /> Insert line above columns
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() => {
+                if (stillThere()) {
+                  insertLineAroundColumns(columnsTarget.pos, false);
+                }
+              }}
+            >
+              <ArrowDownToLine /> Insert line below columns
+            </DropdownMenuItem>
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
       )}
       {topLevel && (
         <DropdownMenuItem onSelect={sideBySide}>

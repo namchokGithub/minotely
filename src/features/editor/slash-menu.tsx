@@ -33,10 +33,12 @@ export function SlashMenu({ store }: { store: SlashMenuStore }) {
       aria-label="Blocks"
       // Keep focus in the editor so typing keeps filtering.
       onMouseDown={(event) => event.preventDefault()}
-      className="fixed z-50 overflow-y-auto rounded-lg border bg-popover p-1 text-sm text-popover-foreground shadow-md"
+      className="motion-pop fixed z-50 overflow-y-auto rounded-lg border bg-popover p-1 text-sm text-popover-foreground shadow-md"
       style={{
         left,
         width: MENU_WIDTH,
+        // Grows from the line it opens beside (D84).
+        transformOrigin: below ? "top left" : "bottom left",
         maxHeight: MENU_MAX_HEIGHT,
         ...(below
           ? { top: rect.bottom + 6 }

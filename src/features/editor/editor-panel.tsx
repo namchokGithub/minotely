@@ -10,6 +10,7 @@ import {
 import { Spinner } from "@/components/spinner";
 import { Link } from "react-router";
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
+import { TextSelection } from "@tiptap/pm/state";
 import { toast } from "sonner";
 import {
   AlertCircle,
@@ -26,8 +27,10 @@ import {
   LockOpen,
   Pin,
   PinOff,
+  RefreshCw,
   Search,
   ShieldCheck,
+  Star,
   Eye,
   EyeOff,
   Image as ImageIcon,
@@ -51,10 +54,13 @@ import {
   setNoteCover,
   setNoteLocked,
   setNotePinned,
+  setNoteStarred,
   useAllNotes,
   useNotes,
 } from "@/features/notes/api";
 import type { Note, NoteContentFields } from "@/features/notes/types";
+import { pulseNotesLayout } from "@/features/notes/layout-motion";
+import { prefersReducedMotion } from "@/lib/motion";
 import { AppearanceItems, AppearanceMenu } from "./appearance-menu";
 import { ZoomControl } from "./zoom-control";
 import { toZoom } from "./page-zoom";
@@ -69,13 +75,16 @@ import {
   uploadStorage,
   withoutUploads,
 } from "./image-upload";
-import { SecretLocked } from "@/features/vault/secret-locked";
+import { SecretLocked, SecretOpening } from "@/features/vault/secret-locked";
 import { copySelectionAsMarkdown } from "./copy-markdown";
 import { parsePastedMarkdown } from "./paste-markdown";
 import { usePageBackground, type PageBackground } from "./page-background";
 import { BackgroundLayer } from "./framed-image";
+import { useImageLoad } from "@/features/images/use-image-load";
+import { httpsUrl } from "@/features/notes/note-background";
 import { CoverBanner } from "./cover-banner";
 import { askCoverUrl } from "./cover-request";
+import { withViewTransition } from "@/lib/motion";
 import type { NoteCover } from "@/features/notes/note-cover";
 import { PAGE_WIDTHS } from "./page-width";
 import { usePreviewHidden, useUiStore } from "@/stores/ui-store";
@@ -83,9 +92,11 @@ import { AppContextMenu } from "@/components/app-context-menu";
 import { contextKit } from "@/components/menu-kit";
 import {
   findShortcut,
+  isMac,
   isMarkdownCopyShortcut,
   isSaveShortcut,
   shortcut,
+  shortcutKey,
 } from "@/lib/shortcuts";
 import { EditorContextItems } from "./editor-context-menu";
 import { EditorToolbar } from "./editor-toolbar";
@@ -111,7 +122,7 @@ import { DocumentOutline } from "./document-outline";
 import { BlockControls } from "./block-controls";
 import { TableControls } from "./table-controls";
 import { BlockDragDrop } from "./block-drag";
-import { BlockSelection } from "./block-selection";
+import { BlockSelection, moveSelectionToPoint } from "./block-selection";
 import { GhostSuggest, setGhostSuggestEnabled } from "./ghost-suggest";
 import {
   loadWordStats,
@@ -129,7 +140,7 @@ import { ImageToolbar } from "./image-toolbar";
 import { SuggestionBar } from "./suggestion-bar";
 import { SlashCommand, SlashMenuStore, type SlashItem } from "./slash-command";
 import { SlashMenu } from "./slash-menu";
-import { TagEditor } from "./tag-editor";
+import { NoteProperties } from "./note-properties";
 import { editorExtensions, parseContent } from "./extensions";
 import {
   useAutoSave,
@@ -146,6 +157,7 @@ import {
   noteToMarkdown,
   plainTextOf,
 } from "@/features/data/markdown";
+import { NoteIconView } from "@/features/notes/note-icon-view";
 
 type EditorPanelProps = {
   bookId: string | undefined;
@@ -157,6 +169,25 @@ const spellingExtensions = [...editorExtensions, NoteSpellcheck];
 export function EditorPanel({ bookId, noteId }: EditorPanelProps) {
   const notes = useNotes(bookId);
   const note = notes.data?.find((n) => n.id === noteId);
+  const isSecretLocked = Boolean(note?.secret && note.secret.status !== "open");
+  // Secret page just unlocked here: its cover swings open over the page (D84).
+  const [opening, setOpening] = useState<string | null>(null);
+  const endOpening = useCallback(() => setOpening(null), []);
+  // Leaving the note mid-animation clears it so returning later never replays it.
+  if (opening !== null && opening !== noteId) setOpening(null);
+
+  useEffect(() => {
+    if (!note) {
+      document.title = "Minotely";
+    } else if (isSecretLocked) {
+      document.title = "Minotely | Secret page";
+    } else {
+      document.title = `Minotely | ${note.title.trim() || "Untitled"}`;
+    }
+    return () => {
+      document.title = "Minotely";
+    };
+  }, [note, isSecretLocked]);
 
   let body: ReactNode;
   if (!noteId) body = <PanelMessage>Select a note.</PanelMessage>;
@@ -169,12 +200,21 @@ export function EditorPanel({ bookId, noteId }: EditorPanelProps) {
         key={note.id}
         noteId={note.id}
         failed={note.secret.status === "failed"}
+        onUnlocked={() => {
+          if (!prefersReducedMotion()) setOpening(note.id);
+        }}
       />
     );
   } else body = <DraftLoader key={note.id} note={note} />;
 
   return (
-    <div className="flex h-full flex-col">
+    <div
+      className={cn(
+        "flex h-full flex-col",
+        // Only while the cover shows, so nothing else is positioned against this.
+        opening !== null && opening === noteId && "relative",
+      )}
+    >
       {bookId && (
         <div className="flex h-14 shrink-0 items-center gap-1 px-2 md:hidden">
           <Button variant="ghost" size="icon-sm" asChild>
@@ -184,13 +224,24 @@ export function EditorPanel({ bookId, noteId }: EditorPanelProps) {
           </Button>
           {note && (
             <h2 className="min-w-0 flex-1 truncate px-1 font-semibold">
-              {note.icon && <span aria-hidden="true">{note.icon} </span>}
+              <NoteIconView icon={note.icon} className="mr-[0.3em]" />
               {note.title.trim() || "Untitled"}
             </h2>
           )}
         </div>
       )}
       {body}
+      {/* After `body`, so the editor keeps its place while the cover is shown. */}
+      {opening !== null && opening === noteId && (
+        <SecretOpening
+          onDone={endOpening}
+          className={cn(
+            "inset-x-0 bottom-0",
+            // Below the phone header, so the cover sits where the locked card was.
+            bookId ? "top-14 md:top-0" : "top-0",
+          )}
+        />
+      )}
     </div>
   );
 }
@@ -238,6 +289,9 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     plainText: initial.plainText,
   });
   const [title, setTitle] = useState(initial.title);
+  useEffect(() => {
+    document.title = `Minotely | ${title.trim() || "Untitled"}`;
+  }, [title]);
   const [mode, setMode] = useState<"wysiwyg" | "markdown">("wysiwyg");
   const [rawMarkdown, setRawMarkdown] = useState("");
   const [spellcheck, setSpellcheck] = useState<NoteSpellcheckController | null>(
@@ -250,7 +304,10 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     null,
   );
   const rawTextarea = useRef<HTMLTextAreaElement>(null);
+  const pagePointerDown = useRef<{ x: number; y: number } | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [pinPopped, setPinPopped] = useState(false);
+  const [starPopped, setStarPopped] = useState(false);
   const [find, setFind] = useState<FindState>(INITIAL_FIND);
   const updateFind = useCallback(
     (patch: Partial<FindState>) => setFind((f) => ({ ...f, ...patch })),
@@ -278,6 +335,10 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
       ? backgroundDraft.value
       : note.background;
   const shownBackground = noteBackground ?? deviceBackground;
+  const backgroundImage = httpsUrl(shownBackground.imageUrl);
+  const backgroundLoad = useImageLoad(backgroundImage ?? "", {
+    probe: backgroundImage !== null,
+  });
   const pendingBackground = useRef<{
     timer: ReturnType<typeof setTimeout>;
     value: PageBackground | null;
@@ -328,10 +389,23 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     coverRequested.current = true;
   };
   const saveCover = (cover: NoteCover | null) => {
-    setNoteCover(uid, note.id, cover).catch((error: unknown) => {
-      console.error("Saving the cover failed", error);
-      toast.error("Could not save the cover");
-    });
+    // The cover crossfades in or out; the text below moves at once (D84).
+    withViewTransition(
+      () =>
+        void setNoteCover(uid, note.id, cover).catch((error: unknown) => {
+          console.error("Saving the cover failed", error);
+          toast.error("Could not save the cover");
+        }),
+      {
+        kind: "paper",
+        settled: () => {
+          const shown = document.querySelector<HTMLElement>(".note-cover");
+          return cover
+            ? shown?.dataset.coverUrl === cover.imageUrl
+            : shown === null;
+        },
+      },
+    );
   };
   const askCover = () => {
     void askCoverUrl(note.cover).then((cover) => cover && saveCover(cover));
@@ -585,6 +659,38 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [saveNow]);
 
+  // Mod+Shift+P pins/unpins and Mod+Shift+L locks/unlocks the currently open note.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const mod = isMac ? event.metaKey : event.ctrlKey;
+      if (!mod || !event.shiftKey || event.altKey) return;
+      if (
+        event.target instanceof Element &&
+        event.target.closest('[role="dialog"], [role="alertdialog"]')
+      ) {
+        return;
+      }
+      const key = shortcutKey(event);
+      if (key === "p") {
+        event.preventDefault();
+        if (!allowAction(`pin:${note.id}`, TOGGLE_GAP_MS)) return;
+        setPinPopped(true);
+        pulseNotesLayout();
+        setNotePinned(uid, note.id, !note.isPinned).catch((error) =>
+          console.error("Pin failed", error),
+        );
+      } else if (key === "l") {
+        event.preventDefault();
+        if (!allowAction(`lock:${note.id}`, TOGGLE_GAP_MS)) return;
+        setNoteLocked(uid, note.id, !note.isLocked).catch((error) =>
+          console.error("Lock failed", error),
+        );
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [uid, note.id, note.isPinned, note.isLocked]);
+
   /**
    * Find in note (D59): opens the bar; a selection within one line becomes the
    * search. Raw Markdown keeps the browser's own find.
@@ -814,7 +920,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   };
 
   return (
-    <div className="flex min-h-0 flex-1 animate-in flex-col duration-200 fade-in-0">
+    <div className="motion-fade flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 items-center gap-2 border-b px-2 py-1.5 sm:px-3">
         <div className="min-w-0 flex-1 overflow-x-auto">
           {mode === "wysiwyg" && !previewHidden && (
@@ -855,13 +961,49 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
           className="shrink-0"
           aria-pressed={note.isPinned}
           aria-label={note.isPinned ? "Unpin note" : "Pin note"}
-          title={note.isPinned ? "Unpin note" : "Pin note"}
-          onClick={() =>
-            allowAction(`pin:${note.id}`, TOGGLE_GAP_MS) &&
-            setNotePinned(uid, note.id, !note.isPinned).catch(logError("Pin"))
-          }
+          title={`${note.isPinned ? "Unpin note" : "Pin note"} (${shortcut("Mod+Shift+P").label})`}
+          onClick={() => {
+            if (!allowAction(`pin:${note.id}`, TOGGLE_GAP_MS)) return;
+            setPinPopped(true);
+            // Its row in the Notes column slides to its new place (D84).
+            pulseNotesLayout();
+            setNotePinned(uid, note.id, !note.isPinned).catch(logError("Pin"));
+          }}
         >
-          {note.isPinned ? <PinOff /> : <Pin />}
+          {/* Pops when pinned or unpinned from here (D84), not when a note opens. */}
+          <span
+            key={String(note.isPinned)}
+            className={cn("flex", pinPopped && "motion-icon-pop")}
+          >
+            {note.isPinned ? <PinOff /> : <Pin />}
+          </span>
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="shrink-0"
+          aria-pressed={note.isStarred}
+          aria-label={note.isStarred ? "Remove from Starred" : "Add to Starred"}
+          title={note.isStarred ? "Remove from Starred" : "Add to Starred"}
+          onClick={() => {
+            if (!allowAction(`star:${note.id}`, TOGGLE_GAP_MS)) return;
+            setStarPopped(true);
+            // In Starred the row arrives or folds away (D84, D88).
+            pulseNotesLayout();
+            setNoteStarred(uid, note.id, !note.isStarred).catch(
+              logError("Star"),
+            );
+          }}
+        >
+          {/* Pops when starred or unstarred from here (D84), not when a note opens. */}
+          <span
+            key={String(note.isStarred)}
+            className={cn("flex", starPopped && "motion-icon-pop")}
+          >
+            <Star
+              className={cn(note.isStarred && "fill-amber-400 text-amber-400")}
+            />
+          </span>
         </Button>
         {note.secret && (
           // Status only (D72): Make secret / Remove secret are in the note's menus.
@@ -883,7 +1025,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
           )}
           aria-pressed={note.isLocked}
           aria-label={note.isLocked ? "Unlock note" : "Lock note"}
-          title={note.isLocked ? "Unlock note" : "Lock note (read-only)"}
+          title={`${note.isLocked ? "Unlock note" : "Lock note (read-only)"} (${shortcut("Mod+Shift+L").label})`}
           onClick={() =>
             setNoteLocked(uid, note.id, !note.isLocked).catch(logError("Lock"))
           }
@@ -932,7 +1074,13 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
 
       {/* Background around the page (D43): a fixed layer behind the scrolling page. */}
       <div className="relative flex min-h-0 flex-1 flex-col">
-        <BackgroundLayer background={shownBackground} />
+        <BackgroundLayer
+          background={shownBackground}
+          load={{
+            src: backgroundLoad.src,
+            loaded: backgroundLoad.status === "loaded",
+          }}
+        />
         {/* Right-click on the background around the page: the appearance menu (D26, D43). */}
         <AppContextMenu
           label="Page appearance"
@@ -998,6 +1146,81 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
               onContextMenu={(event) => event.stopPropagation()}
               onPointerDown={(event) => {
                 if (event.pointerType !== "mouse") event.stopPropagation();
+                pagePointerDown.current =
+                  event.button === 0
+                    ? { x: event.clientX, y: event.clientY }
+                    : null;
+              }}
+              onClick={(event) => {
+                const down = pagePointerDown.current;
+                pagePointerDown.current = null;
+                if (
+                  !event.nativeEvent.isTrusted ||
+                  event.defaultPrevented ||
+                  previewHidden ||
+                  note.isLocked ||
+                  event.shiftKey ||
+                  event.metaKey ||
+                  event.ctrlKey ||
+                  event.altKey
+                ) {
+                  return;
+                }
+                if (
+                  down &&
+                  Math.hypot(event.clientX - down.x, event.clientY - down.y) >=
+                    4
+                ) {
+                  return;
+                }
+                if (
+                  event.target instanceof Element &&
+                  event.target.closest(
+                    'button, input, textarea, select, a, [role="menu"], [role="dialog"], [data-block-controls], [data-block-selection-bar], [data-table-controls], [data-floating-toolbar], [data-radix-popper-content-wrapper]',
+                  )
+                ) {
+                  return;
+                }
+                const selection = window.getSelection();
+                if (selection && !selection.isCollapsed) return;
+
+                if (mode === "markdown") {
+                  const area = rawTextarea.current;
+                  if (!area) return;
+                  if (event.clientY <= area.getBoundingClientRect().bottom + 4)
+                    return;
+                  area.focus();
+                  const end = area.value.length;
+                  area.setSelectionRange(end, end);
+                  return;
+                }
+
+                if (!editor.isEditable) return;
+                const view = editor.view;
+                const lastEl = view.dom.lastElementChild;
+                const lastBottom = lastEl
+                  ? lastEl.getBoundingClientRect().bottom
+                  : view.dom.getBoundingClientRect().top;
+                if (event.clientY <= lastBottom + 4) return;
+
+                const { state } = view;
+                const endPos = state.doc.content.size;
+                if (state.doc.lastChild?.type.name === "paragraph") {
+                  const tr = state.tr
+                    .setSelection(
+                      TextSelection.near(state.doc.resolve(endPos), -1),
+                    )
+                    .scrollIntoView();
+                  view.dispatch(tr);
+                } else {
+                  const tr = state.tr.insert(
+                    endPos,
+                    state.schema.nodes.paragraph.create(),
+                  );
+                  tr.setSelection(TextSelection.create(tr.doc, endPos + 1));
+                  view.dispatch(tr.scrollIntoView());
+                }
+                view.focus();
               }}
               // Page width preset (D45); the page still shrinks to fit a narrower editor.
               style={
@@ -1028,6 +1251,18 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                   onChange={saveCover}
                 />
               )}
+              {note.cover && note.icon && (
+                <div className="note-cover-icon">
+                  <NoteIconPicker
+                    uid={uid}
+                    noteId={note.id}
+                    icon={note.icon}
+                    title={title}
+                    readOnly={note.isLocked}
+                    variant="cover"
+                  />
+                </div>
+              )}
               <PageBreadcrumb note={note} notes={bookNotes} />
               {/* Icon and title (D46). Lined paper sizes this row in CSS (D40). */}
               <div className="note-title-row group/title relative mb-2 flex items-center gap-2">
@@ -1042,12 +1277,15 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                     <ImageIcon /> Add cover
                   </Button>
                 )}
-                <NoteIconPicker
-                  uid={uid}
-                  noteId={note.id}
-                  icon={note.icon}
-                  readOnly={note.isLocked}
-                />
+                {!(note.cover && note.icon) && (
+                  <NoteIconPicker
+                    uid={uid}
+                    noteId={note.id}
+                    icon={note.icon}
+                    title={title}
+                    readOnly={note.isLocked}
+                  />
+                )}
                 <input
                   value={title}
                   placeholder="Untitled"
@@ -1073,12 +1311,13 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                 />
               </div>
               {previewHidden && <PreviewSkeleton />}
+              {/* Fades back in when shown again (D84): `hidden` restarts the animation. */}
               {/* Kept mounted while hidden, so the editor and its unsaved state stay. */}
-              <div className="note-body" hidden={previewHidden}>
-                <TagEditor note={note} readOnly={note.isLocked} />
+              <div className="note-body motion-fade" hidden={previewHidden}>
+                <NoteProperties note={note} readOnly={note.isLocked} />
                 {mode === "markdown" ? (
                   <>
-                    <p className="mb-3 text-xs text-muted-foreground">
+                    <p className="motion-fade mb-3 text-xs text-muted-foreground">
                       Editing Markdown may remove text colors and custom
                       highlights.
                     </p>
@@ -1089,7 +1328,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                       readOnly={note.isLocked}
                       aria-label="Raw Markdown content"
                       spellCheck={false}
-                      className="min-h-[50vh] w-full resize-none overflow-hidden border-0 bg-transparent p-0 font-mono text-sm leading-6 shadow-none outline-none placeholder:text-muted-foreground/60 focus-visible:ring-0"
+                      className="motion-fade min-h-[50vh] w-full resize-none overflow-hidden border-0 bg-transparent p-0 font-mono text-sm leading-6 shadow-none outline-none placeholder:text-muted-foreground/60 focus-visible:ring-0"
                       placeholder="Write Markdown…"
                     />
                   </>
@@ -1125,6 +1364,13 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                     >
                       <div
                         onContextMenuCapture={(event) => {
+                          if (event.clientX !== 0 || event.clientY !== 0) {
+                            moveSelectionToPoint(
+                              editor.view,
+                              event.clientX,
+                              event.clientY,
+                            );
+                          }
                           if (!spellcheck || !spellcheckEnabled) {
                             setSpellingTarget(null);
                             return;
@@ -1141,7 +1387,11 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                           );
                         }}
                       >
-                        <EditorContent editor={editor} />
+                        {/* Fades in on switching back from Markdown (D84). */}
+                        <EditorContent
+                          editor={editor}
+                          className="motion-fade"
+                        />
                       </div>
                     </AppContextMenu>
                     <LinkBubble editor={editor} />
@@ -1167,6 +1417,17 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
             </div>
           </div>
         </AppContextMenu>
+        {/* A slow or broken background image (D90): a small chip, clear of the page text. */}
+        {backgroundImage && backgroundLoad.showReload && (
+          <div className="motion-fade absolute bottom-3 left-3 z-20 flex items-center gap-2 rounded-lg bg-popover/95 py-1 pr-1 pl-2.5 text-xs text-popover-foreground shadow-md">
+            {backgroundLoad.status === "failed"
+              ? "Could not load background"
+              : "Background is slow"}
+            <Button variant="outline" size="xs" onClick={backgroundLoad.reload}>
+              <RefreshCw /> Reload
+            </Button>
+          </div>
+        )}
         {/* Table of Contents (D47): over the right edge of the editor area, not inside the page. */}
         {mode === "wysiwyg" && !previewHidden && (
           <DocumentOutline editor={editor} />
@@ -1248,7 +1509,18 @@ function SaveIndicator({ status }: { status: SaveStatus }) {
       aria-live="polite"
       className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground"
     >
-      {view?.icon}
+      {/* Each new status fades in; Synced pops its check (D84). */}
+      {view && (
+        <span
+          key={status}
+          className={cn(
+            "flex",
+            status === "synced" ? "motion-icon-pop" : "motion-fade",
+          )}
+        >
+          {view.icon}
+        </span>
+      )}
       {view && <span className="hidden sm:inline">{view.label}</span>}
     </span>
   );
@@ -1268,7 +1540,11 @@ const SKELETON_WIDTHS = [
 
 function PreviewSkeleton() {
   return (
-    <div role="img" aria-label="Preview hidden" className="grid gap-3 pt-4">
+    <div
+      role="img"
+      aria-label="Preview hidden"
+      className="motion-fade grid gap-3 pt-4"
+    >
       {SKELETON_WIDTHS.map((width, index) => (
         <span
           key={index}

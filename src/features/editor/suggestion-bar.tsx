@@ -59,7 +59,7 @@ export function SuggestionBar({ editor }: { editor: Editor }) {
       // Keep the editor focused (a blur would hide the suggestions).
       onMouseDown={(event) => event.preventDefault()}
       style={{ ...position, top: caret.top - GAP_PX }}
-      className="fixed z-50 flex max-w-[calc(100vw-1rem)] -translate-y-full items-center gap-0.5 rounded-md border bg-popover p-0.5 text-sm text-popover-foreground shadow-md"
+      className="motion-pop fixed z-50 flex max-w-[calc(100vw-1rem)] origin-bottom-left -translate-y-full items-center gap-0.5 rounded-md border bg-popover p-0.5 text-sm text-popover-foreground shadow-md"
     >
       {suggestion.items.map((item, index) => (
         <button

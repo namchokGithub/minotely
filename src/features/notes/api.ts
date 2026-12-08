@@ -28,6 +28,12 @@ import { useSnapshotQuery } from "@/lib/use-snapshot-query";
 import { useUid } from "@/features/auth/auth-context";
 import { toNoteBackground, type NoteBackground } from "./note-background";
 import { toNoteCover, type NoteCover } from "./note-cover";
+import {
+  toNotePriority,
+  toNoteStatus,
+  type NotePriority,
+  type NoteStatus,
+} from "./note-properties";
 import { toNoteIcon } from "./note-icon";
 import { isFontFamily, type FontFamily } from "@/features/settings/fonts";
 import { excludeFromWords } from "@/features/editor/word-stats";
@@ -69,7 +75,12 @@ export function toNote(snap: QueryDocumentSnapshot): Note {
     content: secret ? EMPTY_DOC : (data.content ?? EMPTY_DOC),
     plainText: secret ? "" : (data.plainText ?? ""),
     tags: data.tags ?? [],
+    // Notes without page properties have no `status` / `priority` (D89).
+    status: toNoteStatus(data.status),
+    priority: toNotePriority(data.priority),
     isPinned: data.isPinned ?? false,
+    // Notes never starred have no `isStarred` (D88).
+    isStarred: data.isStarred === true,
     isLocked: data.isLocked ?? false,
     paperStyle: data.paperStyle ?? "plain",
     // Notes without their own background have no `background` (D65).
@@ -318,8 +329,36 @@ export function setNotePinned(uid: string, noteId: string, isPinned: boolean) {
   return updateDoc(doc(notesCol(uid), noteId), { isPinned });
 }
 
+/**
+ * Adds the note to Starred or takes it out (D88). Like pin, it keeps
+ * `updatedAt`, so the note stays where it is in lists sorted by Updated.
+ */
+export function setNoteStarred(
+  uid: string,
+  noteId: string,
+  isStarred: boolean,
+) {
+  return updateDoc(doc(notesCol(uid), noteId), { isStarred });
+}
+
 export function setNoteLocked(uid: string, noteId: string, isLocked: boolean) {
   return updateDoc(doc(notesCol(uid), noteId), { isLocked });
+}
+
+/**
+ * Sets the page status or priority, or removes it with null (D89). Like tags,
+ * it counts as an edit and bumps `updatedAt`.
+ */
+export function setNoteProperty(
+  uid: string,
+  noteId: string,
+  property: { status: NoteStatus | null } | { priority: NotePriority | null },
+) {
+  const [key, value] = Object.entries(property)[0];
+  return updateDoc(doc(notesCol(uid), noteId), {
+    [key]: value ?? deleteField(),
+    updatedAt: serverTimestamp(),
+  });
 }
 
 export function setNoteTags(uid: string, noteId: string, tags: string[]) {

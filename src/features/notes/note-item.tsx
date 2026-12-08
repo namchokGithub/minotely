@@ -3,6 +3,15 @@ import { useDraggable } from "@dnd-kit/core";
 import { toast } from "sonner";
 import { noteDragId, type DragData } from "@/app/dnd-ids";
 import { NavLink, useNavigate } from "react-router";
+import { motion } from "motion/react";
+import { SPRING_CALM } from "@/lib/motion";
+import {
+  ROW_VARIANTS,
+  rowStates,
+  STILL_ROW,
+  type RowMotion,
+} from "./tree-motion";
+import { pulseNotesLayout } from "./layout-motion";
 import {
   ArrowDown,
   ArrowUp,
@@ -20,6 +29,8 @@ import {
   PinOff,
   Shield,
   ShieldOff,
+  Star,
+  StarOff,
   Trash2,
 } from "lucide-react";
 import { AppContextMenu } from "@/components/app-context-menu";
@@ -41,6 +52,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { allowAction, CREATE_GAP_MS, TOGGLE_GAP_MS } from "@/lib/action-gate";
+import { shortcut } from "@/lib/shortcuts";
 import { cn } from "@/lib/utils";
 import { useRouteIds } from "@/app/use-route-ids";
 import { useUid } from "@/features/auth/auth-context";
@@ -59,6 +71,7 @@ import {
   setNoteLocked,
   setNotePinned,
   setNoteSecret,
+  setNoteStarred,
   swapNoteOrder,
 } from "./api";
 import { getVaultKey } from "@/features/vault/vault-session";
@@ -76,6 +89,8 @@ import {
   effectiveParentId,
   moveIntoTargets,
 } from "./tree";
+import { NoteIconView } from "./note-icon-view";
+import { PriorityFlag, StatusChip } from "./status-chip";
 
 const dateFormat = new Intl.DateTimeFormat(undefined, {
   dateStyle: "medium",
@@ -105,6 +120,12 @@ type NoteItemProps = {
   reserveToggle?: boolean;
   /** Ancestors, shown under the title when the list is flat (tag filter). */
   path?: Note[];
+  /** Shown under the title instead of `path` (Starred: the book and ancestors, D88). */
+  context?: string;
+  /** Enter and leave (D84): moves only after the user acts on the list. */
+  rowMotion?: RowMotion;
+  /** Slide to a new place (pin, sort, view, reorder) while the list asks for it (D84). */
+  layout?: boolean;
 };
 
 export function NoteItem({
@@ -120,6 +141,9 @@ export function NoteItem({
   onToggle,
   reserveToggle = false,
   path = [],
+  context,
+  rowMotion = STILL_ROW,
+  layout = false,
 }: NoteItemProps) {
   const uid = useUid();
   const navigate = useNavigate();
@@ -149,6 +173,8 @@ export function NoteItem({
       ? "Locked"
       : note.plainText.trim().replace(/\s+/g, " ").slice(0, 300);
   const otherBooks = books.filter((b) => b.id !== note.bookId);
+  const pathText =
+    context ?? path.map((n) => n.title.trim() || "Untitled").join(" / ");
   const card = view !== "list";
 
   // Sub-pages (D49): structure is read from all live notes.
@@ -254,6 +280,7 @@ export function NoteItem({
     const activeInBranch =
       activeNoteId === note.id ||
       descendantsOf(note.id, allNotes).some((d) => d.id === activeNoteId);
+    pulseNotesLayout();
     deleteBranch(uid, note, allNotes).catch(logError("Delete note"));
     if (activeInBranch) navigate(`/books/${note.bookId}`);
   };
@@ -262,12 +289,14 @@ export function NoteItem({
   const menuItems = (k: MenuKit) => (
     <>
       <k.Item
-        onSelect={() =>
-          allowAction(`pin:${note.id}`, TOGGLE_GAP_MS) &&
+        onSelect={() => {
+          if (!allowAction(`pin:${note.id}`, TOGGLE_GAP_MS)) return;
+          // The row slides to its new place among pinned notes (D84).
+          pulseNotesLayout();
           setNotePinned(uid, note.id, !note.isPinned).catch(
             logError("Pin note"),
-          )
-        }
+          );
+        }}
       >
         {note.isPinned ? (
           <>
@@ -276,6 +305,29 @@ export function NoteItem({
         ) : (
           <>
             <Pin /> Pin
+          </>
+        )}
+        {activeNoteId === note.id && (
+          <k.Shortcut>{shortcut("Mod+Shift+P").label}</k.Shortcut>
+        )}
+      </k.Item>
+      <k.Item
+        onSelect={() => {
+          if (!allowAction(`star:${note.id}`, TOGGLE_GAP_MS)) return;
+          // In Starred the row folds away when unstarred (D84, D88).
+          pulseNotesLayout();
+          setNoteStarred(uid, note.id, !note.isStarred).catch(
+            logError("Star note"),
+          );
+        }}
+      >
+        {note.isStarred ? (
+          <>
+            <StarOff /> Remove from Starred
+          </>
+        ) : (
+          <>
+            <Star /> Add to Starred
           </>
         )}
       </k.Item>
@@ -294,6 +346,9 @@ export function NoteItem({
           <>
             <Lock /> Lock
           </>
+        )}
+        {activeNoteId === note.id && (
+          <k.Shortcut>{shortcut("Mod+Shift+L").label}</k.Shortcut>
         )}
       </k.Item>
       <k.Item onSelect={() => void toggleSecret()}>
@@ -349,7 +404,8 @@ export function NoteItem({
             onSelect={() =>
               previous &&
               allowAction("reorder", TOGGLE_GAP_MS) &&
-              swapNoteOrder(uid, note, previous).catch(logError("Reorder"))
+              (pulseNotesLayout(),
+              swapNoteOrder(uid, note, previous).catch(logError("Reorder")))
             }
           >
             <ArrowUp /> Move up
@@ -359,7 +415,8 @@ export function NoteItem({
             onSelect={() =>
               next &&
               allowAction("reorder", TOGGLE_GAP_MS) &&
-              swapNoteOrder(uid, note, next, "down").catch(logError("Reorder"))
+              (pulseNotesLayout(),
+              swapNoteOrder(uid, note, next, "down").catch(logError("Reorder")))
             }
           >
             <ArrowDown /> Move down
@@ -394,8 +451,14 @@ export function NoteItem({
 
   return (
     <AppContextMenu label={`Actions for ${title}`} menu={menuItems(contextKit)}>
-      <li
+      <motion.li
         ref={setNodeRef}
+        custom={rowMotion}
+        variants={ROW_VARIANTS}
+        // Position only: a resized card snaps to its size, so its text never stretches.
+        layout={layout && !isDragging ? "position" : false}
+        transition={{ layout: SPRING_CALM }}
+        {...rowStates(rowMotion.card)}
         className={cn("group relative", isDragging && "opacity-40")}
         style={
           {
@@ -422,7 +485,7 @@ export function NoteItem({
           >
             <ChevronRight
               className={cn(
-                "size-3.5 transition-transform duration-150 motion-reduce:transition-none",
+                "size-3.5 transition-transform duration-(--motion-base) ease-(--ease-spring) motion-reduce:transition-none",
                 !collapsed && "rotate-90",
               )}
             />
@@ -442,8 +505,8 @@ export function NoteItem({
             {view === "gallery" && <NoteCover note={note} />}
             <span className="grid min-w-0 flex-1 content-start gap-1 p-3">
               {view === "grid" && (
-                <span aria-hidden="true" className="h-6 text-lg leading-6">
-                  {note.icon}
+                <span className="h-6 text-lg leading-6">
+                  <NoteIconView icon={note.icon} />
                 </span>
               )}
               <span className="flex min-w-0 items-center gap-1.5 pr-6 text-sm font-medium">
@@ -452,9 +515,9 @@ export function NoteItem({
                   {title}
                 </span>
               </span>
-              {path.length > 0 && (
+              {pathText && (
                 <span className="truncate text-xs text-muted-foreground">
-                  {path.map((n) => n.title.trim() || "Untitled").join(" / ")}
+                  {pathText}
                 </span>
               )}
               {cardSnippet && (
@@ -473,6 +536,7 @@ export function NoteItem({
                 </span>
               )}
               <span className="mt-auto flex min-w-0 items-center gap-1.5 pt-1 text-xs text-muted-foreground">
+                <PageProperties note={note} />
                 <span className="truncate">
                   {dateFormat.format(note.updatedAt)}
                 </span>
@@ -497,11 +561,7 @@ export function NoteItem({
           >
             <span className="flex min-w-0 items-center gap-1.5 text-sm font-medium">
               <StatusIcons note={note} />
-              {note.icon && (
-                <span aria-hidden="true" className="shrink-0">
-                  {note.icon}
-                </span>
-              )}
+              <NoteIconView icon={note.icon} className="shrink-0" />
               <span className="truncate">{title}</span>
               {collapsed && childCount > 0 && (
                 <span className="shrink-0 text-xs font-normal text-muted-foreground">
@@ -509,9 +569,9 @@ export function NoteItem({
                 </span>
               )}
             </span>
-            {path.length > 0 && (
+            {pathText && (
               <span className="truncate text-xs text-muted-foreground">
-                {path.map((n) => n.title.trim() || "Untitled").join(" / ")}
+                {pathText}
               </span>
             )}
             {snippet && (
@@ -520,6 +580,7 @@ export function NoteItem({
               </span>
             )}
             <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+              <PageProperties note={note} />
               <span className="shrink-0">
                 {dateFormat.format(note.updatedAt)}
               </span>
@@ -580,7 +641,7 @@ export function NoteItem({
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
-      </li>
+      </motion.li>
     </AppContextMenu>
   );
 }
@@ -613,7 +674,7 @@ function MoveIntoItems({
           }
           onSelect={() => onPick(row.note.id)}
         >
-          {row.note.icon && <span aria-hidden="true">{row.note.icon}</span>}
+          <NoteIconView icon={row.note.icon} />
           <span className="truncate">
             {row.note.title.trim() || "Untitled"}
           </span>
@@ -623,9 +684,28 @@ function MoveIntoItems({
   );
 }
 
+/** Page status, and the priority when High or Urgent (D89), before the date. */
+function PageProperties({ note }: { note: Note }) {
+  return (
+    <>
+      {note.status && <StatusChip status={note.status} size="sm" />}
+      {(note.priority === "high" || note.priority === "urgent") && (
+        <PriorityFlag priority={note.priority} />
+      )}
+    </>
+  );
+}
+
 function StatusIcons({ note }: { note: Note }) {
   return (
     <>
+      {/* Starred (D88): only a star before the title; the note keeps its place. */}
+      {note.isStarred && (
+        <Star
+          className="size-3 shrink-0 fill-amber-400 text-amber-400"
+          aria-label="Starred"
+        />
+      )}
       {note.secret && (
         <Shield
           className="size-3 shrink-0 text-muted-foreground"
@@ -670,7 +750,7 @@ function NoteCover({ note }: { note: Note }) {
           aria-hidden="true"
           className="absolute bottom-1.5 left-2.5 flex size-9 items-center justify-center rounded-full bg-background text-xl leading-none shadow-xs ring-1 ring-border/50"
         >
-          {note.icon}
+          <NoteIconView icon={note.icon} />
         </span>
       )}
     </span>

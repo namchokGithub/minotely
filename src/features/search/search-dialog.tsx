@@ -12,6 +12,7 @@ import { useLocalEdits, withLocalEdits } from "@/features/notes/local-edits";
 import { pathOf } from "@/features/notes/tree";
 import { useUiStore } from "@/stores/ui-store";
 import { searchNotes } from "./search";
+import { NoteIconView } from "@/features/notes/note-icon-view";
 
 export function SearchDialog() {
   const open = useUiStore((state) => state.searchOpen);
@@ -69,9 +70,16 @@ function SearchBody({ onDone }: { onDone: () => void }) {
     onDone();
   };
 
+  const showEmpty =
+    input.trim() !== "" && results.length === 0 && !notes.isPending;
+  // Empty search: the input alone, without a divider over an empty list.
+  const showList = results.length > 0 || showEmpty;
+
   return (
     <div className="flex max-h-[70dvh] flex-col">
-      <div className="flex items-center gap-2 border-b px-3">
+      <div
+        className={cn("flex items-center gap-2 px-3", showList && "border-b")}
+      >
         <Search className="size-4 shrink-0 text-muted-foreground" />
         <input
           autoFocus
@@ -114,11 +122,11 @@ function SearchBody({ onDone }: { onDone: () => void }) {
 
       <ul
         id="search-results"
-        className="overflow-y-auto p-1"
+        className={cn("overflow-y-auto p-1", !showList && "hidden")}
         role="listbox"
         aria-label="Results"
       >
-        {input.trim() && results.length === 0 && !notes.isPending && (
+        {showEmpty && (
           <li className="px-3 py-6 text-center text-sm text-muted-foreground">
             No notes found.
           </li>
@@ -145,7 +153,7 @@ function SearchBody({ onDone }: { onDone: () => void }) {
                 <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
                   {book && <BookGlyph icon={book.icon} color={book.color} />}
                   <span className="truncate">
-                    {note.icon && <span aria-hidden="true">{note.icon} </span>}
+                    <NoteIconView icon={note.icon} className="mr-[0.3em]" />
                     {note.title.trim() || "Untitled"}
                   </span>
                 </span>

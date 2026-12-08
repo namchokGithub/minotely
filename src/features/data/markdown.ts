@@ -4,6 +4,7 @@ import { Node as PMNode } from "@tiptap/pm/model";
 import { editorExtensions, parseContent } from "@/features/editor/extensions";
 import { isCodeTheme } from "@/features/editor/code-theme";
 import { DEFAULT_INLINE_IMAGE_WIDTH } from "@/features/editor/inline-image";
+import { isLinkColor } from "@/features/editor/links";
 import type { Note, NoteContentFields } from "@/features/notes/types";
 
 let manager: MarkdownManager | null = null;
@@ -45,7 +46,8 @@ function needsHtml(node: JSONContent): boolean {
       (mark) =>
         (mark.type === "textStyle" &&
           Boolean(mark.attrs?.font || mark.attrs?.color)) ||
-        (mark.type === "highlight" && Boolean(mark.attrs?.color)),
+        (mark.type === "highlight" && Boolean(mark.attrs?.color)) ||
+        (mark.type === "link" && isLinkColor(mark.attrs?.color)),
     ) || (child.content ?? []).some(styled);
   return styled(node);
 }

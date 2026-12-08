@@ -29,8 +29,11 @@ export function TagEditor({
     void save([...note.tags, tag]);
   };
 
+  const hasTags = note.tags.length > 0;
+
+  // The Tags row of the note's Properties (D89); its divider is drawn there.
   return (
-    <div className="mb-6 flex flex-wrap items-center gap-1.5">
+    <div className="note-tags flex min-w-0 flex-wrap items-center gap-1.5">
       {note.tags.map((tag) => (
         <span
           key={tag}
@@ -52,7 +55,7 @@ export function TagEditor({
       {!readOnly && (
         <input
           value={input}
-          placeholder={note.tags.length ? "Add tag" : "Add tags…"}
+          placeholder={hasTags ? "Add tag" : "Add tags…"}
           aria-label="Add tag"
           maxLength={40}
           className="min-h-7 min-w-24 flex-1 bg-transparent py-0.5 text-base text-muted-foreground outline-none placeholder:text-muted-foreground/60 sm:text-xs"
@@ -62,15 +65,16 @@ export function TagEditor({
             if (event.key === "Enter" || event.key === ",") {
               event.preventDefault();
               add();
-            } else if (
-              event.key === "Backspace" &&
-              !input &&
-              note.tags.length > 0
-            ) {
+            } else if (event.key === "Backspace" && !input && hasTags) {
               void save(note.tags.slice(0, -1));
             }
           }}
         />
+      )}
+      {readOnly && !hasTags && (
+        <span className="note-prop-empty text-sm text-muted-foreground/60">
+          Empty
+        </span>
       )}
     </div>
   );

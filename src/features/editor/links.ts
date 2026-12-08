@@ -1,5 +1,32 @@
 import type { Editor } from "@tiptap/react";
 
+export const LINK_COLORS = [
+  { id: "yellow", label: "Yellow", value: "#fff200" },
+  { id: "blue", label: "Blue", value: "#3b82f6" },
+  { id: "green", label: "Green", value: "#22c55e" },
+  { id: "orange", label: "Orange", value: "#f97316" },
+  { id: "red", label: "Red", value: "#ef4444" },
+  { id: "purple", label: "Purple", value: "#a855f7" },
+  { id: "pink", label: "Pink", value: "#ec4899" },
+  { id: "gray", label: "Gray", value: "#71717a" },
+] as const;
+
+export type LinkColor = (typeof LINK_COLORS)[number]["id"];
+
+export const DEFAULT_LINK_COLOR: LinkColor = "yellow";
+
+export function isLinkColor(value: unknown): value is LinkColor {
+  return typeof value === "string" && LINK_COLORS.some((c) => c.id === value);
+}
+
+export function toLinkColor(value: unknown): LinkColor {
+  return isLinkColor(value) ? value : DEFAULT_LINK_COLOR;
+}
+
+export function linkColorHex(color: LinkColor): string {
+  return LINK_COLORS.find((c) => c.id === color)?.value ?? LINK_COLORS[0].value;
+}
+
 const SAFE_PROTOCOL = /^(https?:|mailto:|tel:)/i;
 
 /** "example.com" → "https://example.com"; keeps http(s), mailto and tel links; "" stays "". */

@@ -1,0 +1,212 @@
+/*
+ * Minotely motion system (D84): calm, fluid, a little playful — 80% elegance,
+ * 20% play. Every animation in the app takes its speed and curve from here
+ * (CSS) or from src/lib/motion.ts (Motion for React, View Transitions), which
+ * mirrors these values. Only transform, opacity and colors move; text in the
+ * editor never animates while writing.
+ */
+:root {
+  /* Speeds: hover and small state changes, most enter/exit, larger moves. */
+  --motion-fast: 120ms;
+  --motion-base: 180ms;
+  --motion-slow: 240ms;
+  /* Signature moments only (unlock, icon pop). */
+  --motion-signature: 400ms;
+
+  /* Calm: quick start, long soft landing. Used for nearly everything. */
+  --ease-calm: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Leaving: gentle start, quick finish, so what closes gets out of the way. */
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  /* Playful: a small overshoot (about 4%) that settles; for pops and menus. */
+  --ease-spring: linear(
+    0,
+    0.25 6%,
+    0.61 14%,
+    0.88 23%,
+    1.02 32%,
+    1.045 40%,
+    1.03 50%,
+    1.008 64%,
+    0.998 80%,
+    1
+  );
+}
+
+@keyframes motion-pop-in {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+@keyframes motion-pop-out {
+  to {
+    opacity: 0;
+    scale: 0.98;
+  }
+}
+@keyframes motion-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes motion-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes motion-icon-pop {
+  0% {
+    scale: 0.6;
+    rotate: -12deg;
+  }
+}
+/* List items that arrive: a short rise. */
+@keyframes motion-rise-in {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+/* Phone screens that go forward (in from the end) or back (in from the start). */
+@keyframes motion-slide-from-end {
+  from {
+    opacity: 0;
+    translate: 24px 0;
+  }
+}
+@keyframes motion-slide-from-start {
+  from {
+    opacity: 0;
+    translate: -24px 0;
+  }
+}
+/* Secret page unlock: the cover holds a moment, then swings open on its left edge. */
+@keyframes secret-cover-open {
+  0%,
+  20% {
+    transform: rotateY(0deg);
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotateY(-100deg);
+    opacity: 0;
+  }
+}
+@keyframes motion-check-draw {
+  from {
+    background-size:
+      100% 100%,
+      100% 100%;
+  }
+}
+
+/*
+ * Menus and popovers (one look everywhere): fade and scale from where they
+ * open. Radix menus and dialogs set data-state; Tiptap's bubble menus, the `/`
+ * menu and the suggestion bar are added to the page when shown, so the
+ * animation runs on entry. Uses `scale`, not `transform`, so it never fights
+ * positioning (`translate`, top/left).
+ */
+/* `backwards`, not `both`: a scale kept after the animation would make the
+   menu the containing block of its fixed submenu, and its overflow would clip it. */
+.motion-pop:not([data-state="closed"]) {
+  animation: motion-pop-in var(--motion-base) var(--ease-spring) backwards;
+}
+.motion-pop[data-state="closed"] {
+  animation: motion-pop-out var(--motion-fast) var(--ease-exit) forwards;
+}
+/* Overlays and content that only fades. */
+.motion-fade:not([data-state="closed"]) {
+  animation: motion-fade-in var(--motion-base) var(--ease-calm) backwards;
+}
+.motion-fade[data-state="closed"] {
+  animation: motion-fade-out var(--motion-fast) var(--ease-exit) forwards;
+}
+/* A list item that arrives; stagger with an inline animation-delay. */
+.motion-rise {
+  animation: motion-rise-in var(--motion-base) var(--ease-calm) backwards;
+}
+/* A phone screen shown after going forward or back; runs again each time it shows. */
+.motion-slide-forward {
+  animation: motion-slide-from-end var(--motion-slow) var(--ease-calm) backwards;
+}
+.motion-slide-back {
+  animation: motion-slide-from-start var(--motion-slow) var(--ease-calm)
+    backwards;
+}
+/* Conflict (D32): the side not chosen fades while the dialog closes. */
+.conflict-diff[data-choice="mine"] .diff-removed,
+.conflict-diff[data-choice="other"] .diff-added {
+  opacity: 0.2;
+  transition: opacity var(--motion-fast) var(--ease-exit);
+}
+/* Guide mascot (D71): a small hop every few seconds, a tilt on hover. */
+@keyframes guide-hop {
+  0%,
+  90%,
+  96%,
+  100% {
+    translate: 0 0;
+  }
+  93% {
+    translate: 0 -5px;
+  }
+  98% {
+    translate: 0 -2px;
+  }
+}
+.guide-idle {
+  animation: guide-hop 9s var(--ease-calm) 4s infinite;
+}
+.guide-mascot {
+  transition: rotate var(--motion-base) var(--ease-spring);
+}
+@media (hover: hover) {
+  button:hover > .guide-mascot {
+    rotate: -8deg;
+  }
+}
+/* Secret page unlock (signature moment): the open cover over the page. */
+.secret-opening {
+  perspective: 1200px;
+}
+.secret-cover {
+  transform-origin: left center;
+  backface-visibility: hidden;
+  animation: secret-cover-open var(--motion-signature) var(--ease-exit) forwards;
+}
+/* A small icon that changes state (pin, sync status). */
+.motion-icon-pop {
+  animation: motion-icon-pop var(--motion-signature) var(--ease-spring)
+    backwards;
+}
+
+/*
+ * View Transitions (src/lib/motion.ts): the default root crossfade uses the
+ * calm curve. During a "paper" transition the editor text is its own layer
+ * that moves at once, so only the paper, background and cover crossfade.
+ */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--motion-slow);
+  animation-timing-function: var(--ease-calm);
+}
+html[data-transition="paper"] .minotely-editor {
+  view-transition-name: editor-text;
+}
+html[data-transition="paper"] .note-title-row {
+  view-transition-name: note-title;
+}
+::view-transition-group(editor-text),
+::view-transition-group(note-title),
+::view-transition-new(editor-text),
+::view-transition-new(note-title) {
+  animation: none;
+}
+::view-transition-old(editor-text),
+::view-transition-old(note-title) {
+  display: none;
+}

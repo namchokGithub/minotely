@@ -9,6 +9,7 @@ import {
 import { dropdownKit, type MenuKit } from "@/components/menu-kit";
 import { useUid } from "@/features/auth/auth-context";
 import { setNoteFont, setNotePaperStyle } from "@/features/notes/api";
+import { withViewTransition } from "@/lib/motion";
 import type { Note, PaperStyle } from "@/features/notes/types";
 import {
   updateSettings,
@@ -24,6 +25,7 @@ import {
 import { useUiStore } from "@/stores/ui-store";
 import { PAGE_WIDTHS, type PageWidth } from "./page-width";
 import { CODE_THEMES, toCodeTheme, type CodeTheme } from "./code-theme";
+import { LINK_COLORS, toLinkColor, type LinkColor } from "./links";
 
 const PAPER: Record<PaperStyle, string> = {
   plain: "Plain",
@@ -74,6 +76,8 @@ export function AppearanceItems({
   const setPageWidth = useUiStore((state) => state.setPageWidth);
   const codeTheme = toCodeTheme(useUiStore((state) => state.codeTheme));
   const setCodeTheme = useUiStore((state) => state.setCodeTheme);
+  const linkColor = toLinkColor(useUiStore((state) => state.linkColor));
+  const setLinkColor = useUiStore((state) => state.setLinkColor);
 
   return (
     <>
@@ -81,8 +85,16 @@ export function AppearanceItems({
       <k.RadioGroup
         value={note.paperStyle}
         onValueChange={(value) =>
-          setNotePaperStyle(uid, note.id, value as PaperStyle).catch(
-            logError("Paper style"),
+          // Soft crossfade of the paper only; the text moves at once (D84).
+          withViewTransition(
+            () =>
+              void setNotePaperStyle(uid, note.id, value as PaperStyle).catch(
+                logError("Paper style"),
+              ),
+            {
+              kind: "paper",
+              settled: () => document.querySelector(`.paper-${value}`) !== null,
+            },
           )
         }
       >
@@ -194,6 +206,25 @@ export function AppearanceItems({
             {(Object.keys(CODE_THEMES) as CodeTheme[]).map((key) => (
               <k.RadioItem key={key} value={key}>
                 {CODE_THEMES[key]}
+              </k.RadioItem>
+            ))}
+          </k.RadioGroup>
+        </k.SubContent>
+      </k.Sub>
+      <k.Sub>
+        <k.SubTrigger>Link color (this device)</k.SubTrigger>
+        <k.SubContent>
+          <k.RadioGroup
+            value={linkColor}
+            onValueChange={(value) => setLinkColor(value as LinkColor)}
+          >
+            {LINK_COLORS.map((c) => (
+              <k.RadioItem key={c.id} value={c.id}>
+                <span
+                  className="size-3 rounded-full border border-foreground/15"
+                  style={{ background: c.value }}
+                />
+                {c.label}
               </k.RadioItem>
             ))}
           </k.RadioGroup>

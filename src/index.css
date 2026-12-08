@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
+@import "./app/motion.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -193,15 +194,47 @@ body {
   .minotely-editor hr {
     @apply my-6;
   }
-  /* Links (D23): light-yellow #fff200 tint + underline, text keeps the readable body color. */
+  /* Links (D23, D87): uses --link-color (default yellow #fff200, device or per-link color). */
   .minotely-editor a {
-    @apply rounded-sm px-0.5 underline decoration-2 underline-offset-4;
+    @apply cursor-pointer rounded-sm px-0.5 underline decoration-2 underline-offset-4;
     color: inherit;
-    background-color: rgb(255 242 0 / 0.28);
-    text-decoration-color: #fff200;
+    background-color: color-mix(
+      in srgb,
+      var(--link-color, #fff200) 28%,
+      transparent
+    );
+    text-decoration-color: var(--link-color, #fff200);
   }
   .dark .minotely-editor a {
-    background-color: rgb(255 242 0 / 0.16);
+    background-color: color-mix(
+      in srgb,
+      var(--link-color, #fff200) 16%,
+      transparent
+    );
+  }
+  .minotely-editor a[data-link-color="yellow"] {
+    --link-color: #fff200;
+  }
+  .minotely-editor a[data-link-color="blue"] {
+    --link-color: #3b82f6;
+  }
+  .minotely-editor a[data-link-color="green"] {
+    --link-color: #22c55e;
+  }
+  .minotely-editor a[data-link-color="orange"] {
+    --link-color: #f97316;
+  }
+  .minotely-editor a[data-link-color="red"] {
+    --link-color: #ef4444;
+  }
+  .minotely-editor a[data-link-color="purple"] {
+    --link-color: #a855f7;
+  }
+  .minotely-editor a[data-link-color="pink"] {
+    --link-color: #ec4899;
+  }
+  .minotely-editor a[data-link-color="gray"] {
+    --link-color: #71717a;
   }
   /* A globe before each link's text (drawn only, not stored); inline-block keeps the underline off it. */
   .minotely-editor a[href]::before {
@@ -218,11 +251,39 @@ body {
   .minotely-editor ul[data-type="taskList"] li > label {
     @apply mt-1.5 flex shrink-0 select-none;
   }
+  /* Checkbox (D84): drawn by the app so ticking it can pop and draw the check. */
   .minotely-editor ul[data-type="taskList"] li > label input {
-    @apply size-4 cursor-pointer accent-primary;
+    @apply grid size-4 cursor-pointer appearance-none rounded-[0.25rem] border-[1.5px] border-foreground/35 bg-background bg-no-repeat transition-colors duration-(--motion-fast) outline-none focus-visible:ring-2 focus-visible:ring-ring/50;
+  }
+  .minotely-editor ul[data-type="taskList"] li > label input:checked {
+    --check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fafafa' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.5 8.5 3 3 6-7'/%3E%3C/svg%3E");
+    border-color: var(--primary);
+    background-color: var(--primary);
+    /* A cover in the box color slides off to the right: the check draws left to right. */
+    background-image:
+      linear-gradient(var(--primary), var(--primary)), var(--check);
+    background-position:
+      right center,
+      center;
+    background-size:
+      0 100%,
+      100% 100%;
+  }
+  /* Only a box just ticked by hand animates (checklist-motion.ts), not every ticked box as a note opens. */
+  .minotely-editor
+    ul[data-type="taskList"]
+    li
+    > label
+    input.check-animate:checked {
+    animation:
+      motion-check-draw var(--motion-slow) var(--ease-calm) backwards,
+      motion-icon-pop var(--motion-signature) var(--ease-spring);
+  }
+  .dark .minotely-editor ul[data-type="taskList"] li > label input:checked {
+    --check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23262626' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.5 8.5 3 3 6-7'/%3E%3C/svg%3E");
   }
   .minotely-editor ul[data-type="taskList"] li > div {
-    @apply min-w-0 flex-1;
+    @apply min-w-0 flex-1 transition-colors duration-(--motion-base);
   }
   .minotely-editor ul[data-type="taskList"] li[data-checked="true"] > div {
     @apply text-muted-foreground line-through;
@@ -579,6 +640,10 @@ body {
   .minotely-editor img[data-upload] {
     opacity: 0.5;
   }
+  /* Upload done (D84): the dimmed copy brightens into the uploaded image. */
+  .minotely-editor img {
+    transition: opacity var(--motion-slow) var(--ease-calm);
+  }
   .minotely-editor
     [data-resize-wrapper]:has(> img[data-upload="uploading"])::after {
     content: "";
@@ -618,7 +683,41 @@ body {
     @apply hidden;
   }
   .minotely-editor .image-unavailable::after {
-    content: "Image unavailable · select it to replace or remove";
+    content: "Image unavailable · select it to reload, replace or remove";
+  }
+  /* Loading (D90): a calm placeholder that can be selected (Tiptap hides the
+     image until it loads), and a note once it is slow. */
+  .minotely-editor .image-loading {
+    visibility: visible !important;
+    pointer-events: auto !important;
+  }
+  .minotely-editor .image-loading img {
+    min-height: 6rem;
+    background-color: color-mix(in oklch, var(--foreground) 6%, transparent);
+    animation: image-loading-pulse 1.4s var(--ease-calm) infinite alternate;
+  }
+  .minotely-editor .image-loading img:not([style*="width"]) {
+    width: min(16rem, 100%);
+  }
+  .minotely-editor .image-slow [data-resize-wrapper]::after {
+    content: "Slow to load · select it, then Reload";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.375rem;
+    background: var(--background);
+    color: var(--muted-foreground);
+    font-size: 0.75rem;
+    line-height: 1rem;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .minotely-editor .image-loading img {
+      animation: none;
+    }
   }
 
   /* A block opened from a "Copy link to block" link (D48). */
@@ -713,6 +812,24 @@ body {
   margin-top: calc(var(--paper-row) * -1);
   margin-bottom: var(--paper-row);
 }
+/* Overlapping icon when a note has both cover and icon: half over the cover's bottom edge. */
+.note-cover-icon {
+  position: relative;
+  z-index: 2;
+  margin-top: -3rem;
+  margin-bottom: 0.75rem;
+}
+@media (width >= 40rem) {
+  .note-cover-icon {
+    margin-top: -3.5rem;
+    margin-bottom: 1rem;
+  }
+}
+.paper-lined .note-cover-icon {
+  height: calc(var(--paper-row) * 2);
+  margin-top: calc(var(--paper-row) * -2);
+  margin-bottom: 0;
+}
 /* Icon and title row (D46): two rows tall; the title fills it so its text keeps its place on the lines. */
 .paper-lined .note-title-row {
   box-sizing: border-box;
@@ -733,22 +850,31 @@ body {
 .paper-lined .minotely-editor .page-link-line {
   height: var(--paper-row);
 }
-/* Tags row (first child of the note body, D74). */
-.paper-lined .note-body > div:first-child {
-  row-gap: 0;
-  min-height: var(--paper-row);
-  margin-bottom: var(--paper-row);
+/* Properties (D89): the toggle, each Status / Priority / Tags row and each
+   line of tags is one row; the divider below takes one row (D40). */
+.paper-lined .note-properties-toggle {
+  height: var(--paper-row);
 }
-.paper-lined .note-body > div:first-child > span {
+.paper-lined .note-props > dt,
+.paper-lined .note-props > dd {
+  min-height: var(--paper-row);
+}
+.paper-lined .note-tags {
+  row-gap: 0;
+}
+.paper-lined .note-tags > span:not(.note-prop-empty) {
   box-sizing: border-box;
   height: var(--paper-row);
   padding-block: 0;
   border-block: 0.25rem solid transparent;
   background-clip: padding-box;
 }
-.paper-lined .note-body > div:first-child > input {
+.paper-lined .note-tags > input {
   min-height: var(--paper-row);
   padding-block: 0;
+}
+.paper-lined .note-tags-divider {
+  margin-block: calc((var(--paper-row) - 1px) / 2);
 }
 /* Raw Markdown mode: hint and textarea. */
 .paper-lined .note-body > p {
@@ -838,7 +964,7 @@ body {
     inset 0 -1px 0 var(--border);
 }
 
-/* Motion stays at 150–250 ms; switch it off for reduced-motion users. */
+/* Motion system (D84, app/motion.css); switched off for reduced-motion users. */
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,
@@ -847,5 +973,12 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Content image placeholder while it loads (D90): only its color moves. */
+@keyframes image-loading-pulse {
+  to {
+    background-color: color-mix(in oklch, var(--foreground) 12%, transparent);
   }
 }

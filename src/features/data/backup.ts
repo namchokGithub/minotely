@@ -15,6 +15,7 @@ import { toNoteBackground } from "@/features/notes/note-background";
 import { toNoteCover } from "@/features/notes/note-cover";
 import { isFontFamily } from "@/features/settings/fonts";
 import { toNoteIcon } from "@/features/notes/note-icon";
+import { toNotePriority, toNoteStatus } from "@/features/notes/note-properties";
 import { effectiveParentId, type TreeLink } from "@/features/notes/tree";
 
 // Limits match firestore.rules (D17).
@@ -47,7 +48,12 @@ type BackupNote = {
   content: string;
   plainText: string;
   tags: string[];
+  /** Page properties (D89); missing when none and in older backups. */
+  status?: string;
+  priority?: string;
   isPinned: boolean;
+  /** Starred (D88); missing in older backups and for notes not starred. */
+  isStarred?: boolean;
   isLocked?: boolean;
   paperStyle: string;
   /** The note's own background (D65); missing when it uses the device default. */
@@ -101,7 +107,10 @@ export async function exportBackup(
       content: n.content,
       plainText: n.plainText,
       tags: n.tags,
+      ...(n.status ? { status: n.status } : {}),
+      ...(n.priority ? { priority: n.priority } : {}),
       isPinned: n.isPinned,
+      ...(n.isStarred ? { isStarred: true } : {}),
       isLocked: n.isLocked,
       paperStyle: n.paperStyle,
       ...(n.background ? { background: n.background } : {}),
@@ -226,7 +235,16 @@ export async function importBackup(uid: string, backup: Backup) {
               ),
             ].slice(0, MAX_TAGS)
           : [],
+        // Page properties (D89): known keys only; missing when none.
+        ...(toNoteStatus(note.status)
+          ? { status: toNoteStatus(note.status) }
+          : {}),
+        ...(toNotePriority(note.priority)
+          ? { priority: toNotePriority(note.priority) }
+          : {}),
         isPinned: note.isPinned === true,
+        // Only when starred, like a note never starred (D88).
+        ...(note.isStarred === true ? { isStarred: true } : {}),
         isLocked: note.isLocked === true,
         paperStyle: PAPER_STYLES.includes(str(note.paperStyle))
           ? note.paperStyle
