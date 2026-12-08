@@ -8,6 +8,7 @@ import {
 import { formatSize } from "@/lib/format-size";
 import { isSecretClosed } from "./api";
 import type { Note } from "./types";
+import { NoteIconView } from "@/features/notes/note-icon-view";
 
 const dateTime = new Intl.DateTimeFormat(undefined, {
   dateStyle: "medium",
@@ -52,7 +53,7 @@ export function NoteDetailsDialog({
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle className="truncate">
-            {note.icon && <span aria-hidden="true">{note.icon} </span>}
+            <NoteIconView icon={note.icon} className="mr-[0.3em]" />
             {title}
           </DialogTitle>
           <DialogDescription>Page details</DialogDescription>

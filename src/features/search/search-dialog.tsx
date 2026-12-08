@@ -12,6 +12,7 @@ import { useLocalEdits, withLocalEdits } from "@/features/notes/local-edits";
 import { pathOf } from "@/features/notes/tree";
 import { useUiStore } from "@/stores/ui-store";
 import { searchNotes } from "./search";
+import { NoteIconView } from "@/features/notes/note-icon-view";
 
 export function SearchDialog() {
   const open = useUiStore((state) => state.searchOpen);
@@ -145,7 +146,7 @@ function SearchBody({ onDone }: { onDone: () => void }) {
                 <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
                   {book && <BookGlyph icon={book.icon} color={book.color} />}
                   <span className="truncate">
-                    {note.icon && <span aria-hidden="true">{note.icon} </span>}
+                    <NoteIconView icon={note.icon} className="mr-[0.3em]" />
                     {note.title.trim() || "Untitled"}
                   </span>
                 </span>

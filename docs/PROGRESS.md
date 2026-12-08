@@ -8,45 +8,46 @@ Plan: `docs/PLAN.md`. Statuses: `Todo`, `In progress`, `Blocked`, `Done`.
 
 Every item not `Done`. Keep in sync with the sections below.
 
-| ID    | Item                                                                                   | Status      |
-| ----- | -------------------------------------------------------------------------------------- | ----------- |
-| M6.1  | Fewer Firestore writes, keep editing offline, conflict check on sync                   | In progress |
-| M6.2  | Fewer Firestore reads: one notes listener, persistent cache                            | In progress |
-| M6.3  | Raw Markdown editor toggle                                                             | In progress |
-| M6.4  | Copy WYSIWYG selections as Markdown                                                    | In progress |
-| M6.5  | English spellcheck in WYSIWYG with custom suggestions                                  | In progress |
-| M6.6  | Thai dictionary and bilingual spellcheck in WYSIWYG                                    | In progress |
-| M6.7  | Copy plain text from the editor menu or keyboard shortcut                              | In progress |
-| M6.8  | Toggle spell check from the editor context menu                                        | In progress |
-| M6.9  | Margin paper style; Lined paper text sits on the lines                                 | In progress |
-| M6.10 | Pasted Markdown becomes rich text                                                      | In progress |
-| M6.11 | Local version history (Auto and Manual, this device only)                              | In progress |
-| M6.12 | Background around the page (color, image URL, opacity, darker/lighter)                 | In progress |
-| M6.13 | Collapse Library and Notes columns to a rail from their titles                         | In progress |
-| M6.14 | Page width presets (Default, A5, A4, Letter, A3, Full 90%)                             | In progress |
-| M6.15 | Rapid ⌘S and repeat clicks do not multiply Firestore writes                            | In progress |
-| M6.16 | Conflict dialog shows what differs (git-like line diff)                                | In progress |
-| M6.17 | Background per note, synced (falls back to the device default) — publish rules         | In progress |
-| M6.18 | Editor fonts from Google Fonts (Thai, English, CJK) — publish rules                    | In progress |
-| M6.19 | Font of selected text and per note — publish rules                                     | In progress |
-| M7.1  | Note icon (one emoji before the title) — publish rules                                 | In progress |
-| M7.2  | Table of Contents (Document Outline) at the right of the note                          | In progress |
-| M7.3  | Blocks: `/` menu, callout, floating toolbar, block controls, drag, actions, code color | In progress |
-| M7.4  | Nested pages (sub-pages, up to 3 levels) — publish rules                               | In progress |
-| M7.5  | Sub-pages as editable Page lines in the content                                        | In progress |
-| M7.6  | Inline Autocomplete (ghost text from the page, Tab to accept)                          | In progress |
-| M7.7  | Images by URL (paste a URL, resize; no file storage)                                   | In progress |
-| M7.8  | Find and replace in the open note (Ctrl/⌘+F)                                           | In progress |
-| M7.9  | Columns: images and text side by side (2–4 equal columns)                              | In progress |
-| M7.10 | Code blocks: syntax highlighting, language menu, Highlight.js themes                   | In progress |
-| M7.11 | Guide: logo button at the bottom right listing every tool                              | In progress |
-| M7.12 | Secret pages: client-side AES-256-GCM, master password — steps 1–2; publish rules      | In progress |
-| M7.13 | Notes column views: List, Gallery, Grid (2 columns)                                    | In progress |
-| M7.14 | Image upload (Cloudinary, compression, registry, cleanup, Images view); publish rules  | In progress |
-| M7.15 | Cover from URL; position and zoom for cover and background — publish rules             | In progress |
-| M7.16 | Multi-block selection (marquee, Shift/⌘+click, Esc), group drag & group styling        | In progress |
-| M7.17 | Contextual GFM table editor (row/column drag, duplicate, column align, cell selection) | In progress |
-| M7.18 | Inline images in document flow (auto-wrap, resize, drag, align, Block ↔ Inline toggle) | In progress |
+| ID    | Item                                                                                      | Status      |
+| ----- | ----------------------------------------------------------------------------------------- | ----------- |
+| M6.1  | Fewer Firestore writes, keep editing offline, conflict check on sync                      | In progress |
+| M6.2  | Fewer Firestore reads: one notes listener, persistent cache                               | In progress |
+| M6.3  | Raw Markdown editor toggle                                                                | In progress |
+| M6.4  | Copy WYSIWYG selections as Markdown                                                       | In progress |
+| M6.5  | English spellcheck in WYSIWYG with custom suggestions                                     | In progress |
+| M6.6  | Thai dictionary and bilingual spellcheck in WYSIWYG                                       | In progress |
+| M6.7  | Copy plain text from the editor menu or keyboard shortcut                                 | In progress |
+| M6.8  | Toggle spell check from the editor context menu                                           | In progress |
+| M6.9  | Margin paper style; Lined paper text sits on the lines                                    | In progress |
+| M6.10 | Pasted Markdown becomes rich text                                                         | In progress |
+| M6.11 | Local version history (Auto and Manual, this device only)                                 | In progress |
+| M6.12 | Background around the page (color, image URL, opacity, darker/lighter)                    | In progress |
+| M6.13 | Collapse Library and Notes columns to a rail from their titles                            | In progress |
+| M6.14 | Page width presets (Default, A5, A4, Letter, A3, Full 90%)                                | In progress |
+| M6.15 | Rapid ⌘S and repeat clicks do not multiply Firestore writes                               | In progress |
+| M6.16 | Conflict dialog shows what differs (git-like line diff)                                   | In progress |
+| M6.17 | Background per note, synced (falls back to the device default) — publish rules            | In progress |
+| M6.18 | Editor fonts from Google Fonts (Thai, English, CJK) — publish rules                       | In progress |
+| M6.19 | Font of selected text and per note — publish rules                                        | In progress |
+| M7.1  | Note icon (one emoji before the title) — publish rules                                    | In progress |
+| M7.2  | Table of Contents (Document Outline) at the right of the note                             | In progress |
+| M7.3  | Blocks: `/` menu, callout, floating toolbar, block controls, drag, actions, code color    | In progress |
+| M7.4  | Nested pages (sub-pages, up to 3 levels) — publish rules                                  | In progress |
+| M7.5  | Sub-pages as editable Page lines in the content                                           | In progress |
+| M7.6  | Inline Autocomplete (ghost text from the page, Tab to accept)                             | In progress |
+| M7.7  | Images by URL (paste a URL, resize; no file storage)                                      | In progress |
+| M7.8  | Find and replace in the open note (Ctrl/⌘+F)                                              | In progress |
+| M7.9  | Columns: images and text side by side (2–4 equal columns)                                 | In progress |
+| M7.10 | Code blocks: syntax highlighting, language menu, Highlight.js themes                      | In progress |
+| M7.11 | Guide: logo button at the bottom right listing every tool                                 | In progress |
+| M7.12 | Secret pages: client-side AES-256-GCM, master password — steps 1–2; publish rules         | In progress |
+| M7.13 | Notes column views: List, Gallery, Grid (2 columns)                                       | In progress |
+| M7.14 | Image upload (Cloudinary, compression, registry, cleanup, Images view); publish rules     | In progress |
+| M7.15 | Cover from URL; position and zoom for cover and background — publish rules                | In progress |
+| M7.16 | Multi-block selection (marquee, Shift/⌘+click, Esc), group drag & group styling           | In progress |
+| M7.17 | Contextual GFM table editor (row/column drag, duplicate, column align, cell selection)    | In progress |
+| M7.18 | Inline images in document flow (auto-wrap, resize, drag, align, Block ↔ Inline toggle)    | In progress |
+| M7.19 | Note icons: emoji with skin tones, colored Lucide icons, random first icon; publish rules | In progress |
 
 ## Notes
 
@@ -59,6 +60,9 @@ Owner's list, split into three projects (not images for now): (1) note icon and 
 the editor (`/` menu, callout, code block color, floating toolbar, block `+` and `⠿` controls, block drag and
 drop, block actions), (3) nested pages. Markdown shortcuts already exist (input rules).
 
+- M7.19 (approved, D87; done in code; owner to test; publish Security Rules first): Emoji/Icon picker with filter
+  (English and Thai), Random, skin tones and 10 icon colors, Recent emoji; "Add icon" picks a random emoji or icon
+  from the title; `NoteIconView` everywhere a note icon shows; new dependency `emojibase-data`.
 - M7.18 (approved, D86; done in code; owner to test): `inlineImage` node in document flow (`/ Inline image` and
   Block ↔ Inline toggle on image toolbar), auto-wrap, independent resize, drag-and-drop reorder, alignment, upload
   and Markdown support without affecting block images or columns.

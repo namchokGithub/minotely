@@ -16,7 +16,9 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
 - Books: color (preset or any color), icon, drag to reorder, live note count.
 - Pages: sub-pages up to 3 levels, shown as a tree in the Notes column and as Page lines in the content (click icon
   or title to open; hover Rename button to rename inline).
-- Note icon (one emoji), tags with filter, pin, lock (read-only).
+- Note icon: an emoji (any skin tone) or a colored icon (about 300 Lucide icons, 10 colors); Add icon picks one that
+  fits the title, and the picker has a filter (English and Thai), Random and Recent. Tags with filter, pin, lock
+  (read-only).
 - Sort: Updated, Created, A–Z, Custom (drag or Move up / Move down).
 - Move notes to another book by drag and drop or the block / note menu.
 - Notes column views: **List** (with last-updated time), **Gallery**, **Grid** (2 columns); Gallery cards show the

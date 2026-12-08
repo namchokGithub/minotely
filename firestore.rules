@@ -76,8 +76,12 @@ service cloud.firestore {
         && (!d.keys().hasAny(["parentId"]) || (d.parentId is string
           && d.parentId.size() > 0 && d.parentId.size() <= 128 && d.parentId != noteId))
         && d.title is string && d.title.size() <= 200
-        // Notes created before D46 have no `icon`; one emoji, or "".
-        && d.get("icon", "") is string && d.get("icon", "").size() <= 16
+        // Notes created before D46 have no `icon`; one emoji, "", or a Lucide icon
+        // with a color key (D87; keep the colors in step with src/features/notes/note-icon.ts).
+        && d.get("icon", "") is string
+        && (d.get("icon", "").size() <= 16
+          || (d.get("icon", "").size() <= 64
+            && d.get("icon", "").matches("^lucide:[a-z0-9]+(-[a-z0-9]+)*:(default|gray|brown|orange|yellow|green|blue|purple|pink|red)$")))
         && d.content is string
         && d.plainText is string
         && d.tags is list && d.tags.size() <= 20

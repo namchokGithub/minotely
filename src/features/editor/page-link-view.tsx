@@ -12,6 +12,7 @@ import {
   renameNote,
   useAllNotes,
 } from "@/features/notes/api";
+import { NoteIconView } from "@/features/notes/note-icon-view";
 
 const RENAME_DELAY_MS = 600;
 
@@ -129,7 +130,7 @@ export function PageLinkView({ node, editor, getPos }: NodeViewProps) {
   };
 
   const icon = page?.icon ? (
-    <span aria-hidden="true">{page.icon}</span>
+    <NoteIconView icon={page.icon} />
   ) : (
     <FileText className="size-4" />
   );

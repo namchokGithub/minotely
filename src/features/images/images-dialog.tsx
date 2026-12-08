@@ -34,6 +34,7 @@ import {
 import type { Note } from "@/features/notes/types";
 import { cancelImageDelete, requestImagesDelete, useImages } from "./api";
 import type { UploadedImage } from "./types";
+import { NoteIconView } from "@/features/notes/note-icon-view";
 
 /**
  * Images (D79): storage used by uploaded images (D76) and where each one is
@@ -373,7 +374,7 @@ function ImageCard({
                 onClick={() => onOpenNote(note)}
                 className="truncate text-left underline-offset-2 hover:underline focus-visible:underline focus-visible:outline-none"
               >
-                {note.icon && <span aria-hidden="true">{note.icon} </span>}
+                <NoteIconView icon={note.icon} className="mr-[0.3em]" />
                 {note.title.trim() || "Untitled"}
                 {note.deletedAt && " (Trash)"}
               </button>

@@ -43,6 +43,7 @@ import {
 import { deleteVersionsExcept } from "@/lib/db";
 import { descendantsOf, pathOf } from "@/features/notes/tree";
 import type { Note } from "@/features/notes/types";
+import { NoteIconView } from "@/features/notes/note-icon-view";
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 
@@ -254,7 +255,7 @@ function TrashItem({
       >
         <div className="grid grid-cols-[minmax(0,1fr)] gap-0.5 rounded-md px-3 py-2 pr-9 transition-colors duration-(--motion-fast) hover:bg-muted">
           <span className="truncate text-sm font-medium">
-            {note.icon && <span aria-hidden="true">{note.icon} </span>}
+            <NoteIconView icon={note.icon} className="mr-[0.3em]" />
             {title}
           </span>
           {path.length > 0 && (

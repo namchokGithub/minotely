@@ -86,6 +86,7 @@ import {
   effectiveParentId,
   moveIntoTargets,
 } from "./tree";
+import { NoteIconView } from "./note-icon-view";
 
 const dateFormat = new Intl.DateTimeFormat(undefined, {
   dateStyle: "medium",
@@ -475,8 +476,8 @@ export function NoteItem({
             {view === "gallery" && <NoteCover note={note} />}
             <span className="grid min-w-0 flex-1 content-start gap-1 p-3">
               {view === "grid" && (
-                <span aria-hidden="true" className="h-6 text-lg leading-6">
-                  {note.icon}
+                <span className="h-6 text-lg leading-6">
+                  <NoteIconView icon={note.icon} />
                 </span>
               )}
               <span className="flex min-w-0 items-center gap-1.5 pr-6 text-sm font-medium">
@@ -530,11 +531,7 @@ export function NoteItem({
           >
             <span className="flex min-w-0 items-center gap-1.5 text-sm font-medium">
               <StatusIcons note={note} />
-              {note.icon && (
-                <span aria-hidden="true" className="shrink-0">
-                  {note.icon}
-                </span>
-              )}
+              <NoteIconView icon={note.icon} className="shrink-0" />
               <span className="truncate">{title}</span>
               {collapsed && childCount > 0 && (
                 <span className="shrink-0 text-xs font-normal text-muted-foreground">
@@ -646,7 +643,7 @@ function MoveIntoItems({
           }
           onSelect={() => onPick(row.note.id)}
         >
-          {row.note.icon && <span aria-hidden="true">{row.note.icon}</span>}
+          <NoteIconView icon={row.note.icon} />
           <span className="truncate">
             {row.note.title.trim() || "Untitled"}
           </span>
@@ -703,7 +700,7 @@ function NoteCover({ note }: { note: Note }) {
           aria-hidden="true"
           className="absolute bottom-1.5 left-2.5 flex size-9 items-center justify-center rounded-full bg-background text-xl leading-none shadow-xs ring-1 ring-border/50"
         >
-          {note.icon}
+          <NoteIconView icon={note.icon} />
         </span>
       )}
     </span>

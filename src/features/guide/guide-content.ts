@@ -264,7 +264,7 @@ export const GUIDE: GuideSection[] = [
       {
         title: "Icon, tags, pin, lock",
         detail:
-          "Icon before the title; tags under it; pin and lock in the note header.",
+          "Add icon picks one that fits the title; click it to choose an emoji (skin tones) or a colored icon, or Random. Tags under the title; pin and lock in the note header.",
       },
       {
         title: "Save and sync",

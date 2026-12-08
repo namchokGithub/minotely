@@ -1200,3 +1200,22 @@ and the side not chosen fades while it closes (the choice and save run at once);
 end when going deeper (Books → Notes → Editor), from the start going back, and Settings fades, using CSS on the
 screen being shown, so no screen unmounts; the Guide logo hops now and then, tilts on hover, springs into its
 corner after a drag, its greeting pops out of it, and the Guide panel grows from its corner.
+
+## D87 — Note icons: emoji with skin tones, colored Lucide icons, a random first icon (2026-12-08)
+
+Extends D46 (one emoji). A note's `icon` is one emoji (any skin tone; up to 16 UTF-16 units, as before) or a
+Lucide icon stored as `lucide:<name>:<color>` (up to 64 characters). The color is one of ten fixed keys (`default`,
+which follows the text color, `gray`, `brown`, `orange`, `yellow`, `green`, `blue`, `purple`, `pink`, `red`), the
+same in Light and Dark; Security Rules check the pattern and the keys. No upload: no file storage for icons.
+
+- Picker: a popover with Emoji and Icon tabs, Remove, a filter, Random and a skin-tone or color choice. Emoji come
+  from `emojibase-data` (English data and Thai labels and tags, so both languages search), by group, with Recent;
+  emoji newer than 15.1 are left out because many systems cannot draw them. Skin tone and Recent are kept on this
+  device. Icons are a curated set of about 300 Lucide icons by category (`note-icon-set.ts`), searched by name,
+  category and the topic words below. Emoji data and the icon set load only when needed, in their own chunks;
+  `lucide-react/dynamic` was not used because it splits into one chunk per icon (about 4,500).
+- "Add icon" picks at once, without opening the picker: an emoji or an icon (random color), half and half, from a
+  rough topic map of English and Thai title words (`icon-topics.ts`; English words match whole words), or a general
+  set when no topic fits. Clicking the icon opens the picker.
+- Every place that shows a note icon uses `NoteIconView`. An app version from before D87 shows a Lucide icon as its
+  stored text until it is updated. Security Rules must be published before the app.

@@ -79,6 +79,7 @@ import { parseContent } from "./extensions";
 import { IMAGE_ALIGNS } from "./image";
 import { withoutUploads } from "./image-upload";
 import { cssZoom } from "./page-zoom";
+import { NoteIconView } from "@/features/notes/note-icon-view";
 
 /**
  * The block under the pointer, in page-column coordinates. Blocks in a column
@@ -974,7 +975,7 @@ function BlockActionMenu({
                       key={note.id}
                       onSelect={() => void moveGroupTo(note)}
                     >
-                      {note.icon && <span aria-hidden="true">{note.icon}</span>}
+                      <NoteIconView icon={note.icon} />
                       <span className="truncate">
                         {note.title.trim() || "Untitled"}
                       </span>
@@ -1197,7 +1198,7 @@ function BlockActionMenu({
                     key={note.id}
                     onSelect={() => void moveTo(note)}
                   >
-                    {note.icon && <span aria-hidden="true">{note.icon}</span>}
+                    <NoteIconView icon={note.icon} />
                     <span className="truncate">
                       {note.title.trim() || "Untitled"}
                     </span>

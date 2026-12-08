@@ -152,6 +152,7 @@ import {
   noteToMarkdown,
   plainTextOf,
 } from "@/features/data/markdown";
+import { NoteIconView } from "@/features/notes/note-icon-view";
 
 type EditorPanelProps = {
   bookId: string | undefined;
@@ -218,7 +219,7 @@ export function EditorPanel({ bookId, noteId }: EditorPanelProps) {
           </Button>
           {note && (
             <h2 className="min-w-0 flex-1 truncate px-1 font-semibold">
-              {note.icon && <span aria-hidden="true">{note.icon} </span>}
+              <NoteIconView icon={note.icon} className="mr-[0.3em]" />
               {note.title.trim() || "Untitled"}
             </h2>
           )}
@@ -1213,6 +1214,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                     uid={uid}
                     noteId={note.id}
                     icon={note.icon}
+                    title={title}
                     readOnly={note.isLocked}
                     variant="cover"
                   />
@@ -1237,6 +1239,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                     uid={uid}
                     noteId={note.id}
                     icon={note.icon}
+                    title={title}
                     readOnly={note.isLocked}
                   />
                 )}
