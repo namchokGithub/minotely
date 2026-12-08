@@ -11,7 +11,9 @@ import type { Node as PMNode } from "@tiptap/pm/model";
 import { TextSelection } from "@tiptap/pm/state";
 import {
   AlignCenter,
+  ArrowDownToLine,
   ArrowRightLeft,
+  ArrowUpToLine,
   Check,
   Columns2,
   Copy,
@@ -708,8 +710,47 @@ function BlockActionMenu({
   const otherBooks = (books ?? []).filter((book) => notesByBook.has(book.id));
   const turnIntoTypes = BLOCK_TYPE_LIST.filter((type) => type.turnInto);
 
+  const insertEmptyLine = (pos: number, node: PMNode, above: boolean) => {
+    if (editor.isDestroyed || !editor.isEditable) return;
+    const at = above ? pos : pos + node.nodeSize;
+    const { state, view } = editor;
+    if (isListItem(node)) {
+      const item = node.type.create(
+        node.type.name === "taskItem" ? { checked: false } : null,
+        state.schema.nodes.paragraph.create(),
+      );
+      const tr = state.tr.insert(at, item).setMeta("clearBlockSelection", true);
+      tr.setSelection(TextSelection.create(tr.doc, at + 2));
+      view.dispatch(tr.scrollIntoView());
+      view.focus();
+      return;
+    }
+    const tr = state.tr
+      .insert(at, state.schema.nodes.paragraph.create())
+      .setMeta("clearBlockSelection", true);
+    tr.setSelection(TextSelection.create(tr.doc, at + 1));
+    view.dispatch(tr.scrollIntoView());
+    view.focus();
+  };
+
+  const insertLineAroundColumns = (columnsPos: number, above: boolean) => {
+    if (editor.isDestroyed || !editor.isEditable) return;
+    const columns = editor.state.doc.nodeAt(columnsPos);
+    if (columns?.type.name !== "columns") return;
+    insertEmptyLine(columnsPos, columns, above);
+  };
+
   if (target.mode === "group") {
     const count = target.positions.length;
+
+    const insertLineGroup = (above: boolean) => {
+      const positions = getSelectedBlockPositions(editor.state);
+      if (positions.length === 0) return;
+      const edgePos = above ? positions[0] : positions[positions.length - 1];
+      const edgeNode = editor.state.doc.nodeAt(edgePos);
+      if (!edgeNode) return;
+      insertEmptyLine(edgePos, edgeNode, above);
+    };
 
     const removeGroup = () => {
       deleteSelectedBlocks(editor.view);
@@ -844,6 +885,13 @@ function BlockActionMenu({
       >
         <DropdownMenuLabel>{count} blocks selected</DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => insertLineGroup(true)}>
+          <ArrowUpToLine /> Insert line above
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => insertLineGroup(false)}>
+          <ArrowDownToLine /> Insert line below
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={duplicateGroup}>
           <Copy /> Duplicate
           <DropdownMenuShortcut>{shortcut("Mod+D").label}</DropdownMenuShortcut>
@@ -870,7 +918,7 @@ function BlockActionMenu({
           <DropdownMenuSubTrigger disabled={!groupColumnsTarget}>
             <Columns2 /> Columns
           </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent className="w-44">
+          <DropdownMenuSubContent className="w-52">
             {COLUMN_COUNTS.map((colCount) => {
               const current = groupColumnsTarget?.currentCount === colCount;
               return (
@@ -890,6 +938,25 @@ function BlockActionMenu({
                 </DropdownMenuItem>
               );
             })}
+            {groupColumnsTarget?.kind === "columns" && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onSelect={() =>
+                    insertLineAroundColumns(groupColumnsTarget.pos, true)
+                  }
+                >
+                  <ArrowUpToLine /> Insert line above columns
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onSelect={() =>
+                    insertLineAroundColumns(groupColumnsTarget.pos, false)
+                  }
+                >
+                  <ArrowDownToLine /> Insert line below columns
+                </DropdownMenuItem>
+              </>
+            )}
           </DropdownMenuSubContent>
         </DropdownMenuSub>
         <DropdownMenuSub>
@@ -1063,6 +1130,21 @@ function BlockActionMenu({
         }
       }}
     >
+      <DropdownMenuItem
+        onSelect={() => {
+          if (stillThere()) insertEmptyLine(pos, node, true);
+        }}
+      >
+        <ArrowUpToLine /> Insert line above
+      </DropdownMenuItem>
+      <DropdownMenuItem
+        onSelect={() => {
+          if (stillThere()) insertEmptyLine(pos, node, false);
+        }}
+      >
+        <ArrowDownToLine /> Insert line below
+      </DropdownMenuItem>
+      <DropdownMenuSeparator />
       <DropdownMenuItem onSelect={duplicate}>
         <Copy /> Duplicate
         <DropdownMenuShortcut>{shortcut("Mod+D").label}</DropdownMenuShortcut>
@@ -1131,7 +1213,7 @@ function BlockActionMenu({
           <DropdownMenuSubTrigger>
             <Columns2 /> Columns
           </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent className="w-44">
+          <DropdownMenuSubContent className="w-52">
             {COLUMN_COUNTS.map((colCount) => {
               const current = columnsTarget.currentCount === colCount;
               return (
@@ -1148,6 +1230,25 @@ function BlockActionMenu({
                 </DropdownMenuItem>
               );
             })}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onSelect={() => {
+                if (stillThere()) {
+                  insertLineAroundColumns(columnsTarget.pos, true);
+                }
+              }}
+            >
+              <ArrowUpToLine /> Insert line above columns
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() => {
+                if (stillThere()) {
+                  insertLineAroundColumns(columnsTarget.pos, false);
+                }
+              }}
+            >
+              <ArrowDownToLine /> Insert line below columns
+            </DropdownMenuItem>
           </DropdownMenuSubContent>
         </DropdownMenuSub>
       )}
