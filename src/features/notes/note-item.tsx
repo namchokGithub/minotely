@@ -50,6 +50,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { allowAction, CREATE_GAP_MS, TOGGLE_GAP_MS } from "@/lib/action-gate";
+import { shortcut } from "@/lib/shortcuts";
 import { cn } from "@/lib/utils";
 import { useRouteIds } from "@/app/use-route-ids";
 import { useUid } from "@/features/auth/auth-context";
@@ -296,6 +297,9 @@ export function NoteItem({
             <Pin /> Pin
           </>
         )}
+        {activeNoteId === note.id && (
+          <k.Shortcut>{shortcut("Mod+Shift+P").label}</k.Shortcut>
+        )}
       </k.Item>
       <k.Item
         onSelect={() =>
@@ -312,6 +316,9 @@ export function NoteItem({
           <>
             <Lock /> Lock
           </>
+        )}
+        {activeNoteId === note.id && (
+          <k.Shortcut>{shortcut("Mod+Shift+L").label}</k.Shortcut>
         )}
       </k.Item>
       <k.Item onSelect={() => void toggleSecret()}>

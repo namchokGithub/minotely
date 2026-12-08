@@ -5,6 +5,7 @@ import {
   ContextMenuRadioGroup,
   ContextMenuRadioItem,
   ContextMenuSeparator,
+  ContextMenuShortcut,
   ContextMenuSub,
   ContextMenuSubContent,
   ContextMenuSubTrigger,
@@ -15,6 +16,7 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuShortcut,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
@@ -43,6 +45,7 @@ export type MenuKit = {
   Sub: ComponentType<{ children?: ReactNode }>;
   SubTrigger: ComponentType<{ disabled?: boolean; children?: ReactNode }>;
   SubContent: ComponentType<{ className?: string; children?: ReactNode }>;
+  Shortcut: ComponentType<{ children?: ReactNode }>;
 };
 
 export const dropdownKit: MenuKit = {
@@ -54,6 +57,7 @@ export const dropdownKit: MenuKit = {
   Sub: DropdownMenuSub,
   SubTrigger: DropdownMenuSubTrigger,
   SubContent: DropdownMenuSubContent,
+  Shortcut: DropdownMenuShortcut,
 };
 
 export const contextKit: MenuKit = {
@@ -65,4 +69,5 @@ export const contextKit: MenuKit = {
   Sub: ContextMenuSub,
   SubTrigger: ContextMenuSubTrigger,
   SubContent: ContextMenuSubContent,
+  Shortcut: ContextMenuShortcut,
 };

@@ -87,9 +87,11 @@ import { AppContextMenu } from "@/components/app-context-menu";
 import { contextKit } from "@/components/menu-kit";
 import {
   findShortcut,
+  isMac,
   isMarkdownCopyShortcut,
   isSaveShortcut,
   shortcut,
+  shortcutKey,
 } from "@/lib/shortcuts";
 import { EditorContextItems } from "./editor-context-menu";
 import { EditorToolbar } from "./editor-toolbar";
@@ -629,6 +631,38 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [saveNow]);
 
+  // Mod+Shift+P pins/unpins and Mod+Shift+L locks/unlocks the currently open note.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const mod = isMac ? event.metaKey : event.ctrlKey;
+      if (!mod || !event.shiftKey || event.altKey) return;
+      if (
+        event.target instanceof Element &&
+        event.target.closest('[role="dialog"], [role="alertdialog"]')
+      ) {
+        return;
+      }
+      const key = shortcutKey(event);
+      if (key === "p") {
+        event.preventDefault();
+        if (!allowAction(`pin:${note.id}`, TOGGLE_GAP_MS)) return;
+        setPinPopped(true);
+        pulseNotesLayout();
+        setNotePinned(uid, note.id, !note.isPinned).catch((error) =>
+          console.error("Pin failed", error),
+        );
+      } else if (key === "l") {
+        event.preventDefault();
+        if (!allowAction(`lock:${note.id}`, TOGGLE_GAP_MS)) return;
+        setNoteLocked(uid, note.id, !note.isLocked).catch((error) =>
+          console.error("Lock failed", error),
+        );
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [uid, note.id, note.isPinned, note.isLocked]);
+
   /**
    * Find in note (D59): opens the bar; a selection within one line becomes the
    * search. Raw Markdown keeps the browser's own find.
@@ -899,7 +933,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
           className="shrink-0"
           aria-pressed={note.isPinned}
           aria-label={note.isPinned ? "Unpin note" : "Pin note"}
-          title={note.isPinned ? "Unpin note" : "Pin note"}
+          title={`${note.isPinned ? "Unpin note" : "Pin note"} (${shortcut("Mod+Shift+P").label})`}
           onClick={() => {
             if (!allowAction(`pin:${note.id}`, TOGGLE_GAP_MS)) return;
             setPinPopped(true);
@@ -936,7 +970,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
           )}
           aria-pressed={note.isLocked}
           aria-label={note.isLocked ? "Unlock note" : "Lock note"}
-          title={note.isLocked ? "Unlock note" : "Lock note (read-only)"}
+          title={`${note.isLocked ? "Unlock note" : "Lock note (read-only)"} (${shortcut("Mod+Shift+L").label})`}
           onClick={() =>
             setNoteLocked(uid, note.id, !note.isLocked).catch(logError("Lock"))
           }
