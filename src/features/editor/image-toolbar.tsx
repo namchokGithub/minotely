@@ -9,6 +9,7 @@ import {
   ImageUp,
   Link2,
   RectangleHorizontal,
+  RefreshCw,
   RotateCw,
   WrapText,
 } from "lucide-react";
@@ -179,6 +180,18 @@ export function ImageToolbar({ editor }: { editor: Editor }) {
           </Button>
         </HintTooltip>
       )}
+      {!uploading && (
+        <HintTooltip label="Reload image" side="top">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Reload image"
+            onClick={() => reloadImage(editor)}
+          >
+            <RefreshCw />
+          </Button>
+        </HintTooltip>
+      )}
       {!uploading && isUploadConfigured() && !uploadStorage(editor).blocked && (
         <HintTooltip label="Replace image" side="top">
           <Button
@@ -284,6 +297,32 @@ function convertInlineToBlock(editor: Editor) {
   tr.setSelection(NodeSelection.create(tr.doc, parentPos + imageOffset));
   editor.view.dispatch(tr.scrollIntoView());
   editor.view.focus();
+}
+
+/**
+ * Loads the selected image again (slow or failed to load): sets the same
+ * address on the shown image, which starts a new request. Only the page
+ * changes; the note does not, so nothing is saved.
+ */
+function reloadImage(editor: Editor) {
+  const dom = editor.view.nodeDOM(editor.state.selection.from);
+  const img =
+    dom instanceof HTMLImageElement
+      ? dom
+      : dom instanceof HTMLElement
+        ? dom.querySelector("img")
+        : null;
+  const src = img?.getAttribute("src");
+  if (!img || !src || src.startsWith("blob:")) return;
+  if (img.complete) {
+    // Loaded or failed: the same address loads it again.
+    img.src = src;
+  } else {
+    // Still loading: drop the stalled request first, then ask again.
+    img.removeAttribute("src");
+    requestAnimationFrame(() => img.setAttribute("src", src));
+  }
+  editor.commands.focus();
 }
 
 /** Asks for a new https URL for the selected image (D55, D86); the size and alignment stay. */
