@@ -163,11 +163,25 @@ const spellingExtensions = [...editorExtensions, NoteSpellcheck];
 export function EditorPanel({ bookId, noteId }: EditorPanelProps) {
   const notes = useNotes(bookId);
   const note = notes.data?.find((n) => n.id === noteId);
+  const isSecretLocked = Boolean(note?.secret && note.secret.status !== "open");
   // Secret page just unlocked here: its cover swings open over the page (D84).
   const [opening, setOpening] = useState<string | null>(null);
   const endOpening = useCallback(() => setOpening(null), []);
   // Leaving the note mid-animation clears it so returning later never replays it.
   if (opening !== null && opening !== noteId) setOpening(null);
+
+  useEffect(() => {
+    if (!note) {
+      document.title = "Minotely";
+    } else if (isSecretLocked) {
+      document.title = "Minotely | Secret page";
+    } else {
+      document.title = `Minotely | ${note.title.trim() || "Untitled"}`;
+    }
+    return () => {
+      document.title = "Minotely";
+    };
+  }, [note, isSecretLocked]);
 
   let body: ReactNode;
   if (!noteId) body = <PanelMessage>Select a note.</PanelMessage>;
@@ -269,6 +283,9 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     plainText: initial.plainText,
   });
   const [title, setTitle] = useState(initial.title);
+  useEffect(() => {
+    document.title = `Minotely | ${title.trim() || "Untitled"}`;
+  }, [title]);
   const [mode, setMode] = useState<"wysiwyg" | "markdown">("wysiwyg");
   const [rawMarkdown, setRawMarkdown] = useState("");
   const [spellcheck, setSpellcheck] = useState<NoteSpellcheckController | null>(
