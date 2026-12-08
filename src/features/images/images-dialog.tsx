@@ -1,7 +1,7 @@
 import { motion } from "motion/react";
 import { DURATION, EASE_CALM } from "@/lib/motion";
-import { useMemo, useState, type ReactNode } from "react";
-import { LayoutGrid, List } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { LayoutGrid, List, RefreshCw } from "lucide-react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { Spinner } from "@/components/spinner";
@@ -382,27 +382,7 @@ function ImageCard({
         asked && (list ? "scale-[0.99]" : "scale-[0.97]"),
       )}
     >
-      <a
-        href={image.url}
-        target="_blank"
-        rel="noreferrer"
-        aria-label="Open the image"
-        className={cn(
-          "block shrink-0 bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
-          list && "size-14 overflow-hidden rounded-md",
-        )}
-      >
-        <img
-          src={thumbnail(image.url)}
-          alt=""
-          loading="lazy"
-          className={cn(
-            "aspect-square w-full object-cover transition-[opacity,filter] duration-(--motion-slow) ease-(--ease-calm)",
-            list && "size-full",
-            asked && "opacity-40 grayscale",
-          )}
-        />
-      </a>
+      <Thumbnail url={image.url} list={list} dimmed={asked} />
       <div
         className={cn(
           "grid min-w-0 gap-1 text-xs",
@@ -427,6 +407,112 @@ function ImageCard({
         />
       </div>
     </li>
+  );
+}
+
+/** Loading this long counts as slow: Reload shows over the spinner. */
+const SLOW_MS = 8000;
+
+/**
+ * An image's thumbnail, which opens the full image: a spinner while it loads,
+ * and Reload when it is slow (in view for SLOW_MS) or fails. Reload asks for a
+ * fresh copy with a cache-busting query (Cloudinary ignores it).
+ */
+function Thumbnail({
+  url,
+  list,
+  dimmed,
+}: {
+  url: string;
+  list: boolean;
+  dimmed: boolean;
+}) {
+  const [attempt, setAttempt] = useState(0);
+  const [state, setState] = useState<"loading" | "loaded" | "failed">(
+    "loading",
+  );
+  const [slow, setSlow] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+
+  // The slow timer starts once the thumbnail is in view (it loads lazily).
+  useEffect(() => {
+    const element = box.current;
+    if (state !== "loading" || !element) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting && timer === undefined) {
+        timer = setTimeout(() => setSlow(true), SLOW_MS);
+      }
+    });
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      clearTimeout(timer);
+    };
+  }, [state, attempt]);
+
+  const reload = () => {
+    setSlow(false);
+    setState("loading");
+    setAttempt((n) => n + 1);
+  };
+  const src = thumbnail(url) + (attempt ? `?reload=${attempt}` : "");
+  const showReload = state === "failed" || (state === "loading" && slow);
+
+  return (
+    <div
+      ref={box}
+      className={cn(
+        "relative shrink-0 bg-muted",
+        list ? "size-14 overflow-hidden rounded-md" : "aspect-square w-full",
+      )}
+    >
+      <a
+        href={url}
+        target="_blank"
+        rel="noreferrer"
+        aria-label="Open the image"
+        className="block size-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+      >
+        <img
+          key={attempt}
+          src={src}
+          alt=""
+          loading="lazy"
+          // A cached image may finish before React listens.
+          ref={(img) => {
+            if (img?.complete && img.naturalWidth > 0) setState("loaded");
+          }}
+          onLoad={() => setState("loaded")}
+          onError={() => setState("failed")}
+          className={cn(
+            "size-full object-cover transition-[opacity,filter] duration-(--motion-slow) ease-(--ease-calm)",
+            state !== "loaded" && "opacity-0",
+            dimmed && state === "loaded" && "opacity-40 grayscale",
+          )}
+        />
+      </a>
+      {state === "loading" && !showReload && (
+        <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <Spinner />
+        </span>
+      )}
+      {showReload && (
+        <span className="motion-fade absolute inset-0 flex flex-col items-center justify-center gap-1 text-xs text-muted-foreground">
+          {state === "failed" && !list && <span>Could not load</span>}
+          <Button
+            variant="outline"
+            size={list ? "icon-xs" : "xs"}
+            aria-label="Reload image"
+            title="Reload image"
+            onClick={reload}
+          >
+            <RefreshCw />
+            {!list && "Reload"}
+          </Button>
+        </span>
+      )}
+    </div>
   );
 }
 
