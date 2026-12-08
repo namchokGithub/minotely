@@ -17,6 +17,7 @@ import { HintTooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { isUploadConfigured } from "@/lib/cloudinary";
 import { IMAGE_ALIGNS, type ImageAlign } from "./image";
+import { getSelectedBlockPositions } from "./block-selection";
 import { DEFAULT_INLINE_IMAGE_WIDTH } from "./inline-image";
 import { requestImageUrl } from "./image-url-request";
 import {
@@ -103,7 +104,8 @@ export function ImageToolbar({ editor }: { editor: Editor }) {
     <BubbleMenu
       editor={editor}
       pluginKey="imageToolbar"
-      shouldShow={({ editor: e }) => {
+      shouldShow={({ editor: e, state }) => {
+        if (getSelectedBlockPositions(state).length > 0) return false;
         const image = selectedImage(e);
         // Nothing to do while an upload runs; a failed one offers Retry.
         return (

@@ -1,6 +1,7 @@
 import { useState, type KeyboardEvent } from "react";
 import { getMarkRange, useEditorState, type Editor } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
+import { CellSelection } from "@tiptap/pm/tables";
 import { ExternalLink, Palette, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { HintTooltip } from "@/components/ui/tooltip";
+import { getSelectedBlockPositions } from "./block-selection";
 import {
   LINK_COLORS,
   LINK_URL_FIELD,
@@ -53,7 +55,12 @@ export function LinkBubble({ editor }: { editor: Editor }) {
     <BubbleMenu
       editor={editor}
       pluginKey="linkBubble"
-      shouldShow={({ editor: e }) => e.isEditable && e.isActive("link")}
+      shouldShow={({ editor: e, state }) =>
+        e.isEditable &&
+        e.isActive("link") &&
+        !(state.selection instanceof CellSelection) &&
+        getSelectedBlockPositions(state).length === 0
+      }
       getReferencedVirtualElement={getLinkElement}
       options={{
         placement: "top",

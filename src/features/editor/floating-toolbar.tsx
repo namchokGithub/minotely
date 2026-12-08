@@ -1,6 +1,7 @@
 import type { Editor } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
 import { NodeSelection } from "@tiptap/pm/state";
+import { CellSelection } from "@tiptap/pm/tables";
 import { getSelectedBlockPositions } from "./block-selection";
 import { EditorToolbar } from "./editor-toolbar";
 
@@ -19,6 +20,7 @@ export function FloatingToolbar({ editor }: { editor: Editor }) {
         e.isEditable &&
         !state.selection.empty &&
         !(state.selection instanceof NodeSelection) &&
+        !(state.selection instanceof CellSelection) &&
         getSelectedBlockPositions(state).length === 0 &&
         !e.isActive("codeBlock") &&
         !e.isActive("link")
