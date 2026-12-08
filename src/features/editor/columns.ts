@@ -448,6 +448,13 @@ export function resolveColumnsTarget(
   if ($from.depth >= 1) {
     return { kind: "single", pos: $from.before(1), currentCount: 1 };
   }
+  // A selected top-level image or divider sits at depth 0.
+  if (state.selection instanceof NodeSelection) {
+    const { node, from } = state.selection;
+    return node.type.name === "columns"
+      ? { kind: "columns", pos: from, currentCount: node.childCount }
+      : { kind: "single", pos: from, currentCount: 1 };
+  }
   return null;
 }
 

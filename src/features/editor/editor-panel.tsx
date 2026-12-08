@@ -119,7 +119,7 @@ import { DocumentOutline } from "./document-outline";
 import { BlockControls } from "./block-controls";
 import { TableControls } from "./table-controls";
 import { BlockDragDrop } from "./block-drag";
-import { BlockSelection } from "./block-selection";
+import { BlockSelection, moveSelectionToPoint } from "./block-selection";
 import { GhostSuggest, setGhostSuggestEnabled } from "./ghost-suggest";
 import {
   loadWordStats,
@@ -1351,6 +1351,13 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                     >
                       <div
                         onContextMenuCapture={(event) => {
+                          if (event.clientX !== 0 || event.clientY !== 0) {
+                            moveSelectionToPoint(
+                              editor.view,
+                              event.clientX,
+                              event.clientY,
+                            );
+                          }
                           if (!spellcheck || !spellcheckEnabled) {
                             setSpellingTarget(null);
                             return;

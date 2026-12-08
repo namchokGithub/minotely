@@ -1,6 +1,7 @@
 import { Extension, type Editor } from "@tiptap/react";
 import type { MarkType, Node as PMNode } from "@tiptap/pm/model";
 import {
+  NodeSelection,
   Plugin,
   PluginKey,
   TextSelection,
@@ -90,6 +91,26 @@ export function setBlockSelection(
 export function clearBlockSelection(view: EditorView) {
   if (getSelectedBlockPositions(view.state).length === 0) return;
   view.dispatch(view.state.tr.setMeta(CLEAR_BLOCK_SELECTION, true));
+}
+
+/**
+ * Right-click moves the caret to the clicked point first (unless it falls inside the current
+ * selection or blocks are selected), so the editor menu's Format, Turn into and Columns act on
+ * the block under the pointer instead of wherever the caret was before.
+ */
+export function moveSelectionToPoint(view: EditorView, x: number, y: number) {
+  if (getSelectedBlockPositions(view.state).length > 0) return;
+  const hit = view.posAtCoords({ left: x, top: y });
+  if (!hit) return;
+  const { from, to } = view.state.selection;
+  if (hit.pos >= from && hit.pos <= to) return;
+  const { doc } = view.state;
+  const inside = hit.inside >= 0 ? doc.nodeAt(hit.inside) : null;
+  const selection =
+    inside?.isAtom && NodeSelection.isSelectable(inside)
+      ? NodeSelection.create(doc, hit.inside)
+      : TextSelection.near(doc.resolve(hit.pos));
+  view.dispatch(view.state.tr.setSelection(selection));
 }
 
 export type SelectableBlock = {
