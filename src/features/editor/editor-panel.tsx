@@ -27,6 +27,7 @@ import {
   LockOpen,
   Pin,
   PinOff,
+  RefreshCw,
   Search,
   ShieldCheck,
   Star,
@@ -79,6 +80,8 @@ import { copySelectionAsMarkdown } from "./copy-markdown";
 import { parsePastedMarkdown } from "./paste-markdown";
 import { usePageBackground, type PageBackground } from "./page-background";
 import { BackgroundLayer } from "./framed-image";
+import { useImageLoad } from "@/features/images/use-image-load";
+import { httpsUrl } from "@/features/notes/note-background";
 import { CoverBanner } from "./cover-banner";
 import { askCoverUrl } from "./cover-request";
 import { withViewTransition } from "@/lib/motion";
@@ -332,6 +335,10 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
       ? backgroundDraft.value
       : note.background;
   const shownBackground = noteBackground ?? deviceBackground;
+  const backgroundImage = httpsUrl(shownBackground.imageUrl);
+  const backgroundLoad = useImageLoad(backgroundImage ?? "", {
+    probe: backgroundImage !== null,
+  });
   const pendingBackground = useRef<{
     timer: ReturnType<typeof setTimeout>;
     value: PageBackground | null;
@@ -1067,7 +1074,13 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
 
       {/* Background around the page (D43): a fixed layer behind the scrolling page. */}
       <div className="relative flex min-h-0 flex-1 flex-col">
-        <BackgroundLayer background={shownBackground} />
+        <BackgroundLayer
+          background={shownBackground}
+          load={{
+            src: backgroundLoad.src,
+            loaded: backgroundLoad.status === "loaded",
+          }}
+        />
         {/* Right-click on the background around the page: the appearance menu (D26, D43). */}
         <AppContextMenu
           label="Page appearance"
@@ -1404,6 +1417,17 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
             </div>
           </div>
         </AppContextMenu>
+        {/* A slow or broken background image (D90): a small chip, clear of the page text. */}
+        {backgroundImage && backgroundLoad.showReload && (
+          <div className="motion-fade absolute bottom-3 left-3 z-20 flex items-center gap-2 rounded-lg bg-popover/95 py-1 pr-1 pl-2.5 text-xs text-popover-foreground shadow-md">
+            {backgroundLoad.status === "failed"
+              ? "Could not load background"
+              : "Background is slow"}
+            <Button variant="outline" size="xs" onClick={backgroundLoad.reload}>
+              <RefreshCw /> Reload
+            </Button>
+          </div>
+        )}
         {/* Table of Contents (D47): over the right edge of the editor area, not inside the page. */}
         {mode === "wysiwyg" && !previewHidden && (
           <DocumentOutline editor={editor} />

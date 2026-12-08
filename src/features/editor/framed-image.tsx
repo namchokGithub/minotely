@@ -47,13 +47,17 @@ export function FramedImage({
 /**
  * A background (D43): color, framed image (D83) and a darker/lighter shade, at
  * its opacity. Nothing when it has neither color nor image (the theme shows).
+ * With `load`, the color shows first and the image fades in over it (D90).
  */
 export function BackgroundLayer({
   background,
   className,
+  load,
 }: {
   background: NoteBackground;
   className?: string;
+  /** From `useImageLoad`: the src to show (with any reload query); the image fades in once loaded. */
+  load?: { src: string; loaded: boolean };
 }) {
   const image = httpsUrl(background.imageUrl);
   if (!background.color && !image) return null;
@@ -71,7 +75,19 @@ export function BackgroundLayer({
       )}
       style={style}
     >
-      {image && <FramedImage url={image} frame={background} />}
+      {image && (
+        <FramedImage
+          url={load?.src || image}
+          frame={background}
+          className={
+            load &&
+            cn(
+              "transition-opacity duration-(--motion-slow) ease-(--ease-calm)",
+              !load.loaded && "opacity-0",
+            )
+          }
+        />
+      )}
       {background.brightness !== 0 && (
         <span
           className="absolute inset-0"

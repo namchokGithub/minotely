@@ -1263,6 +1263,9 @@ Reload never saves anything and works on locked notes too.
 - Cover: CSS backgrounds have no load events, so the hook probes the image with `new Image()`. The cover fades in
   once loaded, shows a small spinner at the top right while loading, and shows "Cover is slow" or "Could not load
   cover" with Reload there. It is hidden while repositioning.
-- Planned next: the page background (the same probe, with a small chip at the edge of the editor), then content
-  images. Content images will use a plugin that marks each `<img>` loading or failed for CSS, with the image
+- Page background: the same probe. The color shows first and the image fades in over it. There is no spinner,
+  because the page is already readable. When the image is slow or fails, a small chip at the bottom left of the
+  editor area says "Background is slow" or "Could not load background", with Reload. Note cards in the list are
+  unchanged.
+- Planned next: content images. Content images will use a plugin that marks each `<img>` loading or failed for CSS, with the image
   toolbar's Reload, and no React NodeView, to keep typing, dragging and columns untouched.
