@@ -1267,5 +1267,10 @@ Reload never saves anything and works on locked notes too.
   because the page is already readable. When the image is slow or fails, a small chip at the bottom left of the
   editor area says "Background is slow" or "Could not load background", with Reload. Note cards in the list are
   unchanged.
-- Planned next: content images. Content images will use a plugin that marks each `<img>` loading or failed for CSS, with the image
-  toolbar's Reload, and no React NodeView, to keep typing, dragging and columns untouched.
+- Content images (block images): a plugin in `image.ts` puts classes on each image's box, and the note never
+  changes. While an image loads it shows a softly pulsing placeholder (at least 6rem tall, 16rem wide when it has
+  no stored width). The placeholder can be selected, although Tiptap hides an image until it loads. After 8 s in
+  view it shows "Slow to load · select it, then Reload", and failed images keep "Image unavailable". The image
+  toolbar's Reload sends `minotely:image-reload` so the loading state shows again. There is no React NodeView, so
+  typing, dragging, resizing and columns are untouched. Inline images only get the existing "Image unavailable"
+  state.

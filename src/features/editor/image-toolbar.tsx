@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { HintTooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { isUploadConfigured } from "@/lib/cloudinary";
-import { IMAGE_ALIGNS, type ImageAlign } from "./image";
+import { IMAGE_ALIGNS, IMAGE_RELOAD_EVENT, type ImageAlign } from "./image";
 import { getSelectedBlockPositions } from "./block-selection";
 import { DEFAULT_INLINE_IMAGE_WIDTH } from "./inline-image";
 import { requestImageUrl } from "./image-url-request";
@@ -314,13 +314,19 @@ function reloadImage(editor: Editor) {
         : null;
   const src = img?.getAttribute("src");
   if (!img || !src || src.startsWith("blob:")) return;
+  // Shows the loading placeholder again, and Slow if it stalls (D90).
+  const markLoading = () => img.dispatchEvent(new Event(IMAGE_RELOAD_EVENT));
   if (img.complete) {
     // Loaded or failed: the same address loads it again.
     img.src = src;
+    markLoading();
   } else {
     // Still loading: drop the stalled request first, then ask again.
     img.removeAttribute("src");
-    requestAnimationFrame(() => img.setAttribute("src", src));
+    requestAnimationFrame(() => {
+      img.setAttribute("src", src);
+      markLoading();
+    });
   }
   editor.commands.focus();
 }

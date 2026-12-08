@@ -683,7 +683,41 @@ body {
     @apply hidden;
   }
   .minotely-editor .image-unavailable::after {
-    content: "Image unavailable · select it to replace or remove";
+    content: "Image unavailable · select it to reload, replace or remove";
+  }
+  /* Loading (D90): a calm placeholder that can be selected (Tiptap hides the
+     image until it loads), and a note once it is slow. */
+  .minotely-editor .image-loading {
+    visibility: visible !important;
+    pointer-events: auto !important;
+  }
+  .minotely-editor .image-loading img {
+    min-height: 6rem;
+    background-color: color-mix(in oklch, var(--foreground) 6%, transparent);
+    animation: image-loading-pulse 1.4s var(--ease-calm) infinite alternate;
+  }
+  .minotely-editor .image-loading img:not([style*="width"]) {
+    width: min(16rem, 100%);
+  }
+  .minotely-editor .image-slow [data-resize-wrapper]::after {
+    content: "Slow to load · select it, then Reload";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.375rem;
+    background: var(--background);
+    color: var(--muted-foreground);
+    font-size: 0.75rem;
+    line-height: 1rem;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .minotely-editor .image-loading img {
+      animation: none;
+    }
   }
 
   /* A block opened from a "Copy link to block" link (D48). */
@@ -939,5 +973,12 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Content image placeholder while it loads (D90): only its color moves. */
+@keyframes image-loading-pulse {
+  to {
+    background-color: color-mix(in oklch, var(--foreground) 12%, transparent);
   }
 }

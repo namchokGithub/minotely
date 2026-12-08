@@ -1,4 +1,5 @@
 import { prefersReducedMotion } from "@/lib/motion";
+import { SLOW_MS } from "@/features/images/use-image-load";
 import Image from "@tiptap/extension-image";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
@@ -138,9 +139,14 @@ function linedRow(view: EditorView) {
     : Number.parseFloat(value) || 0;
 }
 
+/** Fired on an `<img>` by the image toolbar's Reload, so its loading state shows again (D90). */
+export const IMAGE_RELOAD_EVENT = "minotely:image-reload";
+
 /**
- * Marks images that cannot load ("Image unavailable") and, on Lined paper,
- * rounds each image block up to whole rows so the text after it stays on the lines.
+ * Marks images that are loading (a placeholder), slow (loading SLOW_MS while in
+ * view: "select it, then Reload") or cannot load ("Image unavailable") (D90),
+ * and, on Lined paper, rounds each image block up to whole rows so the text
+ * after it stays on the lines. Classes only: the note does not change.
  */
 const imageFrames = new Plugin({
   key: new PluginKey("imageFrames"),
@@ -175,14 +181,69 @@ const imageFrames = new Plugin({
         if (img) {
           sizes.observe(img);
           if (img.hasAttribute("data-upload")) wasUploading.add(img);
+          // An upload that just finished keeps its dimmed preview instead (D76).
+          if (
+            !wasUploading.has(img) &&
+            !box.classList.contains("image-loading")
+          ) {
+            markLoading(img);
+          }
         }
       }
       fitRows();
     };
 
+    // Loading and slow (D90). The slow timer starts once the image is in view (images load lazily).
+    const boxOf = (img: HTMLImageElement) =>
+      img.closest<HTMLElement>("[data-resize-container]");
+    const slowTimers = new Map<
+      HTMLImageElement,
+      ReturnType<typeof setTimeout>
+    >();
+    const stopTimer = (img: HTMLImageElement) => {
+      clearTimeout(slowTimers.get(img));
+      slowTimers.delete(img);
+    };
+    const inView = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        const img = entry.target as HTMLImageElement;
+        if (!entry.isIntersecting || slowTimers.has(img)) continue;
+        slowTimers.set(
+          img,
+          setTimeout(() => {
+            slowTimers.delete(img);
+            inView.unobserve(img);
+            if (!img.complete) boxOf(img)?.classList.add("image-slow");
+          }, SLOW_MS),
+        );
+      }
+    });
+    const markLoading = (img: HTMLImageElement) => {
+      const box = boxOf(img);
+      if (!box || img.complete || img.hasAttribute("data-upload")) return;
+      box.classList.remove("image-unavailable", "image-slow");
+      box.removeAttribute("title");
+      box.classList.add("image-loading");
+      stopTimer(img);
+      inView.unobserve(img);
+      inView.observe(img);
+    };
+    const settle = (img: HTMLImageElement) => {
+      boxOf(img)?.classList.remove("image-loading", "image-slow");
+      stopTimer(img);
+      inView.unobserve(img);
+    };
+    const onReload = (event: Event) => {
+      const img = event.target;
+      if (img instanceof HTMLImageElement && view.dom.contains(img)) {
+        markLoading(img);
+      }
+    };
+
     const onError = (event: Event) => {
       const img = event.target;
       if (!(img instanceof HTMLImageElement) || !view.dom.contains(img)) return;
+      settle(img);
       const box = img.closest<HTMLElement>("[data-resize-container]");
       box?.classList.add("image-unavailable");
       box?.setAttribute("title", `Image unavailable: ${img.src}`);
@@ -190,6 +251,7 @@ const imageFrames = new Plugin({
     const onLoad = (event: Event) => {
       const img = event.target;
       if (!(img instanceof HTMLImageElement) || !view.dom.contains(img)) return;
+      settle(img);
       const box = img.closest<HTMLElement>("[data-resize-container]");
       box?.classList.remove("image-unavailable");
       box?.removeAttribute("title");
@@ -211,14 +273,19 @@ const imageFrames = new Plugin({
     };
     view.dom.addEventListener("error", onError, true);
     view.dom.addEventListener("load", onLoad, true);
+    view.dom.addEventListener(IMAGE_RELOAD_EVENT, onReload, true);
     observeAll();
 
     return {
       update: observeAll,
       destroy: () => {
         sizes.disconnect();
+        inView.disconnect();
+        for (const timer of slowTimers.values()) clearTimeout(timer);
+        slowTimers.clear();
         view.dom.removeEventListener("error", onError, true);
         view.dom.removeEventListener("load", onLoad, true);
+        view.dom.removeEventListener(IMAGE_RELOAD_EVENT, onReload, true);
       },
     };
   },
