@@ -262,6 +262,11 @@ export const GUIDE: GuideSection[] = [
           "Up to 3 levels: / Sub-page, or Add sub-page in the Notes column. Click the icon or title on a Page line to open; hover Rename to edit inline.",
       },
       {
+        title: "Page properties",
+        detail:
+          "Under the title: Status, Priority and Tags; ▸ Properties folds them. The status shows in the Notes list; Notes options → Filter by status.",
+      },
+      {
         title: "Starred",
         detail:
           "Star button in the note header, or Add to Starred in its menu. A star shows before the title; Starred at the top of the Library lists them from every book.",

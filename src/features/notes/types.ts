@@ -1,5 +1,6 @@
 import type { NoteBackground } from "./note-background";
 import type { NoteCover } from "./note-cover";
+import type { NotePriority, NoteStatus } from "./note-properties";
 import type { FontFamily } from "@/features/settings/fonts";
 import type { Sealed } from "@/features/vault/crypto";
 
@@ -18,6 +19,9 @@ export type Note = {
   /** Derived from content on save; used for search and list snippets. */
   plainText: string;
   tags: string[];
+  /** Page status and priority (D89); null for none. */
+  status: NoteStatus | null;
+  priority: NotePriority | null;
   isPinned: boolean;
   /** In Starred, the shortcut at the top of the Library (D88); stays in place in its list. */
   isStarred: boolean;

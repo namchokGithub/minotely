@@ -47,6 +47,7 @@ Every item not `Done`. Keep in sync with the sections below.
 | M7.16 | Multi-block selection (marquee, Shift/⌘+click, Esc), group drag & group styling           | In progress |
 | M7.17 | Contextual GFM table editor (row/column drag, duplicate, column align, cell selection)    | In progress |
 | M7.18 | Inline images in document flow (auto-wrap, resize, drag, align, Block ↔ Inline toggle)    | In progress |
+| M7.21 | Page properties: status (11, in 3 groups) and priority; list chip, filter; publish rules  | In progress |
 | M7.20 | Starred notes: star before the title, Starred shortcut above the books; publish rules     | In progress |
 | M7.19 | Note icons: emoji with skin tones, colored Lucide icons, random first icon; publish rules | In progress |
 
@@ -61,6 +62,9 @@ Owner's list, split into three projects (not images for now): (1) note icon and 
 the editor (`/` menu, callout, code block color, floating toolbar, block `+` and `⠿` controls, block drag and
 drop, block actions), (3) nested pages. Markdown shortcuts already exist (input rules).
 
+- M7.21 (approved, D89; done in code; owner to test; publish Security Rules first): Properties under the title
+  (Status, Priority, Tags; folds, this device), status chip and High/Urgent flag in the Notes list, Filter by
+  status in Notes options.
 - M7.20 (approved, D88; done in code; owner to test; publish Security Rules first): `isStarred` on notes, star
   button in the note header and Add to / Remove from Starred in note menus, Starred above the books (and rail)
   listing starred notes from every book; opening one opens it in its book.

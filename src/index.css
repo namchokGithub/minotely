@@ -816,26 +816,28 @@ body {
 .paper-lined .minotely-editor .page-link-line {
   height: var(--paper-row);
 }
-/* Tags row (first child of the note body, D74). */
-.paper-lined .note-body > div:first-child {
-  row-gap: 0;
-  min-height: var(--paper-row);
-  margin-bottom: var(--paper-row);
+/* Properties (D89): the toggle, each Status / Priority / Tags row and each
+   line of tags is one row; the divider below takes one row (D40). */
+.paper-lined .note-properties-toggle {
+  height: var(--paper-row);
 }
-.paper-lined .note-body > div:first-child > span {
+.paper-lined .note-props > dt,
+.paper-lined .note-props > dd {
+  min-height: var(--paper-row);
+}
+.paper-lined .note-tags {
+  row-gap: 0;
+}
+.paper-lined .note-tags > span:not(.note-prop-empty) {
   box-sizing: border-box;
   height: var(--paper-row);
   padding-block: 0;
   border-block: 0.25rem solid transparent;
   background-clip: padding-box;
 }
-.paper-lined .note-body > div:first-child > input {
+.paper-lined .note-tags > input {
   min-height: var(--paper-row);
   padding-block: 0;
-}
-/* Auto divider when a note has no tags: occupies the empty row so ruled lines stay aligned (D40). */
-.paper-lined .note-body > div:first-child:has(+ .note-tags-divider) {
-  margin-bottom: 0;
 }
 .paper-lined .note-tags-divider {
   margin-block: calc((var(--paper-row) - 1px) / 2);

@@ -55,6 +55,8 @@ type UiState = {
   hiddenPreviews: string[];
   /** The corner the Guide button was dragged to, this device (D71). */
   guideCorner: GuideCorner;
+  /** Properties under the note title expanded, this device (D89); folded by default. */
+  propertiesExpanded: boolean;
   /** Code block theme for all notes, this device only (D70). */
   codeTheme: CodeTheme;
   /** Default link highlight/underline color, this device only (D87). */
@@ -81,6 +83,7 @@ type UiState = {
   setPreviewHidden: (previewHidden: boolean) => void;
   toggleNotePreview: (noteId: string) => void;
   setGuideCorner: (guideCorner: GuideCorner) => void;
+  toggleProperties: () => void;
   setCodeTheme: (codeTheme: CodeTheme) => void;
   setLinkColor: (linkColor: LinkColor) => void;
   toggleNoteCollapsed: (noteId: string) => void;
@@ -107,6 +110,7 @@ export const useUiStore = create<UiState>()(
       previewHidden: false,
       hiddenPreviews: [],
       guideCorner: "bottom-right",
+      propertiesExpanded: false,
       codeTheme: "auto",
       linkColor: DEFAULT_LINK_COLOR,
       collapsedNotes: [],
@@ -145,6 +149,8 @@ export const useUiStore = create<UiState>()(
         }),
       setGuideCorner: (guideCorner) =>
         set({ guideCorner: toGuideCorner(guideCorner) }),
+      toggleProperties: () =>
+        set((state) => ({ propertiesExpanded: !state.propertiesExpanded })),
       toggleNoteCollapsed: (noteId) =>
         set((state) => ({
           collapsedNotes: state.collapsedNotes.includes(noteId)
@@ -187,6 +193,7 @@ export const useUiStore = create<UiState>()(
         previewHidden: state.previewHidden,
         hiddenPreviews: state.hiddenPreviews,
         guideCorner: state.guideCorner,
+        propertiesExpanded: state.propertiesExpanded,
         codeTheme: state.codeTheme,
         linkColor: state.linkColor,
         collapsedNotes: state.collapsedNotes,

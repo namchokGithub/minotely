@@ -90,6 +90,7 @@ import {
   moveIntoTargets,
 } from "./tree";
 import { NoteIconView } from "./note-icon-view";
+import { PriorityFlag, StatusChip } from "./status-chip";
 
 const dateFormat = new Intl.DateTimeFormat(undefined, {
   dateStyle: "medium",
@@ -535,6 +536,7 @@ export function NoteItem({
                 </span>
               )}
               <span className="mt-auto flex min-w-0 items-center gap-1.5 pt-1 text-xs text-muted-foreground">
+                <PageProperties note={note} />
                 <span className="truncate">
                   {dateFormat.format(note.updatedAt)}
                 </span>
@@ -578,6 +580,7 @@ export function NoteItem({
               </span>
             )}
             <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+              <PageProperties note={note} />
               <span className="shrink-0">
                 {dateFormat.format(note.updatedAt)}
               </span>
@@ -677,6 +680,18 @@ function MoveIntoItems({
           </span>
         </k.Item>
       ))}
+    </>
+  );
+}
+
+/** Page status, and the priority when High or Urgent (D89), before the date. */
+function PageProperties({ note }: { note: Note }) {
+  return (
+    <>
+      {note.status && <StatusChip status={note.status} size="sm" />}
+      {(note.priority === "high" || note.priority === "urgent") && (
+        <PriorityFlag priority={note.priority} />
+      )}
     </>
   );
 }

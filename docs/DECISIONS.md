@@ -1235,3 +1235,19 @@ before its title; Pin still raises a note to the top on its own. Like pin, starr
   change routing, the editor panel and phone navigation.
 - Star and unstar from the star button in the note header or Add to / Remove from Starred in the note's ⋯ and
   right-click menus (one MenuKit list, D26). Trash keeps the star; Restore brings it back.
+
+## D89 — Page properties: status and priority (2026-12-08)
+
+A note has optional page properties: `status`, one of eleven fixed keys in three groups (Not started: draft,
+planned, todo; In progress: in-progress, researching, in-review, on-hold, blocked; Completed: completed, verified,
+archived), and `priority` (low, medium, high, urgent). Missing means none; new notes never get them, so creating a
+note does not depend on the Security Rules that allow them. Labels, colors, icons and the Thai descriptions live in
+`src/features/notes/note-properties.ts`; only keys are stored. Changing either bumps `updatedAt`, like tags.
+
+- Under the note title, Properties (folding as one, folded by default, kept on this device) lists Status, Priority and Tags; tags
+  moved there unchanged, with a divider below. Read-only when the note is locked. On Lined paper the toggle, each
+  row and each line of tags is one row and the divider takes one row (D40).
+- The Notes list shows the status chip, and a flag for High and Urgent priority only, before the date in every
+  view. Notes options has Filter by status, like Filter by tag (both can be on; the list is then flat with paths).
+- Like tags and icons, status and priority of a Secret page are not encrypted. Markdown export does not include
+  them yet.

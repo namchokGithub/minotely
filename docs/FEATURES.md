@@ -16,6 +16,9 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
 - Books: color (preset or any color), icon, drag to reorder, live note count.
 - Pages: sub-pages up to 3 levels, shown as a tree in the Notes column and as Page lines in the content (click icon
   or title to open; hover Rename button to rename inline).
+- Page properties: Status (Draft, Planned, To Do; In Progress, Researching, In Review, On Hold, Blocked; Completed,
+  Verified, Archived), Priority (Low to Urgent) and Tags under the title; the status chip shows in the Notes list,
+  with Filter by status in Notes options.
 - Starred: star a note from its header or menu; a small star shows before its title and it keeps its place. Starred
   at the top of the Library lists starred notes from every book.
 - Note icon: an emoji (any skin tone) or a colored icon (about 300 Lucide icons, 10 colors); Add icon picks one that

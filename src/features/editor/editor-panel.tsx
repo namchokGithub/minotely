@@ -137,7 +137,7 @@ import { ImageToolbar } from "./image-toolbar";
 import { SuggestionBar } from "./suggestion-bar";
 import { SlashCommand, SlashMenuStore, type SlashItem } from "./slash-command";
 import { SlashMenu } from "./slash-menu";
-import { TagEditor } from "./tag-editor";
+import { NoteProperties } from "./note-properties";
 import { editorExtensions, parseContent } from "./extensions";
 import {
   useAutoSave,
@@ -1301,7 +1301,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
               {/* Fades back in when shown again (D84): `hidden` restarts the animation. */}
               {/* Kept mounted while hidden, so the editor and its unsaved state stay. */}
               <div className="note-body motion-fade" hidden={previewHidden}>
-                <TagEditor note={note} readOnly={note.isLocked} />
+                <NoteProperties note={note} readOnly={note.isLocked} />
                 {mode === "markdown" ? (
                   <>
                     <p className="motion-fade mb-3 text-xs text-muted-foreground">

@@ -129,6 +129,9 @@ users/
         content (Tiptap JSON string — D10)
         plainText
         tags
+        status (optional: draft, planned, todo, in-progress, researching, in-review, on-hold, blocked, completed,
+                verified, archived; missing = none — D89)
+        priority (optional: low, medium, high, urgent; missing = none — D89)
         isPinned
         isStarred (optional bool; in Starred — D88; missing = not starred)
         isLocked
