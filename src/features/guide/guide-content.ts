@@ -262,6 +262,11 @@ export const GUIDE: GuideSection[] = [
           "Up to 3 levels: / Sub-page, or Add sub-page in the Notes column. Click the icon or title on a Page line to open; hover Rename to edit inline.",
       },
       {
+        title: "Starred",
+        detail:
+          "Star button in the note header, or Add to Starred in its menu. A star shows before the title; Starred at the top of the Library lists them from every book.",
+      },
+      {
         title: "Icon, tags, pin, lock",
         detail:
           "Add icon picks one that fits the title; click it to choose an emoji (skin tones) or a colored icon, or Random. Tags under the title; pin and lock in the note header.",

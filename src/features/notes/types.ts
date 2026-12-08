@@ -19,6 +19,8 @@ export type Note = {
   plainText: string;
   tags: string[];
   isPinned: boolean;
+  /** In Starred, the shortcut at the top of the Library (D88); stays in place in its list. */
+  isStarred: boolean;
   /** Read-only in the editor until unlocked (M5.6). */
   isLocked: boolean;
   paperStyle: PaperStyle;

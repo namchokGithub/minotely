@@ -18,6 +18,7 @@ import {
   Pencil,
   Plus,
   Search,
+  Star,
   Sun,
   Trash2,
 } from "lucide-react";
@@ -83,6 +84,8 @@ export function BooksPanel() {
     }
     return counts;
   }, [allNotes]);
+  // Starred (D88): notes outside Trash with a star, from every book.
+  const starredCount = allNotes?.filter((note) => note.isStarred).length;
 
   const handleCreate = (input: Parameters<typeof createBook>[1]) => {
     const order = Math.max(0, ...(books ?? []).map((b) => b.order)) + 1;
@@ -109,7 +112,13 @@ export function BooksPanel() {
           controls="books-sidebar"
           onExpand={toggleCollapsed}
           className="bg-sidebar text-sidebar-foreground"
-          after={<BookRailLinks books={books ?? []} noteCounts={noteCounts} />}
+          after={
+            <BookRailLinks
+              books={books ?? []}
+              noteCounts={noteCounts}
+              starredCount={starredCount ?? 0}
+            />
+          }
         >
           {logo}
         </PanelRail>
@@ -159,6 +168,7 @@ export function BooksPanel() {
         </header>
 
         <nav className="flex-1 overflow-y-auto px-2 pb-2" aria-label="Books">
+          <StarredLink count={starredCount} />
           {isPending ? (
             <PanelMessage>
               <Spinner />
@@ -240,9 +250,11 @@ function ActiveIndicator({ id }: { id: string }) {
 function BookRailLinks({
   books,
   noteCounts,
+  starredCount,
 }: {
   books: Book[];
   noteCounts: Map<string, number>;
+  starredCount: number;
 }) {
   return (
     <>
@@ -250,6 +262,19 @@ function BookRailLinks({
         aria-label="Books"
         className="flex min-h-0 w-full flex-1 flex-col items-center gap-0.5 overflow-y-auto pb-2"
       >
+        <NavLink
+          to="/starred"
+          title="Starred"
+          aria-label={`Starred, ${starredCount} ${starredCount === 1 ? "note" : "notes"}`}
+          className={railLinkClass}
+        >
+          {({ isActive }) => (
+            <>
+              {isActive && <ActiveIndicator id="book-rail-active" />}
+              <StarGlyph />
+            </>
+          )}
+        </NavLink>
         {books.map((book) => {
           const name = book.name.trim() || "Untitled";
           const count = noteCounts.get(book.id) ?? 0;
@@ -290,6 +315,50 @@ function BookRailLinks({
         </div>
       </div>
     </>
+  );
+}
+
+/** The Starred star (D88): yellow and filled, like the star before a note's title. */
+function StarGlyph() {
+  return (
+    <Star
+      className="size-4 shrink-0 fill-amber-400 text-amber-400"
+      aria-hidden
+    />
+  );
+}
+
+/**
+ * Starred (D88): a shortcut above the books to every starred note, not a book;
+ * it cannot be edited, moved or dropped on.
+ */
+function StarredLink({ count }: { count: number | undefined }) {
+  return (
+    <NavLink
+      to="/starred"
+      className={({ isActive }) =>
+        cn(
+          "relative isolate mb-0.5 flex h-9 items-center gap-2 rounded-md px-2 pr-9 text-sm transition-colors duration-(--motion-fast) outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring/50",
+          isActive && "font-medium",
+        )
+      }
+    >
+      {({ isActive }) => (
+        <>
+          {isActive && <ActiveIndicator id="book-active" />}
+          <StarGlyph />
+          <span className="truncate">Starred</span>
+          {count !== undefined && (
+            <span className="ml-auto shrink-0 text-xs text-muted-foreground tabular-nums">
+              <span aria-hidden>{count}</span>
+              <span className="sr-only">
+                , {count} {count === 1 ? "note" : "notes"}
+              </span>
+            </span>
+          )}
+        </>
+      )}
+    </NavLink>
   );
 }
 

@@ -47,6 +47,7 @@ Every item not `Done`. Keep in sync with the sections below.
 | M7.16 | Multi-block selection (marquee, Shift/⌘+click, Esc), group drag & group styling           | In progress |
 | M7.17 | Contextual GFM table editor (row/column drag, duplicate, column align, cell selection)    | In progress |
 | M7.18 | Inline images in document flow (auto-wrap, resize, drag, align, Block ↔ Inline toggle)    | In progress |
+| M7.20 | Starred notes: star before the title, Starred shortcut above the books; publish rules     | In progress |
 | M7.19 | Note icons: emoji with skin tones, colored Lucide icons, random first icon; publish rules | In progress |
 
 ## Notes
@@ -60,6 +61,9 @@ Owner's list, split into three projects (not images for now): (1) note icon and 
 the editor (`/` menu, callout, code block color, floating toolbar, block `+` and `⠿` controls, block drag and
 drop, block actions), (3) nested pages. Markdown shortcuts already exist (input rules).
 
+- M7.20 (approved, D88; done in code; owner to test; publish Security Rules first): `isStarred` on notes, star
+  button in the note header and Add to / Remove from Starred in note menus, Starred above the books (and rail)
+  listing starred notes from every book; opening one opens it in its book.
 - M7.19 (approved, D87; done in code; owner to test; publish Security Rules first): Emoji/Icon picker with filter
   (English and Thai), Random, skin tones and 10 icon colors, Recent emoji; "Add icon" picks a random emoji or icon
   from the title; `NoteIconView` everywhere a note icon shows; new dependency `emojibase-data`.

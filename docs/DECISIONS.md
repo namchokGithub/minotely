@@ -1219,3 +1219,19 @@ same in Light and Dark; Security Rules check the pattern and the keys. No upload
   set when no topic fits. Clicking the icon opens the picker.
 - Every place that shows a note icon uses `NoteIconView`. An app version from before D87 shows a Lucide icon as its
   stored text until it is updated. Security Rules must be published before the app.
+
+## D88 — Starred notes (2026-12-08)
+
+A note can be starred (`isStarred`, optional bool; missing = not starred, so creating notes never depends on it).
+Starring is a bookmark, not an order: the note keeps its place in its book's list and shows only a small yellow star
+before its title; Pin still raises a note to the top on its own. Like pin, starring keeps `updatedAt`.
+
+- Starred is a shortcut at the top of the Library (and the collapsed rail) with a count, not a book: it cannot be
+  edited, deleted, reordered or dropped on, and no Book document exists for it. Route `/starred`.
+- The Notes column lists every starred note outside Trash from all books, flat, in the column's sort and view, each
+  with its book and parent pages under the title; no New note and no Move up/down there.
+- Opening a starred note opens it in its own book (`/books/:bookId/notes/:noteId`), so the Notes column switches to
+  that book, as from Search. Keeping the Starred list open (a `/starred/notes/:id` route) was not chosen: it would
+  change routing, the editor panel and phone navigation.
+- Star and unstar from the star button in the note header or Add to / Remove from Starred in the note's ⋯ and
+  right-click menus (one MenuKit list, D26). Trash keeps the star; Restore brings it back.

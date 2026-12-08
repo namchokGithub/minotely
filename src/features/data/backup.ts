@@ -48,6 +48,8 @@ type BackupNote = {
   plainText: string;
   tags: string[];
   isPinned: boolean;
+  /** Starred (D88); missing in older backups and for notes not starred. */
+  isStarred?: boolean;
   isLocked?: boolean;
   paperStyle: string;
   /** The note's own background (D65); missing when it uses the device default. */
@@ -102,6 +104,7 @@ export async function exportBackup(
       plainText: n.plainText,
       tags: n.tags,
       isPinned: n.isPinned,
+      ...(n.isStarred ? { isStarred: true } : {}),
       isLocked: n.isLocked,
       paperStyle: n.paperStyle,
       ...(n.background ? { background: n.background } : {}),
@@ -227,6 +230,8 @@ export async function importBackup(uid: string, backup: Backup) {
             ].slice(0, MAX_TAGS)
           : [],
         isPinned: note.isPinned === true,
+        // Only when starred, like a note never starred (D88).
+        ...(note.isStarred === true ? { isStarred: true } : {}),
         isLocked: note.isLocked === true,
         paperStyle: PAPER_STYLES.includes(str(note.paperStyle))
           ? note.paperStyle

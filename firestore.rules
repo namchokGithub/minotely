@@ -67,7 +67,7 @@ service cloud.firestore {
 
     function validNote(d, noteId) {
       return d.keys().hasOnly([
-          "bookId", "parentId", "title", "icon", "content", "plainText", "tags", "isPinned", "isLocked",
+          "bookId", "parentId", "title", "icon", "content", "plainText", "tags", "isPinned", "isStarred", "isLocked",
           "paperStyle", "background", "cover", "fontFamily", "secret", "order", "createdAt", "updatedAt", "deletedAt"
         ])
         && d.bookId is string && d.bookId.size() > 0
@@ -86,6 +86,8 @@ service cloud.firestore {
         && d.plainText is string
         && d.tags is list && d.tags.size() <= 20
         && d.isPinned is bool
+        // Starred (D88); notes never starred have no `isStarred`.
+        && d.get("isStarred", false) is bool
         // Notes created before M5.6 have no `isLocked`.
         && d.get("isLocked", false) is bool
         && d.paperStyle in ["plain", "margin", "lined", "grid", "dotted"]

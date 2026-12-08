@@ -70,6 +70,8 @@ export function toNote(snap: QueryDocumentSnapshot): Note {
     plainText: secret ? "" : (data.plainText ?? ""),
     tags: data.tags ?? [],
     isPinned: data.isPinned ?? false,
+    // Notes never starred have no `isStarred` (D88).
+    isStarred: data.isStarred === true,
     isLocked: data.isLocked ?? false,
     paperStyle: data.paperStyle ?? "plain",
     // Notes without their own background have no `background` (D65).
@@ -316,6 +318,18 @@ export const isSecretClosed = (note: Note) =>
 
 export function setNotePinned(uid: string, noteId: string, isPinned: boolean) {
   return updateDoc(doc(notesCol(uid), noteId), { isPinned });
+}
+
+/**
+ * Adds the note to Starred or takes it out (D88). Like pin, it keeps
+ * `updatedAt`, so the note stays where it is in lists sorted by Updated.
+ */
+export function setNoteStarred(
+  uid: string,
+  noteId: string,
+  isStarred: boolean,
+) {
+  return updateDoc(doc(notesCol(uid), noteId), { isStarred });
 }
 
 export function setNoteLocked(uid: string, noteId: string, isLocked: boolean) {

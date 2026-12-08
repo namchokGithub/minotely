@@ -130,6 +130,7 @@ users/
         plainText
         tags
         isPinned
+        isStarred (optional bool; in Starred — D88; missing = not starred)
         isLocked
         secret { iv, data } (Secret page — D72: title, content and plainText encrypted together with AES-GCM;
           the plain fields are then "", an empty doc and ""; missing = normal note)

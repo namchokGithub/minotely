@@ -14,6 +14,7 @@ export const router = createBrowserRouter([
       { path: "books/:bookId", element: null },
       { path: "books/:bookId/notes/:noteId", element: null },
       { path: "trash", element: null },
+      { path: "starred", element: null },
       { path: "notes", element: null },
       { path: "settings", element: null },
     ],

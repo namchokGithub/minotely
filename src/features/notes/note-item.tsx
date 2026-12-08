@@ -29,6 +29,8 @@ import {
   PinOff,
   Shield,
   ShieldOff,
+  Star,
+  StarOff,
   Trash2,
 } from "lucide-react";
 import { AppContextMenu } from "@/components/app-context-menu";
@@ -69,6 +71,7 @@ import {
   setNoteLocked,
   setNotePinned,
   setNoteSecret,
+  setNoteStarred,
   swapNoteOrder,
 } from "./api";
 import { getVaultKey } from "@/features/vault/vault-session";
@@ -116,6 +119,8 @@ type NoteItemProps = {
   reserveToggle?: boolean;
   /** Ancestors, shown under the title when the list is flat (tag filter). */
   path?: Note[];
+  /** Shown under the title instead of `path` (Starred: the book and ancestors, D88). */
+  context?: string;
   /** Enter and leave (D84): moves only after the user acts on the list. */
   rowMotion?: RowMotion;
   /** Slide to a new place (pin, sort, view, reorder) while the list asks for it (D84). */
@@ -135,6 +140,7 @@ export function NoteItem({
   onToggle,
   reserveToggle = false,
   path = [],
+  context,
   rowMotion = STILL_ROW,
   layout = false,
 }: NoteItemProps) {
@@ -166,6 +172,8 @@ export function NoteItem({
       ? "Locked"
       : note.plainText.trim().replace(/\s+/g, " ").slice(0, 300);
   const otherBooks = books.filter((b) => b.id !== note.bookId);
+  const pathText =
+    context ?? path.map((n) => n.title.trim() || "Untitled").join(" / ");
   const card = view !== "list";
 
   // Sub-pages (D49): structure is read from all live notes.
@@ -300,6 +308,26 @@ export function NoteItem({
         )}
         {activeNoteId === note.id && (
           <k.Shortcut>{shortcut("Mod+Shift+P").label}</k.Shortcut>
+        )}
+      </k.Item>
+      <k.Item
+        onSelect={() => {
+          if (!allowAction(`star:${note.id}`, TOGGLE_GAP_MS)) return;
+          // In Starred the row folds away when unstarred (D84, D88).
+          pulseNotesLayout();
+          setNoteStarred(uid, note.id, !note.isStarred).catch(
+            logError("Star note"),
+          );
+        }}
+      >
+        {note.isStarred ? (
+          <>
+            <StarOff /> Remove from Starred
+          </>
+        ) : (
+          <>
+            <Star /> Add to Starred
+          </>
         )}
       </k.Item>
       <k.Item
@@ -486,9 +514,9 @@ export function NoteItem({
                   {title}
                 </span>
               </span>
-              {path.length > 0 && (
+              {pathText && (
                 <span className="truncate text-xs text-muted-foreground">
-                  {path.map((n) => n.title.trim() || "Untitled").join(" / ")}
+                  {pathText}
                 </span>
               )}
               {cardSnippet && (
@@ -539,9 +567,9 @@ export function NoteItem({
                 </span>
               )}
             </span>
-            {path.length > 0 && (
+            {pathText && (
               <span className="truncate text-xs text-muted-foreground">
-                {path.map((n) => n.title.trim() || "Untitled").join(" / ")}
+                {pathText}
               </span>
             )}
             {snippet && (
@@ -656,6 +684,13 @@ function MoveIntoItems({
 function StatusIcons({ note }: { note: Note }) {
   return (
     <>
+      {/* Starred (D88): only a star before the title; the note keeps its place. */}
+      {note.isStarred && (
+        <Star
+          className="size-3 shrink-0 fill-amber-400 text-amber-400"
+          aria-label="Starred"
+        />
+      )}
       {note.secret && (
         <Shield
           className="size-3 shrink-0 text-muted-foreground"

@@ -12,6 +12,7 @@ import { BooksPanel } from "@/features/books/books-panel";
 import { NotesPanel } from "@/features/notes/notes-panel";
 import { SearchDialog } from "@/features/search/search-dialog";
 import { TrashPanel } from "@/features/trash/trash-panel";
+import { StarredPanel } from "@/features/notes/starred-panel";
 import { useUiStore } from "@/stores/ui-store";
 import { SettingsPanel } from "@/features/settings/settings-panel";
 import { GuideButton } from "@/features/guide/guide-button";
@@ -47,12 +48,13 @@ const SCREEN_DEPTH = {
  * Mobile: one screen at a time, chosen by the route.
  */
 export function AppLayout() {
-  const { bookId, noteId, isTrash, isNotesHome, isSettings } = useRouteIds();
+  const { bookId, noteId, isTrash, isStarred, isNotesHome, isSettings } =
+    useRouteIds();
   const mobileScreen: keyof typeof SCREEN_DEPTH = isSettings
     ? "settings"
     : noteId
       ? "editor"
-      : bookId || isTrash || isNotesHome
+      : bookId || isTrash || isStarred || isNotesHome
         ? "notes"
         : "books";
   // Bottom menu on phones, except while writing (D30).
@@ -231,7 +233,7 @@ export function AppLayout() {
 
           <section
             id="notes-column"
-            aria-label={isTrash ? "Trash" : "Notes"}
+            aria-label={isTrash ? "Trash" : isStarred ? "Starred" : "Notes"}
             className={cn(
               "w-full flex-col overflow-hidden md:flex md:shrink-0 md:border-r",
               !resizing &&
@@ -247,7 +249,13 @@ export function AppLayout() {
                 notesCollapsed ? "md:w-12" : "md:w-(--notes-w)",
               )}
             >
-              {isTrash ? <TrashPanel /> : <NotesPanel bookId={bookId} />}
+              {isTrash ? (
+                <TrashPanel />
+              ) : isStarred ? (
+                <StarredPanel />
+              ) : (
+                <NotesPanel bookId={bookId} />
+              )}
             </div>
           </section>
           {!notesCollapsed && (
@@ -300,7 +308,7 @@ export function AppLayout() {
             active={
               mobileScreen === "settings"
                 ? "settings"
-                : mobileScreen === "notes" && !isTrash
+                : mobileScreen === "notes" && !isTrash && !isStarred
                   ? "notes"
                   : mobileScreen === "books"
                     ? "books"

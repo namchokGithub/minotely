@@ -29,6 +29,7 @@ import {
   PinOff,
   Search,
   ShieldCheck,
+  Star,
   Eye,
   EyeOff,
   Image as ImageIcon,
@@ -52,6 +53,7 @@ import {
   setNoteCover,
   setNoteLocked,
   setNotePinned,
+  setNoteStarred,
   useAllNotes,
   useNotes,
 } from "@/features/notes/api";
@@ -302,6 +304,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   const pagePointerDown = useRef<{ x: number; y: number } | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [pinPopped, setPinPopped] = useState(false);
+  const [starPopped, setStarPopped] = useState(false);
   const [find, setFind] = useState<FindState>(INITIAL_FIND);
   const updateFind = useCallback(
     (patch: Partial<FindState>) => setFind((f) => ({ ...f, ...patch })),
@@ -966,6 +969,33 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
             className={cn("flex", pinPopped && "motion-icon-pop")}
           >
             {note.isPinned ? <PinOff /> : <Pin />}
+          </span>
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="shrink-0"
+          aria-pressed={note.isStarred}
+          aria-label={note.isStarred ? "Remove from Starred" : "Add to Starred"}
+          title={note.isStarred ? "Remove from Starred" : "Add to Starred"}
+          onClick={() => {
+            if (!allowAction(`star:${note.id}`, TOGGLE_GAP_MS)) return;
+            setStarPopped(true);
+            // In Starred the row arrives or folds away (D84, D88).
+            pulseNotesLayout();
+            setNoteStarred(uid, note.id, !note.isStarred).catch(
+              logError("Star"),
+            );
+          }}
+        >
+          {/* Pops when starred or unstarred from here (D84), not when a note opens. */}
+          <span
+            key={String(note.isStarred)}
+            className={cn("flex", starPopped && "motion-icon-pop")}
+          >
+            <Star
+              className={cn(note.isStarred && "fill-amber-400 text-amber-400")}
+            />
           </span>
         </Button>
         {note.secret && (
