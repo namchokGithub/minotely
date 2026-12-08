@@ -53,7 +53,7 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
 - Code blocks: syntax highlighting, language menu, Highlight.js theme per block or per device, Copy and
   Delete buttons.
 - Pasted Markdown becomes rich text; Ctrl/⌘+Shift+V pastes plain text.
-- Right-click menu: `Format` and `Turn into` submenus, copy as Markdown (Ctrl/⌘+Alt+Shift+C), paste as text or as
+- Right-click menu: acts on the block under the pointer; `Format`, `Turn into` and `Columns` (1–4) submenus, copy as Markdown (Ctrl/⌘+Alt+Shift+C), paste as text or as
   Markdown, find in note, save, spell check, suggestions, export.
 - Find and replace in the note; Table of Contents of the note's headings.
 
@@ -67,8 +67,12 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
   block images or Column Layout.
 - Resize by handles, align left / center / right, side by side with the next block.
 - Edit image URL; Replace image with a new file (also when the old link no longer loads).
-- **Images view**: storage used, where each image is used (notes and Trash), filter All / In use / Unused, sort
-  Newest / Largest, Delete or **Delete all unused** (with Undo).
+- Loading: images in the content show a placeholder while they load, "Slow to load" after 8 s, and **Reload image**
+  in the image toolbar; the cover and the page background fade in and offer Reload when slow or failed. Reload never
+  changes the note.
+- **Images view**: storage used, where each image is used (notes and Trash), Grid or List view (small thumbnails),
+  filter All / In use / Unused, sort Newest / Largest, a spinner and Reload for slow thumbnails, Delete or **Delete
+  all unused** (with Undo).
 - Daily cleanup (GitHub Actions) deletes images no note uses: asked ones at once, others after 30 unused days.
 
 ### Writing help
@@ -195,7 +199,7 @@ version.
   `Mod+Click` toggles individual blocks. Dragging from the background or page gutter draws a marquee box to select
   multiple blocks (or press `Esc` from a multi-block text selection) to move, format, Turn into, duplicate, move to
   another note, or delete as a group.
-- Columns: `/` 2, 3 or 4 columns, or drag a block by `⠿` to the left or right edge of another. Backspace at the
+- Columns: `/` 2, 3 or 4 columns, right-click → Columns, or drag a block by `⠿` to the left or right edge of another. Backspace at the
   start of a column joins it to the one before.
 - Table: hover or focus a table for column/row drag handles, menus (insert, duplicate, GFM column alignment,
   delete), quick `+` row/column bars, and multi-cell selection.
@@ -206,7 +210,8 @@ version.
   color, highlight, alignment, checklist, link, code block, table, image (with hover tooltips).
 - Select text for the floating toolbar (includes a `⋯` More formatting menu at the end for underline,
   strikethrough, inline code, keyboard key, sub/superscript).
-- Right-click in the editor _(desktop)_: `Format` and `Turn into` submenus, find in note, save, copy as Markdown,
+- Right-click in the editor _(desktop)_: moves the cursor to the clicked block; `Format`, `Turn into` and `Columns`
+  submenus, find in note, save, copy as Markdown,
   paste as text or Markdown, spell check, suggestions, export.
 - Links: Mod+K adds or edits; Alt/⌥+Enter opens.
 
@@ -214,9 +219,11 @@ version.
 
 - Paste an https link, or `/` Image, `/` Inline image, or the toolbar's image button.
 - Paste or drop an image file, or Insert image → **Upload from device…**.
-- Select an image: align, Block ↔ Inline toggle, Edit image URL (link icon), Replace image (upload icon), Side by
-  side (block images); failed uploads show **Retry upload**.
-- Data menu → **Images…** to see storage and delete unused images (removed at the next daily cleanup).
+- Select an image: align, Block ↔ Inline toggle, Edit image URL (link icon), Reload image (for slow or broken
+  images), Replace image (upload icon), Side by side (block images); failed uploads show **Retry upload**.
+- Slow cover or background: **Reload** appears on the cover's top right or at the bottom left of the editor.
+- Data menu → **Images…** to see storage and delete unused images (removed at the next daily cleanup); switch Grid /
+  List at the top.
 
 ### Code blocks
 
