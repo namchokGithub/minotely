@@ -46,7 +46,7 @@ import {
   useAllNotes,
 } from "@/features/notes/api";
 import type { Note } from "@/features/notes/types";
-import { isMac } from "@/lib/shortcuts";
+import { isMac, shortcut, shortcutKey } from "@/lib/shortcuts";
 import {
   blockAt,
   dropLineStore,
@@ -826,16 +826,27 @@ function BlockActionMenu({
         side="bottom"
         className="w-52"
         onKeyDown={(event) => {
-          if (event.key !== "Backspace" && event.key !== "Delete") return;
-          event.preventDefault();
-          removeGroup();
-          onClose();
+          if (event.key === "Backspace" || event.key === "Delete") {
+            event.preventDefault();
+            removeGroup();
+            onClose();
+          } else if (
+            (event.metaKey || event.ctrlKey) &&
+            !event.altKey &&
+            !event.shiftKey &&
+            shortcutKey(event.nativeEvent) === "d"
+          ) {
+            event.preventDefault();
+            duplicateGroup();
+            onClose();
+          }
         }}
       >
         <DropdownMenuLabel>{count} blocks selected</DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={duplicateGroup}>
           <Copy /> Duplicate
+          <DropdownMenuShortcut>{shortcut("Mod+D").label}</DropdownMenuShortcut>
         </DropdownMenuItem>
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>
@@ -1034,16 +1045,27 @@ function BlockActionMenu({
       align="start"
       side="bottom"
       className="w-52"
-      // Backspace or Delete while the menu is open deletes the block, like the Delete item.
+      // Backspace/Delete deletes and Mod+D duplicates while the menu is open.
       onKeyDown={(event) => {
-        if (event.key !== "Backspace" && event.key !== "Delete") return;
-        event.preventDefault();
-        remove();
-        onClose();
+        if (event.key === "Backspace" || event.key === "Delete") {
+          event.preventDefault();
+          remove();
+          onClose();
+        } else if (
+          (event.metaKey || event.ctrlKey) &&
+          !event.altKey &&
+          !event.shiftKey &&
+          shortcutKey(event.nativeEvent) === "d"
+        ) {
+          event.preventDefault();
+          duplicate();
+          onClose();
+        }
       }}
     >
       <DropdownMenuItem onSelect={duplicate}>
         <Copy /> Duplicate
+        <DropdownMenuShortcut>{shortcut("Mod+D").label}</DropdownMenuShortcut>
       </DropdownMenuItem>
       {canTurnInto && (
         <DropdownMenuSub>
