@@ -1251,3 +1251,18 @@ note does not depend on the Security Rules that allow them. Labels, colors, icon
   view. Notes options has Filter by status, like Filter by tag (both can be on; the list is then flat with paths).
 - Like tags and icons, status and priority of a Secret page are not encrypted. Markdown export does not include
   them yet.
+
+## D90 — Image loading state and Reload (2026-12-08)
+
+Images that load slowly or fail get one shared treatment through `useImageLoad` in
+`src/features/images/use-image-load.ts`: loading, loaded or failed; slow after 8 s of loading in view; and
+`reload()`. Reload adds a cache-busting `reload=n` query to the shown URL only. The stored URL never changes, so
+Reload never saves anything and works on locked notes too.
+
+- Images dialog thumbnails: a spinner while loading, then Reload when slow or failed (in both views).
+- Cover: CSS backgrounds have no load events, so the hook probes the image with `new Image()`. The cover fades in
+  once loaded, shows a small spinner at the top right while loading, and shows "Cover is slow" or "Could not load
+  cover" with Reload there. It is hidden while repositioning.
+- Planned next: the page background (the same probe, with a small chip at the edge of the editor), then content
+  images. Content images will use a plugin that marks each `<img>` loading or failed for CSS, with the image
+  toolbar's Reload, and no React NodeView, to keep typing, dragging and columns untouched.

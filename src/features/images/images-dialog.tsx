@@ -1,6 +1,6 @@
 import { motion } from "motion/react";
 import { DURATION, EASE_CALM } from "@/lib/motion";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { LayoutGrid, List, RefreshCw } from "lucide-react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
@@ -36,6 +36,7 @@ import type { Note } from "@/features/notes/types";
 import { cancelImageDelete, requestImagesDelete, useImages } from "./api";
 import type { UploadedImage } from "./types";
 import { NoteIconView } from "@/features/notes/note-icon-view";
+import { useImageLoad } from "./use-image-load";
 
 /**
  * Images (D79): storage used by uploaded images (D76) and where each one is
@@ -410,9 +411,6 @@ function ImageCard({
   );
 }
 
-/** Loading this long counts as slow: Reload shows over the spinner. */
-const SLOW_MS = 8000;
-
 /**
  * An image's thumbnail, which opens the full image: a spinner while it loads,
  * and Reload when it is slow (in view for SLOW_MS) or fails. Reload asks for a
@@ -427,37 +425,9 @@ function Thumbnail({
   list: boolean;
   dimmed: boolean;
 }) {
-  const [attempt, setAttempt] = useState(0);
-  const [state, setState] = useState<"loading" | "loaded" | "failed">(
-    "loading",
-  );
-  const [slow, setSlow] = useState(false);
   const box = useRef<HTMLDivElement>(null);
-
-  // The slow timer starts once the thumbnail is in view (it loads lazily).
-  useEffect(() => {
-    const element = box.current;
-    if (state !== "loading" || !element) return;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry?.isIntersecting && timer === undefined) {
-        timer = setTimeout(() => setSlow(true), SLOW_MS);
-      }
-    });
-    observer.observe(element);
-    return () => {
-      observer.disconnect();
-      clearTimeout(timer);
-    };
-  }, [state, attempt]);
-
-  const reload = () => {
-    setSlow(false);
-    setState("loading");
-    setAttempt((n) => n + 1);
-  };
-  const src = thumbnail(url) + (attempt ? `?reload=${attempt}` : "");
-  const showReload = state === "failed" || (state === "loading" && slow);
+  const load = useImageLoad(thumbnail(url), { box });
+  const { status: state, showReload, reload } = load;
 
   return (
     <div
@@ -475,16 +445,17 @@ function Thumbnail({
         className="block size-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
       >
         <img
-          key={attempt}
-          src={src}
+          key={load.src}
+          src={load.src}
           alt=""
           loading="lazy"
           // A cached image may finish before React listens.
           ref={(img) => {
-            if (img?.complete && img.naturalWidth > 0) setState("loaded");
+            if (state === "loading" && img?.complete && img.naturalWidth > 0)
+              load.onLoad();
           }}
-          onLoad={() => setState("loaded")}
-          onError={() => setState("failed")}
+          onLoad={load.onLoad}
+          onError={load.onError}
           className={cn(
             "size-full object-cover transition-[opacity,filter] duration-(--motion-slow) ease-(--ease-calm)",
             state !== "loaded" && "opacity-0",
