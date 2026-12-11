@@ -168,6 +168,7 @@ import {
 } from "@/features/data/markdown";
 import { NoteFavicon } from "@/features/notes/note-favicon";
 import { NoteIconView } from "@/features/notes/note-icon-view";
+import { recordRecentNote } from "@/features/notes/recent-notes";
 
 type EditorPanelProps = {
   bookId: string | undefined;
@@ -177,6 +178,7 @@ type EditorPanelProps = {
 const spellingExtensions = [...editorExtensions, NoteSpellcheck];
 
 export function EditorPanel({ bookId, noteId }: EditorPanelProps) {
+  const uid = useUid();
   const notes = useNotes(bookId);
   const note = notes.data?.find((n) => n.id === noteId);
   const isSecretLocked = Boolean(note?.secret && note.secret.status !== "open");
@@ -185,6 +187,10 @@ export function EditorPanel({ bookId, noteId }: EditorPanelProps) {
   const endOpening = useCallback(() => setOpening(null), []);
   // Leaving the note mid-animation clears it so returning later never replays it.
   if (opening !== null && opening !== noteId) setOpening(null);
+
+  useEffect(() => {
+    if (note) recordRecentNote(uid, note.bookId, note.id);
+  }, [uid, note]);
 
   useEffect(() => {
     if (!note) {

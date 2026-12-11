@@ -49,6 +49,7 @@ import { shortcut } from "@/lib/shortcuts";
 import { useAuth, useUid } from "@/features/auth/auth-context";
 import { DataMenu } from "@/features/data/data-menu";
 import { useAllNotes } from "@/features/notes/api";
+import { RecentPagesMenu } from "@/features/notes/recent-pages-menu";
 import { useUiStore, type ThemePreference } from "@/stores/ui-store";
 import {
   createBook,
@@ -195,7 +196,8 @@ export function BooksPanel() {
           )}
         </nav>
 
-        <div className="px-2 pb-2">
+        <div className="space-y-0.5 px-2 pb-2">
+          <RecentPagesMenu />
           <NavLink
             to="/trash"
             className={({ isActive }) =>
@@ -297,7 +299,8 @@ function BookRailLinks({
           );
         })}
       </nav>
-      <div className="shrink-0 pb-2">
+      <div className="shrink-0 space-y-0.5 pb-2">
+        <RecentPagesMenu compact side="right" />
         <NavLink
           to="/trash"
           title="Trash"
