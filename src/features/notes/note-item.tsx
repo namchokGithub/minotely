@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from "react";
-import { useDraggable } from "@dnd-kit/core";
+import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { toast } from "sonner";
 import { noteDragId, type DragData } from "@/app/dnd-ids";
 import { NavLink, useNavigate } from "react-router";
@@ -155,11 +155,36 @@ export function NoteItem({
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [removeSecretOpen, setRemoveSecretOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
-  // Drop on a book in the Library to move the note (D24); "Move to" in the ⋯ menu does the same.
+  // Drop on a book in the Library to move the note (D24); in Sort: Custom,
+  // also accepts sibling notes dropped onto it to reorder (List / Gallery / Grid).
   const { setNodeRef, listeners, isDragging } = useDraggable({
     id: noteDragId(note.id),
     data: { type: "note", note } satisfies DragData,
   });
+  const {
+    setNodeRef: setDropRef,
+    isOver,
+    active,
+  } = useDroppable({
+    id: noteDragId(note.id),
+    data: { type: "note", note } satisfies DragData,
+    disabled: !showReorder,
+  });
+  const setItemRef = (el: HTMLLIElement | null) => {
+    setNodeRef(el);
+    setDropRef(el);
+  };
+  const draggedNote =
+    (active?.data.current as DragData | undefined)?.type === "note"
+      ? (active?.data.current as Extract<DragData, { type: "note" }>).note
+      : null;
+  const reorderOver =
+    showReorder &&
+    isOver &&
+    draggedNote !== null &&
+    draggedNote.id !== note.id &&
+    draggedNote.bookId === note.bookId &&
+    draggedNote.isPinned === note.isPinned;
   const title = note.title.trim() || "Untitled";
   // Secret pages (D72): no text until unlocked.
   const secretClosed = isSecretClosed(note);
@@ -473,14 +498,18 @@ export function NoteItem({
   return (
     <AppContextMenu label={`Actions for ${title}`} menu={menuItems(contextKit)}>
       <motion.li
-        ref={setNodeRef}
+        ref={setItemRef}
         custom={rowMotion}
         variants={ROW_VARIANTS}
         // Position only: a resized card snaps to its size, so its text never stretches.
         layout={layout && !isDragging ? "position" : false}
         transition={{ layout: SPRING_CALM }}
         {...rowStates(rowMotion.card)}
-        className={cn("group relative", isDragging && "opacity-40")}
+        className={cn(
+          "group relative",
+          isDragging && "opacity-40",
+          reorderOver && "rounded-lg ring-2 ring-primary/60",
+        )}
         style={
           {
             "--indent": `${(depth - 1) * 16}px`,

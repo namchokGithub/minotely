@@ -571,6 +571,11 @@ export function restoreBranch(
   );
 }
 
+/** Places a note at a new custom order position (drag-to-reorder in Sort: Custom). */
+export function setNoteOrder(uid: string, noteId: string, order: number) {
+  return updateDoc(doc(notesCol(uid), noteId), { order });
+}
+
 /** Swaps the custom order of two notes. */
 export function swapNoteOrder(
   uid: string,
