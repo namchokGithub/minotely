@@ -25,6 +25,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { insertImage } from "./image-upload";
+import { LIST_TYPE_FOR_BLOCK_ID, replaceListItemsRun } from "./list-normalize";
 
 /**
  * Block types offered by the `/` menu, the `+` button and "Turn into" (D48).
@@ -248,6 +249,26 @@ export function turnBlockInto(
   size: number,
   type: BlockType,
 ) {
+  const listTarget = LIST_TYPE_FOR_BLOCK_ID[type.id];
+  const node =
+    pos >= 0 && pos < editor.state.doc.content.size
+      ? editor.state.doc.nodeAt(pos)
+      : null;
+  if (
+    listTarget &&
+    node &&
+    (node.type.name === "listItem" || node.type.name === "taskItem")
+  ) {
+    editor
+      .chain()
+      .focus()
+      .command(({ tr, dispatch }) => {
+        if (!dispatch) return true;
+        return replaceListItemsRun(tr, pos, pos, listTarget);
+      })
+      .run();
+    return;
+  }
   const chain = editor
     .chain()
     .focus()

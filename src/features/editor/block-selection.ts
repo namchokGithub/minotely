@@ -16,6 +16,7 @@ import {
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import { blockAt } from "./block-drag";
 import type { BlockType } from "./block-types";
+import { LIST_TYPE_FOR_BLOCK_ID, replaceListItemsRun } from "./list-normalize";
 import type { TextAlign } from "./text-align";
 
 const LIST_TYPES = new Set(["bulletList", "orderedList", "taskList"]);
@@ -725,39 +726,69 @@ export function turnSelectedBlocksInto(
   if (positions.length === 0) return false;
 
   // Build convertible ranges, then merge contiguous ones that share the same parent.
-  type Run = { from: number; to: number; parentPos: number; blockEnd: number };
+  type Run = {
+    from: number;
+    to: number;
+    firstPos: number;
+    lastPos: number;
+    isListItems: boolean;
+    parentPos: number;
+    blockEnd: number;
+  };
   const runs: Run[] = [];
   for (const pos of positions) {
     const node = state.doc.nodeAt(pos);
     if (!node || node.isAtom || NON_CONVERTIBLE.has(node.type.name)) continue;
     const isItem = LIST_ITEM_TYPES.has(node.type.name);
     const rangeFrom = isItem && node.firstChild ? pos + 2 : pos + 1;
-    const rangeTo =
-      isItem && node.firstChild
-        ? pos + 1 + node.firstChild.nodeSize - 1
-        : pos + node.nodeSize - 1;
+    const rangeTo = pos + node.nodeSize - 1;
     if (rangeFrom > rangeTo) continue;
     const $pos = state.doc.resolve(pos);
     const parentPos = $pos.depth > 0 ? $pos.before() : -1;
     const blockEnd = pos + node.nodeSize;
     const prev = runs[runs.length - 1];
     // Merge contiguous sibling blocks (same parent, no gap between them).
-    if (prev && prev.parentPos === parentPos && prev.blockEnd === pos) {
+    if (
+      prev &&
+      prev.parentPos === parentPos &&
+      prev.blockEnd === pos &&
+      prev.isListItems === isItem
+    ) {
       prev.to = rangeTo;
+      prev.lastPos = pos;
       prev.blockEnd = blockEnd;
     } else {
-      runs.push({ from: rangeFrom, to: rangeTo, parentPos, blockEnd });
+      runs.push({
+        from: rangeFrom,
+        to: rangeTo,
+        firstPos: pos,
+        lastPos: pos,
+        isListItems: isItem,
+        parentPos,
+        blockEnd,
+      });
     }
   }
 
   if (runs.length === 0) return false;
 
+  const listTarget = LIST_TYPE_FOR_BLOCK_ID[type.id];
+
   // Apply from bottom to top in a single chained transaction so earlier positions stay valid.
   let chain = editor.chain().focus();
   for (let i = runs.length - 1; i >= 0; i -= 1) {
     const run = runs[i];
-    chain = chain.setTextSelection({ from: run.from, to: run.to }).clearNodes();
-    chain = type.apply(chain);
+    if (listTarget && run.isListItems) {
+      chain = chain.command(({ tr, dispatch }) => {
+        if (!dispatch) return true;
+        return replaceListItemsRun(tr, run.firstPos, run.lastPos, listTarget);
+      });
+    } else {
+      chain = chain
+        .setTextSelection({ from: run.from, to: run.to })
+        .clearNodes();
+      chain = type.apply(chain);
+    }
   }
   chain
     .command(({ tr }) => {
