@@ -1,5 +1,10 @@
 import { Extension, type Editor } from "@tiptap/react";
-import type { MarkType, Node as PMNode } from "@tiptap/pm/model";
+import {
+  Fragment,
+  Slice,
+  type MarkType,
+  type Node as PMNode,
+} from "@tiptap/pm/model";
 import {
   NodeSelection,
   Plugin,
@@ -9,6 +14,7 @@ import {
   type Transaction,
 } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
+import { blockAt } from "./block-drag";
 import type { BlockType } from "./block-types";
 import type { TextAlign } from "./text-align";
 
@@ -30,6 +36,77 @@ export const blockSelectionKey = new PluginKey<BlockSelectionState>(
 
 const KEEP_BLOCK_SELECTION = "keepBlockSelection";
 const CLEAR_BLOCK_SELECTION = "clearBlockSelection";
+
+/**
+ * Brief guard while focusing `view.dom` after a marquee drag or `⠿` click:
+ * focusing an unfocused contentEditable makes ProseMirror sync the browser's
+ * DOM selection as a `selectionSet` transaction without `KEEP_BLOCK_SELECTION`,
+ * which would otherwise wipe the brand-new block selection on the first try.
+ */
+let preserveFocusTimer: ReturnType<typeof setTimeout> | null = null;
+let preservingBlockFocus = false;
+
+export function focusEditorKeepingBlockSelection(
+  view: EditorView,
+  scrollContainer?: HTMLElement | null,
+) {
+  preservingBlockFocus = true;
+  if (preserveFocusTimer) clearTimeout(preserveFocusTimer);
+  const top = scrollContainer?.scrollTop ?? 0;
+  view.dom.focus({ preventScroll: true });
+  if (scrollContainer && scrollContainer.scrollTop !== top) {
+    scrollContainer.scrollTop = top;
+  }
+  preserveFocusTimer = setTimeout(() => {
+    preservingBlockFocus = false;
+    preserveFocusTimer = null;
+  }, 80);
+}
+
+/**
+ * Builds a ProseMirror `Slice` containing all currently selected blocks (with
+ * consecutive list items from the same list grouped back into a single list).
+ */
+export function selectedBlocksSlice(state: EditorState): Slice | null {
+  const positions = getSelectedBlockPositions(state);
+  if (positions.length === 0) return null;
+  const { doc } = state;
+  const nodes: PMNode[] = [];
+  let i = 0;
+  while (i < positions.length) {
+    const node = doc.nodeAt(positions[i]);
+    if (!node) {
+      i += 1;
+      continue;
+    }
+    if (LIST_ITEM_TYPES.has(node.type.name)) {
+      const $p = doc.resolve(positions[i]);
+      const list = $p.parent;
+      const listPos = $p.before();
+      const group: PMNode[] = [node];
+      i += 1;
+      while (i < positions.length) {
+        const nextNode = doc.nodeAt(positions[i]);
+        if (
+          nextNode &&
+          LIST_ITEM_TYPES.has(nextNode.type.name) &&
+          doc.resolve(positions[i]).before() === listPos
+        ) {
+          group.push(nextNode);
+          i += 1;
+        } else {
+          break;
+        }
+      }
+      nodes.push(list.type.create(list.attrs, group));
+    } else {
+      nodes.push(node);
+      i += 1;
+    }
+  }
+  if (nodes.length === 0) return null;
+  return new Slice(Fragment.from(nodes), 0, 0);
+}
 
 /** Removes invalid, duplicate, or nested positions and sorts ascending. */
 function normalizePositions(doc: PMNode, raw: number[]): number[] {
@@ -185,15 +262,32 @@ export function toggleBlockSelection(view: EditorView, pos: number) {
   setBlockSelection(view, next, exists ? current.anchor : pos);
 }
 
-/** Selects all selectable blocks from `anchorPos` to `targetPos` (Shift+Click on `⠿`). */
+/**
+ * Selects all selectable blocks across a range (Shift+Click on `⠿` or on a
+ * block while blocks are already selected). When extending past an existing
+ * selection (e.g. marquee-selected [B3, B4] then Shift+Click B1 or B5), keeps
+ * the existing span intact instead of dropping the opposite end.
+ */
 export function selectBlockRange(
   view: EditorView,
   anchorPos: number,
   targetPos: number,
 ) {
   const all = collectSelectableBlocks(view);
-  const start = Math.min(anchorPos, targetPos);
-  const end = Math.max(anchorPos, targetPos);
+  const current = getSelectedBlockPositions(view.state);
+  let start = Math.min(anchorPos, targetPos);
+  let end = Math.max(anchorPos, targetPos);
+  if (current.length > 0) {
+    const first = current[0];
+    const last = current[current.length - 1];
+    if (targetPos < first) {
+      start = targetPos;
+      end = last;
+    } else if (targetPos > last) {
+      start = first;
+      end = targetPos;
+    }
+  }
   const inRange = all
     .filter((b) => b.pos >= start && b.pos <= end)
     .map((b) => b.pos);
@@ -728,7 +822,11 @@ export const BlockSelection = Extension.create({
                   : positions[0];
               return { positions, anchor };
             }
-            if (tr.selectionSet && !tr.getMeta(KEEP_BLOCK_SELECTION)) {
+            if (
+              tr.selectionSet &&
+              !tr.getMeta(KEEP_BLOCK_SELECTION) &&
+              !preservingBlockFocus
+            ) {
               return EMPTY_SELECTION;
             }
             return prev;
@@ -752,27 +850,72 @@ export const BlockSelection = Extension.create({
           },
           handleDOMEvents: {
             mousedown(view, event) {
-              if (getSelectedBlockPositions(view.state).length === 0) {
+              const current = getBlockSelection(view.state);
+              if (current.positions.length === 0) {
                 return false;
               }
-              // Right-click (or Ctrl+click context menu): keep the block selection
-              // intact so the context menu acts on the selected blocks.
-              if (
-                event.button === 2 ||
-                (event.button === 0 && event.ctrlKey && !event.metaKey)
-              ) {
+              // Right-click (or macOS Ctrl+click context menu): keep the block
+              // selection intact so the context menu acts on the selected blocks.
+              const isMacCtrlClick =
+                event.button === 0 &&
+                event.ctrlKey &&
+                !event.metaKey &&
+                /mac/i.test(navigator.platform);
+              if (event.button === 2 || isMacCtrlClick) {
                 event.preventDefault();
                 return false;
               }
-              // Left-clicking directly inside editor text clears block selection.
               if (
                 event.button === 0 &&
                 event.target instanceof Node &&
                 view.dom.contains(event.target)
               ) {
+                // Shift+Click or Mod+Click directly on a block while blocks are
+                // selected extends/toggles the block selection instead of clearing it.
+                if (event.shiftKey) {
+                  const hit = blockAt(view, event.clientX, event.clientY, true);
+                  if (hit) {
+                    event.preventDefault();
+                    selectBlockRange(view, current.anchor ?? hit.pos, hit.pos);
+                    focusEditorKeepingBlockSelection(view);
+                    return true;
+                  }
+                }
+                if (event.metaKey || event.ctrlKey) {
+                  const hit = blockAt(view, event.clientX, event.clientY, true);
+                  if (hit) {
+                    event.preventDefault();
+                    toggleBlockSelection(view, hit.pos);
+                    focusEditorKeepingBlockSelection(view);
+                    return true;
+                  }
+                }
+                // Plain left-click inside editor text clears block selection.
                 clearBlockSelection(view);
               }
               return false;
+            },
+            copy(view, event) {
+              const slice = selectedBlocksSlice(view.state);
+              if (!slice || !event.clipboardData) return false;
+              const { dom, text } = view.serializeForClipboard(slice);
+              event.clipboardData.clearData();
+              event.clipboardData.setData("text/html", dom.innerHTML);
+              event.clipboardData.setData("text/plain", text);
+              event.preventDefault();
+              return true;
+            },
+            cut(view, event) {
+              if (!view.editable) return false;
+              const slice = selectedBlocksSlice(view.state);
+              if (!slice || !event.clipboardData) return false;
+              const { dom, text } = view.serializeForClipboard(slice);
+              event.clipboardData.clearData();
+              event.clipboardData.setData("text/html", dom.innerHTML);
+              event.clipboardData.setData("text/plain", text);
+              event.preventDefault();
+              deleteSelectedBlocks(view);
+              return true;
             },
           },
           handleKeyDown(view, event) {

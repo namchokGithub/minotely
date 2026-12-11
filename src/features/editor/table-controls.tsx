@@ -237,7 +237,11 @@ export function TableControls({ editor, container }: TableControlsProps) {
       if (openMenuRef.current || dragRef.current) return;
       setHovered((prev) => {
         if (!prev) return null;
-        const node = editor.state.doc.nodeAt(prev.tablePos);
+        const { doc } = editor.state;
+        const node =
+          prev.tablePos >= 0 && prev.tablePos < doc.content.size
+            ? doc.nodeAt(prev.tablePos)
+            : null;
         if (!node || node.type.name !== "table") return null;
         const rowCount = node.childCount;
         const colCount = node.firstChild?.childCount ?? 0;
@@ -260,7 +264,11 @@ export function TableControls({ editor, container }: TableControlsProps) {
   const cursor: TableCursor | null = hovered ?? focusedState;
   if (!cursor) return null;
 
-  const tableNode = editor.state.doc.nodeAt(cursor.tablePos);
+  const { doc } = editor.state;
+  const tableNode =
+    cursor.tablePos >= 0 && cursor.tablePos < doc.content.size
+      ? doc.nodeAt(cursor.tablePos)
+      : null;
   if (!tableNode || tableNode.type.name !== "table") return null;
   const rowCount = tableNode.childCount;
   const colCount = tableNode.firstChild?.childCount ?? 0;

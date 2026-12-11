@@ -63,6 +63,7 @@ import {
   deleteSelectedBlocks,
   deletionRangesForBlocks,
   duplicateSelectedBlocks,
+  focusEditorKeepingBlockSelection,
   getBlockSelection,
   getSelectedBlockPositions,
   registerDuplicateTransform,
@@ -189,20 +190,6 @@ const MARKER_WIDTH = 24;
 
 const MARQUEE_IGNORE =
   'button, input, textarea, select, a, [role="menu"], [role="dialog"], [data-block-controls], [data-block-selection-bar], [data-table-controls], [data-floating-toolbar], [data-radix-popper-content-wrapper], .note-title-row';
-
-/** Focuses the editor for keyboard shortcuts without letting the browser jump scroll. */
-function focusEditorWithoutScroll(
-  dom: HTMLElement,
-  scrollContainer: HTMLElement | null,
-) {
-  const scrollTop = scrollContainer?.scrollTop ?? 0;
-  const scrollLeft = scrollContainer?.scrollLeft ?? 0;
-  dom.focus({ preventScroll: true });
-  if (scrollContainer) {
-    scrollContainer.scrollTop = scrollTop;
-    scrollContainer.scrollLeft = scrollLeft;
-  }
-}
 
 /** First-line middle of a block, so the controls sit beside its first line of text. */
 function firstLineOffset(element: HTMLElement) {
@@ -494,7 +481,7 @@ export function BlockControls({
         if (!active) {
           if (!additive) clearBlockSelection(view);
         } else if (getSelectedBlockPositions(view.state).length > 0) {
-          focusEditorWithoutScroll(view.dom, scrollContainer);
+          focusEditorKeepingBlockSelection(view, scrollContainer);
         }
       };
 
@@ -574,13 +561,13 @@ export function BlockControls({
       event.preventDefault();
       const { anchor } = getBlockSelection(editor.state);
       selectBlockRange(editor.view, anchor ?? hovered.pos, hovered.pos);
-      focusEditorWithoutScroll(editor.view.dom, scrollContainer);
+      focusEditorKeepingBlockSelection(editor.view, scrollContainer);
       return;
     }
     if (event.metaKey || event.ctrlKey) {
       event.preventDefault();
       toggleBlockSelection(editor.view, hovered.pos);
-      focusEditorWithoutScroll(editor.view.dom, scrollContainer);
+      focusEditorKeepingBlockSelection(editor.view, scrollContainer);
       return;
     }
     if (

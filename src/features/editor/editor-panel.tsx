@@ -126,7 +126,11 @@ import { DocumentOutline } from "./document-outline";
 import { BlockControls } from "./block-controls";
 import { TableControls } from "./table-controls";
 import { BlockDragDrop } from "./block-drag";
-import { BlockSelection, moveSelectionToPoint } from "./block-selection";
+import {
+  BlockSelection,
+  getSelectedBlockPositions,
+  moveSelectionToPoint,
+} from "./block-selection";
 import { GhostSuggest, setGhostSuggestEnabled } from "./ghost-suggest";
 import {
   loadWordStats,
@@ -507,8 +511,13 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
       // fields, formatting (HTML) for rich editors, Minotely included.
       clipboardTextParser: parsePastedMarkdown,
       handleKeyDown: (view, event) => {
-        if (!isMarkdownCopyShortcut(event) || view.state.selection.empty)
+        if (
+          !isMarkdownCopyShortcut(event) ||
+          (view.state.selection.empty &&
+            getSelectedBlockPositions(view.state).length === 0)
+        ) {
           return false;
+        }
         event.preventDefault();
         void copySelectionAsMarkdown(view);
         return true;
