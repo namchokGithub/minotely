@@ -21,6 +21,7 @@ import {
 } from "firebase/firestore";
 import { useMemo } from "react";
 import type { JSONContent } from "@tiptap/core";
+import { reportWriteError } from "@/lib/firestore-error";
 import { db } from "@/lib/firestore";
 import { deleteDraft, deleteVersions } from "@/lib/db";
 import { toDate } from "@/lib/firestore-utils";
@@ -178,7 +179,7 @@ export function createNote(
   setDoc(ref, {
     ...newNoteData(bookId, fields),
     ...(parentId ? { parentId } : {}),
-  }).catch((error) => console.error("Create note failed", error));
+  }).catch((error: unknown) => reportWriteError("Create note", error));
   return ref.id;
 }
 

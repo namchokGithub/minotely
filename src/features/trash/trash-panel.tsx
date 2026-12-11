@@ -13,6 +13,7 @@ import { AppContextMenu } from "@/components/app-context-menu";
 import { contextKit, dropdownKit, type MenuKit } from "@/components/menu-kit";
 import { Button } from "@/components/ui/button";
 import { PanelRail } from "@/components/panel-rail";
+import { reportWriteError } from "@/lib/firestore-error";
 import { cn } from "@/lib/utils";
 import {
   AlertDialog,
@@ -54,7 +55,7 @@ import { NoteIconView } from "@/features/notes/note-icon-view";
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 
 function logError(action: string) {
-  return (error: unknown) => console.error(`${action} failed`, error);
+  return (error: unknown) => reportWriteError(action, error);
 }
 
 /** Trash rows change only by the user's own restore and delete: always animated (D84). */

@@ -38,6 +38,7 @@ import {
   type PickerEmoji,
   type SkinTone,
 } from "./emoji-data";
+import { reportWriteError } from "@/lib/firestore-error";
 import {
   pickRandom,
   randomIconFor,
@@ -46,7 +47,7 @@ import {
 } from "./icon-topics";
 
 function logError(error: unknown) {
-  console.error("Note icon failed", error);
+  reportWriteError("Save note icon", error);
 }
 
 /** Kept on this device (D87). */

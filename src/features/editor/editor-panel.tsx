@@ -38,6 +38,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { getDraft, type NoteDraft } from "@/lib/db";
 import { downloadFile, toFileName } from "@/features/data/download";
+import { reportWriteError } from "@/lib/firestore-error";
 import { allowAction, CREATE_GAP_MS, TOGGLE_GAP_MS } from "@/lib/action-gate";
 import { cn } from "@/lib/utils";
 import { useUid } from "@/features/auth/auth-context";
@@ -356,10 +357,9 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     if (!pending) return;
     clearTimeout(pending.timer);
     pendingBackground.current = null;
-    setNoteBackground(uid, note.id, pending.value).catch((error: unknown) => {
-      console.error("Saving the background failed", error);
-      toast.error("Could not save the background");
-    });
+    setNoteBackground(uid, note.id, pending.value).catch((error: unknown) =>
+      reportWriteError("Save background", error),
+    );
   }, [uid, note.id]);
   const changeNoteBackground = (value: PageBackground | null) => {
     setBackgroundDraft({ basedOn: storedBackgroundKey, value });
@@ -404,10 +404,9 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     // The cover crossfades in or out; the text below moves at once (D84).
     withViewTransition(
       () =>
-        void setNoteCover(uid, note.id, cover).catch((error: unknown) => {
-          console.error("Saving the cover failed", error);
-          toast.error("Could not save the cover");
-        }),
+        void setNoteCover(uid, note.id, cover).catch((error: unknown) =>
+          reportWriteError("Save cover", error),
+        ),
       {
         kind: "paper",
         settled: () => {
@@ -729,7 +728,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   }, [mode, rawMarkdown]);
 
   const logError = (action: string) => (error: unknown) =>
-    console.error(`${action} failed`, error);
+    reportWriteError(action, error);
 
   // Ctrl/⌘+S saves this note now instead of the browser's "Save page" (M5.9).
   useEffect(() => {

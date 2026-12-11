@@ -11,6 +11,7 @@ import {
   writeBatch,
   type QueryDocumentSnapshot,
 } from "firebase/firestore";
+import { reportWriteError } from "@/lib/firestore-error";
 import { db } from "@/lib/firestore";
 import { toDate } from "@/lib/firestore-utils";
 import { useSnapshotQuery } from "@/lib/use-snapshot-query";
@@ -51,7 +52,7 @@ export function createBook(uid: string, input: BookInput, order: number) {
     order,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
-  }).catch((error) => console.error("Create book failed", error));
+  }).catch((error: unknown) => reportWriteError("Create book", error));
   return ref.id;
 }
 

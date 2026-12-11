@@ -52,6 +52,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { allowAction, CREATE_GAP_MS, TOGGLE_GAP_MS } from "@/lib/action-gate";
+import { reportWriteError } from "@/lib/firestore-error";
 import { shortcut } from "@/lib/shortcuts";
 import { cn } from "@/lib/utils";
 import { useRouteIds } from "@/app/use-route-ids";
@@ -101,7 +102,7 @@ const dateFormat = new Intl.DateTimeFormat(undefined, {
 });
 
 function logError(action: string) {
-  return (error: unknown) => console.error(`${action} failed`, error);
+  return (error: unknown) => reportWriteError(action, error);
 }
 
 type NoteItemProps = {

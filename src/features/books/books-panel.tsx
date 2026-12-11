@@ -22,6 +22,7 @@ import {
   Sun,
   Trash2,
 } from "lucide-react";
+import { reportWriteError } from "@/lib/firestore-error";
 import { AppContextMenu } from "@/components/app-context-menu";
 import { contextKit, dropdownKit, type MenuKit } from "@/components/menu-kit";
 import { Button } from "@/components/ui/button";
@@ -397,8 +398,8 @@ function BookItem({ book, previous, next, noteCount }: BookItemProps) {
 
   const handleDelete = () => {
     if (activeBookId === book.id) navigate("/");
-    deleteBook(uid, book.id).catch((error) =>
-      console.error("Delete book failed", error),
+    deleteBook(uid, book.id).catch((error: unknown) =>
+      reportWriteError("Delete book", error),
     );
   };
 
@@ -415,8 +416,8 @@ function BookItem({ book, previous, next, noteCount }: BookItemProps) {
           allowAction("reorder", TOGGLE_GAP_MS) &&
           withBooksLayout(
             () =>
-              void swapBookOrder(uid, book, previous).catch((error) =>
-                console.error("Reorder failed", error),
+              void swapBookOrder(uid, book, previous).catch((error: unknown) =>
+                reportWriteError("Reorder book", error),
               ),
           )
         }
@@ -430,8 +431,8 @@ function BookItem({ book, previous, next, noteCount }: BookItemProps) {
           allowAction("reorder", TOGGLE_GAP_MS) &&
           withBooksLayout(
             () =>
-              void swapBookOrder(uid, book, next, "down").catch((error) =>
-                console.error("Reorder failed", error),
+              void swapBookOrder(uid, book, next, "down").catch(
+                (error: unknown) => reportWriteError("Reorder book", error),
               ),
           )
         }
@@ -511,8 +512,8 @@ function BookItem({ book, previous, next, noteCount }: BookItemProps) {
           onOpenChange={setEditOpen}
           book={book}
           onSubmit={(input) =>
-            updateBook(uid, book.id, input).catch((error) =>
-              console.error("Update book failed", error),
+            updateBook(uid, book.id, input).catch((error: unknown) =>
+              reportWriteError("Update book", error),
             )
           }
         />

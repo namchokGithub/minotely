@@ -23,10 +23,11 @@ import {
 } from "@/features/notes/note-properties";
 import { PriorityFlag, StatusChip } from "@/features/notes/status-chip";
 import type { Note } from "@/features/notes/types";
+import { reportWriteError } from "@/lib/firestore-error";
 import { TagEditor } from "./tag-editor";
 
 function logError(error: unknown) {
-  console.error("Saving the page property failed", error);
+  reportWriteError("Save page property", error);
 }
 
 const triggerClass =

@@ -50,6 +50,7 @@ import {
 } from "@/features/notes/api";
 import { BOOK_PAGE_LIMIT_MESSAGE, bookPageRoom } from "@/features/notes/tree";
 import type { Note } from "@/features/notes/types";
+import { reportWriteError } from "@/lib/firestore-error";
 import { isMac, shortcut, shortcutKey } from "@/lib/shortcuts";
 import {
   blockAt,
@@ -143,10 +144,9 @@ function cloneNodesForDuplicate(
         parentId,
         fallbackTitle,
       );
-      created.written.catch((error: unknown) => {
-        console.error("Duplicate sub-page failed", error);
-        toast.error("Could not duplicate sub-page.");
-      });
+      created.written.catch((error: unknown) =>
+        reportWriteError("Duplicate sub-page", error),
+      );
       return node.type.create({
         ...node.attrs,
         id: null,
