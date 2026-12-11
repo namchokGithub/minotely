@@ -459,47 +459,86 @@ body {
   .block-drop-line {
     border-radius: 9999px;
     background-color: #3b82f6;
+    box-shadow: 0 0 0 2px rgb(59 130 246 / 0.22);
     pointer-events: none;
   }
   .dark .block-drop-cursor,
   .dark .block-drop-line {
     background-color: #60a5fa;
+    box-shadow: 0 0 0 2px rgb(96 165 250 / 0.28);
+  }
+  .block-drop-line-horizontal::before {
+    content: "";
+    position: absolute;
+    left: -3px;
+    top: 50%;
+    width: 7px;
+    height: 7px;
+    transform: translateY(-50%);
+    border-radius: 9999px;
+    background-color: inherit;
+  }
+  .block-drop-line-vertical::before,
+  .block-drop-line-vertical::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    width: 8px;
+    height: 8px;
+    transform: translateX(-50%);
+    border-radius: 9999px;
+    background-color: inherit;
+  }
+  .block-drop-line-vertical::before {
+    top: -3px;
+  }
+  .block-drop-line-vertical::after {
+    bottom: -3px;
   }
   /* Handle drags draw their own line at block boundaries; hide the editor's text-drop cursor. */
   .block-dragging .block-drop-cursor {
     display: none;
   }
-  /* Off-screen copy the browser photographs as the drag image. */
+  /* Off-screen compact chip the browser photographs as the drag image, offset away from the pointer tip. */
   .block-drag-holder {
     position: fixed;
     top: -10000px;
     left: -10000px;
   }
-  .block-drag-holder .block-drag-preview {
-    list-style: none;
-    margin: 0;
+  .block-drag-offset {
+    padding: 16px 0 0 16px;
+  }
+  .block-drag-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    max-width: 240px;
     border-radius: 0.5rem;
-    background-color: var(--background);
-    padding: 0.25rem 0.75rem;
-    box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
-  }
-  .block-drag-holder .block-drag-group-preview {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    padding: 0.5rem 0.75rem;
-  }
-  .block-drag-holder .block-drag-count {
+    border: 1px solid var(--border);
+    background-color: color-mix(in oklab, var(--popover) 90%, transparent);
+    color: var(--popover-foreground);
+    padding: 0.25rem 0.625rem;
     font-size: 0.75rem;
+    line-height: 1.25rem;
+    box-shadow: 0 6px 18px rgb(0 0 0 / 0.14);
+  }
+  .block-drag-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .block-drag-count {
+    flex-shrink: 0;
+    border-radius: 9999px;
+    background-color: rgb(59 130 246 / 0.14);
+    padding: 0 0.375rem;
+    font-size: 0.7rem;
     font-weight: 600;
     color: #2563eb;
   }
-  .dark .block-drag-holder .block-drag-count {
-    color: #60a5fa;
-  }
-  .block-drag-holder .block-drag-more {
-    font-size: 0.75rem;
-    color: var(--muted-foreground);
+  .dark .block-drag-count {
+    background-color: rgb(96 165 250 / 0.2);
+    color: #93c5fd;
   }
 
   /* Multi-block selection (D84): block tint and marquee box. */

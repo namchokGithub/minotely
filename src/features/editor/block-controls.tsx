@@ -658,7 +658,7 @@ function DropLine({ container }: { container: HTMLElement | null }) {
     return (
       <div
         aria-hidden="true"
-        className="block-drop-line pointer-events-none absolute z-20 w-[3px] -translate-x-1/2 rounded-full"
+        className="block-drop-line block-drop-line-vertical pointer-events-none absolute z-20 w-[4px] -translate-x-1/2 rounded-full"
         style={{
           top: (line.top - box.top) / zoom,
           left: (line.left - box.left) / zoom,
@@ -670,7 +670,7 @@ function DropLine({ container }: { container: HTMLElement | null }) {
   return (
     <div
       aria-hidden="true"
-      className="block-drop-line pointer-events-none absolute z-20 h-[3px] -translate-y-1/2 rounded-full"
+      className="block-drop-line block-drop-line-horizontal pointer-events-none absolute z-20 h-[3px] -translate-y-1/2 rounded-full"
       style={{
         top: (line.top - box.top) / zoom,
         left: (line.left - box.left) / zoom,

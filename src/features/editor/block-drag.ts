@@ -77,9 +77,12 @@ function childAt(
   start: number,
   clientY: number,
   clampBelow: boolean,
+  nearest = false,
 ): Placed | null {
   let hit: Placed | null = null;
   let last: (Placed & { bottom: number }) | null = null;
+  let closest: Placed | null = null;
+  let closestDist = Infinity;
   parent.forEach((node, offset) => {
     if (hit) return;
     const pos = start + offset;
@@ -87,14 +90,26 @@ function childAt(
     if (!(dom instanceof HTMLElement)) return;
     const rect = dom.getBoundingClientRect();
     last = { pos, node, dom, bottom: rect.bottom };
-    if (clientY < rect.top - 4 || clientY > rect.bottom + 4) return;
-    hit = { pos, node, dom };
+    if (clientY >= rect.top - 4 && clientY <= rect.bottom + 4) {
+      hit = { pos, node, dom };
+      return;
+    }
+    if (nearest) {
+      const dist =
+        clientY < rect.top ? rect.top - clientY : clientY - rect.bottom;
+      if (dist < closestDist) {
+        closestDist = dist;
+        closest = { pos, node, dom };
+      }
+    }
   });
+  if (hit) return hit;
+  if (nearest && closest && closestDist <= 40) return closest;
   const below = last as (Placed & { bottom: number }) | null;
-  if (!hit && clampBelow && below && clientY > below.bottom) {
-    hit = { pos: below.pos, node: below.node, dom: below.dom };
+  if (clampBelow && below && clientY > below.bottom) {
+    return { pos: below.pos, node: below.node, dom: below.dom };
   }
-  return hit;
+  return null;
 }
 
 /** The column of `columns` nearest to `clientX`. */
@@ -132,8 +147,9 @@ export function blockAt(
   view: EditorView,
   clientX: number,
   clientY: number,
+  nearest = false,
 ): BlockHit | null {
-  const top = childAt(view, view.state.doc, 0, clientY, false);
+  const top = childAt(view, view.state.doc, 0, clientY, false, nearest);
   if (!top) return null;
   let unit = top;
   let column: Placed | null = null;
@@ -141,7 +157,8 @@ export function blockAt(
   if (top.node.type.name === "columns") {
     column = columnAt(view, top, clientX);
     const inner =
-      column && childAt(view, column.node, column.pos + 1, clientY, true);
+      column &&
+      childAt(view, column.node, column.pos + 1, clientY, true, nearest);
     if (!inner) return null;
     columns = top;
     unit = inner;
@@ -181,6 +198,7 @@ type ActiveDrag = {
 };
 
 let activeDrag: ActiveDrag | null = null;
+let dragCleanup: (() => void) | null = null;
 
 /**
  * Where the blue drop line goes, in viewport coordinates; null hides it. With
@@ -211,11 +229,54 @@ export const dropLineStore = {
 
 function endDrag() {
   activeDrag = null;
+  dragCleanup?.();
+  dragCleanup = null;
   setDropLine(null);
   document.body.classList.remove("block-dragging");
   for (const faded of document.querySelectorAll(".block-drag-source")) {
     faded.classList.remove("block-drag-source");
   }
+}
+
+/** Short label for the compact floating drag chip so it never hides the drop line. */
+function dragItemLabel(node: PMNode): string {
+  const text = node.textContent.trim().replace(/\s+/g, " ");
+  if (text) return text.length > 36 ? `${text.slice(0, 36)}…` : text;
+  switch (node.type.name) {
+    case "image":
+      return "Image";
+    case "table":
+      return "Table";
+    case "codeBlock":
+      return "Code block";
+    case "horizontalRule":
+      return "Divider";
+    case "columns":
+      return `${node.childCount} columns`;
+    case "callout":
+      return "Callout";
+    case "pageLink":
+      return "Sub-page";
+    case "htmlComment":
+      return "Comment";
+    default:
+      return "Empty block";
+  }
+}
+
+/** True when the pointer is within the editor or its nearby side/bottom margins. */
+function inEditorDropBounds(
+  view: EditorView,
+  clientX: number,
+  clientY: number,
+): boolean {
+  const rect = view.dom.getBoundingClientRect();
+  return (
+    clientX >= rect.left - 80 &&
+    clientX <= rect.right + 80 &&
+    clientY >= rect.top - 40 &&
+    clientY <= rect.bottom + 80
+  );
 }
 
 /**
@@ -253,50 +314,65 @@ export function startBlocksDrag(
     doms.map((d) => d.textContent ?? "").join("\n"),
   );
 
-  // What the pointer carries: a copy of the block (or a compact group preview).
+  // Compact translucent chip offset below-right of the pointer tip so the drop
+  // line and target blocks stay completely visible while dragging.
   const holder = document.createElement("div");
-  holder.className = "minotely-editor block-drag-holder";
-  if (doms.length === 1) {
-    const preview = doms[0].cloneNode(true) as HTMLElement;
-    preview.classList.add("block-drag-preview");
-    preview.style.width = `${doms[0].getBoundingClientRect().width}px`;
-    holder.append(preview);
-    document.body.append(holder);
-    event.dataTransfer.setDragImage(preview, 16, 16);
-  } else {
-    const stack = document.createElement("div");
-    stack.className = "block-drag-preview block-drag-group-preview";
-    const width = Math.min(
-      Math.max(...doms.map((d) => d.getBoundingClientRect().width)),
-      420,
-    );
-    stack.style.width = `${width}px`;
-    const badge = document.createElement("div");
+  holder.className = "block-drag-holder";
+  const offsetBox = document.createElement("div");
+  offsetBox.className = "block-drag-offset";
+  const chip = document.createElement("div");
+  chip.className = "block-drag-chip";
+  if (items.length > 1) {
+    const badge = document.createElement("span");
     badge.className = "block-drag-count";
-    badge.textContent = `${doms.length} blocks`;
-    stack.append(badge);
-    for (const dom of doms.slice(0, 3)) {
-      const clone = dom.cloneNode(true) as HTMLElement;
-      clone.classList.remove("block-selected");
-      stack.append(clone);
-    }
-    if (doms.length > 3) {
-      const more = document.createElement("div");
-      more.className = "block-drag-more";
-      more.textContent = `+ ${doms.length - 3} more`;
-      stack.append(more);
-    }
-    holder.append(stack);
-    document.body.append(holder);
-    event.dataTransfer.setDragImage(stack, 16, 16);
+    badge.textContent = `${items.length} blocks`;
+    chip.append(badge);
   }
+  const label = document.createElement("span");
+  label.className = "block-drag-label";
+  label.textContent = dragItemLabel(items[0].node);
+  chip.append(label);
+  offsetBox.append(chip);
+  holder.append(offsetBox);
+  document.body.append(holder);
+  event.dataTransfer.setDragImage(offsetBox, 0, 0);
   // The browser takes its picture right away; the copy is not needed after that.
   setTimeout(() => holder.remove(), 0);
+
+  // Listen on document so dragging into the left/right page gutters still shows
+  // the vertical column drop line and accepts drops cleanly.
+  const onDocDragOver = (e: DragEvent) => {
+    if (!activeDrag) return;
+    if (!inEditorDropBounds(view, e.clientX, e.clientY)) {
+      setDropLine(null);
+      return;
+    }
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+    const plan = planDrop(view, activeDrag, e.clientX, e.clientY);
+    setDropLine(plan?.line ?? null);
+  };
+  const onDocDrop = (e: DragEvent) => {
+    const drag = activeDrag;
+    if (!drag) return;
+    if (!inEditorDropBounds(view, e.clientX, e.clientY)) return;
+    e.preventDefault();
+    const plan = planDrop(view, drag, e.clientX, e.clientY);
+    endDrag();
+    if (plan) performDrop(view, drag, plan);
+  };
+  document.addEventListener("dragover", onDocDragOver);
+  document.addEventListener("drop", onDocDrop);
+  document.addEventListener("dragend", endDrag, { once: true });
+  dragCleanup = () => {
+    document.removeEventListener("dragover", onDocDragOver);
+    document.removeEventListener("drop", onDocDrop);
+    document.removeEventListener("dragend", endDrag);
+  };
 
   // The blocks stay in place, faded, until they are dropped.
   for (const dom of doms) dom.classList.add("block-drag-source");
   document.body.classList.add("block-dragging");
-  document.addEventListener("dragend", endDrag, { once: true });
   return true;
 }
 
@@ -318,9 +394,10 @@ type DropPlan = {
   line: NonNullable<DropLine>;
 };
 
-/** Share of a block's width at each side where a drop makes columns, at most SIDE_MAX px. */
-const SIDE_SHARE = 0.2;
-const SIDE_MAX = 96;
+/** Share of a block's width at each side where a drop makes columns (D66). */
+const SIDE_SHARE = 0.25;
+const SIDE_MIN = 48;
+const SIDE_MAX = 120;
 /** Columns stack below 640px (D66), so side drops are off there. */
 const sideBySideShown = () => window.matchMedia("(min-width: 640px)").matches;
 
@@ -367,8 +444,11 @@ function planSideDrop(
   ) {
     return null;
   }
-  const rect = hit.topDom.getBoundingClientRect();
-  const zone = Math.min(rect.width * SIDE_SHARE, SIDE_MAX);
+  const rect = (hit.column?.dom ?? hit.topDom).getBoundingClientRect();
+  const zone = Math.min(
+    Math.max(rect.width * SIDE_SHARE, Math.min(SIDE_MIN, rect.width * 0.3)),
+    SIDE_MAX,
+  );
   const left = clientX < rect.left + zone;
   if (!left && clientX <= rect.right - zone) return null;
   // Beside any of the dragged blocks (or the list one is a line of): nothing to make.
@@ -408,15 +488,16 @@ function planSideDrop(
   }
 
   const pair = [column(draggedBlocks), column(hit.topNode)];
+  const height = Math.max(rect.height, 24);
   return {
     from: hit.topPos,
     to: unitEnd,
     insert: [schema.nodes.columns.create(null, left ? pair : pair.reverse())],
     line: {
-      top: rect.top,
-      left: left ? rect.left - 6 : rect.right + 6,
-      width: 3,
-      height: rect.height,
+      top: rect.top + (rect.height - height) / 2,
+      left: left ? rect.left - 8 : rect.right + 8,
+      width: 4,
+      height,
     },
   };
 }
@@ -428,7 +509,7 @@ function planDrop(
   clientX: number,
   clientY: number,
 ): DropPlan | null {
-  const hit = blockAt(view, clientX, clientY);
+  const hit = blockAt(view, clientX, clientY, true);
   if (!hit) return null;
   const side = planSideDrop(view, drag, hit, clientX);
   if (side) return side;
@@ -566,14 +647,7 @@ export const BlockDragDrop = Extension.create({
               setDropLine(plan?.line ?? null);
               return false;
             },
-            dragleave: (view, event) => {
-              if (!activeDrag) return false;
-              const to = event.relatedTarget;
-              if (!(to instanceof Node) || !view.dom.contains(to)) {
-                setDropLine(null);
-              }
-              return false;
-            },
+            dragleave: () => false,
           },
           handleDrop: (view, event) => {
             const drag = activeDrag;
