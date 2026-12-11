@@ -25,6 +25,7 @@ import { fitWidths, LIBRARY_WIDTH, NOTES_WIDTH } from "./panel-sizes";
 import { ResizeHandle } from "./resize-handle";
 import { useRouteIds } from "./use-route-ids";
 import { useLastOpened } from "./use-last-opened";
+import { useCanonicalUrl } from "./use-canonical-url";
 
 // Tiptap is the largest dependency; load it with the editor column.
 const EditorPanel = lazy(() =>
@@ -96,6 +97,7 @@ export function AppLayout() {
     if (bookId) setLastBookId(bookId);
   }, [bookId, setLastBookId]);
   useLastOpened(bookId, noteId);
+  useCanonicalUrl();
 
   // A file dropped where nothing accepts it must not open in the browser and
   // leave the app; the editor takes image files itself (D76).

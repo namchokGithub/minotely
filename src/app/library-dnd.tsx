@@ -37,6 +37,7 @@ import {
   descendantsOf,
   effectiveParentId,
 } from "@/features/notes/tree";
+import { notePath } from "@/lib/routes";
 import { useRouteIds } from "./use-route-ids";
 
 // Notes drop onto a book (to move) or onto a sibling note in Sort: Custom (to reorder);
@@ -178,11 +179,11 @@ export function LibraryDnd({ children }: { children: ReactNode }) {
         toast.error(bookPageRoomMessage(target.name, room));
         return;
       }
-      // The open note, when it is the moved note or one of its sub-pages.
-      const openInBranch = () => {
-        const id = window.location.pathname.match(/\/notes\/([^/]+)$/)?.[1];
-        return id && branch.includes(id) ? id : null;
-      };
+      const openInBranch =
+        openNoteId && branch.includes(openNoteId)
+          ? (notesBefore.find((n) => n.id === openNoteId) ?? null)
+          : null;
+      const sourceBook = books.find((b) => b.id === note.bookId);
       moveBranch(uid, note, target.id, notesBefore)
         .then(() =>
           toast.success(`Moved “${title}” to “${target.name}”`, {
@@ -192,15 +193,15 @@ export function LibraryDnd({ children }: { children: ReactNode }) {
                 undoMoveBranch(uid, note, notesBefore).catch(
                   failed("Undo move"),
                 );
-                const open = openInBranch();
-                if (open) navigate(`/books/${note.bookId}/notes/${open}`);
+                if (openInBranch) {
+                  navigate(notePath(sourceBook ?? note.bookId, openInBranch));
+                }
               },
             },
           }),
         )
         .catch(failed(`Could not move “${title}”`));
-      if (openNoteId && branch.includes(openNoteId))
-        navigate(`/books/${target.id}/notes/${openNoteId}`);
+      if (openInBranch) navigate(notePath(target, openInBranch));
       return;
     }
 

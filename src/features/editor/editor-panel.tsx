@@ -166,6 +166,8 @@ import {
   noteToMarkdown,
   plainTextOf,
 } from "@/features/data/markdown";
+import { useBooks } from "@/features/books/api";
+import { bookPath } from "@/lib/routes";
 import { NoteFavicon } from "@/features/notes/note-favicon";
 import { NoteIconView } from "@/features/notes/note-icon-view";
 import { recordRecentNote } from "@/features/notes/recent-notes";
@@ -179,6 +181,8 @@ const spellingExtensions = [...editorExtensions, NoteSpellcheck];
 
 export function EditorPanel({ bookId, noteId }: EditorPanelProps) {
   const uid = useUid();
+  const { data: books = [] } = useBooks();
+  const currentBook = books.find((b) => b.id === bookId);
   const notes = useNotes(bookId);
   const note = notes.data?.find((n) => n.id === noteId);
   const isSecretLocked = Boolean(note?.secret && note.secret.status !== "open");
@@ -238,7 +242,10 @@ export function EditorPanel({ bookId, noteId }: EditorPanelProps) {
       {bookId && (
         <div className="flex h-14 shrink-0 items-center gap-1 px-2 md:hidden">
           <Button variant="ghost" size="icon-sm" asChild>
-            <Link to={`/books/${bookId}`} aria-label="Back to notes">
+            <Link
+              to={bookPath(currentBook ?? bookId)}
+              aria-label="Back to notes"
+            >
               <ChevronLeft />
             </Link>
           </Button>

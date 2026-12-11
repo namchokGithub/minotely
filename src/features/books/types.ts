@@ -1,5 +1,7 @@
 export type Book = {
   id: string;
+  /** Short immutable id for human-readable URLs (`{slug}-{publicId}`, D93). */
+  publicId?: string;
   name: string;
   /** Key of BOOK_COLORS. */
   color: string;

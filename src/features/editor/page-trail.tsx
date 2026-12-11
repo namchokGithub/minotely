@@ -1,14 +1,18 @@
 import { Link } from "react-router";
+import { useBooks } from "@/features/books/api";
 import { pathOf } from "@/features/notes/tree";
 import type { Note } from "@/features/notes/types";
 import { NoteIconView } from "@/features/notes/note-icon-view";
+import { notePath } from "@/lib/routes";
 
 const titleOf = (note: Note) => note.title.trim() || "Untitled";
 
 function PageLink({ note }: { note: Note }) {
+  const { data: books = [] } = useBooks();
+  const book = books.find((b) => b.id === note.bookId);
   return (
     <Link
-      to={`/books/${note.bookId}/notes/${note.id}`}
+      to={notePath(book, note)}
       className="inline-flex min-w-0 items-center gap-1 rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
     >
       <NoteIconView icon={note.icon} />

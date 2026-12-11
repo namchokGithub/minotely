@@ -23,6 +23,7 @@ import { useMemo } from "react";
 import type { JSONContent } from "@tiptap/core";
 import { reportWriteError } from "@/lib/firestore-error";
 import { db } from "@/lib/firestore";
+import { generatePublicId, isValidPublicId } from "@/lib/slug";
 import { deleteDraft, deleteVersions } from "@/lib/db";
 import { toDate } from "@/lib/firestore-utils";
 import { useSnapshotQuery } from "@/lib/use-snapshot-query";
@@ -65,6 +66,7 @@ export function toNote(snap: QueryDocumentSnapshot): Note {
   const secret = toSealed(data.secret);
   return {
     id: snap.id,
+    publicId: isValidPublicId(data.publicId) ? data.publicId : undefined,
     bookId: data.bookId,
     // Notes created before D49, and top-level notes, have no `parentId`.
     parentId:
@@ -147,9 +149,11 @@ function newNoteData(
   bookId: string,
   fields?: Partial<NoteContentFields>,
   order = Date.now(),
+  takenPublicIds?: ReadonlySet<string>,
 ) {
   return {
     bookId,
+    publicId: generatePublicId(takenPublicIds),
     title: "",
     content: EMPTY_DOC,
     plainText: "",
@@ -228,6 +232,27 @@ export function duplicateSubPage(
     ...(source?.fontFamily ? { fontFamily: source.fontFamily } : {}),
   });
   return { id: ref.id, bookId, title, written };
+}
+
+/**
+ * Quietly assigns a short `publicId` to existing notes that do not have one
+ * yet (D93). Never touches `updatedAt`, so "Last updated" order is unchanged.
+ */
+export async function backfillNotePublicIds(uid: string, notes: Note[]) {
+  const missing = notes.filter((n) => !n.publicId);
+  if (missing.length === 0) return;
+  const taken = new Set(
+    notes.map((n) => n.publicId).filter((id): id is string => Boolean(id)),
+  );
+  for (let i = 0; i < missing.length; i += BATCH_LIMIT) {
+    const batch = writeBatch(db);
+    for (const note of missing.slice(i, i + BATCH_LIMIT)) {
+      const publicId = generatePublicId(taken);
+      taken.add(publicId);
+      batch.update(doc(notesCol(uid), note.id), { publicId });
+    }
+    await batch.commit();
+  }
 }
 
 /** Creates several notes and waits for Firestore, so failures reach the caller. */

@@ -1290,3 +1290,14 @@ Users can define up to `MAX_CUSTOM_STATUSES = 20` account-wide custom statuses i
 - Notes store custom statuses as `status: "custom:<id>"` (`^custom:[a-z0-9][a-z0-9-]{0,31}$`). `firestore.rules` validates both `validStatus(d.status)` on notes and `customStatuses` (list of at most 20) on `preferences/settings`.
 - Deleting a custom status does not mutate existing notes; any note still referencing a deleted `custom:<id>` falls back gracefully to a muted gray chip showing the readable id.
 - Security Rules need publishing (`firebase deploy --only firestore:rules`) before saving custom statuses or assigning them to notes.
+
+## D93 — Human-readable URLs with slug + short publicId (2026-12-12)
+
+Book and note URLs use `{slug}-{publicId}` instead of raw Firestore document IDs:
+`/books/{bookSlug}-{bookPublicId}/notes/{noteSlug}-{notePublicId}`.
+
+- **Data model**: `books/{bookId}` and `notes/{noteId}` gain an optional, immutable 6-character lowercase alphanumeric `publicId` (`^[a-z0-9]{6,8}$`). All Firestore document IDs and internal references (`bookId`, `parentId`, `pageLink.pageId`, `recent-notes`, `lastOpened`, Dexie drafts/versions, `images.noteId`) remain unchanged.
+- **Slug derivation**: Slugs are derived on the client from `book.name` / `note.title` (`src/lib/slug.ts`), keeping Unicode letters and combining marks (Thai, CJK, Latin, etc.) and capping at 48 characters. Because `publicId` is always appended, duplicate titles never collide.
+- **Secret pages**: Any note with `note.secret` ALWAYS uses `secret-{publicId}` as its URL segment (both locked and unlocked), so secret titles never leak into the address bar, browser history, or copied links.
+- **Backward compatibility, canonical redirect & offline**: `useRouteIds()` resolves legacy `/books/{docId}/notes/{docId}`, `{slug}-{docId}`, and `{slug}-{publicId}` purely against in-memory `useBooks()` and `useAllNotes()` (works offline, zero extra queries), and also follows notes moved to another book. `useCanonicalUrl()` redirects non-canonical URLs with `replace: true` while preserving `#block-...` hashes and debouncing title edits.
+- **Migration**: New books/notes and backup imports generate `publicId` at creation. Existing records without `publicId` work immediately via `{slug}-{docId}` fallback and are quietly backfilled in batches in the background when online without touching `updatedAt`. Security Rules must be deployed (`firebase deploy --only firestore:rules`) before writing `publicId`.

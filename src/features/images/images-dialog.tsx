@@ -35,6 +35,8 @@ import {
 import type { Note } from "@/features/notes/types";
 import { cancelImageDelete, requestImagesDelete, useImages } from "./api";
 import type { UploadedImage } from "./types";
+import { useBooks } from "@/features/books/api";
+import { notePath } from "@/lib/routes";
 import { NoteIconView } from "@/features/notes/note-icon-view";
 import { useImageLoad } from "./use-image-load";
 
@@ -134,11 +136,11 @@ export default function ImagesDialog({ onClose }: { onClose: () => void }) {
         : b.createdAt.getTime() - a.createdAt.getTime(),
     );
 
+  const { data: books = [] } = useBooks();
   const openNote = (note: Note) => {
     onClose();
-    navigate(
-      note.deletedAt ? "/trash" : `/books/${note.bookId}/notes/${note.id}`,
-    );
+    const book = books.find((b) => b.id === note.bookId);
+    navigate(note.deletedAt ? "/trash" : notePath(book, note));
   };
 
   const askDelete = async (list: UploadedImage[]) => {

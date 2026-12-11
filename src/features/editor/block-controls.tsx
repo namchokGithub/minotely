@@ -51,6 +51,7 @@ import {
 import { BOOK_PAGE_LIMIT_MESSAGE, bookPageRoom } from "@/features/notes/tree";
 import type { Note } from "@/features/notes/types";
 import { reportWriteError } from "@/lib/firestore-error";
+import { notePath } from "@/lib/routes";
 import { isMac, shortcut, shortcutKey } from "@/lib/shortcuts";
 import {
   blockAt,
@@ -1165,7 +1166,10 @@ function BlockActionMenu({
       ? node.firstChild?.attrs.id
       : node.attrs.id;
     if (typeof id !== "string" || !id) return;
-    const url = `${window.location.origin}/books/${bookId}/notes/${noteId}#block-${id}`;
+    const currentBook = books?.find((b) => b.id === bookId);
+    const currentNote = allNotes?.find((n) => n.id === noteId);
+    const path = notePath(currentBook ?? bookId, currentNote ?? noteId);
+    const url = `${window.location.origin}${path}#block-${id}`;
     try {
       await navigator.clipboard.writeText(url);
       persist();

@@ -11,6 +11,7 @@ import { booksCol, toBook } from "@/features/books/api";
 import { isValidBookColor } from "@/features/books/appearance";
 import { BATCH_LIMIT, EMPTY_DOC, notesCol, toNote } from "@/features/notes/api";
 import { normalizeTag } from "@/features/notes/tags";
+import { generatePublicId } from "@/lib/slug";
 import { toNoteBackground } from "@/features/notes/note-background";
 import { toNoteCover } from "@/features/notes/note-cover";
 import { isFontFamily } from "@/features/settings/fonts";
@@ -178,13 +179,18 @@ const time = (v: unknown) => {
  */
 export async function importBackup(uid: string, backup: Backup) {
   const bookIds = new Map<string, string>();
+  const usedBookPublicIds = new Set<string>();
+  const usedNotePublicIds = new Set<string>();
   const writes: ((batch: ReturnType<typeof writeBatch>) => void)[] = [];
 
   for (const book of backup.books) {
     const ref = doc(booksCol(uid));
     bookIds.set(str(book.id), ref.id);
+    const publicId = generatePublicId(usedBookPublicIds);
+    usedBookPublicIds.add(publicId);
     writes.push((batch) =>
       batch.set(ref, {
+        publicId,
         name: str(book.name).trim().slice(0, MAX_BOOK_NAME) || "Untitled",
         color: isValidBookColor(str(book.color)) ? str(book.color) : "gray",
         icon: str(book.icon, "book"),
@@ -229,10 +235,13 @@ export async function importBackup(uid: string, backup: Backup) {
     const oldParent = effectiveParentId(keys[index], links);
     const parentId = oldParent ? noteIds.get(oldParent) : undefined;
     const createdAt = time(note.createdAt);
+    const publicId = generatePublicId(usedNotePublicIds);
+    usedNotePublicIds.add(publicId);
     notes += 1;
     writes.push((batch) =>
       batch.set(ref, {
         bookId,
+        publicId,
         ...(parentId ? { parentId } : {}),
         title: str(note.title).slice(0, MAX_TITLE),
         icon: toNoteIcon(str(note.icon)),

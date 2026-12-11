@@ -115,6 +115,7 @@ users/
         updatedAt
     books/
       {bookId}/
+        publicId (optional 6-char `[a-z0-9]` short URL id, immutable once set — D93)
         name
         color (preset key or #rrggbb)
         icon
@@ -123,6 +124,7 @@ users/
         updatedAt
     notes/ (at most 300 live pages per book, including sub-pages — D91)
       {noteId}/
+        publicId (optional 6-char `[a-z0-9]` short URL id, immutable once set — D93)
         bookId
         title
         icon (one emoji with any skin tone, `lucide:<name>:<color>` with a color key, or empty — D46, D87)

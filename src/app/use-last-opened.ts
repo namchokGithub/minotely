@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router";
 import { useUid } from "@/features/auth/auth-context";
 import { useBooks } from "@/features/books/api";
 import { useAllNotes } from "@/features/notes/api";
+import { bookPath, notePath } from "@/lib/routes";
 import { useUiStore } from "@/stores/ui-store";
 
 /**
@@ -41,10 +42,13 @@ export function useLastOpened(
     const note = lastOpened.noteId
       ? notes.find((n) => n.id === lastOpened.noteId)
       : undefined;
-    if (note) {
-      navigate(`/books/${note.bookId}/notes/${note.id}`, { replace: true });
-    } else if (books.some((b) => b.id === lastOpened.bookId)) {
-      navigate(`/books/${lastOpened.bookId}`, { replace: true });
+    const book = books.find(
+      (b) => b.id === (note ? note.bookId : lastOpened.bookId),
+    );
+    if (note && book) {
+      navigate(notePath(book, note), { replace: true });
+    } else if (book) {
+      navigate(bookPath(book), { replace: true });
     }
   }, [pathname, books, notes, lastOpened, uid, navigate]);
 

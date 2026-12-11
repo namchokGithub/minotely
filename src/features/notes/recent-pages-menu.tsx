@@ -8,6 +8,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { notePath } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { useRouteIds } from "@/app/use-route-ids";
 import { useUid } from "@/features/auth/auth-context";
@@ -105,9 +106,7 @@ export function RecentPagesMenu({
               return (
                 <DropdownMenuItem
                   key={note.id}
-                  onSelect={() =>
-                    navigate(`/books/${note.bookId}/notes/${note.id}`)
-                  }
+                  onSelect={() => navigate(notePath(book, note))}
                   className={cn(
                     "flex items-start gap-2 py-1.5",
                     isCurrent && "bg-accent/60 font-medium",

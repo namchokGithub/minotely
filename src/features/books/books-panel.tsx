@@ -23,6 +23,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { reportWriteError } from "@/lib/firestore-error";
+import { bookPath } from "@/lib/routes";
 import { AppContextMenu } from "@/components/app-context-menu";
 import { contextKit, dropdownKit, type MenuKit } from "@/components/menu-kit";
 import { Button } from "@/components/ui/button";
@@ -91,7 +92,12 @@ export function BooksPanel() {
 
   const handleCreate = (input: Parameters<typeof createBook>[1]) => {
     const order = Math.max(0, ...(books ?? []).map((b) => b.order)) + 1;
-    navigate(`/books/${createBook(uid, input, order)}`);
+    const taken = new Set(
+      (books ?? [])
+        .map((b) => b.publicId)
+        .filter((id): id is string => Boolean(id)),
+    );
+    navigate(`/books/${createBook(uid, input, order, taken)}`);
   };
 
   const logo = (
@@ -284,7 +290,7 @@ function BookRailLinks({
           return (
             <NavLink
               key={book.id}
-              to={`/books/${book.id}`}
+              to={bookPath(book)}
               title={name}
               aria-label={`${name}, ${count} ${count === 1 ? "note" : "notes"}`}
               className={railLinkClass}
@@ -467,7 +473,7 @@ function BookItem({ book, previous, next, noteCount }: BookItemProps) {
         )}
       >
         <NavLink
-          to={`/books/${book.id}`}
+          to={bookPath(book)}
           // Drag from the row; keyboard and screen-reader users reorder from the ⋯ menu.
           {...listeners}
           className={({ isActive }) =>

@@ -53,6 +53,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { allowAction, CREATE_GAP_MS, TOGGLE_GAP_MS } from "@/lib/action-gate";
 import { reportWriteError } from "@/lib/firestore-error";
+import { bookPath, notePath } from "@/lib/routes";
 import { shortcut } from "@/lib/shortcuts";
 import { cn } from "@/lib/utils";
 import { useRouteIds } from "@/app/use-route-ids";
@@ -201,6 +202,8 @@ export function NoteItem({
     : secretClosed
       ? "Locked"
       : note.plainText.trim().replace(/\s+/g, " ").slice(0, 300);
+  const currentBook = books.find((b) => b.id === note.bookId);
+  const noteHref = notePath(currentBook, note);
   const otherBooks = books.filter((b) => b.id !== note.bookId);
   const pathText =
     context ?? path.map((n) => n.title.trim() || "Untitled").join(" / ");
@@ -229,7 +232,9 @@ export function NoteItem({
     moveBranch(uid, note, bookId, allNotes).catch(logError("Move note"));
     // The open note may be a sub-page of the moved note; follow it to the new book.
     if (activeNoteId && branch.includes(activeNoteId)) {
-      navigate(`/books/${bookId}/notes/${activeNoteId}`);
+      const targetBook = books.find((b) => b.id === bookId);
+      const activeNote = allNotes.find((n) => n.id === activeNoteId);
+      navigate(notePath(targetBook ?? bookId, activeNote ?? activeNoteId));
     }
   };
 
@@ -322,7 +327,7 @@ export function NoteItem({
       descendantsOf(note.id, allNotes).some((d) => d.id === activeNoteId);
     pulseNotesLayout();
     deleteBranch(uid, note, allNotes).catch(logError("Delete note"));
-    if (activeInBranch) navigate(`/books/${note.bookId}`);
+    if (activeInBranch) navigate(bookPath(currentBook ?? note.bookId));
   };
 
   // Same items in the ⋯ menu and the right-click menu (M5.9).
@@ -543,7 +548,7 @@ export function NoteItem({
         )}
         {card ? (
           <NavLink
-            to={`/books/${note.bookId}/notes/${note.id}`}
+            to={noteHref}
             {...listeners}
             className={({ isActive }) =>
               cn(
@@ -600,7 +605,7 @@ export function NoteItem({
           </NavLink>
         ) : (
           <NavLink
-            to={`/books/${note.bookId}/notes/${note.id}`}
+            to={noteHref}
             {...listeners}
             className={({ isActive }) =>
               cn(

@@ -14,6 +14,7 @@ import {
 import { reportWriteError } from "@/lib/firestore-error";
 import { db } from "@/lib/firestore";
 import { toDate } from "@/lib/firestore-utils";
+import { generatePublicId, isValidPublicId } from "@/lib/slug";
 import { useSnapshotQuery } from "@/lib/use-snapshot-query";
 import { useUid } from "@/features/auth/auth-context";
 import type { Book, BookInput } from "./types";
@@ -24,6 +25,7 @@ export function toBook(snap: QueryDocumentSnapshot): Book {
   const data = snap.data({ serverTimestamps: "estimate" });
   return {
     id: snap.id,
+    publicId: isValidPublicId(data.publicId) ? data.publicId : undefined,
     name: data.name ?? "",
     color: data.color ?? "gray",
     icon: data.icon ?? "book",
@@ -45,15 +47,44 @@ export function useBooks() {
 }
 
 /** Creates the book locally right away and returns its id; the write syncs in the background. */
-export function createBook(uid: string, input: BookInput, order: number) {
+export function createBook(
+  uid: string,
+  input: BookInput,
+  order: number,
+  takenPublicIds?: ReadonlySet<string>,
+) {
   const ref = doc(booksCol(uid));
+  const publicId = generatePublicId(takenPublicIds);
   setDoc(ref, {
     ...input,
+    publicId,
     order,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   }).catch((error: unknown) => reportWriteError("Create book", error));
   return ref.id;
+}
+
+/**
+ * Quietly assigns a short `publicId` to existing books that do not have one
+ * yet (D93). Never touches `updatedAt` so custom/date ordering stays intact.
+ */
+export async function backfillBookPublicIds(uid: string, books: Book[]) {
+  const missing = books.filter((b) => !b.publicId);
+  if (missing.length === 0) return;
+  const taken = new Set(
+    books.map((b) => b.publicId).filter((id): id is string => Boolean(id)),
+  );
+  const BATCH_LIMIT = 400;
+  for (let i = 0; i < missing.length; i += BATCH_LIMIT) {
+    const batch = writeBatch(db);
+    for (const book of missing.slice(i, i + BATCH_LIMIT)) {
+      const publicId = generatePublicId(taken);
+      taken.add(publicId);
+      batch.update(doc(booksCol(uid), book.id), { publicId });
+    }
+    await batch.commit();
+  }
 }
 
 export function updateBook(uid: string, bookId: string, input: BookInput) {

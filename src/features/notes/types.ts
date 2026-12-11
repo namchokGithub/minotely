@@ -8,6 +8,8 @@ export type PaperStyle = "plain" | "margin" | "lined" | "grid" | "dotted";
 
 export type Note = {
   id: string;
+  /** Short immutable id for human-readable URLs (`{slug}-{publicId}`, D93). */
+  publicId?: string;
   bookId: string;
   /** Parent note in the same book; null at the top level (D49). Only an effective parent counts, see tree.ts. */
   parentId: string | null;
