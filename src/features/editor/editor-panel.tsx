@@ -1328,7 +1328,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
               }
               className={cn(
                 // The page keeps the theme color over any background around it (D43).
-                "relative mx-auto min-h-full w-full max-w-(--page-max-w) bg-background px-4 pt-6 pb-[50dvh] sm:px-6 sm:pt-8",
+                "relative mx-auto flex min-h-full w-full max-w-(--page-max-w) flex-col bg-background px-4 pt-6 sm:px-6 sm:pt-8",
                 // Page zoom (D81): the whole page, phones excepted (they pinch).
                 pageZoom !== 100 && "md:[zoom:var(--page-zoom)]",
                 // Lined and Margin paper: red margin line left of the text, full height (D13).
@@ -1408,106 +1408,114 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
               {previewHidden && <PreviewSkeleton />}
               {/* Fades back in when shown again (D84): `hidden` restarts the animation. */}
               {/* Kept mounted while hidden, so the editor and its unsaved state stay. */}
-              <div className="note-body motion-fade" hidden={previewHidden}>
-                <NoteProperties note={note} readOnly={note.isLocked} />
-                {mode === "markdown" ? (
-                  <>
-                    <p className="motion-fade mb-3 text-xs text-muted-foreground">
-                      Editing Markdown may remove text colors and custom
-                      highlights.
-                    </p>
-                    <textarea
-                      ref={rawTextarea}
-                      value={rawMarkdown}
-                      onChange={(event) => editMarkdown(event.target.value)}
-                      readOnly={note.isLocked}
-                      aria-label="Raw Markdown content"
-                      spellCheck={false}
-                      className="motion-fade min-h-[50vh] w-full resize-none overflow-hidden border-0 bg-transparent p-0 font-mono text-sm leading-6 shadow-none outline-none placeholder:text-muted-foreground/60 focus-visible:ring-0"
-                      placeholder="Write Markdown…"
-                    />
-                  </>
-                ) : (
-                  <>
-                    <AppContextMenu
-                      label="Editor actions"
-                      onCloseAutoFocus={(event) => {
-                        if (!findAfterMenu.current) return;
-                        findAfterMenu.current = false;
-                        event.preventDefault();
-                        openFind(false);
-                      }}
-                      menu={
-                        <EditorContextItems
-                          editor={editor}
-                          spellingTarget={spellingTarget}
-                          spellcheck={spellcheck}
-                          spellcheckEnabled={spellcheckEnabled}
-                          onToggleSpellcheck={toggleSpellcheck}
-                          suggestionsEnabled={suggestionsEnabled}
-                          onToggleSuggestions={toggleSuggestions}
-                          onSpellingAction={() => setSpellingTarget(null)}
-                          onSave={saveNow}
-                          onExportMarkdown={exportMarkdown}
-                          onExportText={exportText}
-                          canSave={status === "local" || status === "error"}
-                          onFind={() => {
-                            findAfterMenu.current = true;
-                          }}
-                        />
-                      }
-                    >
-                      <div
-                        onContextMenuCapture={(event) => {
-                          if (event.clientX !== 0 || event.clientY !== 0) {
-                            moveSelectionToPoint(
-                              editor.view,
-                              event.clientX,
-                              event.clientY,
-                            );
-                          }
-                          if (!spellcheck || !spellcheckEnabled) {
-                            setSpellingTarget(null);
-                            return;
-                          }
-                          const position =
-                            event.clientX === 0 && event.clientY === 0
-                              ? editor.state.selection.from
-                              : editor.view.posAtCoords({
-                                  left: event.clientX,
-                                  top: event.clientY,
-                                })?.pos;
-                          setSpellingTarget(
-                            position == null ? null : spellcheck.at(position),
-                          );
-                        }}
-                      >
-                        {/* Fades in on switching back from Markdown (D84). */}
-                        <EditorContent
-                          editor={editor}
-                          className="motion-fade"
-                        />
-                      </div>
-                    </AppContextMenu>
-                    <LinkBubble editor={editor} />
-                    <FloatingToolbar editor={editor} />
-                    <ImageToolbar editor={editor} />
-                    <SuggestionBar editor={editor} />
-                    <SlashMenu store={slashStore} />
-                    <TableControls editor={editor} container={pageColumn} />
-                    {note.bookId && (
-                      <BlockControls
-                        editor={editor}
-                        container={pageColumn}
-                        scrollContainer={scrollArea}
-                        uid={uid}
-                        noteId={note.id}
-                        bookId={note.bookId}
-                        persist={persistNow}
-                      />
-                    )}
-                  </>
+              <div
+                className={cn(
+                  "note-body motion-fade",
+                  !previewHidden && "flex flex-1 flex-col",
                 )}
+                hidden={previewHidden}
+              >
+                <NoteProperties note={note} readOnly={note.isLocked} />
+                <div className="note-content flex-1 pb-[50dvh]">
+                  {mode === "markdown" ? (
+                    <>
+                      <p className="motion-fade mb-3 text-xs text-muted-foreground">
+                        Editing Markdown may remove text colors and custom
+                        highlights.
+                      </p>
+                      <textarea
+                        ref={rawTextarea}
+                        value={rawMarkdown}
+                        onChange={(event) => editMarkdown(event.target.value)}
+                        readOnly={note.isLocked}
+                        aria-label="Raw Markdown content"
+                        spellCheck={false}
+                        className="motion-fade min-h-[50vh] w-full resize-none overflow-hidden border-0 bg-transparent p-0 font-mono text-sm leading-6 shadow-none outline-none placeholder:text-muted-foreground/60 focus-visible:ring-0"
+                        placeholder="Write Markdown…"
+                      />
+                    </>
+                  ) : (
+                    <>
+                      <AppContextMenu
+                        label="Editor actions"
+                        onCloseAutoFocus={(event) => {
+                          if (!findAfterMenu.current) return;
+                          findAfterMenu.current = false;
+                          event.preventDefault();
+                          openFind(false);
+                        }}
+                        menu={
+                          <EditorContextItems
+                            editor={editor}
+                            spellingTarget={spellingTarget}
+                            spellcheck={spellcheck}
+                            spellcheckEnabled={spellcheckEnabled}
+                            onToggleSpellcheck={toggleSpellcheck}
+                            suggestionsEnabled={suggestionsEnabled}
+                            onToggleSuggestions={toggleSuggestions}
+                            onSpellingAction={() => setSpellingTarget(null)}
+                            onSave={saveNow}
+                            onExportMarkdown={exportMarkdown}
+                            onExportText={exportText}
+                            canSave={status === "local" || status === "error"}
+                            onFind={() => {
+                              findAfterMenu.current = true;
+                            }}
+                          />
+                        }
+                      >
+                        <div
+                          onContextMenuCapture={(event) => {
+                            if (event.clientX !== 0 || event.clientY !== 0) {
+                              moveSelectionToPoint(
+                                editor.view,
+                                event.clientX,
+                                event.clientY,
+                              );
+                            }
+                            if (!spellcheck || !spellcheckEnabled) {
+                              setSpellingTarget(null);
+                              return;
+                            }
+                            const position =
+                              event.clientX === 0 && event.clientY === 0
+                                ? editor.state.selection.from
+                                : editor.view.posAtCoords({
+                                    left: event.clientX,
+                                    top: event.clientY,
+                                  })?.pos;
+                            setSpellingTarget(
+                              position == null ? null : spellcheck.at(position),
+                            );
+                          }}
+                        >
+                          {/* Fades in on switching back from Markdown (D84). */}
+                          <EditorContent
+                            editor={editor}
+                            className="motion-fade"
+                          />
+                        </div>
+                      </AppContextMenu>
+                      <LinkBubble editor={editor} />
+                      <FloatingToolbar editor={editor} />
+                      <ImageToolbar editor={editor} />
+                      <SuggestionBar editor={editor} />
+                      <SlashMenu store={slashStore} />
+                      <TableControls editor={editor} container={pageColumn} />
+                      {note.bookId && (
+                        <BlockControls
+                          editor={editor}
+                          container={pageColumn}
+                          scrollContainer={scrollArea}
+                          uid={uid}
+                          noteId={note.id}
+                          bookId={note.bookId}
+                          persist={persistNow}
+                        />
+                      )}
+                    </>
+                  )}
+                </div>
               </div>
             </div>
           </div>

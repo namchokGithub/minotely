@@ -363,12 +363,16 @@ body {
   .paper-dotted > div {
     min-height: 100%;
   }
-  /* Lined: one text row per ruled line (D40). The rules that do this are unlayered, below. */
+  /* Lined: clean blank header above, horizontal ruled lines only over content (D40). */
   .paper-lined {
     --paper-row: 2rem;
     --paper-shift: -0.3125rem;
   }
-  .paper-lined > div {
+  .paper-lined .note-content {
+    margin-left: -3.5rem;
+    margin-right: -1rem;
+    padding-left: 3.5rem;
+    padding-right: 1rem;
     background-image: linear-gradient(
       to bottom,
       transparent calc(var(--paper-row) - 1px),
@@ -376,6 +380,14 @@ body {
     );
     background-size: 100% var(--paper-row);
     background-position-y: var(--paper-shift);
+  }
+  @media (width >= 40rem) {
+    .paper-lined .note-content {
+      margin-left: -5rem;
+      margin-right: -1.5rem;
+      padding-left: 5rem;
+      padding-right: 1.5rem;
+    }
   }
   .paper-grid > div {
     background-image:
@@ -920,7 +932,7 @@ body {
   margin-block: calc((var(--paper-row) - 1px) / 2);
 }
 /* Raw Markdown mode: hint and textarea. */
-.paper-lined .note-body > p {
+.paper-lined .note-content > p {
   margin-bottom: 0;
   line-height: var(--paper-row);
 }
