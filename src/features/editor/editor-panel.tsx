@@ -166,6 +166,7 @@ import {
   noteToMarkdown,
   plainTextOf,
 } from "@/features/data/markdown";
+import { NoteFavicon } from "@/features/notes/note-favicon";
 import { NoteIconView } from "@/features/notes/note-icon-view";
 
 type EditorPanelProps = {
@@ -224,6 +225,10 @@ export function EditorPanel({ bookId, noteId }: EditorPanelProps) {
         opening !== null && opening === noteId && "relative",
       )}
     >
+      <NoteFavicon
+        icon={note && !isSecretLocked ? note.icon : ""}
+        pending={Boolean(noteId && notes.isPending)}
+      />
       {bookId && (
         <div className="flex h-14 shrink-0 items-center gap-1 px-2 md:hidden">
           <Button variant="ghost" size="icon-sm" asChild>
