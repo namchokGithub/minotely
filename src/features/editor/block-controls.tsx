@@ -7,7 +7,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { useEditorState, type Editor } from "@tiptap/react";
-import type { Node as PMNode } from "@tiptap/pm/model";
+import { Fragment, type Node as PMNode } from "@tiptap/pm/model";
 import { TextSelection } from "@tiptap/pm/state";
 import {
   AlignCenter,
@@ -43,10 +43,12 @@ import { useBooks } from "@/features/books/api";
 import { plainTextOf } from "@/features/data/markdown";
 import {
   NoteConflictError,
+  duplicateSubPage,
   isSecretClosed,
   saveNoteContent,
   useAllNotes,
 } from "@/features/notes/api";
+import { BOOK_PAGE_LIMIT_MESSAGE, bookPageRoom } from "@/features/notes/tree";
 import type { Note } from "@/features/notes/types";
 import { isMac, shortcut, shortcutKey } from "@/lib/shortcuts";
 import {
@@ -63,6 +65,7 @@ import {
   duplicateSelectedBlocks,
   getBlockSelection,
   getSelectedBlockPositions,
+  registerDuplicateTransform,
   selectBlockRange,
   setBlockSelection,
   toggleBlockSelection,
@@ -80,6 +83,90 @@ import { IMAGE_ALIGNS } from "./image";
 import { withoutUploads } from "./image-upload";
 import { cssZoom } from "./page-zoom";
 import { NoteIconView } from "@/features/notes/note-icon-view";
+
+/**
+ * Replaces every `pageLink` inside `nodes` (including inside columns) with a
+ * newly duplicated sub-page document so each copy has its own Firestore id.
+ * Returns `null` when a secret sub-page or the 300-page book limit blocks it.
+ */
+function cloneNodesForDuplicate(
+  nodes: PMNode[],
+  ctx: { uid: string; bookId: string; noteId: string; allNotes: Note[] },
+): PMNode[] | null {
+  const byId = new Map(ctx.allNotes.map((n) => [n.id, n]));
+  const neededPerBook = new Map<string, number>();
+  let hasSecret = false;
+
+  const inspect = (node: PMNode) => {
+    if (node.type.name === "pageLink") {
+      const pageId =
+        typeof node.attrs.pageId === "string" ? node.attrs.pageId : null;
+      const source = pageId ? (byId.get(pageId) ?? null) : null;
+      if (source?.secret) {
+        hasSecret = true;
+        return;
+      }
+      const targetBook = source?.bookId ?? ctx.bookId;
+      neededPerBook.set(targetBook, (neededPerBook.get(targetBook) ?? 0) + 1);
+      return;
+    }
+    node.forEach(inspect);
+  };
+  for (const n of nodes) inspect(n);
+
+  if (hasSecret) {
+    toast.error("Secret sub-pages cannot be duplicated.");
+    return null;
+  }
+  if (neededPerBook.size === 0) return nodes;
+
+  for (const [targetBook, needed] of neededPerBook) {
+    if (needed > bookPageRoom(targetBook, ctx.allNotes)) {
+      toast.error(BOOK_PAGE_LIMIT_MESSAGE);
+      return null;
+    }
+  }
+
+  const rewrite = (node: PMNode): PMNode => {
+    if (node.type.name === "pageLink") {
+      const pageId =
+        typeof node.attrs.pageId === "string" ? node.attrs.pageId : null;
+      const source = pageId ? (byId.get(pageId) ?? null) : null;
+      const parentId = source?.parentId ?? ctx.noteId;
+      const fallbackTitle =
+        typeof node.attrs.title === "string" ? node.attrs.title : "";
+      const created = duplicateSubPage(
+        ctx.uid,
+        source,
+        ctx.bookId,
+        parentId,
+        fallbackTitle,
+      );
+      created.written.catch((error: unknown) => {
+        console.error("Duplicate sub-page failed", error);
+        toast.error("Could not duplicate sub-page.");
+      });
+      return node.type.create({
+        ...node.attrs,
+        id: null,
+        pageId: created.id,
+        bookId: created.bookId,
+        title: created.title,
+      });
+    }
+    if (node.childCount === 0) return node;
+    const children: PMNode[] = [];
+    let changed = false;
+    node.forEach((child) => {
+      const next = rewrite(child);
+      if (next !== child) changed = true;
+      children.push(next);
+    });
+    return changed ? node.copy(Fragment.from(children)) : node;
+  };
+
+  return nodes.map(rewrite);
+}
 
 /**
  * The block under the pointer, in page-column coordinates. Blocks in a column
@@ -167,6 +254,23 @@ export function BlockControls({
   useEffect(() => {
     menuOpenRef.current = menuOpen;
   }, [menuOpen]);
+
+  const { data: allNotes = [] } = useAllNotes();
+  const allNotesRef = useRef(allNotes);
+  useEffect(() => {
+    allNotesRef.current = allNotes;
+  }, [allNotes]);
+  useEffect(() => {
+    registerDuplicateTransform((nodes) =>
+      cloneNodesForDuplicate(nodes, {
+        uid,
+        bookId,
+        noteId,
+        allNotes: allNotesRef.current,
+      }),
+    );
+    return () => registerDuplicateTransform(null);
+  }, [uid, bookId, noteId]);
 
   const selectedPositions = useEditorState({
     editor,
@@ -1006,8 +1110,15 @@ function BlockActionMenu({
 
   const duplicate = () => {
     if (!stillThere()) return;
+    const copies = cloneNodesForDuplicate([node], {
+      uid,
+      bookId,
+      noteId,
+      allNotes: allNotes ?? [],
+    });
+    if (!copies) return;
     // UniqueID gives the copy (and its inner blocks) new ids.
-    editor.view.dispatch(editor.state.tr.insert(pos + node.nodeSize, node));
+    editor.view.dispatch(editor.state.tr.insert(pos + node.nodeSize, copies));
   };
 
   // A list line lives in a list; the last line of a list takes the list with it.

@@ -195,6 +195,40 @@ export function createSubPage(uid: string, parent: Note) {
   return { id: ref.id, written };
 }
 
+/**
+ * Duplicates a sub-page as a new note document (new id) with the same content
+ * and appearance under `parentId`. Returns the new id right away and the write.
+ */
+export function duplicateSubPage(
+  uid: string,
+  source: Note | null,
+  fallbackBookId: string,
+  parentId: string,
+  fallbackTitle = "",
+) {
+  const ref = doc(notesCol(uid));
+  const bookId = source?.bookId ?? fallbackBookId;
+  const rawTitle = (source?.title ?? fallbackTitle).trim();
+  const title = rawTitle ? `${rawTitle} (copy)`.slice(0, 200) : "";
+  const written = setDoc(ref, {
+    ...newNoteData(bookId, {
+      title,
+      content: source?.content ?? EMPTY_DOC,
+      plainText: source?.plainText ?? "",
+    }),
+    parentId,
+    tags: source?.tags ?? [],
+    paperStyle: source?.paperStyle ?? "plain",
+    ...(source?.icon ? { icon: source.icon } : {}),
+    ...(source?.status ? { status: source.status } : {}),
+    ...(source?.priority ? { priority: source.priority } : {}),
+    ...(source?.background ? { background: source.background } : {}),
+    ...(source?.cover ? { cover: source.cover } : {}),
+    ...(source?.fontFamily ? { fontFamily: source.fontFamily } : {}),
+  });
+  return { id: ref.id, bookId, title, written };
+}
+
 /** Creates several notes and waits for Firestore, so failures reach the caller. */
 export async function importNotes(
   uid: string,

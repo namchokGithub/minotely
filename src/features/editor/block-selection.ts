@@ -316,6 +316,20 @@ export function deleteSelectedBlocks(view: EditorView): boolean {
   return true;
 }
 
+/**
+ * Optional transform run on duplicated blocks right before inserting (e.g.
+ * cloning `pageLink` nodes to fresh sub-page documents with new ids). Returning
+ * `null` cancels the duplication.
+ */
+let duplicateNodeTransform: ((nodes: PMNode[]) => PMNode[] | null) | null =
+  null;
+
+export function registerDuplicateTransform(
+  fn: ((nodes: PMNode[]) => PMNode[] | null) | null,
+) {
+  duplicateNodeTransform = fn;
+}
+
 /** Duplicates all selected blocks right after the last selected block in one transaction. */
 export function duplicateSelectedBlocks(view: EditorView): boolean {
   const positions = getSelectedBlockPositions(view.state);
@@ -392,11 +406,15 @@ export function duplicateSelectedBlocks(view: EditorView): boolean {
   }
 
   if (copies.length === 0) return false;
-  const tr = view.state.tr.insert(insertAt, copies);
+  const finalCopies = duplicateNodeTransform
+    ? duplicateNodeTransform(copies)
+    : copies;
+  if (!finalCopies || finalCopies.length === 0) return false;
+  const tr = view.state.tr.insert(insertAt, finalCopies);
   // Select the newly inserted blocks.
   const newPositions: number[] = [];
   let cursor = insertAt;
-  for (const copy of copies) {
+  for (const copy of finalCopies) {
     if (LIST_TYPES.has(copy.type.name)) {
       copy.forEach((_item, offset) => {
         newPositions.push(cursor + 1 + offset);
