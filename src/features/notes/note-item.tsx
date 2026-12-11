@@ -506,7 +506,7 @@ export function NoteItem({
         transition={{ layout: SPRING_CALM }}
         {...rowStates(rowMotion.card)}
         className={cn(
-          "group relative",
+          "group relative min-w-0",
           isDragging && "opacity-40",
           reorderOver && "rounded-lg ring-2 ring-primary/60",
         )}
@@ -787,7 +787,7 @@ function NoteCover({ note }: { note: Note }) {
   const background = note.background ?? deviceBackground;
   const bgImage = httpsUrl(background.imageUrl);
   return (
-    <span className="relative block h-20 shrink-0 overflow-hidden bg-muted">
+    <span className="relative block aspect-[16/7] min-h-20 max-h-32 shrink-0 overflow-hidden bg-muted">
       {note.cover ? (
         <FramedImage url={note.cover.imageUrl} frame={note.cover} />
       ) : bgImage ? (

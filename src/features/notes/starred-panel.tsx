@@ -109,8 +109,9 @@ export function StarredPanel() {
                 "grid",
                 view === "list" && "gap-0.5",
                 view === "gallery" &&
-                  "grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-2",
-                view === "grid" && "grid-cols-2 gap-2",
+                  "grid-cols-[repeat(auto-fill,minmax(min(13rem,100%),1fr))] gap-2",
+                view === "grid" &&
+                  "grid-cols-[repeat(auto-fill,minmax(min(8rem,100%),1fr))] gap-2",
               )}
             >
               <AnimatePresence

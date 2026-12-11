@@ -446,8 +446,9 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
                 view.value === "list" && "gap-0.5",
                 // Gallery: as many columns as fit; one in the default column width.
                 view.value === "gallery" &&
-                  "grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-2",
-                view.value === "grid" && "grid-cols-2 gap-2",
+                  "grid-cols-[repeat(auto-fill,minmax(min(13rem,100%),1fr))] gap-2",
+                view.value === "grid" &&
+                  "grid-cols-[repeat(auto-fill,minmax(min(8rem,100%),1fr))] gap-2",
               )}
             >
               <AnimatePresence
