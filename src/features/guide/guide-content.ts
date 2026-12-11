@@ -3,6 +3,20 @@
  * it. Shortcut `keys` use the "Mod+Shift+H" form (shown as ⌘⇧H or Ctrl+Shift+H).
  * `desktop` items need a mouse or keyboard and are hidden on phones.
  */
+export type GuidePreview =
+  | "headings"
+  | "bullet-list"
+  | "numbered-list"
+  | "checklist"
+  | "quote"
+  | "code-block"
+  | "callout"
+  | "alerts"
+  | "hidden-comment"
+  | "inline-styles"
+  | "html-tags"
+  | "divider";
+
 export type GuideItem = {
   title: string;
   detail: string;
@@ -10,6 +24,8 @@ export type GuideItem = {
   type?: string;
   keys?: string[];
   desktop?: boolean;
+  /** Compact visual example rendered under the item in the Guide panel. */
+  preview?: GuidePreview;
 };
 
 export type GuideSection = {
@@ -29,45 +45,78 @@ export const GUIDE: GuideSection[] = [
         title: "Headings",
         detail: "At the start of a line.",
         type: "# ## ###",
+        preview: "headings",
       },
-      { title: "Bulleted list", detail: "At the start of a line.", type: "- " },
+      {
+        title: "Bulleted list",
+        detail: "At the start of a line.",
+        type: "- ",
+        preview: "bullet-list",
+      },
       {
         title: "Numbered list",
         detail: "At the start of a line.",
         type: "1. ",
+        preview: "numbered-list",
       },
-      { title: "Checklist", detail: "At the start of a line.", type: "[ ] " },
-      { title: "Quote", detail: "At the start of a line.", type: "> " },
+      {
+        title: "Checklist",
+        detail: "At the start of a line.",
+        type: "[ ] ",
+        preview: "checklist",
+      },
+      {
+        title: "Quote",
+        detail: "At the start of a line.",
+        type: "> ",
+        preview: "quote",
+      },
       {
         title: "Code block",
-        detail: "Add a language after the backticks, e.g. ```js.",
+        detail:
+          "Press Space or Enter after ```. Add a language like ```js or ```ts.",
         type: "``` ",
+        preview: "code-block",
       },
-      { title: "Callout", detail: "A tinted box.", type: "!> " },
+      {
+        title: "Callout",
+        detail: "A tinted box.",
+        type: "!> ",
+        preview: "callout",
+      },
       {
         title: "GitHub alert",
         detail:
           "At the start of a line or a quote, then a space: NOTE, TIP, IMPORTANT, WARNING, CAUTION.",
         type: "[!NOTE] ",
+        preview: "alerts",
       },
       {
         title: "Hidden comment",
         detail:
           "Text kept in the note but left out of search. Enter leaves it.",
         type: "<!-- ",
+        preview: "hidden-comment",
       },
       {
-        title: "Bold, italic, highlight, inline code",
+        title: "Bold, italic, strike, highlight, inline code",
         detail: "Wrap the words.",
-        type: "**b** *i* ==h== `c`",
+        type: "**b** *i* ~~s~~ ==h== `c`",
+        preview: "inline-styles",
       },
       {
         title: "Keyboard key, sub/superscript, underline",
         detail: "Typed tags turn into formatting as you close them.",
-        type: "<kbd>Ctrl</kbd> <sub> <sup> <ins> <u>",
+        type: "<kbd> <sub> <sup> <ins> <u>",
+        preview: "html-tags",
       },
       { title: "Line break", detail: "Inside a paragraph.", type: "<br>" },
-      { title: "Divider", detail: "On its own line.", type: "---" },
+      {
+        title: "Divider",
+        detail: "On its own line.",
+        type: "---",
+        preview: "divider",
+      },
       {
         title: "Paste Markdown",
         detail:

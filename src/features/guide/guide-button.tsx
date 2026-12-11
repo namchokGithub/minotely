@@ -11,7 +11,12 @@ import { useMediaQuery } from "@/lib/use-media-query";
 import { shortcut } from "@/lib/shortcuts";
 import { cn } from "@/lib/utils";
 import { toGuideCorner, useUiStore, type GuideCorner } from "@/stores/ui-store";
-import { GUIDE, GREETINGS, type GuideSection } from "./guide-content";
+import {
+  GUIDE,
+  GREETINGS,
+  type GuidePreview,
+  type GuideSection,
+} from "./guide-content";
 
 const LOGO = "/Kawaii Gold Slime with Embossed N-64x64.png";
 
@@ -409,6 +414,7 @@ function GuidePanel() {
                       {item.detail}
                     </p>
                   )}
+                  {item.preview && <GuideExample kind={item.preview} />}
                 </li>
               ))}
             </ul>
@@ -428,6 +434,154 @@ function GuidePanel() {
       )}
     </>
   );
+}
+
+/** Compact visual example for formatting and tag items in the Guide. */
+function GuideExample({ kind }: { kind: GuidePreview }) {
+  const frame =
+    "mt-1.5 rounded-md border border-border/70 bg-muted/30 px-2.5 py-1.5 text-xs";
+  switch (kind) {
+    case "headings":
+      return (
+        <div
+          className={cn(
+            frame,
+            "flex flex-wrap items-baseline gap-x-3 gap-y-0.5",
+          )}
+        >
+          <span className="text-base font-bold tracking-tight">Heading 1</span>
+          <span className="text-sm font-semibold tracking-tight">
+            Heading 2
+          </span>
+          <span className="text-xs font-semibold">Heading 3</span>
+        </div>
+      );
+    case "bullet-list":
+      return (
+        <ul className={cn(frame, "list-disc space-y-0.5 pl-6")}>
+          <li>First item</li>
+          <li>Second item</li>
+        </ul>
+      );
+    case "numbered-list":
+      return (
+        <ol className={cn(frame, "list-decimal space-y-0.5 pl-6")}>
+          <li>First step</li>
+          <li>Second step</li>
+        </ol>
+      );
+    case "checklist":
+      return (
+        <div className={cn(frame, "space-y-1")}>
+          <div className="flex items-center gap-1.5 text-muted-foreground line-through">
+            <span
+              aria-hidden
+              className="inline-flex size-3.5 items-center justify-center rounded-[3px] bg-primary text-[9px] text-primary-foreground"
+            >
+              ✓
+            </span>
+            Done task
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span
+              aria-hidden
+              className="inline-block size-3.5 rounded-[3px] border border-muted-foreground/60"
+            />
+            To do
+          </div>
+        </div>
+      );
+    case "quote":
+      return (
+        <div className={frame}>
+          <div className="border-l-2 border-border pl-2 italic text-muted-foreground">
+            A quoted note or thought.
+          </div>
+        </div>
+      );
+    case "code-block":
+      return (
+        <pre className="mt-1.5 overflow-x-auto rounded-md border border-border/70 bg-muted/60 px-2.5 py-1.5 font-mono text-[11px] leading-relaxed">
+          <code>{`const note = "Minotely";`}</code>
+        </pre>
+      );
+    case "callout":
+      return (
+        <div className="mt-1.5 flex items-center gap-2 rounded-md bg-muted/70 px-2.5 py-1.5 text-xs">
+          <span aria-hidden>💡</span>
+          <span>Highlighted callout box</span>
+        </div>
+      );
+    case "alerts":
+      return (
+        <div className="mt-1.5 flex flex-wrap gap-1.5 text-[11px] font-semibold">
+          <span className="rounded-r border-l-3 border-blue-500 bg-muted/50 px-2 py-0.5 text-blue-600 dark:text-blue-400">
+            Note
+          </span>
+          <span className="rounded-r border-l-3 border-green-500 bg-muted/50 px-2 py-0.5 text-green-600 dark:text-green-400">
+            Tip
+          </span>
+          <span className="rounded-r border-l-3 border-purple-500 bg-muted/50 px-2 py-0.5 text-purple-600 dark:text-purple-400">
+            Important
+          </span>
+          <span className="rounded-r border-l-3 border-amber-500 bg-muted/50 px-2 py-0.5 text-amber-600 dark:text-amber-400">
+            Warning
+          </span>
+          <span className="rounded-r border-l-3 border-red-500 bg-muted/50 px-2 py-0.5 text-red-600 dark:text-red-400">
+            Caution
+          </span>
+        </div>
+      );
+    case "hidden-comment":
+      return (
+        <div className="mt-1.5 rounded-md border border-dashed border-muted-foreground/40 px-2.5 py-1 font-mono text-[11px] text-muted-foreground">
+          Hidden note (left out of search)
+        </div>
+      );
+    case "inline-styles":
+      return (
+        <div
+          className={cn(frame, "flex flex-wrap items-center gap-x-2.5 gap-y-1")}
+        >
+          <strong className="font-semibold">Bold</strong>
+          <em className="italic">Italic</em>
+          <s className="line-through">Strike</s>
+          <mark className="rounded-xs bg-amber-300/40 px-1 text-foreground">
+            Highlight
+          </mark>
+          <code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px]">
+            code
+          </code>
+        </div>
+      );
+    case "html-tags":
+      return (
+        <div
+          className={cn(frame, "flex flex-wrap items-center gap-x-3 gap-y-1")}
+        >
+          <span className="inline-flex items-center gap-1">
+            <kbd className="rounded border border-b-2 bg-muted px-1.5 py-px font-mono text-[11px]">
+              Ctrl
+            </kbd>
+          </span>
+          <span>
+            H<sub>2</sub>O
+          </span>
+          <span>
+            x<sup>2</sup>
+          </span>
+          <span className="underline underline-offset-2">Underline</span>
+        </div>
+      );
+    case "divider":
+      return (
+        <div className={cn(frame, "space-y-1.5 py-2")}>
+          <div className="h-1.5 w-16 rounded-full bg-muted-foreground/20" />
+          <hr className="border-border" />
+          <div className="h-1.5 w-24 rounded-full bg-muted-foreground/20" />
+        </div>
+      );
+  }
 }
 
 /** Sections and items that match `query` (title, detail or typed text); phones skip desktop-only ones. */
