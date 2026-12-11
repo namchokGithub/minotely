@@ -210,13 +210,16 @@ function completions(index: WordIndex, prefix: string): string[] {
   }
   if (
     found.length < MAX_ITEMS &&
-    thaiWords &&
     /[\u0E00-\u0E7F]/.test(prefix) &&
     graphemeCount(prefix) >= MIN_COMMON_PREFIX_GRAPHEMES
   ) {
-    for (const word of thaiWords) {
-      if (found.length >= MAX_ITEMS) break;
-      if (fitsEntry(word)) add(word);
+    if (!thaiWords) {
+      loadThaiWords();
+    } else {
+      for (const word of thaiWords) {
+        if (found.length >= MAX_ITEMS) break;
+        if (fitsEntry(word)) add(word);
+      }
     }
   }
   return found;
@@ -347,7 +350,6 @@ function ghostWidget(text: string) {
 
 /** Turns suggestions on or off for this editor (device setting, D53). */
 export function setGhostSuggestEnabled(view: EditorView, enabled: boolean) {
-  if (enabled) loadThaiWords();
   view.dispatch(
     view.state.tr.setMeta(ghostSuggestKey, { enabled } satisfies GhostMeta),
   );

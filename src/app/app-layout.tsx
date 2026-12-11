@@ -11,11 +11,7 @@ import { isSaveShortcut, shortcutKey } from "@/lib/shortcuts";
 import { BooksPanel } from "@/features/books/books-panel";
 import { NotesPanel } from "@/features/notes/notes-panel";
 import { SearchDialog } from "@/features/search/search-dialog";
-import { TrashPanel } from "@/features/trash/trash-panel";
-import { StarredPanel } from "@/features/notes/starred-panel";
 import { useUiStore } from "@/stores/ui-store";
-import { SettingsPanel } from "@/features/settings/settings-panel";
-import { GuideButton } from "@/features/guide/guide-button";
 import { VaultDialogHost } from "@/features/vault/vault-dialog";
 import { ImagesDialogHost } from "@/features/images/images-host";
 import { SuggestionDataHost } from "@/features/editor/suggestion-data-host";
@@ -27,10 +23,30 @@ import { useRouteIds } from "./use-route-ids";
 import { useLastOpened } from "./use-last-opened";
 import { useCanonicalUrl } from "./use-canonical-url";
 
-// Tiptap is the largest dependency; load it with the editor column.
+// Heavy / secondary views load on demand so slow networks paint the main workspace first.
 const EditorPanel = lazy(() =>
   import("@/features/editor/editor-panel").then((m) => ({
     default: m.EditorPanel,
+  })),
+);
+const TrashPanel = lazy(() =>
+  import("@/features/trash/trash-panel").then((m) => ({
+    default: m.TrashPanel,
+  })),
+);
+const StarredPanel = lazy(() =>
+  import("@/features/notes/starred-panel").then((m) => ({
+    default: m.StarredPanel,
+  })),
+);
+const SettingsPanel = lazy(() =>
+  import("@/features/settings/settings-panel").then((m) => ({
+    default: m.SettingsPanel,
+  })),
+);
+const GuideButton = lazy(() =>
+  import("@/features/guide/guide-button").then((m) => ({
+    default: m.GuideButton,
   })),
 );
 
@@ -252,9 +268,25 @@ export function AppLayout() {
               )}
             >
               {isTrash ? (
-                <TrashPanel />
+                <Suspense
+                  fallback={
+                    <div className="flex h-full items-center justify-center text-muted-foreground">
+                      <Spinner />
+                    </div>
+                  }
+                >
+                  <TrashPanel />
+                </Suspense>
               ) : isStarred ? (
-                <StarredPanel />
+                <Suspense
+                  fallback={
+                    <div className="flex h-full items-center justify-center text-muted-foreground">
+                      <Spinner />
+                    </div>
+                  }
+                >
+                  <StarredPanel />
+                </Suspense>
               ) : (
                 <NotesPanel bookId={bookId} />
               )}
@@ -302,7 +334,15 @@ export function AppLayout() {
               screenClass("settings"),
             )}
           >
-            <SettingsPanel />
+            <Suspense
+              fallback={
+                <div className="flex h-full items-center justify-center text-muted-foreground">
+                  <Spinner />
+                </div>
+              }
+            >
+              <SettingsPanel />
+            </Suspense>
           </section>
         )}
         {showBottomNav && (
@@ -321,7 +361,9 @@ export function AppLayout() {
 
         <SearchDialog />
         {/* Guide (D71): what the app can do, bottom right on every screen. */}
-        <GuideButton aboveBottomNav={showBottomNav} />
+        <Suspense fallback={null}>
+          <GuideButton aboveBottomNav={showBottomNav} />
+        </Suspense>
         <VaultDialogHost />
         <ImagesDialogHost />
         <SuggestionDataHost />
