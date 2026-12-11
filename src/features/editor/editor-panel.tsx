@@ -552,6 +552,54 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     }),
   );
 
+  // If the user scrolled away from the caret and starts typing, bring the caret
+  // back into view inside `scrollArea`. Far-off carets center cleanly; carets
+  // near the edge nudge just enough to stay comfortable.
+  useEffect(() => {
+    if (!editor || !scrollArea) return;
+    const MARGIN = 48;
+    const ensureCaretVisible = () => {
+      if (editor.isDestroyed || !editor.view.hasFocus()) return;
+      let coords: { top: number; bottom: number };
+      try {
+        coords = editor.view.coordsAtPos(editor.state.selection.head);
+      } catch {
+        return;
+      }
+      const box = scrollArea.getBoundingClientRect();
+      if (
+        coords.top >= box.top + MARGIN &&
+        coords.bottom <= box.bottom - MARGIN
+      ) {
+        return;
+      }
+      if (coords.bottom < box.top || coords.top > box.bottom) {
+        const caretMid = (coords.top + coords.bottom) / 2;
+        const viewMid = (box.top + box.bottom) / 2;
+        scrollArea.scrollTop += caretMid - viewMid;
+      } else if (coords.top < box.top + MARGIN) {
+        scrollArea.scrollTop -= box.top + MARGIN - coords.top;
+      } else if (coords.bottom > box.bottom - MARGIN) {
+        scrollArea.scrollTop += coords.bottom - (box.bottom - MARGIN);
+      }
+    };
+    const onUpdate = ({
+      transaction,
+    }: {
+      transaction: { getMeta: (key: string) => unknown };
+    }) => {
+      if (transaction.getMeta("addToHistory") === false) return;
+      ensureCaretVisible();
+    };
+    const dom = editor.view.dom;
+    editor.on("update", onUpdate);
+    dom.addEventListener("compositionstart", ensureCaretVisible);
+    return () => {
+      editor.off("update", onUpdate);
+      dom.removeEventListener("compositionstart", ensureCaretVisible);
+    };
+  }, [editor, scrollArea]);
+
   useEffect(() => {
     let active = true;
     let controller: NoteSpellcheckController | null = null;
