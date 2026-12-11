@@ -16,7 +16,11 @@ import { toNoteCover } from "@/features/notes/note-cover";
 import { isFontFamily } from "@/features/settings/fonts";
 import { toNoteIcon } from "@/features/notes/note-icon";
 import { toNotePriority, toNoteStatus } from "@/features/notes/note-properties";
-import { effectiveParentId, type TreeLink } from "@/features/notes/tree";
+import {
+  MAX_PAGES_PER_BOOK,
+  effectiveParentId,
+  type TreeLink,
+} from "@/features/notes/tree";
 
 // Limits match firestore.rules (D17).
 const MAX_BOOK_NAME = 80;
@@ -191,10 +195,19 @@ export async function importBackup(uid: string, backup: Backup) {
     );
   }
 
-  // Pass 1 (D49): a new id for every imported note, so sub-pages can point at
-  // their parent's new id. A parent that is not imported, in another book, in a
-  // cycle or too deep is dropped by the same rule the app uses to show the tree.
-  const imported = backup.notes.filter((note) => bookIds.has(str(note.bookId)));
+  // Pass 1 (D49, D91): a new id for every imported note, capped at
+  // MAX_PAGES_PER_BOOK per book, so sub-pages can point at their parent's new
+  // id. A parent that is not imported, in another book, in a cycle or too deep
+  // is dropped by the same rule the app uses to show the tree.
+  const perBook = new Map<string, number>();
+  const imported = backup.notes.filter((note) => {
+    const oldBookId = str(note.bookId);
+    if (!bookIds.has(oldBookId)) return false;
+    const count = perBook.get(oldBookId) ?? 0;
+    if (count >= MAX_PAGES_PER_BOOK) return false;
+    perBook.set(oldBookId, count + 1);
+    return true;
+  });
   // Each imported note gets its own new document, even with a missing or
   // repeated id in the file; only unique ids can be parents.
   const keys = imported.map((note, index) => {

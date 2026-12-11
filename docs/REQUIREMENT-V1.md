@@ -120,7 +120,7 @@ users/
         order
         createdAt
         updatedAt
-    notes/
+    notes/ (at most 300 live pages per book, including sub-pages — D91)
       {noteId}/
         bookId
         title

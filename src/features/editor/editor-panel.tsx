@@ -117,7 +117,11 @@ import {
   type PageLinkRequest,
 } from "@/features/notes/page-link-request";
 import { useCreateSubPage } from "./use-create-sub-page";
-import { canAddChild } from "@/features/notes/tree";
+import {
+  BOOK_PAGE_LIMIT_MESSAGE,
+  MAX_PAGES_PER_BOOK,
+  canAddChild,
+} from "@/features/notes/tree";
 import { DocumentOutline } from "./document-outline";
 import { BlockControls } from "./block-controls";
 import { TableControls } from "./table-controls";
@@ -442,7 +446,10 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   const [slashStore] = useState(() => new SlashMenuStore());
   // `/` → Sub-page (D49): offered while this note can still have sub-pages.
   const createSubPage = useCreateSubPage();
-  const canAddSubPage = !note.isLocked && canAddChild(note.id, bookNotes);
+  const canAddSubPage =
+    !note.isLocked &&
+    canAddChild(note.id, bookNotes) &&
+    bookNotes.length < MAX_PAGES_PER_BOOK;
   useEffect(() => {
     slashStore.setExtras((): SlashItem[] =>
       canAddSubPage
@@ -454,6 +461,10 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
               icon: FilePlus,
               // A Page line at the cursor; the cursor goes to its name (D50).
               run: (e, range) => {
+                if (bookNotes.length >= MAX_PAGES_PER_BOOK) {
+                  toast.error(BOOK_PAGE_LIMIT_MESSAGE);
+                  return;
+                }
                 if (!allowAction("create", CREATE_GAP_MS)) return;
                 const id = createSubPage(note);
                 focusPageLinkOnMount(id);

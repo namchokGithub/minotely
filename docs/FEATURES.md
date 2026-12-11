@@ -13,7 +13,7 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
 ### Library, books and pages
 
 - Library → Books → Notes; each account sees only its own data (Google sign-in).
-- Books: color (preset or any color), icon, drag to reorder, live note count.
+- Books: color (preset or any color), icon, drag to reorder, live note count (up to 300 live pages per book, including sub-pages).
 - Pages: sub-pages up to 3 levels, shown as a tree in the Notes column and as Page lines in the content (click icon
   or title to open; hover Rename button to rename inline).
 - Page properties: Status (Draft, Planned, To Do; In Progress, Researching, In Review, On Hold, Blocked; Completed,

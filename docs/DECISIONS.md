@@ -1274,3 +1274,10 @@ Reload never saves anything and works on locked notes too.
   toolbar's Reload sends `minotely:image-reload` so the loading state shows again. There is no React NodeView, so
   typing, dragging, resizing and columns are untouched. Inline images only get the existing "Image unavailable"
   state.
+
+## D91 — Book page limit (300 pages per book) (2026-12-11)
+
+Each book can hold at most `MAX_PAGES_PER_BOOK = 300` live pages (including sub-pages; trashed notes are not counted until restored).
+
+- Enforced in the client across every path that adds pages to a book: New note (`+`), Add sub-page (note menu and `/` Sub-page), Move to another book (note menu and Library drag-and-drop, counting the whole moved branch), Restore / Restore to from Trash (counting the restored branch), Import Markdown, and Import JSON backup (clamped to the first 300 pages per imported book).
+- Not enforced in Firestore Security Rules because Rules cannot count sibling documents without maintaining separate counter documents and transactions on every create/delete/move; keeping the limit in `src/features/notes/tree.ts` keeps writes simple and offline-friendly.

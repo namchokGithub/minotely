@@ -86,6 +86,9 @@ import { RemoveSecretDialog } from "./remove-secret-dialog";
 import {
   canAddChild,
   descendantsOf,
+  BOOK_PAGE_LIMIT_MESSAGE,
+  bookPageRoom,
+  bookPageRoomMessage,
   effectiveParentId,
   moveIntoTargets,
 } from "./tree";
@@ -190,6 +193,13 @@ export function NoteItem({
       note.id,
       ...descendantsOf(note.id, allNotes).map((n) => n.id),
     ];
+    const room = bookPageRoom(bookId, allNotes);
+    if (branch.length > room) {
+      const targetName =
+        books.find((b) => b.id === bookId)?.name ?? "This book";
+      toast.error(bookPageRoomMessage(targetName, room));
+      return;
+    }
     moveBranch(uid, note, bookId, allNotes).catch(logError("Move note"));
     // The open note may be a sub-page of the moved note; follow it to the new book.
     if (activeNoteId && branch.includes(activeNoteId)) {
@@ -222,6 +232,10 @@ export function NoteItem({
   };
 
   const addSubPage = () => {
+    if (bookPageRoom(note.bookId, allNotes) === 0) {
+      toast.error(BOOK_PAGE_LIMIT_MESSAGE);
+      return;
+    }
     if (!allowAction("create", CREATE_GAP_MS)) return;
     const { id, written } = createSubPage(uid, note);
     // If the parent is currently open, add the Page line before navigating so
@@ -363,7 +377,13 @@ export function NoteItem({
         )}
       </k.Item>
       <k.Separator />
-      <k.Item disabled={!canAddChild(note.id, allNotes)} onSelect={addSubPage}>
+      <k.Item
+        disabled={
+          !canAddChild(note.id, allNotes) ||
+          bookPageRoom(note.bookId, allNotes) === 0
+        }
+        onSelect={addSubPage}
+      >
         <FilePlus /> Add sub-page
       </k.Item>
       <k.Sub>

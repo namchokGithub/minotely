@@ -11,6 +11,35 @@ import type { Note, NoteSort } from "./types";
 /** Top level is depth 1. */
 export const MAX_NOTE_DEPTH = 3;
 
+/** Maximum live pages (including sub-pages) allowed in a single book (D91). */
+export const MAX_PAGES_PER_BOOK = 300;
+
+/** Counts live pages belonging to `bookId`. */
+export function countBookPages(
+  bookId: string,
+  notes: Pick<Note, "bookId">[],
+): number {
+  let count = 0;
+  for (const n of notes) if (n.bookId === bookId) count += 1;
+  return count;
+}
+
+/** Remaining page slots in `bookId` (0 when full). */
+export function bookPageRoom(
+  bookId: string,
+  notes: Pick<Note, "bookId">[],
+): number {
+  return Math.max(0, MAX_PAGES_PER_BOOK - countBookPages(bookId, notes));
+}
+
+export const BOOK_PAGE_LIMIT_MESSAGE = `This book has reached the limit of ${MAX_PAGES_PER_BOOK} pages.`;
+
+export function bookPageRoomMessage(bookName: string, room: number): string {
+  return room === 0
+    ? `“${bookName}” has reached the limit of ${MAX_PAGES_PER_BOOK} pages.`
+    : `“${bookName}” can hold at most ${MAX_PAGES_PER_BOOK} pages (${room} left).`;
+}
+
 export type TreeNode = { note: Note; depth: number; children: TreeNode[] };
 
 /** What the tree needs from a note; backup import passes these without full notes. */

@@ -25,7 +25,11 @@ import { BookGlyph } from "@/features/books/book-glyph";
 import type { Book } from "@/features/books/types";
 import { bookDragId, type DragData } from "./dnd-ids";
 import { moveBranch, undoMoveBranch, useAllNotes } from "@/features/notes/api";
-import { descendantsOf } from "@/features/notes/tree";
+import {
+  bookPageRoom,
+  bookPageRoomMessage,
+  descendantsOf,
+} from "@/features/notes/tree";
 import { useRouteIds } from "./use-route-ids";
 
 // Notes drop onto the book under the pointer; books sort by the closest slot.
@@ -96,6 +100,11 @@ export function LibraryDnd({ children }: { children: ReactNode }) {
         note.id,
         ...descendantsOf(note.id, notesBefore).map((n) => n.id),
       ];
+      const room = bookPageRoom(target.id, notesBefore);
+      if (branch.length > room) {
+        toast.error(bookPageRoomMessage(target.name, room));
+        return;
+      }
       // The open note, when it is the moved note or one of its sub-pages.
       const openInBranch = () => {
         const id = window.location.pathname.match(/\/notes\/([^/]+)$/)?.[1];

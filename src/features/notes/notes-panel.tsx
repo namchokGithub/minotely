@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence } from "motion/react";
+import { toast } from "sonner";
 import { useNotesLayoutMotion, withNotesLayout } from "./layout-motion";
 import { Spinner } from "@/components/spinner";
 import { Link, useNavigate } from "react-router";
@@ -42,6 +43,9 @@ import { useRouteIds } from "@/app/use-route-ids";
 import { createNote, importNotes, useNotes } from "./api";
 import { NoteItem } from "./note-item";
 import {
+  BOOK_PAGE_LIMIT_MESSAGE,
+  MAX_PAGES_PER_BOOK,
+  bookPageRoom,
   buildNoteTree,
   effectiveParentId,
   flattenTree,
@@ -146,6 +150,21 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
 
   const importMarkdown = async (files: File[]) => {
     if (!book) return;
+    const room = bookPageRoom(book.id, bookNotes);
+    if (room === 0) {
+      setMessage({
+        title: "Book is full",
+        body: `“${book.name}” has reached the limit of ${MAX_PAGES_PER_BOOK} pages.`,
+      });
+      return;
+    }
+    if (files.length > room) {
+      setMessage({
+        title: "Too many pages for this book",
+        body: `“${book.name}” has room for ${room} more page(s) (limit ${MAX_PAGES_PER_BOOK}), but you selected ${files.length}.`,
+      });
+      return;
+    }
     const failed: string[] = [];
     try {
       // Loaded on demand: pulls in the Tiptap schema and Markdown parser.
@@ -333,8 +352,17 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
                 variant="ghost"
                 size="icon-sm"
                 aria-label="New note"
-                title="New note"
+                title={
+                  bookNotes.length >= MAX_PAGES_PER_BOOK
+                    ? BOOK_PAGE_LIMIT_MESSAGE
+                    : "New note"
+                }
+                disabled={bookNotes.length >= MAX_PAGES_PER_BOOK}
                 onClick={() => {
+                  if (bookNotes.length >= MAX_PAGES_PER_BOOK) {
+                    toast.error(BOOK_PAGE_LIMIT_MESSAGE);
+                    return;
+                  }
                   if (!allowAction("create", CREATE_GAP_MS)) return;
                   navigate(
                     `/books/${book.id}/notes/${createNote(uid, book.id)}`,

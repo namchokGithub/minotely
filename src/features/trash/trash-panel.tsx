@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from "motion/react";
+import { toast } from "sonner";
 import {
   ROW_VARIANTS,
   rowStates,
@@ -41,7 +42,12 @@ import {
   useTrashNotes,
 } from "@/features/notes/api";
 import { deleteVersionsExcept } from "@/lib/db";
-import { descendantsOf, pathOf } from "@/features/notes/tree";
+import {
+  bookPageRoom,
+  bookPageRoomMessage,
+  descendantsOf,
+  pathOf,
+} from "@/features/notes/tree";
 import type { Note } from "@/features/notes/types";
 import { NoteIconView } from "@/features/notes/note-icon-view";
 
@@ -206,15 +212,23 @@ function TrashItem({
   const book = books.find((b) => b.id === note.bookId);
   const title = note.title.trim() || "Untitled";
 
+  const branchSize = 1 + subPages;
+  const restoreTo = (target: Book, moveToBookId?: string) => {
+    const room = bookPageRoom(target.id, liveNotes);
+    if (branchSize > room) {
+      toast.error(bookPageRoomMessage(target.name, room));
+      return;
+    }
+    restoreBranch(uid, note, trashNotes, moveToBookId).catch(
+      logError("Restore note"),
+    );
+  };
+
   // Same items in the ⋯ menu and the right-click menu (D26).
   const menuItems = (k: MenuKit) => (
     <>
       {book && (
-        <k.Item
-          onSelect={() =>
-            restoreBranch(uid, note, trashNotes).catch(logError("Restore note"))
-          }
-        >
+        <k.Item onSelect={() => restoreTo(book)}>
           <RotateCcw /> Restore{restoreLabel}
         </k.Item>
       )}
@@ -224,14 +238,7 @@ function TrashItem({
         </k.SubTrigger>
         <k.SubContent className="max-h-72 overflow-y-auto">
           {books.map((b) => (
-            <k.Item
-              key={b.id}
-              onSelect={() =>
-                restoreBranch(uid, note, trashNotes, b.id).catch(
-                  logError("Restore note"),
-                )
-              }
-            >
+            <k.Item key={b.id} onSelect={() => restoreTo(b, b.id)}>
               <BookGlyph icon={b.icon} color={b.color} />
               <span className="truncate">{b.name}</span>
             </k.Item>

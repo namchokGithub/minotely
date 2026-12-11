@@ -308,7 +308,7 @@ export const GUIDE: GuideSection[] = [
       {
         title: "Sub-pages",
         detail:
-          "Up to 3 levels: / Sub-page, or Add sub-page in the Notes column. Click the icon or title on a Page line to open; hover Rename to edit inline.",
+          "Up to 3 levels and 300 pages per book: / Sub-page, or Add sub-page in the Notes column. Click the icon or title on a Page line to open; hover Rename to edit inline.",
       },
       {
         title: "Page properties",
