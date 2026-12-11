@@ -1,10 +1,98 @@
-import { Extension } from "@tiptap/core";
-import type { Node as PMNode } from "@tiptap/pm/model";
-import { Plugin, PluginKey } from "@tiptap/pm/state";
-import { canJoin } from "@tiptap/pm/transform";
+import { createChainableState, Extension, InputRule } from "@tiptap/core";
+import type { Node as PMNode, NodeType } from "@tiptap/pm/model";
+import { liftListItem } from "@tiptap/pm/schema-list";
+import {
+  Plugin,
+  PluginKey,
+  type EditorState,
+  type Transaction,
+} from "@tiptap/pm/state";
+import { canJoin, findWrapping, liftTarget } from "@tiptap/pm/transform";
 
 const LIST_TYPES = new Set(["bulletList", "orderedList", "taskList"]);
 const listNormalizeKey = new PluginKey("listNormalize");
+
+/** Finds the innermost enclosing `listItem` or `taskItem` type name, or null. */
+function innermostListItemType(
+  doc: PMNode,
+  pos: number,
+): "listItem" | "taskItem" | null {
+  const $pos = doc.resolve(pos);
+  for (let depth = $pos.depth; depth >= 1; depth -= 1) {
+    const name = $pos.node(depth).type.name;
+    if (name === "listItem" || name === "taskItem") return name;
+  }
+  return null;
+}
+
+/**
+ * Lifts only the selected list item(s) out of all enclosing lists, one level at
+ * a time, into the given transaction. Unlike Tiptap's default `clearNodes`,
+ * this never lifts a whole nested list container, so sibling items above and
+ * below keep their nesting intact.
+ */
+export function liftSelectionOutOfLists(
+  state: EditorState,
+  tr: Transaction,
+): boolean {
+  let lifted = false;
+  const chainState = createChainableState({ state, transaction: tr });
+  for (let guard = 0; guard < 20; guard += 1) {
+    const itemTypeName = innermostListItemType(tr.doc, tr.selection.from);
+    if (!itemTypeName) break;
+    const itemType = state.schema.nodes[itemTypeName];
+    if (!itemType) break;
+    // Reading `.tr` refreshes chainState's cached doc and selection from `tr`.
+    void chainState.tr;
+    let stepped = false;
+    const ok = liftListItem(itemType)(chainState, () => {
+      stepped = true;
+    });
+    if (!ok || !stepped) break;
+    lifted = true;
+  }
+  return lifted;
+}
+
+/** Input rule that lifts a fresh list item out of its list before converting it. */
+function listItemBlockRule(
+  find: RegExp,
+  apply: (tr: Transaction, match: RegExpMatchArray) => boolean,
+) {
+  return new InputRule({
+    find,
+    handler: ({ state, range, match }) => {
+      const $start = state.doc.resolve(range.from);
+      if ($start.parent.type.name !== "paragraph") return null;
+      if (!innermostListItemType(state.doc, range.from)) return null;
+      state.tr.delete(range.from, range.to);
+      if (!liftSelectionOutOfLists(state, state.tr)) return null;
+      if (!apply(state.tr, match)) return null;
+    },
+  });
+}
+
+function setLiftedBlockType(
+  tr: Transaction,
+  type: NodeType | undefined,
+  attrs?: Record<string, unknown>,
+): boolean {
+  if (!type) return false;
+  const $pos = tr.selection.$from;
+  if (!$pos.node(-1).canReplaceWith($pos.index(-1), $pos.indexAfter(-1), type))
+    return false;
+  tr.setBlockType($pos.pos, $pos.pos, type, attrs);
+  return true;
+}
+
+function wrapLiftedBlock(tr: Transaction, type: NodeType | undefined): boolean {
+  if (!type) return false;
+  const blockRange = tr.selection.$from.blockRange();
+  const wrapping = blockRange && findWrapping(blockRange, type);
+  if (!blockRange || !wrapping) return false;
+  tr.wrap(blockRange, wrapping);
+  return true;
+}
 
 /** Collects boundary positions between adjacent lists of the same type. */
 function findAdjacentListJoins(doc: PMNode): number[] {
@@ -31,15 +119,66 @@ function findAdjacentListJoins(doc: PMNode): number[] {
 
 /**
  * Keeps adjacent lists of the same kind (`bulletList`, `orderedList`,
- * `taskList`) merged into one list. Without this, deleting or dragging a block
- * between two lists (or turning a block into a list beside another) leaves two
- * separate lists that look continuous, preventing Tab from nesting the first
- * item of the second list.
+ * `taskList`) merged into one list, makes `clearNodes` lift only the selected
+ * item(s) out of nested lists without breaking sibling items above, and lets
+ * block Markdown shortcuts (`# `, `> `, `!> `, `<!-- `) lift cleanly out of a
+ * list item.
  */
 export const ListNormalize = Extension.create({
   name: "listNormalize",
   // Runs after list keymaps (100) so normal Tab nesting runs first, and before ParagraphIndent (50).
   priority: 75,
+
+  addCommands() {
+    return {
+      clearNodes:
+        () =>
+        ({ state, tr, dispatch }) => {
+          if (!dispatch) return true;
+          liftSelectionOutOfLists(state, tr);
+          const startDoc = tr.doc;
+          const baseStep = tr.steps.length;
+          const { ranges } = tr.selection;
+          ranges.forEach(({ $from, $to }) => {
+            startDoc.nodesBetween($from.pos, $to.pos, (node, pos) => {
+              if (node.type.isText) return;
+              const { doc } = tr;
+              const mapping = tr.mapping.slice(baseStep);
+              const $mappedFrom = doc.resolve(mapping.map(pos));
+              const $mappedTo = doc.resolve(mapping.map(pos + node.nodeSize));
+              const nodeRange = $mappedFrom.blockRange($mappedTo);
+              if (!nodeRange) return;
+              const targetLiftDepth = liftTarget(nodeRange);
+              if (node.type.isTextblock) {
+                const { defaultType } = $mappedFrom.parent.contentMatchAt(
+                  $mappedFrom.index(),
+                );
+                tr.setNodeMarkup(nodeRange.start, defaultType);
+              }
+              if (targetLiftDepth || targetLiftDepth === 0) {
+                tr.lift(nodeRange, targetLiftDepth);
+              }
+            });
+          });
+          return true;
+        },
+    };
+  },
+
+  addInputRules() {
+    const { heading, blockquote, callout, htmlComment } =
+      this.editor.schema.nodes;
+    return [
+      listItemBlockRule(/^(#{1,3})\s$/, (tr, match) =>
+        setLiftedBlockType(tr, heading, { level: match[1].length }),
+      ),
+      listItemBlockRule(/^\s*>\s$/, (tr) => wrapLiftedBlock(tr, blockquote)),
+      listItemBlockRule(/^\s*!>\s$/, (tr) => wrapLiftedBlock(tr, callout)),
+      listItemBlockRule(/^<!--\s$/, (tr) =>
+        setLiftedBlockType(tr, htmlComment),
+      ),
+    ];
+  },
 
   addKeyboardShortcuts() {
     return {
