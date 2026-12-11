@@ -13,14 +13,18 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useSettings } from "@/features/settings/api";
 import {
+  isBuiltInStatus,
   PRIORITY_INFO,
-  STATUS_INFO,
+  statusInfoOf,
+  type BuiltInStatus,
+  type CustomStatus,
   type NotePriority,
   type NoteStatus,
 } from "./note-properties";
 
-const STATUS_ICONS: Record<NoteStatus, LucideIcon | "dot"> = {
+const STATUS_ICONS: Record<BuiltInStatus, LucideIcon | "dot"> = {
   draft: FileText,
   planned: Calendar,
   todo: "dot",
@@ -34,19 +38,24 @@ const STATUS_ICONS: Record<NoteStatus, LucideIcon | "dot"> = {
   archived: Archive,
 };
 
-/** A page status (D89): its icon and label on a tinted chip. */
+/** A page status (D89, D92): its icon (or dot for custom statuses) and label on a tinted chip. */
 export function StatusChip({
   status,
   size = "md",
   className,
+  customStatuses: customProp,
 }: {
   status: NoteStatus;
   /** `sm` for the Notes list, `md` in the note's Properties. */
   size?: "sm" | "md";
   className?: string;
+  /** Optional override (e.g. live preview while editing a custom status). */
+  customStatuses?: CustomStatus[];
 }) {
-  const info = STATUS_INFO[status];
-  const Icon = STATUS_ICONS[status];
+  const { customStatuses: stored } = useSettings();
+  const customStatuses = customProp ?? stored;
+  const info = statusInfoOf(status, customStatuses);
+  const Icon = isBuiltInStatus(status) ? STATUS_ICONS[status] : "dot";
   return (
     <span
       className={cn(

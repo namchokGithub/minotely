@@ -65,6 +65,15 @@ service cloud.firestore {
         && validFrame(c);
     }
 
+    // Page properties (D89, D92): 11 built-in keys or `custom:<id>`.
+    function validStatus(s) {
+      return s is string && (
+        s in ["draft", "planned", "todo", "in-progress",
+          "researching", "in-review", "on-hold", "blocked", "completed", "verified", "archived"]
+        || s.matches("^custom:[a-z0-9][a-z0-9-]{0,31}$")
+      );
+    }
+
     function validNote(d, noteId) {
       return d.keys().hasOnly([
           "bookId", "parentId", "title", "icon", "content", "plainText", "tags", "status", "priority", "isPinned", "isStarred", "isLocked",
@@ -86,9 +95,8 @@ service cloud.firestore {
         && d.plainText is string
         && d.tags is list && d.tags.size() <= 20
         && d.isPinned is bool
-        // Page properties (D89); missing = none. Keep in step with src/features/notes/note-properties.ts.
-        && (!d.keys().hasAny(["status"]) || d.status in ["draft", "planned", "todo", "in-progress",
-          "researching", "in-review", "on-hold", "blocked", "completed", "verified", "archived"])
+        // Page properties (D89, D92); missing = none. Keep in step with src/features/notes/note-properties.ts.
+        && (!d.keys().hasAny(["status"]) || validStatus(d.status))
         && (!d.keys().hasAny(["priority"]) || d.priority in ["low", "medium", "high", "urgent"])
         // Starred (D88); notes never starred have no `isStarred`.
         && d.get("isStarred", false) is bool
@@ -112,9 +120,11 @@ service cloud.firestore {
     }
 
     function validSettings(d) {
-      return d.keys().hasOnly(["fontFamily", "fontSize"])
+      return d.keys().hasOnly(["fontFamily", "fontSize", "customStatuses"])
         && validFontKey(d.get("fontFamily", "sans"))
-        && d.get("fontSize", "md") in ["sm", "md", "lg"];
+        && d.get("fontSize", "md") in ["sm", "md", "lg"]
+        && (!d.keys().hasAny(["customStatuses"])
+          || (d.customStatuses is list && d.customStatuses.size() <= 20));
     }
 
     // Data key wrapped with AES-GCM (D72): base64 IV and ciphertext.

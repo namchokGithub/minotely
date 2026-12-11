@@ -104,6 +104,7 @@ users/
       settings
         fontFamily (sans | serif | mono, or a Google Font key — D68)
         fontSize (sm | md | lg)
+        customStatuses (optional list, at most 20: { id, label, group, tone, description? } — D92)
       vault (Secret pages — D72; never deleted)
         version (1)
         salt (base64, PBKDF2-SHA256)
@@ -130,7 +131,7 @@ users/
         plainText
         tags
         status (optional: draft, planned, todo, in-progress, researching, in-review, on-hold, blocked, completed,
-                verified, archived; missing = none — D89)
+                verified, archived, or `custom:<id>`; missing = none — D89, D92)
         priority (optional: low, medium, high, urgent; missing = none — D89)
         isPinned
         isStarred (optional bool; in Starred — D88; missing = not starred)

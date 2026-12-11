@@ -56,7 +56,13 @@ import { sortNotes } from "./sort";
 import { useLocalEdits, withLocalEdits } from "./local-edits";
 import { collectTags } from "./tags";
 import type { NoteSort, NoteView } from "./types";
-import { NOTE_STATUSES, STATUS_INFO, type NoteStatus } from "./note-properties";
+import { useSettings } from "@/features/settings/api";
+import {
+  customStatusKey,
+  NOTE_STATUSES,
+  statusInfoOf,
+  type NoteStatus,
+} from "./note-properties";
 import { StatusChip } from "./status-chip";
 
 const SORT_LABELS: Record<NoteSort, string> = {
@@ -74,6 +80,7 @@ const VIEWS: { value: NoteView; label: string; icon: ReactNode }[] = [
 
 export function NotesPanel({ bookId }: { bookId: string | undefined }) {
   const uid = useUid();
+  const { customStatuses } = useSettings();
   const navigate = useNavigate();
   const collapsed = !useUiStore((state) => state.notesPanelOpen);
   const toggleCollapsed = useUiStore((state) => state.toggleNotesPanel);
@@ -337,6 +344,19 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
                             <StatusChip status={status} size="sm" />
                           </DropdownMenuRadioItem>
                         ))}
+                        {customStatuses.length > 0 && (
+                          <>
+                            <DropdownMenuSeparator />
+                            {customStatuses.map((item) => {
+                              const key = customStatusKey(item.id);
+                              return (
+                                <DropdownMenuRadioItem key={key} value={key}>
+                                  <StatusChip status={key} size="sm" />
+                                </DropdownMenuRadioItem>
+                              );
+                            })}
+                          </>
+                        )}
                       </DropdownMenuRadioGroup>
                     </DropdownMenuSubContent>
                   </DropdownMenuSub>
@@ -405,7 +425,7 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
                 type="button"
                 onClick={() => setStatusPick(undefined)}
                 className="inline-flex items-center gap-1 rounded-full text-xs transition-opacity duration-150 hover:opacity-80"
-                aria-label={`Clear status filter ${STATUS_INFO[statusFilter].label}`}
+                aria-label={`Clear status filter ${statusInfoOf(statusFilter, customStatuses).label}`}
               >
                 <StatusChip status={statusFilter} size="sm" />
                 <X className="size-3 text-muted-foreground" />

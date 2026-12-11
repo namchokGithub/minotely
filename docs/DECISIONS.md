@@ -1281,3 +1281,12 @@ Each book can hold at most `MAX_PAGES_PER_BOOK = 300` live pages (including sub-
 
 - Enforced in the client across every path that adds pages to a book: New note (`+`), Add sub-page (note menu and `/` Sub-page), Move to another book (note menu and Library drag-and-drop, counting the whole moved branch), Restore / Restore to from Trash (counting the restored branch), Import Markdown, and Import JSON backup (clamped to the first 300 pages per imported book).
 - Not enforced in Firestore Security Rules because Rules cannot count sibling documents without maintaining separate counter documents and transactions on every create/delete/move; keeping the limit in `src/features/notes/tree.ts` keeps writes simple and offline-friendly.
+
+## D92 — Custom page statuses (2026-12-11)
+
+Users can define up to `MAX_CUSTOM_STATUSES = 20` account-wide custom statuses in `users/{uid}/preferences/settings.customStatuses`, synced across devices alongside the 11 built-in statuses (D89).
+
+- Each custom status stores `{ id, label, group, tone, description? }` where `group` is one of the 3 built-in groups (`not-started`, `in-progress`, `completed`) and `tone` is one of the 8 existing status color tones.
+- Notes store custom statuses as `status: "custom:<id>"` (`^custom:[a-z0-9][a-z0-9-]{0,31}$`). `firestore.rules` validates both `validStatus(d.status)` on notes and `customStatuses` (list of at most 20) on `preferences/settings`.
+- Deleting a custom status does not mutate existing notes; any note still referencing a deleted `custom:<id>` falls back gracefully to a muted gray chip showing the readable id.
+- Security Rules need publishing (`firebase deploy --only firestore:rules`) before saving custom statuses or assigning them to notes.
