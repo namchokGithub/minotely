@@ -812,10 +812,14 @@ body {
   margin-top: calc(var(--paper-row) * -1);
   margin-bottom: var(--paper-row);
 }
+.note-cover[data-repositioning] {
+  z-index: 3;
+}
 /* Overlapping icon when a note has both cover and icon: half over the cover's bottom edge. */
 .note-cover-icon {
   position: relative;
   z-index: 2;
+  width: fit-content;
   margin-top: -3rem;
   margin-bottom: 0.75rem;
 }

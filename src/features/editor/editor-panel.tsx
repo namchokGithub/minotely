@@ -385,6 +385,10 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   };
   // "Add cover…" / "Change cover…" (D83): the URL dialog opens the same way.
   const coverRequested = useRef(false);
+  const [repositionCoverUrl, setRepositionCoverUrl] = useState<string | null>(
+    null,
+  );
+  const [coverNonce, setCoverNonce] = useState(0);
   const requestCover = () => {
     coverRequested.current = true;
   };
@@ -408,8 +412,19 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     );
   };
   const askCover = () => {
-    void askCoverUrl(note.cover).then((cover) => cover && saveCover(cover));
+    void askCoverUrl(note.cover).then((cover) => {
+      if (!cover) return;
+      setRepositionCoverUrl(cover.imageUrl);
+      if (cover.imageUrl === note.cover?.imageUrl) {
+        setCoverNonce((n) => n + 1);
+      }
+      saveCover(cover);
+    });
   };
+  const clearRepositionCover = useCallback(
+    () => setRepositionCoverUrl(null),
+    [],
+  );
   const openRequestedBackground = (event: Event) => {
     if (coverRequested.current) {
       coverRequested.current = false;
@@ -1245,9 +1260,11 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
             >
               {note.cover && (
                 <CoverBanner
-                  key={note.cover.imageUrl}
+                  key={`${note.cover.imageUrl}:${coverNonce}`}
                   cover={note.cover}
                   readOnly={note.isLocked}
+                  autoReposition={repositionCoverUrl === note.cover.imageUrl}
+                  onAutoRepositionHandled={clearRepositionCover}
                   onChange={saveCover}
                 />
               )}
