@@ -144,18 +144,28 @@ export const GUIDE: GuideSection[] = [
       {
         title: "⠿ beside a block & multi-block select",
         detail:
-          "Drag to move; click for actions. Shift+click selects a range, Mod+click toggles blocks, or drag a box from the background/gutter (or press Esc from a multi-block text selection) to move, format, Turn into, duplicate or delete a group in one Undo step.",
+          "Drag to move; click for actions. Shift+click selects a range, Mod+click toggles blocks, or drag a box from the background/gutter (or press Esc from a multi-block text selection) to move, format, Turn into, duplicate or delete a group in one Undo step. Mod+C / Mod+X copy or cut the selected blocks.",
         desktop: true,
       },
       {
         title: "Columns",
         detail:
-          "/ 2, 3 or 4 columns, or drag a block by ⠿ to the left or right edge of another. Blocks in a column have their own ⠿. Backspace at the start of a column joins it to the one before. Columns stack on phones.",
+          "/ 2, 3 or 4 columns, right-click → Columns, or drag a block by ⠿ to the left or right edge of another. Blocks in a column have their own ⠿. Backspace at the start of a column joins it to the one before. Columns stack on phones.",
       },
       {
         title: "Table",
         detail:
           "Hover or focus a table for column/row drag handles, menus (insert, duplicate, GFM column alignment, delete), quick + row/column bars, and multi-cell selection.",
+      },
+      {
+        title: "Divider style",
+        detail:
+          "Click a divider, or ⠿ → Divider style: Solid, Dashed, Dotted, Double, Fade, Wavy, Zigzag, Decorative (an emoji or symbol in the middle) or Labeled (short text in the middle); color, size and spacing, alignment, Reset. Markdown keeps only ---.",
+      },
+      {
+        title: "Divider presets and default",
+        detail:
+          "Divider toolbar → Presets: save up to 12 styles, apply or delete them, and Use as default for new dividers (--- and / Divider). Synced; old dividers do not change.",
       },
     ],
   },
@@ -193,7 +203,7 @@ export const GUIDE: GuideSection[] = [
       {
         title: "Right-click in the editor",
         detail:
-          "Format and Turn into submenus, Find in note, Save, copy as Markdown or plain text, spell check, suggestions, export.",
+          "Moves the cursor to the clicked block. Format, Turn into and Columns submenus, Find in note, Save, copy as Markdown or plain text, spell check, suggestions, export.",
         desktop: true,
       },
       {
@@ -220,7 +230,7 @@ export const GUIDE: GuideSection[] = [
       {
         title: "Images and storage",
         detail:
-          "Data menu (Settings on phones) → Images…: space used, where each image is used, Delete for unused ones (removed at the next daily cleanup).",
+          "Data menu (Settings on phones) → Images…: space used, where each image is used, Grid or List view, Delete for unused ones (removed at the next daily cleanup).",
       },
       {
         title: "Resize, align & Block ↔ Inline",
@@ -235,6 +245,11 @@ export const GUIDE: GuideSection[] = [
       {
         title: "Edit image URL",
         detail: "Image toolbar → link icon. Size and alignment stay.",
+      },
+      {
+        title: "Reload image",
+        detail:
+          "Images show a placeholder while loading and Slow to load after 8 seconds. Select one → Reload image. A slow cover or background shows Reload at the cover's top right or the editor's bottom left. Reload never changes the note.",
       },
       {
         title: "Replace image",
@@ -270,7 +285,8 @@ export const GUIDE: GuideSection[] = [
     items: [
       {
         title: "Search all notes",
-        detail: "Titles, text and tags of every book.",
+        detail:
+          "Titles (including edits not yet synced), text and #tags of every book. Locked Secret pages match by tags only.",
         keys: ["Mod+K"],
       },
       {
@@ -313,7 +329,7 @@ export const GUIDE: GuideSection[] = [
       {
         title: "Page properties",
         detail:
-          "Under the title: Status, Priority and Tags; ▸ Properties folds them. The status shows in the Notes list; Notes options → Filter by status.",
+          "Under the title: Status, Priority and Tags; ▸ Properties folds them. Add up to 20 custom statuses (synced) from the status menu. The status shows in the Notes list; Notes options → Filter by status.",
       },
       {
         title: "Starred",
@@ -323,7 +339,22 @@ export const GUIDE: GuideSection[] = [
       {
         title: "Icon, tags, pin, lock",
         detail:
-          "Add icon picks one that fits the title; click it to choose an emoji (skin tones) or a colored icon, or Random. Tags under the title; pin and lock in the note header.",
+          "Add icon picks one that fits the title; click it to choose an emoji (skin tones) or a colored icon, or Random. The browser tab shows the page's icon. Tags under the title; pin and lock in the note header.",
+      },
+      {
+        title: "Recent pages",
+        detail:
+          "Clock button next to Trash in the Library: the last 10 pages opened on this device.",
+      },
+      {
+        title: "Custom order",
+        detail:
+          "Notes column ⋯ → Sort: Custom, then drag notes in List, Gallery or Grid, or use Move up / Move down.",
+      },
+      {
+        title: "Page links",
+        detail:
+          "Addresses use the book and page title plus a short id; Secret pages show secret-… instead of the title. Old links still open.",
       },
       {
         title: "Save and sync",
@@ -434,6 +465,8 @@ export const GUIDE: GuideSection[] = [
       { title: "Bold", detail: "", keys: ["Mod+B"] },
       { title: "Italic", detail: "", keys: ["Mod+I"] },
       { title: "Underline", detail: "", keys: ["Mod+U"] },
+      { title: "Strikethrough", detail: "", keys: ["Mod+Shift+S"] },
+      { title: "Inline code", detail: "", keys: ["Mod+E"] },
       { title: "Highlight", detail: "", keys: ["Mod+Shift+H"] },
       {
         title: "Superscript / subscript",
@@ -447,6 +480,8 @@ export const GUIDE: GuideSection[] = [
       { title: "Find and replace", detail: "", keys: ["Mod+F"] },
       { title: "Sync now", detail: "", keys: ["Mod+S"] },
       { title: "Paste as plain text", detail: "", keys: ["Mod+Shift+V"] },
+      { title: "Copy as Markdown", detail: "", keys: ["Mod+Alt+Shift+C"] },
+      { title: "Indent / outdent", detail: "", keys: ["Tab", "Shift+Tab"] },
       { title: "Accept suggestion", detail: "", keys: ["Tab"] },
     ],
   },
