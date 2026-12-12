@@ -30,6 +30,7 @@ import { ChecklistMotion } from "./checklist-motion";
 import { TextFont } from "./text-font";
 import { CodeBlock } from "./code-block";
 import { LayoutShortcuts } from "./layout-shortcuts";
+import { DividerAttributes } from "./divider";
 import { Extension, type JSONContent } from "@tiptap/react";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { insertOrEditLink, isLinkColor, openLink } from "./links";
@@ -155,6 +156,8 @@ export const editorExtensions = [
   TableRow,
   TableHeader,
   TableCell,
+  // Divider styles on horizontalRule (D94).
+  DividerAttributes,
   Callout,
   CalloutAlertMarkdown,
   HtmlComment,

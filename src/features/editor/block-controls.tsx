@@ -23,6 +23,7 @@ import {
   Repeat2,
   Trash2,
   X,
+  SlidersHorizontal,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -1385,6 +1386,20 @@ function BlockActionMenu({
             ))}
           </DropdownMenuSubContent>
         </DropdownMenuSub>
+      )}
+      {node.type.name === "horizontalRule" && (
+        <DropdownMenuItem
+          onSelect={() => {
+            // After the menu hands focus back, select the line: its style
+            // toolbar (D94) opens above it.
+            requestAnimationFrame(() => {
+              if (stillThere())
+                editor.chain().focus().setNodeSelection(pos).run();
+            });
+          }}
+        >
+          <SlidersHorizontal /> Divider style
+        </DropdownMenuItem>
       )}
       <DropdownMenuItem onSelect={() => void copyLink()}>
         <Link2 /> Copy link to block

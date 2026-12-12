@@ -191,8 +191,130 @@ body {
   .minotely-editor blockquote {
     @apply border-l-2 pl-4 text-muted-foreground;
   }
-  .minotely-editor hr {
-    @apply my-6;
+  /*
+   * Dividers (D94): a plain `---` keeps the old look (1px border line, 1.5rem
+   * above and below). data-divider-* attributes set the variables below; the
+   * total height is always --divider-h, so Lined paper can center it on rows.
+   */
+  .minotely-editor hr,
+  hr.divider-swatch {
+    --divider-t: 1px;
+    --divider-h: var(--divider-t);
+    --divider-space: 1.5rem;
+    --divider-rows: 1;
+    position: relative;
+    height: 0;
+    width: 100%;
+    border: 0;
+    border-top: var(--divider-h) solid var(--divider-color, var(--border));
+    margin: var(--divider-space) auto;
+  }
+  :is(.minotely-editor hr, hr.divider-swatch)[data-divider-thickness="medium"] {
+    --divider-t: 2px;
+  }
+  :is(.minotely-editor hr, hr.divider-swatch)[data-divider-thickness="thick"] {
+    --divider-t: 4px;
+  }
+  .minotely-editor hr[data-divider-width="short"] {
+    width: 25%;
+  }
+  .minotely-editor hr[data-divider-width="half"] {
+    width: 50%;
+  }
+  .minotely-editor hr[data-divider-align="left"] {
+    margin-left: 0;
+  }
+  .minotely-editor hr[data-divider-align="right"] {
+    margin-right: 0;
+  }
+  .minotely-editor hr[data-divider-spacing="compact"] {
+    --divider-space: 0.75rem;
+  }
+  .minotely-editor hr[data-divider-spacing="wide"] {
+    --divider-space: 3rem;
+    --divider-rows: 3;
+  }
+  :is(.minotely-editor hr, hr.divider-swatch)[data-divider-style="dashed"] {
+    border-top-style: dashed;
+  }
+  :is(.minotely-editor hr, hr.divider-swatch)[data-divider-style="dotted"] {
+    --divider-h: calc(var(--divider-t) + 1px);
+    border-top-style: dotted;
+  }
+  :is(.minotely-editor hr, hr.divider-swatch)[data-divider-style="double"] {
+    --divider-h: calc(var(--divider-t) * 2 + 1px);
+    border-top-style: double;
+  }
+  :is(.minotely-editor hr, hr.divider-swatch):is(
+    [data-divider-style="fade"],
+    [data-divider-style="wavy"],
+    [data-divider-style="zigzag"]
+  ) {
+    height: var(--divider-h);
+    border-top: 0;
+  }
+  :is(.minotely-editor hr, hr.divider-swatch)[data-divider-style="fade"] {
+    background: linear-gradient(
+      90deg,
+      transparent,
+      var(--divider-color, var(--border)),
+      transparent
+    );
+  }
+  /* Drawn on ::after so the mask does not hide the selected-node outline. */
+  :is(.minotely-editor hr, hr.divider-swatch):is(
+    [data-divider-style="wavy"],
+    [data-divider-style="zigzag"]
+  ) {
+    --divider-h: calc(var(--divider-t) * 2 + 4px);
+  }
+  :is(.minotely-editor hr, hr.divider-swatch):is(
+      [data-divider-style="wavy"],
+      [data-divider-style="zigzag"]
+    )::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-color: var(--divider-color, var(--border));
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='6' viewBox='0 0 12 6'%3E%3Cpath d='M0 3Q3 .8 6 3T12 3' fill='none' stroke='%23000' stroke-width='1.5'/%3E%3C/svg%3E")
+      repeat-x 0 50% / auto 100%;
+  }
+  :is(
+      .minotely-editor hr,
+      hr.divider-swatch
+    )[data-divider-style="zigzag"]::after {
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='6' viewBox='0 0 12 6'%3E%3Cpath d='M0 4.9L6 1.1L12 4.9' fill='none' stroke='%23000' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+  /* Divider colors (D94): mid tones that read on light and dark pages. */
+  [data-divider-color="default"] {
+    --divider-color: var(--border);
+  }
+  [data-divider-color="gray"] {
+    --divider-color: #9ca3af;
+  }
+  [data-divider-color="brown"] {
+    --divider-color: #a8836a;
+  }
+  [data-divider-color="yellow"] {
+    --divider-color: #d4a72c;
+  }
+  [data-divider-color="orange"] {
+    --divider-color: #e08a5e;
+  }
+  [data-divider-color="green"] {
+    --divider-color: #6fa287;
+  }
+  [data-divider-color="blue"] {
+    --divider-color: #6b9bd1;
+  }
+  [data-divider-color="purple"] {
+    --divider-color: #a48bcf;
+  }
+  [data-divider-color="pink"] {
+    --divider-color: #d688a8;
+  }
+  [data-divider-color="red"] {
+    --divider-color: #d46a6a;
   }
   /* Links (D23, D87): uses --link-color (default yellow #fff200, device or per-link color). */
   .minotely-editor a {
@@ -959,8 +1081,11 @@ body {
 .paper-lined .minotely-editor > :is(h1, h2, h3):first-child {
   margin-top: 0;
 }
+/* A divider fills one row (Wide: three), centered on it (D94). */
 .paper-lined .minotely-editor hr {
-  margin-block: calc((var(--paper-row) - 1px) / 2);
+  margin-block: calc(
+    (var(--divider-rows) * var(--paper-row) - var(--divider-h)) / 2
+  );
 }
 .paper-lined .minotely-editor ul[data-type="taskList"] li > label {
   margin-top: calc((var(--paper-row) - 1rem) / 2);
