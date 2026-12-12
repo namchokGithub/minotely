@@ -5,30 +5,47 @@ import {
   AlignCenter,
   AlignLeft,
   AlignRight,
+  Bookmark,
+  BookmarkPlus,
+  Check,
   ChevronDown,
   RotateCcw,
   SlidersHorizontal,
+  Trash2,
   Type,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import {
   Popover,
+  PopoverAnchor,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { HintTooltip } from "@/components/ui/tooltip";
+import { useUid } from "@/features/auth/auth-context";
+import {
+  updateSettings,
+  useSettings,
+  type Settings,
+} from "@/features/settings/api";
+import { reportWriteError } from "@/lib/firestore-error";
 import { cn } from "@/lib/utils";
 import { getSelectedBlockPositions } from "./block-selection";
+import { selectedDivider, updateDivider } from "./divider";
 import {
   cleanDivider,
   DIVIDER_ALIGNS,
@@ -37,13 +54,18 @@ import {
   DIVIDER_STYLES,
   DIVIDER_THICKNESSES,
   DIVIDER_TEXT_MAX,
+  DIVIDER_PRESET_NAME_MAX,
   DIVIDER_WIDTHS,
   dividerValue,
+  makeDividerPresetId,
+  MAX_DIVIDER_PRESETS,
   ornamentOf,
-  selectedDivider,
-  updateDivider,
+  sameDivider,
+  toDividerPresets,
+  type Divider,
   type DividerField,
-} from "./divider";
+  type DividerPreset,
+} from "./divider-model";
 import { IconPickerPanel } from "./note-icon-picker";
 
 const ALIGN_ICON = {
@@ -71,6 +93,27 @@ function OrnamentSwatch({ mark }: { mark: string }) {
     >
       {mark}
     </span>
+  );
+}
+
+/** Menu preview of a divider: its line, or line, mark, line for ornaments. */
+function DividerSwatch({ divider }: { divider: Divider }) {
+  const ornament = ornamentOf(divider);
+  if (ornament) {
+    return (
+      <OrnamentSwatch
+        mark={ornament.kind === "decorative" ? ornament.text : "Aa"}
+      />
+    );
+  }
+  return (
+    <hr
+      aria-hidden="true"
+      data-divider-style={divider.style}
+      data-divider-color={divider.color}
+      data-divider-thickness={divider.thickness}
+      className="divider-swatch m-0 ml-auto w-16 shrink-0"
+    />
   );
 }
 
@@ -202,9 +245,176 @@ function LabelEditor({
 }
 
 /**
+ * Presets and the default for new dividers (D95), both synced in the
+ * account's settings. A preset replaces the whole style of the divider.
+ * "Save as preset…" names it in a popover that opens once the menu has
+ * closed, so the menu's focus handling never takes focus from the field.
+ */
+function DividerPresets({
+  editor,
+  divider,
+}: {
+  editor: Editor;
+  divider: Divider | null;
+}) {
+  const uid = useUid();
+  const { dividerDefault, dividerPresets } = useSettings();
+  const [naming, setNaming] = useState(false);
+  const [name, setName] = useState("");
+  const nameNext = useRef(false);
+  const returnFocus = useReturnFocus(editor);
+
+  const save = (patch: Partial<Settings>, action: string) =>
+    updateSettings(uid, patch).catch((error: unknown) =>
+      reportWriteError(action, error),
+    );
+  const apply = (preset: DividerPreset) => {
+    const selected = selectedDivider(editor);
+    if (selected) updateDivider(editor, selected.pos, preset.divider, true);
+  };
+  const savePreset = () => {
+    // Cleaned like a stored list: an empty name or a plain divider is dropped.
+    const next = toDividerPresets([
+      ...dividerPresets,
+      { id: makeDividerPresetId(), name, divider },
+    ]);
+    if (next.length === dividerPresets.length) return;
+    setNaming(false);
+    void save({ dividerPresets: next }, "Save divider preset");
+  };
+  const atLimit = dividerPresets.length >= MAX_DIVIDER_PRESETS;
+  const isDefault = sameDivider(divider, dividerDefault);
+
+  return (
+    <Popover open={naming} onOpenChange={setNaming}>
+      <PopoverAnchor className="flex">
+        <DropdownMenu>
+          <HintTooltip label="Presets" side="top">
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon-sm" aria-label="Presets">
+                <Bookmark />
+              </Button>
+            </DropdownMenuTrigger>
+          </HintTooltip>
+          <DropdownMenuContent
+            align="end"
+            className="w-64"
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              if (nameNext.current) {
+                nameNext.current = false;
+                setName("");
+                setNaming(true);
+              } else {
+                editor.view.focus();
+              }
+            }}
+          >
+            <DropdownMenuLabel>Presets</DropdownMenuLabel>
+            {dividerPresets.length === 0 && (
+              <p className="px-1.5 py-1 text-xs text-muted-foreground">
+                No saved presets yet.
+              </p>
+            )}
+            {dividerPresets.map((preset) => (
+              <DropdownMenuItem key={preset.id} onSelect={() => apply(preset)}>
+                <span className="truncate">{preset.name}</span>
+                <DividerSwatch divider={preset.divider} />
+              </DropdownMenuItem>
+            ))}
+            <DropdownMenuItem
+              disabled={divider === null || atLimit}
+              onSelect={() => {
+                nameNext.current = true;
+              }}
+            >
+              <BookmarkPlus />
+              {atLimit
+                ? `Up to ${MAX_DIVIDER_PRESETS} presets`
+                : "Save as preset…"}
+            </DropdownMenuItem>
+            {dividerPresets.length > 0 && (
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>
+                  <Trash2 />
+                  Delete a preset
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent className="w-48">
+                  {dividerPresets.map((preset) => (
+                    <DropdownMenuItem
+                      key={preset.id}
+                      variant="destructive"
+                      onSelect={() =>
+                        void save(
+                          {
+                            dividerPresets: dividerPresets.filter(
+                              (p) => p.id !== preset.id,
+                            ),
+                          },
+                          "Delete divider preset",
+                        )
+                      }
+                    >
+                      <span className="truncate">{preset.name}</span>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+            )}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              disabled={isDefault}
+              onSelect={() =>
+                void save(
+                  { dividerDefault: divider },
+                  "Set default divider style",
+                )
+              }
+            >
+              {isDefault && <Check />}
+              {isDefault
+                ? "Default for new dividers"
+                : "Use as default for new dividers"}
+            </DropdownMenuItem>
+            {dividerDefault && (
+              <DropdownMenuItem
+                onSelect={() =>
+                  void save(
+                    { dividerDefault: null },
+                    "Clear default divider style",
+                  )
+                }
+              >
+                Clear default
+              </DropdownMenuItem>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </PopoverAnchor>
+      <PopoverContent align="end" className="w-60 p-2" {...returnFocus}>
+        <Input
+          value={name}
+          maxLength={DIVIDER_PRESET_NAME_MAX}
+          placeholder="Preset name"
+          aria-label="Preset name"
+          className="h-8"
+          onChange={(event) => setName(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              savePreset();
+            }
+          }}
+        />
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/**
  * Settings above a selected divider (D94): Style, Color, Size (thickness,
  * width, spacing), alignment and Reset; Decorative and Labeled add their
- * symbol or label. Changes apply to the line itself,
+ * symbol or label; Presets (D95) last. Changes apply to the line itself,
  * which is the live preview.
  */
 export function DividerToolbar({ editor }: { editor: Editor }) {
@@ -297,17 +507,7 @@ export function DividerToolbar({ editor }: { editor: Editor }) {
               {DIVIDER_STYLES.map((o) => (
                 <DropdownMenuRadioItem key={o.value} value={o.value}>
                   {o.label}
-                  {ornamentOf({ style: o.value }) ? (
-                    <OrnamentSwatch
-                      mark={o.value === "decorative" ? "✦" : "Aa"}
-                    />
-                  ) : (
-                    <hr
-                      aria-hidden="true"
-                      data-divider-style={o.value}
-                      className="divider-swatch m-0 ml-auto w-16"
-                    />
-                  )}
+                  <DividerSwatch divider={{ style: o.value }} />
                 </DropdownMenuRadioItem>
               ))}
             </DropdownMenuRadioGroup>
@@ -429,6 +629,8 @@ export function DividerToolbar({ editor }: { editor: Editor }) {
             <RotateCcw />
           </Button>
         </HintTooltip>
+
+        <DividerPresets editor={editor} divider={divider} />
       </div>
     </BubbleMenu>
   );

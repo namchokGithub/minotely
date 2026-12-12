@@ -105,6 +105,8 @@ users/
         fontFamily (sans | serif | mono, or a Google Font key — D68)
         fontSize (sm | md | lg)
         customStatuses (optional list, at most 20: { id, label, group, tone, description? } — D92)
+        dividerDefault (optional map: the style for new dividers, same keys as a divider — D95)
+        dividerPresets (optional list, at most 12: { id, name, divider } — D95)
       vault (Secret pages — D72; never deleted)
         version (1)
         salt (base64, PBKDF2-SHA256)

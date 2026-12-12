@@ -131,12 +131,18 @@ service cloud.firestore {
         && (d.deletedAt == null || d.deletedAt is timestamp);
     }
 
+    // Divider default style and saved presets (D95): shape only, the app cleans values on read.
     function validSettings(d) {
-      return d.keys().hasOnly(["fontFamily", "fontSize", "customStatuses"])
+      return d.keys().hasOnly(["fontFamily", "fontSize", "customStatuses", "dividerDefault", "dividerPresets"])
         && validFontKey(d.get("fontFamily", "sans"))
         && d.get("fontSize", "md") in ["sm", "md", "lg"]
         && (!d.keys().hasAny(["customStatuses"])
-          || (d.customStatuses is list && d.customStatuses.size() <= 20));
+          || (d.customStatuses is list && d.customStatuses.size() <= 20))
+        && (!d.keys().hasAny(["dividerDefault"])
+          || (d.dividerDefault is map && d.dividerDefault.size() <= 7
+            && d.dividerDefault.keys().hasOnly(["style", "color", "thickness", "width", "align", "spacing", "text"])))
+        && (!d.keys().hasAny(["dividerPresets"])
+          || (d.dividerPresets is list && d.dividerPresets.size() <= 12));
     }
 
     // Data key wrapped with AES-GCM (D72): base64 IV and ciphertext.

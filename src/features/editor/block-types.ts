@@ -24,6 +24,7 @@ import {
   WrapText,
   type LucideIcon,
 } from "lucide-react";
+import { insertDivider } from "./divider";
 import { insertImage } from "./image-upload";
 import { LIST_TYPE_FOR_BLOCK_ID, replaceListItemsRun } from "./list-normalize";
 
@@ -215,7 +216,8 @@ export const BLOCK_TYPE_LIST: BlockType[] = [
     keywords: ["hr", "line", "separator", "---"],
     icon: Minus,
     turnInto: false,
-    apply: (c) => c.setHorizontalRule(),
+    // With the account's default style for new dividers (D95).
+    apply: insertDivider,
   },
 ];
 

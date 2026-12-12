@@ -146,6 +146,7 @@ import {
 } from "./suggestions-setting";
 import { FloatingToolbar } from "./floating-toolbar";
 import { ImageToolbar } from "./image-toolbar";
+import { setDividerDefault } from "./divider";
 import { DividerToolbar } from "./divider-toolbar";
 import { SuggestionBar } from "./suggestion-bar";
 import { SlashCommand, SlashMenuStore, type SlashItem } from "./slash-command";
@@ -569,6 +570,11 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
       selector: ({ editor: e }) => (e ? textFontsOf(e.state.doc) : ""),
     }),
   );
+  // New dividers (`---`, the / menu) get the account's default style (D95).
+  const dividerDefault = settings.dividerDefault;
+  useEffect(() => {
+    if (editor) setDividerDefault(editor, dividerDefault);
+  }, [editor, dividerDefault]);
 
   // If the user scrolled away from the caret and starts typing, bring the caret
   // back into view inside `scrollArea`. Far-off carets center cleanly; carets

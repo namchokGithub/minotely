@@ -1,147 +1,93 @@
-import { Extension, type Editor } from "@tiptap/react";
+import {
+  Extension,
+  InputRule,
+  nodeInputRule,
+  type ChainedCommands,
+  type Editor,
+} from "@tiptap/react";
 import { DOMSerializer } from "@tiptap/pm/model";
-import { NodeSelection, Plugin } from "@tiptap/pm/state";
+import { NodeSelection, Plugin, type Transaction } from "@tiptap/pm/state";
+import {
+  cleanDivider,
+  DIVIDER_FIELDS,
+  ornamentOf,
+  type Divider,
+} from "./divider-model";
+
+/** The style new dividers get (D95), set from the account's settings. */
+type DividerStorage = { default: Divider | null };
+
+declare module "@tiptap/core" {
+  interface Storage {
+    dividerAttributes: DividerStorage;
+  }
+}
+
+/** Same pattern as Tiptap's HorizontalRule input rule (v3.32.2). */
+const DIVIDER_INPUT = /^(?:---|—-|___\s|\*\*\*\s)$/;
 
 /**
- * Divider styles (D94): one optional `divider` attribute on the existing
- * horizontalRule node. Only values that differ from the default are kept, so a
- * plain `---` stays `{ divider: null }`. Markdown is always `---`: the style
- * does not survive Raw Markdown, like image width. Decorative and Labeled
- * dividers also keep a short `text` (a symbol or a label).
+ * Styles the divider that setHorizontalRule just put before the selection
+ * (D95). Its own cursor logic leaves the selection in, or on, the block right
+ * after the new divider.
  */
-
-const option = <T extends string>(value: T, label: string) => ({
-  value,
-  label,
-});
-
-export const DIVIDER_STYLES = [
-  option("solid", "Solid"),
-  option("dashed", "Dashed"),
-  option("dotted", "Dotted"),
-  option("double", "Double"),
-  option("fade", "Fade"),
-  option("wavy", "Wavy"),
-  option("zigzag", "Zigzag"),
-  option("decorative", "Decorative"),
-  option("labeled", "Labeled"),
-];
-
-/** Colors are keys; CSS maps each to a mid tone that reads in light and dark. */
-export const DIVIDER_COLORS = [
-  option("default", "Default"),
-  option("gray", "Gray"),
-  option("brown", "Brown"),
-  option("yellow", "Yellow"),
-  option("orange", "Orange"),
-  option("green", "Green"),
-  option("blue", "Blue"),
-  option("purple", "Purple"),
-  option("pink", "Pink"),
-  option("red", "Red"),
-];
-
-export const DIVIDER_THICKNESSES = [
-  option("thin", "Thin"),
-  option("medium", "Medium"),
-  option("thick", "Thick"),
-];
-
-export const DIVIDER_WIDTHS = [
-  option("short", "Short"),
-  option("half", "Half"),
-  option("full", "Full"),
-];
-
-export const DIVIDER_ALIGNS = [
-  option("left", "Align left"),
-  option("center", "Align center"),
-  option("right", "Align right"),
-];
-
-export const DIVIDER_SPACINGS = [
-  option("compact", "Compact"),
-  option("normal", "Normal"),
-  option("wide", "Wide"),
-];
-
-const FIELDS = {
-  style: { options: DIVIDER_STYLES, fallback: "solid" },
-  color: { options: DIVIDER_COLORS, fallback: "default" },
-  thickness: { options: DIVIDER_THICKNESSES, fallback: "thin" },
-  width: { options: DIVIDER_WIDTHS, fallback: "full" },
-  align: { options: DIVIDER_ALIGNS, fallback: "center" },
-  spacing: { options: DIVIDER_SPACINGS, fallback: "normal" },
-} as const;
-
-export type DividerField = keyof typeof FIELDS;
-export type Divider = Partial<Record<DividerField | "text", string>>;
-
-const FIELD_NAMES = Object.keys(FIELDS) as DividerField[];
-
-/** Styles that draw `text` in the middle of the line. */
-const ORNAMENTS = {
-  decorative: "✦",
-  labeled: "Section",
-} as const;
-type OrnamentKind = keyof typeof ORNAMENTS;
-
-const isOrnament = (style: string | undefined): style is OrnamentKind =>
-  style !== undefined && style in ORNAMENTS;
-
-export const DIVIDER_TEXT_MAX = 40;
-
-/** Not a control character (U+0000 to U+001F, U+007F). */
-const isPrintable = (c: string) => {
-  const code = c.codePointAt(0) ?? 0;
-  return code > 0x1f && code !== 0x7f;
-};
-
-/** One line of text: no control characters, trimmed, at most 40 characters. */
-const cleanText = (value: unknown) =>
-  typeof value === "string"
-    ? Array.from(Array.from(value).filter(isPrintable).join("").trim())
-        .slice(0, DIVIDER_TEXT_MAX)
-        .join("")
-        .trim()
-    : "";
-
-/** Keeps known, non-default values only; null when nothing is left. */
-export function cleanDivider(value: unknown): Divider | null {
-  if (!value || typeof value !== "object") return null;
-  const source = value as Record<string, unknown>;
-  const result: Divider = {};
-  for (const field of FIELD_NAMES) {
-    const { options, fallback } = FIELDS[field];
-    const v = source[field];
-    if (
-      typeof v === "string" &&
-      v !== fallback &&
-      options.some((o) => o.value === v)
-    ) {
-      result[field] = v;
-    }
+function styleInsertedDivider(editor: Editor, tr: Transaction) {
+  const divider = editor.storage.dividerAttributes.default;
+  if (!divider) return;
+  const { selection } = tr;
+  const after =
+    selection instanceof NodeSelection || selection.$from.depth === 0
+      ? selection.from
+      : selection.$from.before();
+  const node = tr.doc.resolve(after).nodeBefore;
+  if (node?.type.name === "horizontalRule" && node.attrs.divider === null) {
+    tr.setNodeAttribute(after - node.nodeSize, "divider", divider);
   }
-  if (isOrnament(result.style)) {
-    const text = cleanText(source.text);
-    if (text) result.text = text;
-  }
-  return Object.keys(result).length > 0 ? result : null;
 }
 
-/** The text drawn in a Decorative or Labeled divider, with its fallback. */
-export function ornamentOf(divider: Divider | null) {
-  const kind = divider?.style;
-  if (!isOrnament(kind)) return null;
-  return { kind, text: divider?.text || ORNAMENTS[kind] };
+/** Sets the style new dividers get in this editor (D95). */
+export function setDividerDefault(editor: Editor, divider: Divider | null) {
+  editor.storage.dividerAttributes.default = divider;
 }
 
-/** The value shown for a field, default included. */
-export const dividerValue = (divider: Divider | null, field: DividerField) =>
-  divider?.[field] ?? FIELDS[field].fallback;
+/**
+ * The slash command and block menus insert a divider through this: the same
+ * as setHorizontalRule, then the default style in the same transaction, so
+ * undo removes both at once.
+ */
+export const insertDivider = (chain: ChainedCommands) =>
+  chain.command(({ commands, editor, tr, dispatch }) => {
+    if (!commands.setHorizontalRule()) return false;
+    if (dispatch) styleInsertedDivider(editor, tr);
+    return true;
+  });
 
-export const DividerAttributes = Extension.create({
+export const DividerAttributes = Extension.create<object, DividerStorage>({
   name: "dividerAttributes",
+  // Above StarterKit's horizontalRule (100): this extension's input rule
+  // plugin comes first, so `---` meets the rule below before Tiptap's own.
+  priority: 101,
+  addStorage() {
+    return { default: null };
+  },
+  // `---` with a default style makes a styled divider. Without one the rule
+  // returns null, so Tiptap's own rule runs exactly as before.
+  addInputRules() {
+    const type = this.editor.schema.nodes.horizontalRule;
+    if (!type) return [];
+    const storage = () => this.editor.storage.dividerAttributes;
+    const styled = nodeInputRule({
+      find: DIVIDER_INPUT,
+      type,
+      getAttributes: () => ({ divider: storage().default }),
+    });
+    return [
+      new InputRule({
+        find: DIVIDER_INPUT,
+        handler: (props) => (storage().default ? styled.handler(props) : null),
+      }),
+    ];
+  },
   addGlobalAttributes() {
     return [
       {
@@ -151,7 +97,7 @@ export const DividerAttributes = Extension.create({
             default: null,
             parseHTML: (element) => {
               const value: Record<string, string | null> = {};
-              for (const field of [...FIELD_NAMES, "text"]) {
+              for (const field of [...DIVIDER_FIELDS, "text"]) {
                 value[field] = element.getAttribute(`data-divider-${field}`);
               }
               return cleanDivider(value);
@@ -214,18 +160,23 @@ export function selectedDivider(editor: Editor) {
 }
 
 /**
- * Merges `patch` into the divider at `pos` (null resets it) and keeps it
- * selected so its toolbar stays open.
+ * Merges `patch` into the divider at `pos` (null resets it; `replace` swaps
+ * the whole style, as a preset does) and keeps it selected so its toolbar
+ * stays open. One transaction, so one undo step.
  */
 export function updateDivider(
   editor: Editor,
   pos: number,
   patch: Divider | null,
+  replace = false,
 ) {
   const node = editor.state.doc.nodeAt(pos);
   if (!node || node.type.name !== "horizontalRule") return;
   const current = cleanDivider(node.attrs.divider);
-  const next = patch === null ? null : cleanDivider({ ...current, ...patch });
+  const next =
+    patch === null
+      ? null
+      : cleanDivider(replace ? patch : { ...current, ...patch });
   if (JSON.stringify(next) === JSON.stringify(current)) return;
   const tr = editor.state.tr.setNodeAttribute(pos, "divider", next);
   tr.setSelection(NodeSelection.create(tr.doc, pos));
