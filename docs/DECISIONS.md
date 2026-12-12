@@ -1326,3 +1326,13 @@ The account can set one default divider style and save up to 12 named presets. B
 - **UI**: the divider toolbar's Presets menu lists presets with a preview (applying one replaces the whole style, one undo step), "Save as preset…" (a name field; Enter saves, Escape cancels; off for a plain divider or at 12), "Delete a preset" (a submenu), "Use as default for new dividers" (checked when the divider already matches) and "Clear default".
 - **Not in backup**: JSON backup does not export `preferences/settings`, so presets and the default are not in it.
 - **Lucide icons as the Decorative symbol: declined.** The ornament node view is plain DOM; drawing a Lucide icon would need either a React root per divider node view or the whole icon set loaded into the editor bundle. Emoji and symbols from the existing picker already cover the use.
+
+## D96 — Stable library chunks across releases, editor preloaded on note links (2026-12-12)
+
+A release used to change the file name of almost every JavaScript chunk, so after each deploy a browser downloaded the whole app again (measured: one changed string re-downloaded 39 chunks, 768 KB gzipped). Library chunks imported the entry chunk, which holds app code, so any app change renamed them too.
+
+- `vite.config.ts` puts libraries in their own groups (`vendor-react`, `vendor-ui`, `vendor-firebase`, `vendor-firestore`, `vendor-editor`) with `includeDependenciesRecursively: false`, so they import only each other and keep their names while only app code changes. Measured with the same one-string change: 328 KB gzipped re-downloaded.
+- Lazy parts stay lazy: Markdown (`@tiptap/markdown`, `marked`) and code highlighting (`highlight.js`, lowlight) are left out of the groups on purpose; adding them pulled them into the first note load.
+- A group must also hold the small libraries its modules import (`idb`, `tslib`); otherwise a group chunk and an app chunk import each other, and the library runs before what it needs is ready (seen in the browser as "Cannot read properties of undefined (reading 'create')"). The `noChunkCycles` plugin in `vite.config.ts` fails the build on any chunk import cycle.
+- On a note's address, `ProtectedApp` starts loading the editor together with AppLayout and the Auth check, instead of after AppLayout. First loads (gzipped): sign-in 205 KB, signed-in shell 486 KB, first note 753 KB.
+- A new library may need a group: rerun the release check (build, change one string, build, compare file names).
