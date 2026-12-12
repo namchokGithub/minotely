@@ -1,11 +1,13 @@
 import { Extension, type Editor } from "@tiptap/react";
-import { NodeSelection } from "@tiptap/pm/state";
+import { DOMSerializer } from "@tiptap/pm/model";
+import { NodeSelection, Plugin } from "@tiptap/pm/state";
 
 /**
  * Divider styles (D94): one optional `divider` attribute on the existing
  * horizontalRule node. Only values that differ from the default are kept, so a
  * plain `---` stays `{ divider: null }`. Markdown is always `---`: the style
- * does not survive Raw Markdown, like image width.
+ * does not survive Raw Markdown, like image width. Decorative and Labeled
+ * dividers also keep a short `text` (a symbol or a label).
  */
 
 const option = <T extends string>(value: T, label: string) => ({
@@ -21,6 +23,8 @@ export const DIVIDER_STYLES = [
   option("fade", "Fade"),
   option("wavy", "Wavy"),
   option("zigzag", "Zigzag"),
+  option("decorative", "Decorative"),
+  option("labeled", "Labeled"),
 ];
 
 /** Colors are keys; CSS maps each to a mid tone that reads in light and dark. */
@@ -71,9 +75,36 @@ const FIELDS = {
 } as const;
 
 export type DividerField = keyof typeof FIELDS;
-export type Divider = Partial<Record<DividerField, string>>;
+export type Divider = Partial<Record<DividerField | "text", string>>;
 
 const FIELD_NAMES = Object.keys(FIELDS) as DividerField[];
+
+/** Styles that draw `text` in the middle of the line. */
+const ORNAMENTS = {
+  decorative: "✦",
+  labeled: "Section",
+} as const;
+type OrnamentKind = keyof typeof ORNAMENTS;
+
+const isOrnament = (style: string | undefined): style is OrnamentKind =>
+  style !== undefined && style in ORNAMENTS;
+
+export const DIVIDER_TEXT_MAX = 40;
+
+/** Not a control character (U+0000 to U+001F, U+007F). */
+const isPrintable = (c: string) => {
+  const code = c.codePointAt(0) ?? 0;
+  return code > 0x1f && code !== 0x7f;
+};
+
+/** One line of text: no control characters, trimmed, at most 40 characters. */
+const cleanText = (value: unknown) =>
+  typeof value === "string"
+    ? Array.from(Array.from(value).filter(isPrintable).join("").trim())
+        .slice(0, DIVIDER_TEXT_MAX)
+        .join("")
+        .trim()
+    : "";
 
 /** Keeps known, non-default values only; null when nothing is left. */
 export function cleanDivider(value: unknown): Divider | null {
@@ -91,7 +122,18 @@ export function cleanDivider(value: unknown): Divider | null {
       result[field] = v;
     }
   }
+  if (isOrnament(result.style)) {
+    const text = cleanText(source.text);
+    if (text) result.text = text;
+  }
   return Object.keys(result).length > 0 ? result : null;
+}
+
+/** The text drawn in a Decorative or Labeled divider, with its fallback. */
+export function ornamentOf(divider: Divider | null) {
+  const kind = divider?.style;
+  if (!isOrnament(kind)) return null;
+  return { kind, text: divider?.text || ORNAMENTS[kind] };
 }
 
 /** The value shown for a field, default included. */
@@ -109,7 +151,7 @@ export const DividerAttributes = Extension.create({
             default: null,
             parseHTML: (element) => {
               const value: Record<string, string | null> = {};
-              for (const field of FIELD_NAMES) {
+              for (const field of [...FIELD_NAMES, "text"]) {
                 value[field] = element.getAttribute(`data-divider-${field}`);
               }
               return cleanDivider(value);
@@ -127,6 +169,38 @@ export const DividerAttributes = Extension.create({
           },
         },
       },
+    ];
+  },
+  // Decorative and Labeled draw line, text, line, which an <hr> cannot hold:
+  // they render as a <div> with the same attributes. Other dividers keep the
+  // plain <hr> from toDOM.
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        props: {
+          nodeViews: {
+            horizontalRule: (node) => {
+              const hr = DOMSerializer.renderSpec(
+                document,
+                node.type.spec.toDOM!(node),
+              ).dom as HTMLElement;
+              const ornament = ornamentOf(cleanDivider(node.attrs.divider));
+              if (!ornament) return { dom: hr };
+              const dom = document.createElement("div");
+              for (const { name, value } of Array.from(hr.attributes)) {
+                dom.setAttribute(name, value);
+              }
+              dom.classList.add("divider-ornament");
+              dom.setAttribute("role", "separator");
+              const text = document.createElement("span");
+              text.className = "divider-ornament-text";
+              text.textContent = ornament.text;
+              dom.append(text);
+              return { dom };
+            },
+          },
+        },
+      }),
     ];
   },
 });

@@ -195,8 +195,11 @@ body {
    * Dividers (D94): a plain `---` keeps the old look (1px border line, 1.5rem
    * above and below). data-divider-* attributes set the variables below; the
    * total height is always --divider-h, so Lined paper can center it on rows.
+   * Decorative and Labeled render as .divider-ornament (a div: line, text,
+   * line) and share the size, width, alignment and spacing rules.
    */
   .minotely-editor hr,
+  .minotely-editor .divider-ornament,
   hr.divider-swatch {
     --divider-t: 1px;
     --divider-h: var(--divider-t);
@@ -209,28 +212,36 @@ body {
     border-top: var(--divider-h) solid var(--divider-color, var(--border));
     margin: var(--divider-space) auto;
   }
-  :is(.minotely-editor hr, hr.divider-swatch)[data-divider-thickness="medium"] {
+  :is(.minotely-editor hr, hr.divider-swatch)[data-divider-thickness="medium"],
+  .minotely-editor .divider-ornament[data-divider-thickness="medium"] {
     --divider-t: 2px;
   }
-  :is(.minotely-editor hr, hr.divider-swatch)[data-divider-thickness="thick"] {
+  :is(.minotely-editor hr, hr.divider-swatch)[data-divider-thickness="thick"],
+  .minotely-editor .divider-ornament[data-divider-thickness="thick"] {
     --divider-t: 4px;
   }
-  .minotely-editor hr[data-divider-width="short"] {
+  .minotely-editor hr[data-divider-width="short"],
+  .minotely-editor .divider-ornament[data-divider-width="short"] {
     width: 25%;
   }
-  .minotely-editor hr[data-divider-width="half"] {
+  .minotely-editor hr[data-divider-width="half"],
+  .minotely-editor .divider-ornament[data-divider-width="half"] {
     width: 50%;
   }
-  .minotely-editor hr[data-divider-align="left"] {
+  .minotely-editor hr[data-divider-align="left"],
+  .minotely-editor .divider-ornament[data-divider-align="left"] {
     margin-left: 0;
   }
-  .minotely-editor hr[data-divider-align="right"] {
+  .minotely-editor hr[data-divider-align="right"],
+  .minotely-editor .divider-ornament[data-divider-align="right"] {
     margin-right: 0;
   }
-  .minotely-editor hr[data-divider-spacing="compact"] {
+  .minotely-editor hr[data-divider-spacing="compact"],
+  .minotely-editor .divider-ornament[data-divider-spacing="compact"] {
     --divider-space: 0.75rem;
   }
-  .minotely-editor hr[data-divider-spacing="wide"] {
+  .minotely-editor hr[data-divider-spacing="wide"],
+  .minotely-editor .divider-ornament[data-divider-spacing="wide"] {
     --divider-space: 3rem;
     --divider-rows: 3;
   }
@@ -284,6 +295,38 @@ body {
       hr.divider-swatch
     )[data-divider-style="zigzag"]::after {
     mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='6' viewBox='0 0 12 6'%3E%3Cpath d='M0 4.9L6 1.1L12 4.9' fill='none' stroke='%23000' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+  .minotely-editor .divider-ornament {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    height: auto;
+    border-top: 0;
+  }
+  .minotely-editor .divider-ornament::before,
+  .minotely-editor .divider-ornament::after {
+    content: "";
+    flex: 1;
+    min-width: 1rem;
+    border-top: var(--divider-t) solid var(--divider-color, var(--border));
+  }
+  .minotely-editor .divider-ornament-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    line-height: 1;
+  }
+  .minotely-editor
+    .divider-ornament[data-divider-style="decorative"]
+    .divider-ornament-text {
+    font-size: 1.125rem;
+    color: var(--divider-color, var(--muted-foreground));
+  }
+  .minotely-editor
+    .divider-ornament[data-divider-style="labeled"]
+    .divider-ornament-text {
+    @apply text-xs leading-none font-medium tracking-[0.15em] text-muted-foreground uppercase;
   }
   /* Divider colors (D94): mid tones that read on light and dark pages. */
   [data-divider-color="default"] {
@@ -1086,6 +1129,10 @@ body {
   margin-block: calc(
     (var(--divider-rows) * var(--paper-row) - var(--divider-h)) / 2
   );
+}
+.paper-lined .minotely-editor .divider-ornament {
+  height: var(--paper-row);
+  margin-block: calc((var(--divider-rows) - 1) * var(--paper-row) / 2);
 }
 .paper-lined .minotely-editor ul[data-type="taskList"] li > label {
   margin-top: calc((var(--paper-row) - 1rem) / 2);
