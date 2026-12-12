@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from "motion/react";
+import { toast } from "sonner";
 import {
   ROW_VARIANTS,
   rowStates,
@@ -12,6 +13,7 @@ import { AppContextMenu } from "@/components/app-context-menu";
 import { contextKit, dropdownKit, type MenuKit } from "@/components/menu-kit";
 import { Button } from "@/components/ui/button";
 import { PanelRail } from "@/components/panel-rail";
+import { reportWriteError } from "@/lib/firestore-error";
 import { cn } from "@/lib/utils";
 import {
   AlertDialog,
@@ -41,14 +43,19 @@ import {
   useTrashNotes,
 } from "@/features/notes/api";
 import { deleteVersionsExcept } from "@/lib/db";
-import { descendantsOf, pathOf } from "@/features/notes/tree";
+import {
+  bookPageRoom,
+  bookPageRoomMessage,
+  descendantsOf,
+  pathOf,
+} from "@/features/notes/tree";
 import type { Note } from "@/features/notes/types";
 import { NoteIconView } from "@/features/notes/note-icon-view";
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 
 function logError(action: string) {
-  return (error: unknown) => console.error(`${action} failed`, error);
+  return (error: unknown) => reportWriteError(action, error);
 }
 
 /** Trash rows change only by the user's own restore and delete: always animated (D84). */
@@ -206,15 +213,23 @@ function TrashItem({
   const book = books.find((b) => b.id === note.bookId);
   const title = note.title.trim() || "Untitled";
 
+  const branchSize = 1 + subPages;
+  const restoreTo = (target: Book, moveToBookId?: string) => {
+    const room = bookPageRoom(target.id, liveNotes);
+    if (branchSize > room) {
+      toast.error(bookPageRoomMessage(target.name, room));
+      return;
+    }
+    restoreBranch(uid, note, trashNotes, moveToBookId).catch(
+      logError("Restore note"),
+    );
+  };
+
   // Same items in the ⋯ menu and the right-click menu (D26).
   const menuItems = (k: MenuKit) => (
     <>
       {book && (
-        <k.Item
-          onSelect={() =>
-            restoreBranch(uid, note, trashNotes).catch(logError("Restore note"))
-          }
-        >
+        <k.Item onSelect={() => restoreTo(book)}>
           <RotateCcw /> Restore{restoreLabel}
         </k.Item>
       )}
@@ -224,14 +239,7 @@ function TrashItem({
         </k.SubTrigger>
         <k.SubContent className="max-h-72 overflow-y-auto">
           {books.map((b) => (
-            <k.Item
-              key={b.id}
-              onSelect={() =>
-                restoreBranch(uid, note, trashNotes, b.id).catch(
-                  logError("Restore note"),
-                )
-              }
-            >
+            <k.Item key={b.id} onSelect={() => restoreTo(b, b.id)}>
               <BookGlyph icon={b.icon} color={b.color} />
               <span className="truncate">{b.name}</span>
             </k.Item>

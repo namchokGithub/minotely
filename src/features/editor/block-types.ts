@@ -24,7 +24,9 @@ import {
   WrapText,
   type LucideIcon,
 } from "lucide-react";
+import { insertDivider } from "./divider";
 import { insertImage } from "./image-upload";
+import { LIST_TYPE_FOR_BLOCK_ID, replaceListItemsRun } from "./list-normalize";
 
 /**
  * Block types offered by the `/` menu, the `+` button and "Turn into" (D48).
@@ -214,7 +216,8 @@ export const BLOCK_TYPE_LIST: BlockType[] = [
     keywords: ["hr", "line", "separator", "---"],
     icon: Minus,
     turnInto: false,
-    apply: (c) => c.setHorizontalRule(),
+    // With the account's default style for new dividers (D95).
+    apply: insertDivider,
   },
 ];
 
@@ -248,6 +251,26 @@ export function turnBlockInto(
   size: number,
   type: BlockType,
 ) {
+  const listTarget = LIST_TYPE_FOR_BLOCK_ID[type.id];
+  const node =
+    pos >= 0 && pos < editor.state.doc.content.size
+      ? editor.state.doc.nodeAt(pos)
+      : null;
+  if (
+    listTarget &&
+    node &&
+    (node.type.name === "listItem" || node.type.name === "taskItem")
+  ) {
+    editor
+      .chain()
+      .focus()
+      .command(({ tr, dispatch }) => {
+        if (!dispatch) return true;
+        return replaceListItemsRun(tr, pos, pos, listTarget);
+      })
+      .run();
+    return;
+  }
   const chain = editor
     .chain()
     .focus()

@@ -1,5 +1,11 @@
-import type { ReactNode } from "react";
-import { ChevronRight, CircleDot, Flag, Tags } from "lucide-react";
+import { useRef, useState, type ReactNode } from "react";
+import {
+  ChevronRight,
+  CircleDot,
+  Flag,
+  SlidersHorizontal,
+  Tags,
+} from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,21 +18,24 @@ import { cn } from "@/lib/utils";
 import { useUid } from "@/features/auth/auth-context";
 import { useUiStore } from "@/stores/ui-store";
 import { setNoteProperty } from "@/features/notes/api";
+import { useSettings } from "@/features/settings/api";
 import {
   NOTE_PRIORITIES,
-  NOTE_STATUSES,
   PRIORITY_INFO,
   STATUS_GROUPS,
-  STATUS_INFO,
+  statusesInGroup,
+  statusInfoOf,
   type NotePriority,
   type NoteStatus,
 } from "@/features/notes/note-properties";
 import { PriorityFlag, StatusChip } from "@/features/notes/status-chip";
 import type { Note } from "@/features/notes/types";
+import { reportWriteError } from "@/lib/firestore-error";
+import { CustomStatusDialog } from "./custom-status-dialog";
 import { TagEditor } from "./tag-editor";
 
 function logError(error: unknown) {
-  console.error("Saving the page property failed", error);
+  reportWriteError("Save page property", error);
 }
 
 const triggerClass =
@@ -44,8 +53,11 @@ export function NoteProperties({
   readOnly: boolean;
 }) {
   const uid = useUid();
+  const { customStatuses } = useSettings();
   const open = useUiStore((state) => state.propertiesExpanded);
   const toggle = useUiStore((state) => state.toggleProperties);
+  const [manageOpen, setManageOpen] = useState(false);
+  const openManageAfterClose = useRef(false);
   const setStatus = (status: NoteStatus | null) =>
     void setNoteProperty(uid, note.id, { status }).catch(logError);
   const setPriority = (priority: NotePriority | null) =>
@@ -78,7 +90,7 @@ export function NoteProperties({
                   disabled={readOnly}
                   aria-label={
                     note.status
-                      ? `Status: ${STATUS_INFO[note.status].label}, change`
+                      ? `Status: ${statusInfoOf(note.status, customStatuses).label}, change`
                       : "Set status"
                   }
                 >
@@ -91,6 +103,12 @@ export function NoteProperties({
                 <DropdownMenuContent
                   align="start"
                   className="max-h-96 w-auto min-w-72 overflow-y-auto"
+                  onCloseAutoFocus={(event) => {
+                    if (!openManageAfterClose.current) return;
+                    openManageAfterClose.current = false;
+                    event.preventDefault();
+                    setManageOpen(true);
+                  }}
                 >
                   {note.status && (
                     <>
@@ -105,27 +123,40 @@ export function NoteProperties({
                       <DropdownMenuLabel className="text-xs text-muted-foreground">
                         {group.label}
                       </DropdownMenuLabel>
-                      {NOTE_STATUSES.filter(
-                        (status) => STATUS_INFO[status].group === group.key,
-                      ).map((status) => (
-                        <DropdownMenuItem
-                          key={status}
-                          onSelect={() => setStatus(status)}
-                          className={cn(
-                            "gap-3",
-                            status === note.status && "bg-accent/60",
-                          )}
-                        >
-                          <span className="w-32 shrink-0">
-                            <StatusChip status={status} />
-                          </span>
-                          <span className="text-xs text-muted-foreground">
-                            {STATUS_INFO[status].description}
-                          </span>
-                        </DropdownMenuItem>
-                      ))}
+                      {statusesInGroup(group.key, customStatuses).map(
+                        (status) => {
+                          const info = statusInfoOf(status, customStatuses);
+                          return (
+                            <DropdownMenuItem
+                              key={status}
+                              onSelect={() => setStatus(status)}
+                              className={cn(
+                                "gap-3",
+                                status === note.status && "bg-accent/60",
+                              )}
+                            >
+                              <span className="w-32 shrink-0">
+                                <StatusChip status={status} />
+                              </span>
+                              {info.description && (
+                                <span className="text-xs text-muted-foreground">
+                                  {info.description}
+                                </span>
+                              )}
+                            </DropdownMenuItem>
+                          );
+                        },
+                      )}
                     </div>
                   ))}
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      openManageAfterClose.current = true;
+                    }}
+                  >
+                    <SlidersHorizontal /> Manage custom statuses…
+                  </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </Row>
@@ -174,6 +205,11 @@ export function NoteProperties({
         )}
       </div>
       <hr aria-hidden="true" className="note-tags-divider my-4 border-border" />
+      <CustomStatusDialog
+        open={manageOpen}
+        onOpenChange={setManageOpen}
+        onCreated={(status) => setStatus(status)}
+      />
     </>
   );
 }

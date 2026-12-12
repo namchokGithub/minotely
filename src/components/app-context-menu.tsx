@@ -17,12 +17,15 @@ export function AppContextMenu({
   children,
   menu,
   label,
+  disabled,
   onCloseAutoFocus,
 }: {
   /** One element; it becomes the trigger. */
   children: ReactNode;
   menu: ReactNode;
   label: string;
+  /** Disables the menu without unmounting the trigger. */
+  disabled?: boolean;
   /** Runs when the menu has closed, before focus returns; `preventDefault()` keeps focus where it is. */
   onCloseAutoFocus?: (event: Event) => void;
 }) {
@@ -30,6 +33,7 @@ export function AppContextMenu({
   const closedAt = useRef(0);
 
   const onContextMenuCapture = (event: MouseEvent) => {
+    if (disabled) return;
     if (open.current || Date.now() - closedAt.current < SECOND_CLICK_MS) {
       // Skip the app menu's handler (it would call preventDefault) so the browser menu opens.
       event.stopPropagation();
@@ -44,7 +48,11 @@ export function AppContextMenu({
         if (!next) closedAt.current = Date.now();
       }}
     >
-      <ContextMenuTrigger asChild onContextMenuCapture={onContextMenuCapture}>
+      <ContextMenuTrigger
+        asChild
+        disabled={disabled}
+        onContextMenuCapture={onContextMenuCapture}
+      >
         {children}
       </ContextMenuTrigger>
       <ContextMenuContent

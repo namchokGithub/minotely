@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from "react";
-import { useDraggable } from "@dnd-kit/core";
+import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { toast } from "sonner";
 import { noteDragId, type DragData } from "@/app/dnd-ids";
 import { NavLink, useNavigate } from "react-router";
@@ -52,6 +52,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { allowAction, CREATE_GAP_MS, TOGGLE_GAP_MS } from "@/lib/action-gate";
+import { reportWriteError } from "@/lib/firestore-error";
+import { bookPath, notePath } from "@/lib/routes";
 import { shortcut } from "@/lib/shortcuts";
 import { cn } from "@/lib/utils";
 import { useRouteIds } from "@/app/use-route-ids";
@@ -86,6 +88,9 @@ import { RemoveSecretDialog } from "./remove-secret-dialog";
 import {
   canAddChild,
   descendantsOf,
+  BOOK_PAGE_LIMIT_MESSAGE,
+  bookPageRoom,
+  bookPageRoomMessage,
   effectiveParentId,
   moveIntoTargets,
 } from "./tree";
@@ -98,7 +103,7 @@ const dateFormat = new Intl.DateTimeFormat(undefined, {
 });
 
 function logError(action: string) {
-  return (error: unknown) => console.error(`${action} failed`, error);
+  return (error: unknown) => reportWriteError(action, error);
 }
 
 type NoteItemProps = {
@@ -151,11 +156,36 @@ export function NoteItem({
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [removeSecretOpen, setRemoveSecretOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
-  // Drop on a book in the Library to move the note (D24); "Move to" in the ⋯ menu does the same.
+  // Drop on a book in the Library to move the note (D24); in Sort: Custom,
+  // also accepts sibling notes dropped onto it to reorder (List / Gallery / Grid).
   const { setNodeRef, listeners, isDragging } = useDraggable({
     id: noteDragId(note.id),
     data: { type: "note", note } satisfies DragData,
   });
+  const {
+    setNodeRef: setDropRef,
+    isOver,
+    active,
+  } = useDroppable({
+    id: noteDragId(note.id),
+    data: { type: "note", note } satisfies DragData,
+    disabled: !showReorder,
+  });
+  const setItemRef = (el: HTMLLIElement | null) => {
+    setNodeRef(el);
+    setDropRef(el);
+  };
+  const draggedNote =
+    (active?.data.current as DragData | undefined)?.type === "note"
+      ? (active?.data.current as Extract<DragData, { type: "note" }>).note
+      : null;
+  const reorderOver =
+    showReorder &&
+    isOver &&
+    draggedNote !== null &&
+    draggedNote.id !== note.id &&
+    draggedNote.bookId === note.bookId &&
+    draggedNote.isPinned === note.isPinned;
   const title = note.title.trim() || "Untitled";
   // Secret pages (D72): no text until unlocked.
   const secretClosed = isSecretClosed(note);
@@ -172,6 +202,8 @@ export function NoteItem({
     : secretClosed
       ? "Locked"
       : note.plainText.trim().replace(/\s+/g, " ").slice(0, 300);
+  const currentBook = books.find((b) => b.id === note.bookId);
+  const noteHref = notePath(currentBook, note);
   const otherBooks = books.filter((b) => b.id !== note.bookId);
   const pathText =
     context ?? path.map((n) => n.title.trim() || "Untitled").join(" / ");
@@ -190,10 +222,19 @@ export function NoteItem({
       note.id,
       ...descendantsOf(note.id, allNotes).map((n) => n.id),
     ];
+    const room = bookPageRoom(bookId, allNotes);
+    if (branch.length > room) {
+      const targetName =
+        books.find((b) => b.id === bookId)?.name ?? "This book";
+      toast.error(bookPageRoomMessage(targetName, room));
+      return;
+    }
     moveBranch(uid, note, bookId, allNotes).catch(logError("Move note"));
     // The open note may be a sub-page of the moved note; follow it to the new book.
     if (activeNoteId && branch.includes(activeNoteId)) {
-      navigate(`/books/${bookId}/notes/${activeNoteId}`);
+      const targetBook = books.find((b) => b.id === bookId);
+      const activeNote = allNotes.find((n) => n.id === activeNoteId);
+      navigate(notePath(targetBook ?? bookId, activeNote ?? activeNoteId));
     }
   };
 
@@ -222,6 +263,10 @@ export function NoteItem({
   };
 
   const addSubPage = () => {
+    if (bookPageRoom(note.bookId, allNotes) === 0) {
+      toast.error(BOOK_PAGE_LIMIT_MESSAGE);
+      return;
+    }
     if (!allowAction("create", CREATE_GAP_MS)) return;
     const { id, written } = createSubPage(uid, note);
     // If the parent is currently open, add the Page line before navigating so
@@ -282,7 +327,7 @@ export function NoteItem({
       descendantsOf(note.id, allNotes).some((d) => d.id === activeNoteId);
     pulseNotesLayout();
     deleteBranch(uid, note, allNotes).catch(logError("Delete note"));
-    if (activeInBranch) navigate(`/books/${note.bookId}`);
+    if (activeInBranch) navigate(bookPath(currentBook ?? note.bookId));
   };
 
   // Same items in the ⋯ menu and the right-click menu (M5.9).
@@ -363,7 +408,13 @@ export function NoteItem({
         )}
       </k.Item>
       <k.Separator />
-      <k.Item disabled={!canAddChild(note.id, allNotes)} onSelect={addSubPage}>
+      <k.Item
+        disabled={
+          !canAddChild(note.id, allNotes) ||
+          bookPageRoom(note.bookId, allNotes) === 0
+        }
+        onSelect={addSubPage}
+      >
         <FilePlus /> Add sub-page
       </k.Item>
       <k.Sub>
@@ -452,14 +503,18 @@ export function NoteItem({
   return (
     <AppContextMenu label={`Actions for ${title}`} menu={menuItems(contextKit)}>
       <motion.li
-        ref={setNodeRef}
+        ref={setItemRef}
         custom={rowMotion}
         variants={ROW_VARIANTS}
         // Position only: a resized card snaps to its size, so its text never stretches.
         layout={layout && !isDragging ? "position" : false}
         transition={{ layout: SPRING_CALM }}
         {...rowStates(rowMotion.card)}
-        className={cn("group relative", isDragging && "opacity-40")}
+        className={cn(
+          "group relative min-w-0",
+          isDragging && "opacity-40",
+          reorderOver && "rounded-lg ring-2 ring-primary/60",
+        )}
         style={
           {
             "--indent": `${(depth - 1) * 16}px`,
@@ -493,7 +548,7 @@ export function NoteItem({
         )}
         {card ? (
           <NavLink
-            to={`/books/${note.bookId}/notes/${note.id}`}
+            to={noteHref}
             {...listeners}
             className={({ isActive }) =>
               cn(
@@ -550,7 +605,7 @@ export function NoteItem({
           </NavLink>
         ) : (
           <NavLink
-            to={`/books/${note.bookId}/notes/${note.id}`}
+            to={noteHref}
             {...listeners}
             className={({ isActive }) =>
               cn(
@@ -737,7 +792,7 @@ function NoteCover({ note }: { note: Note }) {
   const background = note.background ?? deviceBackground;
   const bgImage = httpsUrl(background.imageUrl);
   return (
-    <span className="relative block h-20 shrink-0 overflow-hidden bg-muted">
+    <span className="relative block aspect-[16/7] min-h-20 max-h-32 shrink-0 overflow-hidden bg-muted">
       {note.cover ? (
         <FramedImage url={note.cover.imageUrl} frame={note.cover} />
       ) : bgImage ? (

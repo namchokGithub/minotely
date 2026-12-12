@@ -19,7 +19,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useUiStore } from "@/stores/ui-store";
-import { CODE_LANGUAGES, languageLabel } from "./code-languages";
+import {
+  CODE_LANGUAGES,
+  ensureLowlightGrammars,
+  languageLabel,
+} from "./code-languages";
 import {
   CODE_THEMES,
   isCodeTheme,
@@ -37,6 +41,7 @@ export function CodeBlockView({
   updateAttributes,
   deleteNode,
   editor,
+  getPos,
 }: NodeViewProps) {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -44,6 +49,29 @@ export function CodeBlockView({
     const timer = setTimeout(() => setCopied(false), 1500);
     return () => clearTimeout(timer);
   }, [copied]);
+
+  // Load Highlight.js grammars on first code block render, then trigger a
+  // silent re-highlight without adding to history or triggering Auto Save.
+  useEffect(() => {
+    const lang = node.attrs.language as string | null;
+    if (!lang || lang === "plaintext") return;
+    let active = true;
+    void ensureLowlightGrammars().then((loadedNow) => {
+      if (!active || !loadedNow || editor.isDestroyed) return;
+      const pos = typeof getPos === "function" ? getPos() : undefined;
+      if (typeof pos !== "number") return;
+      const current = editor.state.doc.nodeAt(pos);
+      if (!current || current.type.name !== "codeBlock") return;
+      editor.view.dispatch(
+        editor.state.tr
+          .setNodeMarkup(pos, undefined, { ...current.attrs })
+          .setMeta("addToHistory", false),
+      );
+    });
+    return () => {
+      active = false;
+    };
+  }, [editor, getPos, node.attrs.language]);
 
   const copy = () => {
     navigator.clipboard.writeText(node.textContent).then(

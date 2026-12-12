@@ -38,6 +38,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { getDraft, type NoteDraft } from "@/lib/db";
 import { downloadFile, toFileName } from "@/features/data/download";
+import { reportWriteError } from "@/lib/firestore-error";
 import { allowAction, CREATE_GAP_MS, TOGGLE_GAP_MS } from "@/lib/action-gate";
 import { cn } from "@/lib/utils";
 import { useUid } from "@/features/auth/auth-context";
@@ -117,12 +118,20 @@ import {
   type PageLinkRequest,
 } from "@/features/notes/page-link-request";
 import { useCreateSubPage } from "./use-create-sub-page";
-import { canAddChild } from "@/features/notes/tree";
+import {
+  BOOK_PAGE_LIMIT_MESSAGE,
+  MAX_PAGES_PER_BOOK,
+  canAddChild,
+} from "@/features/notes/tree";
 import { DocumentOutline } from "./document-outline";
 import { BlockControls } from "./block-controls";
 import { TableControls } from "./table-controls";
 import { BlockDragDrop } from "./block-drag";
-import { BlockSelection, moveSelectionToPoint } from "./block-selection";
+import {
+  BlockSelection,
+  getSelectedBlockPositions,
+  moveSelectionToPoint,
+} from "./block-selection";
 import { GhostSuggest, setGhostSuggestEnabled } from "./ghost-suggest";
 import {
   loadWordStats,
@@ -137,6 +146,8 @@ import {
 } from "./suggestions-setting";
 import { FloatingToolbar } from "./floating-toolbar";
 import { ImageToolbar } from "./image-toolbar";
+import { setDividerDefault } from "./divider";
+import { DividerToolbar } from "./divider-toolbar";
 import { SuggestionBar } from "./suggestion-bar";
 import { SlashCommand, SlashMenuStore, type SlashItem } from "./slash-command";
 import { SlashMenu } from "./slash-menu";
@@ -157,7 +168,11 @@ import {
   noteToMarkdown,
   plainTextOf,
 } from "@/features/data/markdown";
+import { useBooks } from "@/features/books/api";
+import { bookPath } from "@/lib/routes";
+import { NoteFavicon } from "@/features/notes/note-favicon";
 import { NoteIconView } from "@/features/notes/note-icon-view";
+import { recordRecentNote } from "@/features/notes/recent-notes";
 
 type EditorPanelProps = {
   bookId: string | undefined;
@@ -167,6 +182,9 @@ type EditorPanelProps = {
 const spellingExtensions = [...editorExtensions, NoteSpellcheck];
 
 export function EditorPanel({ bookId, noteId }: EditorPanelProps) {
+  const uid = useUid();
+  const { data: books = [] } = useBooks();
+  const currentBook = books.find((b) => b.id === bookId);
   const notes = useNotes(bookId);
   const note = notes.data?.find((n) => n.id === noteId);
   const isSecretLocked = Boolean(note?.secret && note.secret.status !== "open");
@@ -175,6 +193,10 @@ export function EditorPanel({ bookId, noteId }: EditorPanelProps) {
   const endOpening = useCallback(() => setOpening(null), []);
   // Leaving the note mid-animation clears it so returning later never replays it.
   if (opening !== null && opening !== noteId) setOpening(null);
+
+  useEffect(() => {
+    if (note) recordRecentNote(uid, note.bookId, note.id);
+  }, [uid, note]);
 
   useEffect(() => {
     if (!note) {
@@ -215,10 +237,17 @@ export function EditorPanel({ bookId, noteId }: EditorPanelProps) {
         opening !== null && opening === noteId && "relative",
       )}
     >
+      <NoteFavicon
+        icon={note && !isSecretLocked ? note.icon : ""}
+        pending={Boolean(noteId && notes.isPending)}
+      />
       {bookId && (
         <div className="flex h-14 shrink-0 items-center gap-1 px-2 md:hidden">
           <Button variant="ghost" size="icon-sm" asChild>
-            <Link to={`/books/${bookId}`} aria-label="Back to notes">
+            <Link
+              to={bookPath(currentBook ?? bookId)}
+              aria-label="Back to notes"
+            >
               <ChevronLeft />
             </Link>
           </Button>
@@ -348,10 +377,9 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     if (!pending) return;
     clearTimeout(pending.timer);
     pendingBackground.current = null;
-    setNoteBackground(uid, note.id, pending.value).catch((error: unknown) => {
-      console.error("Saving the background failed", error);
-      toast.error("Could not save the background");
-    });
+    setNoteBackground(uid, note.id, pending.value).catch((error: unknown) =>
+      reportWriteError("Save background", error),
+    );
   }, [uid, note.id]);
   const changeNoteBackground = (value: PageBackground | null) => {
     setBackgroundDraft({ basedOn: storedBackgroundKey, value });
@@ -385,6 +413,10 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   };
   // "Add cover…" / "Change cover…" (D83): the URL dialog opens the same way.
   const coverRequested = useRef(false);
+  const [repositionCoverUrl, setRepositionCoverUrl] = useState<string | null>(
+    null,
+  );
+  const [coverNonce, setCoverNonce] = useState(0);
   const requestCover = () => {
     coverRequested.current = true;
   };
@@ -392,10 +424,9 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     // The cover crossfades in or out; the text below moves at once (D84).
     withViewTransition(
       () =>
-        void setNoteCover(uid, note.id, cover).catch((error: unknown) => {
-          console.error("Saving the cover failed", error);
-          toast.error("Could not save the cover");
-        }),
+        void setNoteCover(uid, note.id, cover).catch((error: unknown) =>
+          reportWriteError("Save cover", error),
+        ),
       {
         kind: "paper",
         settled: () => {
@@ -408,8 +439,19 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     );
   };
   const askCover = () => {
-    void askCoverUrl(note.cover).then((cover) => cover && saveCover(cover));
+    void askCoverUrl(note.cover).then((cover) => {
+      if (!cover) return;
+      setRepositionCoverUrl(cover.imageUrl);
+      if (cover.imageUrl === note.cover?.imageUrl) {
+        setCoverNonce((n) => n + 1);
+      }
+      saveCover(cover);
+    });
   };
+  const clearRepositionCover = useCallback(
+    () => setRepositionCoverUrl(null),
+    [],
+  );
   const openRequestedBackground = (event: Event) => {
     if (coverRequested.current) {
       coverRequested.current = false;
@@ -427,7 +469,10 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   const [slashStore] = useState(() => new SlashMenuStore());
   // `/` → Sub-page (D49): offered while this note can still have sub-pages.
   const createSubPage = useCreateSubPage();
-  const canAddSubPage = !note.isLocked && canAddChild(note.id, bookNotes);
+  const canAddSubPage =
+    !note.isLocked &&
+    canAddChild(note.id, bookNotes) &&
+    bookNotes.length < MAX_PAGES_PER_BOOK;
   useEffect(() => {
     slashStore.setExtras((): SlashItem[] =>
       canAddSubPage
@@ -439,6 +484,10 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
               icon: FilePlus,
               // A Page line at the cursor; the cursor goes to its name (D50).
               run: (e, range) => {
+                if (bookNotes.length >= MAX_PAGES_PER_BOOK) {
+                  toast.error(BOOK_PAGE_LIMIT_MESSAGE);
+                  return;
+                }
                 if (!allowAction("create", CREATE_GAP_MS)) return;
                 const id = createSubPage(note);
                 focusPageLinkOnMount(id);
@@ -481,8 +530,13 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
       // fields, formatting (HTML) for rich editors, Minotely included.
       clipboardTextParser: parsePastedMarkdown,
       handleKeyDown: (view, event) => {
-        if (!isMarkdownCopyShortcut(event) || view.state.selection.empty)
+        if (
+          !isMarkdownCopyShortcut(event) ||
+          (view.state.selection.empty &&
+            getSelectedBlockPositions(view.state).length === 0)
+        ) {
           return false;
+        }
         event.preventDefault();
         void copySelectionAsMarkdown(view);
         return true;
@@ -516,6 +570,59 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
       selector: ({ editor: e }) => (e ? textFontsOf(e.state.doc) : ""),
     }),
   );
+  // New dividers (`---`, the / menu) get the account's default style (D95).
+  const dividerDefault = settings.dividerDefault;
+  useEffect(() => {
+    if (editor) setDividerDefault(editor, dividerDefault);
+  }, [editor, dividerDefault]);
+
+  // If the user scrolled away from the caret and starts typing, bring the caret
+  // back into view inside `scrollArea`. Far-off carets center cleanly; carets
+  // near the edge nudge just enough to stay comfortable.
+  useEffect(() => {
+    if (!editor || !scrollArea) return;
+    const MARGIN = 48;
+    const ensureCaretVisible = () => {
+      if (editor.isDestroyed || !editor.view.hasFocus()) return;
+      let coords: { top: number; bottom: number };
+      try {
+        coords = editor.view.coordsAtPos(editor.state.selection.head);
+      } catch {
+        return;
+      }
+      const box = scrollArea.getBoundingClientRect();
+      if (
+        coords.top >= box.top + MARGIN &&
+        coords.bottom <= box.bottom - MARGIN
+      ) {
+        return;
+      }
+      if (coords.bottom < box.top || coords.top > box.bottom) {
+        const caretMid = (coords.top + coords.bottom) / 2;
+        const viewMid = (box.top + box.bottom) / 2;
+        scrollArea.scrollTop += caretMid - viewMid;
+      } else if (coords.top < box.top + MARGIN) {
+        scrollArea.scrollTop -= box.top + MARGIN - coords.top;
+      } else if (coords.bottom > box.bottom - MARGIN) {
+        scrollArea.scrollTop += coords.bottom - (box.bottom - MARGIN);
+      }
+    };
+    const onUpdate = ({
+      transaction,
+    }: {
+      transaction: { getMeta: (key: string) => unknown };
+    }) => {
+      if (transaction.getMeta("addToHistory") === false) return;
+      ensureCaretVisible();
+    };
+    const dom = editor.view.dom;
+    editor.on("update", onUpdate);
+    dom.addEventListener("compositionstart", ensureCaretVisible);
+    return () => {
+      editor.off("update", onUpdate);
+      dom.removeEventListener("compositionstart", ensureCaretVisible);
+    };
+  }, [editor, scrollArea]);
 
   useEffect(() => {
     let active = true;
@@ -646,7 +753,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   }, [mode, rawMarkdown]);
 
   const logError = (action: string) => (error: unknown) =>
-    console.error(`${action} failed`, error);
+    reportWriteError(action, error);
 
   // Ctrl/⌘+S saves this note now instead of the browser's "Save page" (M5.9).
   useEffect(() => {
@@ -1235,7 +1342,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
               }
               className={cn(
                 // The page keeps the theme color over any background around it (D43).
-                "relative mx-auto min-h-full w-full max-w-(--page-max-w) bg-background px-4 pt-6 pb-[50dvh] sm:px-6 sm:pt-8",
+                "relative mx-auto flex min-h-full w-full max-w-(--page-max-w) flex-col bg-background px-4 pt-6 sm:px-6 sm:pt-8",
                 // Page zoom (D81): the whole page, phones excepted (they pinch).
                 pageZoom !== 100 && "md:[zoom:var(--page-zoom)]",
                 // Lined and Margin paper: red margin line left of the text, full height (D13).
@@ -1245,9 +1352,11 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
             >
               {note.cover && (
                 <CoverBanner
-                  key={note.cover.imageUrl}
+                  key={`${note.cover.imageUrl}:${coverNonce}`}
                   cover={note.cover}
                   readOnly={note.isLocked}
+                  autoReposition={repositionCoverUrl === note.cover.imageUrl}
+                  onAutoRepositionHandled={clearRepositionCover}
                   onChange={saveCover}
                 />
               )}
@@ -1313,106 +1422,115 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
               {previewHidden && <PreviewSkeleton />}
               {/* Fades back in when shown again (D84): `hidden` restarts the animation. */}
               {/* Kept mounted while hidden, so the editor and its unsaved state stay. */}
-              <div className="note-body motion-fade" hidden={previewHidden}>
-                <NoteProperties note={note} readOnly={note.isLocked} />
-                {mode === "markdown" ? (
-                  <>
-                    <p className="motion-fade mb-3 text-xs text-muted-foreground">
-                      Editing Markdown may remove text colors and custom
-                      highlights.
-                    </p>
-                    <textarea
-                      ref={rawTextarea}
-                      value={rawMarkdown}
-                      onChange={(event) => editMarkdown(event.target.value)}
-                      readOnly={note.isLocked}
-                      aria-label="Raw Markdown content"
-                      spellCheck={false}
-                      className="motion-fade min-h-[50vh] w-full resize-none overflow-hidden border-0 bg-transparent p-0 font-mono text-sm leading-6 shadow-none outline-none placeholder:text-muted-foreground/60 focus-visible:ring-0"
-                      placeholder="Write Markdown…"
-                    />
-                  </>
-                ) : (
-                  <>
-                    <AppContextMenu
-                      label="Editor actions"
-                      onCloseAutoFocus={(event) => {
-                        if (!findAfterMenu.current) return;
-                        findAfterMenu.current = false;
-                        event.preventDefault();
-                        openFind(false);
-                      }}
-                      menu={
-                        <EditorContextItems
-                          editor={editor}
-                          spellingTarget={spellingTarget}
-                          spellcheck={spellcheck}
-                          spellcheckEnabled={spellcheckEnabled}
-                          onToggleSpellcheck={toggleSpellcheck}
-                          suggestionsEnabled={suggestionsEnabled}
-                          onToggleSuggestions={toggleSuggestions}
-                          onSpellingAction={() => setSpellingTarget(null)}
-                          onSave={saveNow}
-                          onExportMarkdown={exportMarkdown}
-                          onExportText={exportText}
-                          canSave={status === "local" || status === "error"}
-                          onFind={() => {
-                            findAfterMenu.current = true;
-                          }}
-                        />
-                      }
-                    >
-                      <div
-                        onContextMenuCapture={(event) => {
-                          if (event.clientX !== 0 || event.clientY !== 0) {
-                            moveSelectionToPoint(
-                              editor.view,
-                              event.clientX,
-                              event.clientY,
-                            );
-                          }
-                          if (!spellcheck || !spellcheckEnabled) {
-                            setSpellingTarget(null);
-                            return;
-                          }
-                          const position =
-                            event.clientX === 0 && event.clientY === 0
-                              ? editor.state.selection.from
-                              : editor.view.posAtCoords({
-                                  left: event.clientX,
-                                  top: event.clientY,
-                                })?.pos;
-                          setSpellingTarget(
-                            position == null ? null : spellcheck.at(position),
-                          );
-                        }}
-                      >
-                        {/* Fades in on switching back from Markdown (D84). */}
-                        <EditorContent
-                          editor={editor}
-                          className="motion-fade"
-                        />
-                      </div>
-                    </AppContextMenu>
-                    <LinkBubble editor={editor} />
-                    <FloatingToolbar editor={editor} />
-                    <ImageToolbar editor={editor} />
-                    <SuggestionBar editor={editor} />
-                    <SlashMenu store={slashStore} />
-                    <TableControls editor={editor} container={pageColumn} />
-                    {note.bookId && (
-                      <BlockControls
-                        editor={editor}
-                        container={pageColumn}
-                        scrollContainer={scrollArea}
-                        uid={uid}
-                        noteId={note.id}
-                        bookId={note.bookId}
-                        persist={persistNow}
-                      />
-                    )}
-                  </>
+              <div
+                className={cn(
+                  "note-body motion-fade",
+                  !previewHidden && "flex flex-1 flex-col",
                 )}
+                hidden={previewHidden}
+              >
+                <NoteProperties note={note} readOnly={note.isLocked} />
+                <div className="note-content flex-1 pb-[50dvh]">
+                  {mode === "markdown" ? (
+                    <>
+                      <p className="motion-fade mb-3 text-xs text-muted-foreground">
+                        Editing Markdown may remove text colors and custom
+                        highlights.
+                      </p>
+                      <textarea
+                        ref={rawTextarea}
+                        value={rawMarkdown}
+                        onChange={(event) => editMarkdown(event.target.value)}
+                        readOnly={note.isLocked}
+                        aria-label="Raw Markdown content"
+                        spellCheck={false}
+                        className="motion-fade min-h-[50vh] w-full resize-none overflow-hidden border-0 bg-transparent p-0 font-mono text-sm leading-6 shadow-none outline-none placeholder:text-muted-foreground/60 focus-visible:ring-0"
+                        placeholder="Write Markdown…"
+                      />
+                    </>
+                  ) : (
+                    <>
+                      <AppContextMenu
+                        label="Editor actions"
+                        onCloseAutoFocus={(event) => {
+                          if (!findAfterMenu.current) return;
+                          findAfterMenu.current = false;
+                          event.preventDefault();
+                          openFind(false);
+                        }}
+                        menu={
+                          <EditorContextItems
+                            editor={editor}
+                            spellingTarget={spellingTarget}
+                            spellcheck={spellcheck}
+                            spellcheckEnabled={spellcheckEnabled}
+                            onToggleSpellcheck={toggleSpellcheck}
+                            suggestionsEnabled={suggestionsEnabled}
+                            onToggleSuggestions={toggleSuggestions}
+                            onSpellingAction={() => setSpellingTarget(null)}
+                            onSave={saveNow}
+                            onExportMarkdown={exportMarkdown}
+                            onExportText={exportText}
+                            canSave={status === "local" || status === "error"}
+                            onFind={() => {
+                              findAfterMenu.current = true;
+                            }}
+                          />
+                        }
+                      >
+                        <div
+                          onContextMenuCapture={(event) => {
+                            if (event.clientX !== 0 || event.clientY !== 0) {
+                              moveSelectionToPoint(
+                                editor.view,
+                                event.clientX,
+                                event.clientY,
+                              );
+                            }
+                            if (!spellcheck || !spellcheckEnabled) {
+                              setSpellingTarget(null);
+                              return;
+                            }
+                            const position =
+                              event.clientX === 0 && event.clientY === 0
+                                ? editor.state.selection.from
+                                : editor.view.posAtCoords({
+                                    left: event.clientX,
+                                    top: event.clientY,
+                                  })?.pos;
+                            setSpellingTarget(
+                              position == null ? null : spellcheck.at(position),
+                            );
+                          }}
+                        >
+                          {/* Fades in on switching back from Markdown (D84). */}
+                          <EditorContent
+                            editor={editor}
+                            className="motion-fade"
+                          />
+                        </div>
+                      </AppContextMenu>
+                      <LinkBubble editor={editor} />
+                      <FloatingToolbar editor={editor} />
+                      <ImageToolbar editor={editor} />
+                      <DividerToolbar editor={editor} />
+                      <SuggestionBar editor={editor} />
+                      <SlashMenu store={slashStore} />
+                      <TableControls editor={editor} container={pageColumn} />
+                      {note.bookId && (
+                        <BlockControls
+                          editor={editor}
+                          container={pageColumn}
+                          scrollContainer={scrollArea}
+                          uid={uid}
+                          noteId={note.id}
+                          bookId={note.bookId}
+                          persist={persistNow}
+                        />
+                      )}
+                    </>
+                  )}
+                </div>
               </div>
             </div>
           </div>

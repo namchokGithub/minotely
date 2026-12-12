@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence } from "motion/react";
+import { toast } from "sonner";
 import { useNotesLayoutMotion, withNotesLayout } from "./layout-motion";
 import { Spinner } from "@/components/spinner";
 import { Link, useNavigate } from "react-router";
@@ -42,6 +43,9 @@ import { useRouteIds } from "@/app/use-route-ids";
 import { createNote, importNotes, useNotes } from "./api";
 import { NoteItem } from "./note-item";
 import {
+  BOOK_PAGE_LIMIT_MESSAGE,
+  MAX_PAGES_PER_BOOK,
+  bookPageRoom,
   buildNoteTree,
   effectiveParentId,
   flattenTree,
@@ -52,7 +56,13 @@ import { sortNotes } from "./sort";
 import { useLocalEdits, withLocalEdits } from "./local-edits";
 import { collectTags } from "./tags";
 import type { NoteSort, NoteView } from "./types";
-import { NOTE_STATUSES, STATUS_INFO, type NoteStatus } from "./note-properties";
+import { useSettings } from "@/features/settings/api";
+import {
+  customStatusKey,
+  NOTE_STATUSES,
+  statusInfoOf,
+  type NoteStatus,
+} from "./note-properties";
 import { StatusChip } from "./status-chip";
 
 const SORT_LABELS: Record<NoteSort, string> = {
@@ -70,6 +80,7 @@ const VIEWS: { value: NoteView; label: string; icon: ReactNode }[] = [
 
 export function NotesPanel({ bookId }: { bookId: string | undefined }) {
   const uid = useUid();
+  const { customStatuses } = useSettings();
   const navigate = useNavigate();
   const collapsed = !useUiStore((state) => state.notesPanelOpen);
   const toggleCollapsed = useUiStore((state) => state.toggleNotesPanel);
@@ -146,6 +157,21 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
 
   const importMarkdown = async (files: File[]) => {
     if (!book) return;
+    const room = bookPageRoom(book.id, bookNotes);
+    if (room === 0) {
+      setMessage({
+        title: "Book is full",
+        body: `“${book.name}” has reached the limit of ${MAX_PAGES_PER_BOOK} pages.`,
+      });
+      return;
+    }
+    if (files.length > room) {
+      setMessage({
+        title: "Too many pages for this book",
+        body: `“${book.name}” has room for ${room} more page(s) (limit ${MAX_PAGES_PER_BOOK}), but you selected ${files.length}.`,
+      });
+      return;
+    }
     const failed: string[] = [];
     try {
       // Loaded on demand: pulls in the Tiptap schema and Markdown parser.
@@ -318,6 +344,19 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
                             <StatusChip status={status} size="sm" />
                           </DropdownMenuRadioItem>
                         ))}
+                        {customStatuses.length > 0 && (
+                          <>
+                            <DropdownMenuSeparator />
+                            {customStatuses.map((item) => {
+                              const key = customStatusKey(item.id);
+                              return (
+                                <DropdownMenuRadioItem key={key} value={key}>
+                                  <StatusChip status={key} size="sm" />
+                                </DropdownMenuRadioItem>
+                              );
+                            })}
+                          </>
+                        )}
                       </DropdownMenuRadioGroup>
                     </DropdownMenuSubContent>
                   </DropdownMenuSub>
@@ -333,8 +372,17 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
                 variant="ghost"
                 size="icon-sm"
                 aria-label="New note"
-                title="New note"
+                title={
+                  bookNotes.length >= MAX_PAGES_PER_BOOK
+                    ? BOOK_PAGE_LIMIT_MESSAGE
+                    : "New note"
+                }
+                disabled={bookNotes.length >= MAX_PAGES_PER_BOOK}
                 onClick={() => {
+                  if (bookNotes.length >= MAX_PAGES_PER_BOOK) {
+                    toast.error(BOOK_PAGE_LIMIT_MESSAGE);
+                    return;
+                  }
                   if (!allowAction("create", CREATE_GAP_MS)) return;
                   navigate(
                     `/books/${book.id}/notes/${createNote(uid, book.id)}`,
@@ -377,7 +425,7 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
                 type="button"
                 onClick={() => setStatusPick(undefined)}
                 className="inline-flex items-center gap-1 rounded-full text-xs transition-opacity duration-150 hover:opacity-80"
-                aria-label={`Clear status filter ${STATUS_INFO[statusFilter].label}`}
+                aria-label={`Clear status filter ${statusInfoOf(statusFilter, customStatuses).label}`}
               >
                 <StatusChip status={statusFilter} size="sm" />
                 <X className="size-3 text-muted-foreground" />
@@ -418,8 +466,9 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
                 view.value === "list" && "gap-0.5",
                 // Gallery: as many columns as fit; one in the default column width.
                 view.value === "gallery" &&
-                  "grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-2",
-                view.value === "grid" && "grid-cols-2 gap-2",
+                  "grid-cols-[repeat(auto-fill,minmax(min(13rem,100%),1fr))] gap-2",
+                view.value === "grid" &&
+                  "grid-cols-[repeat(auto-fill,minmax(min(8rem,100%),1fr))] gap-2",
               )}
             >
               <AnimatePresence

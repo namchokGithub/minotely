@@ -15,8 +15,19 @@ service cloud.firestore {
       return request.resource.data.createdAt == resource.data.createdAt;
     }
 
+    // Short URL publicId (D93): once set, never changes.
+    function keepsPublicId() {
+      return !resource.data.keys().hasAny(["publicId"])
+        || request.resource.data.publicId == resource.data.publicId;
+    }
+
+    function validPublicId(id) {
+      return id is string && id.matches("^[a-z0-9]{6,8}$");
+    }
+
     function validBook(d) {
-      return d.keys().hasOnly(["name", "color", "icon", "order", "createdAt", "updatedAt"])
+      return d.keys().hasOnly(["publicId", "name", "color", "icon", "order", "createdAt", "updatedAt"])
+        && (!d.keys().hasAny(["publicId"]) || validPublicId(d.publicId))
         && d.name is string && d.name.size() > 0 && d.name.size() <= 80
         // Preset key or custom #rrggbb (M5.3).
         && d.color is string
@@ -65,11 +76,21 @@ service cloud.firestore {
         && validFrame(c);
     }
 
+    // Page properties (D89, D92): 11 built-in keys or `custom:<id>`.
+    function validStatus(s) {
+      return s is string && (
+        s in ["draft", "planned", "todo", "in-progress",
+          "researching", "in-review", "on-hold", "blocked", "completed", "verified", "archived"]
+        || s.matches("^custom:[a-z0-9][a-z0-9-]{0,31}$")
+      );
+    }
+
     function validNote(d, noteId) {
       return d.keys().hasOnly([
-          "bookId", "parentId", "title", "icon", "content", "plainText", "tags", "status", "priority", "isPinned", "isStarred", "isLocked",
+          "publicId", "bookId", "parentId", "title", "icon", "content", "plainText", "tags", "status", "priority", "isPinned", "isStarred", "isLocked",
           "paperStyle", "background", "cover", "fontFamily", "secret", "order", "createdAt", "updatedAt", "deletedAt"
         ])
+        && (!d.keys().hasAny(["publicId"]) || validPublicId(d.publicId))
         && d.bookId is string && d.bookId.size() > 0
         // Sub-pages (D49): top-level notes have no `parentId` (it is removed, never null);
         // same book, depth and cycles are checked in the app.
@@ -86,9 +107,8 @@ service cloud.firestore {
         && d.plainText is string
         && d.tags is list && d.tags.size() <= 20
         && d.isPinned is bool
-        // Page properties (D89); missing = none. Keep in step with src/features/notes/note-properties.ts.
-        && (!d.keys().hasAny(["status"]) || d.status in ["draft", "planned", "todo", "in-progress",
-          "researching", "in-review", "on-hold", "blocked", "completed", "verified", "archived"])
+        // Page properties (D89, D92); missing = none. Keep in step with src/features/notes/note-properties.ts.
+        && (!d.keys().hasAny(["status"]) || validStatus(d.status))
         && (!d.keys().hasAny(["priority"]) || d.priority in ["low", "medium", "high", "urgent"])
         // Starred (D88); notes never starred have no `isStarred`.
         && d.get("isStarred", false) is bool
@@ -111,10 +131,18 @@ service cloud.firestore {
         && (d.deletedAt == null || d.deletedAt is timestamp);
     }
 
+    // Divider default style and saved presets (D95): shape only, the app cleans values on read.
     function validSettings(d) {
-      return d.keys().hasOnly(["fontFamily", "fontSize"])
+      return d.keys().hasOnly(["fontFamily", "fontSize", "customStatuses", "dividerDefault", "dividerPresets"])
         && validFontKey(d.get("fontFamily", "sans"))
-        && d.get("fontSize", "md") in ["sm", "md", "lg"];
+        && d.get("fontSize", "md") in ["sm", "md", "lg"]
+        && (!d.keys().hasAny(["customStatuses"])
+          || (d.customStatuses is list && d.customStatuses.size() <= 20))
+        && (!d.keys().hasAny(["dividerDefault"])
+          || (d.dividerDefault is map && d.dividerDefault.size() <= 7
+            && d.dividerDefault.keys().hasOnly(["style", "color", "thickness", "width", "align", "spacing", "text"])))
+        && (!d.keys().hasAny(["dividerPresets"])
+          || (d.dividerPresets is list && d.dividerPresets.size() <= 12));
     }
 
     // Data key wrapped with AES-GCM (D72): base64 IV and ciphertext.
@@ -156,13 +184,13 @@ service cloud.firestore {
     match /users/{uid}/books/{bookId} {
       allow read, delete: if isUser(uid);
       allow create: if isUser(uid) && validBook(request.resource.data);
-      allow update: if isUser(uid) && validBook(request.resource.data) && keepsCreatedAt();
+      allow update: if isUser(uid) && validBook(request.resource.data) && keepsCreatedAt() && keepsPublicId();
     }
 
     match /users/{uid}/notes/{noteId} {
       allow read, delete: if isUser(uid);
       allow create: if isUser(uid) && validNote(request.resource.data, noteId);
-      allow update: if isUser(uid) && validNote(request.resource.data, noteId) && keepsCreatedAt();
+      allow update: if isUser(uid) && validNote(request.resource.data, noteId) && keepsCreatedAt() && keepsPublicId();
     }
 
     match /users/{uid}/images/{imageId} {

@@ -3,6 +3,7 @@ import { Spinner } from "@/components/spinner";
 import { useNavigate } from "react-router";
 import { Search } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { notePath } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { useUid } from "@/features/auth/auth-context";
 import { useBooks } from "@/features/books/api";
@@ -66,7 +67,8 @@ function SearchBody({ onDone }: { onDone: () => void }) {
   const openResult = (index: number) => {
     const result = results[index];
     if (!result) return;
-    navigate(`/books/${result.note.bookId}/notes/${result.note.id}`);
+    const book = books?.find((b) => b.id === result.note.bookId);
+    navigate(notePath(book, result.note));
     onDone();
   };
 

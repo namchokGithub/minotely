@@ -1274,3 +1274,55 @@ Reload never saves anything and works on locked notes too.
   toolbar's Reload sends `minotely:image-reload` so the loading state shows again. There is no React NodeView, so
   typing, dragging, resizing and columns are untouched. Inline images only get the existing "Image unavailable"
   state.
+
+## D91 — Book page limit (300 pages per book) (2026-12-11)
+
+Each book can hold at most `MAX_PAGES_PER_BOOK = 300` live pages (including sub-pages; trashed notes are not counted until restored).
+
+- Enforced in the client across every path that adds pages to a book: New note (`+`), Add sub-page (note menu and `/` Sub-page), Move to another book (note menu and Library drag-and-drop, counting the whole moved branch), Restore / Restore to from Trash (counting the restored branch), Import Markdown, and Import JSON backup (clamped to the first 300 pages per imported book).
+- Not enforced in Firestore Security Rules because Rules cannot count sibling documents without maintaining separate counter documents and transactions on every create/delete/move; keeping the limit in `src/features/notes/tree.ts` keeps writes simple and offline-friendly.
+
+## D92 — Custom page statuses (2026-12-11)
+
+Users can define up to `MAX_CUSTOM_STATUSES = 20` account-wide custom statuses in `users/{uid}/preferences/settings.customStatuses`, synced across devices alongside the 11 built-in statuses (D89).
+
+- Each custom status stores `{ id, label, group, tone, description? }` where `group` is one of the 3 built-in groups (`not-started`, `in-progress`, `completed`) and `tone` is one of the 8 existing status color tones.
+- Notes store custom statuses as `status: "custom:<id>"` (`^custom:[a-z0-9][a-z0-9-]{0,31}$`). `firestore.rules` validates both `validStatus(d.status)` on notes and `customStatuses` (list of at most 20) on `preferences/settings`.
+- Deleting a custom status does not mutate existing notes; any note still referencing a deleted `custom:<id>` falls back gracefully to a muted gray chip showing the readable id.
+- Security Rules need publishing (`firebase deploy --only firestore:rules`) before saving custom statuses or assigning them to notes.
+
+## D93 — Human-readable URLs with slug + short publicId (2026-12-12)
+
+Book and note URLs use `{slug}-{publicId}` instead of raw Firestore document IDs:
+`/books/{bookSlug}-{bookPublicId}/notes/{noteSlug}-{notePublicId}`.
+
+- **Data model**: `books/{bookId}` and `notes/{noteId}` gain an optional, immutable 6-character lowercase alphanumeric `publicId` (`^[a-z0-9]{6,8}$`). All Firestore document IDs and internal references (`bookId`, `parentId`, `pageLink.pageId`, `recent-notes`, `lastOpened`, Dexie drafts/versions, `images.noteId`) remain unchanged.
+- **Slug derivation**: Slugs are derived on the client from `book.name` / `note.title` (`src/lib/slug.ts`), keeping Unicode letters and combining marks (Thai, CJK, Latin, etc.) and capping at 48 characters. Because `publicId` is always appended, duplicate titles never collide.
+- **Secret pages**: Any note with `note.secret` ALWAYS uses `secret-{publicId}` as its URL segment (both locked and unlocked), so secret titles never leak into the address bar, browser history, or copied links.
+- **Backward compatibility, canonical redirect & offline**: `useRouteIds()` resolves legacy `/books/{docId}/notes/{docId}`, `{slug}-{docId}`, and `{slug}-{publicId}` purely against in-memory `useBooks()` and `useAllNotes()` (works offline, zero extra queries), and also follows notes moved to another book. `useCanonicalUrl()` redirects non-canonical URLs with `replace: true` while preserving `#block-...` hashes and debouncing title edits.
+- **Migration**: New books/notes and backup imports generate `publicId` at creation. Existing records without `publicId` work immediately via `{slug}-{docId}` fallback and are quietly backfilled in batches in the background when online without touching `updatedAt`. Security Rules must be deployed (`firebase deploy --only firestore:rules`) before writing `publicId`.
+
+## D94 — Divider styles on the existing horizontal rule (2026-12-12)
+
+Dividers (`---`) can be styled without a new node type.
+
+- **Model**: one optional `divider` attribute on the existing `horizontalRule` node (`src/features/editor/divider.ts`), an object with up to six keys: `style` (solid, dashed, dotted, double, fade, wavy, zigzag), `color` (palette key, not hex), `thickness` (thin, medium, thick), `width` (short, half, full), `align` (left, center, right) and `spacing` (compact, normal, wide). Only non-default values are stored; a plain divider stays `divider: null`, so old notes, `---`, the slash command, drag, duplicate and Move to work unchanged.
+- **Sanitized**: `cleanDivider` keeps only known values. Unknown values from paste, backup import or another device are dropped. No Firestore rules change: the attribute lives inside the `content` JSON string.
+- **Rendering**: `data-divider-*` attributes and CSS (no inline styles); only Decorative and Labeled need a node view (below). The total height is always `--divider-h`, so on Lined paper (D40) a divider is centered on one row (Wide: three rows). Wavy and Zigzag are SVG masks on `::after`, so the selection outline still shows. Colors are mid tones that read on light and dark pages.
+- **Markdown**: always `---`. Like image width, the style is not kept in Markdown: switching to Raw Markdown and back, copy as Markdown and Markdown export drop it. Copy and paste inside Minotely keeps it (HTML clipboard).
+- **UI**: selecting a divider (click it, or ⠿ → Divider style) shows a toolbar above it: Style, Color, Size and spacing, alignment (when not full width) and Reset, plus a symbol picker (Decorative) or an Edit label field (Labeled, applied on Enter or when it closes; Escape cancels). Changes apply to the line itself, which is the live preview; each change is one undo step.
+- **Decorative and Labeled**: two more `style` values that draw line, text, line. Decorative shows a symbol (picked from the emoji panel, default `✦`); Labeled shows a short label (default `Section`, small uppercase). The text is a separate `text` key in `divider`, kept only for these two styles. `cleanDivider` strips control characters, trims and caps it at 40 characters (code points); empty text is dropped and the default shows. It renders as `data-divider-text`, so HTML copy and paste inside Minotely keeps it. Like the rest of `divider`, the text is not in Markdown (still `---`) and not in `plainText`, so search does not find it.
+- **NodeView for ornaments only**: an `<hr>` has no content and only two pseudo-elements, and hiding the middle of the line behind a background color breaks over paper and image backgrounds, so pure CSS cannot draw line, text, line. A ProseMirror plugin in `DividerAttributes` supplies the `horizontalRule` node view: it always starts from the node's own `toDOM` `<hr>`; every other divider keeps exactly that `<hr>`. Decorative and Labeled become a `<div class="divider-ornament">` with the same attributes and one text `<span>` (set as text, never HTML); its `::before` and `::after` are the lines. Thickness, width, alignment, spacing and color use the same rules as the `<hr>`. On Lined paper (D40) an ornament is exactly one row (Wide: three).
+- **Later**: a default style for new dividers and saved presets are D95; Lucide icons as the Decorative symbol were declined there.
+
+## D95 — Default style for new dividers and saved divider presets (2026-12-12)
+
+The account can set one default divider style and save up to 12 named presets. Both live in `users/{uid}/preferences/settings` and sync across devices like custom statuses (D92).
+
+- **Data**: `dividerDefault` is the same object as the node's `divider` attribute (D94); no default means no field (clearing writes `deleteField()`). `updateSettings` writes with `mergeFields`, so a new default replaces the stored map instead of merging into it key by key. `dividerPresets` is a list of `{ id, name, divider }`: `id` is `[a-z0-9]{1,32}` (random, 12 characters), `name` is one line of at most 30 characters, `divider` is not plain. At most `MAX_DIVIDER_PRESETS = 12`.
+- **Cleaned on read**: `useSettings` passes `dividerDefault` through `cleanDivider` and `dividerPresets` through `toDividerPresets` (`src/features/editor/divider-model.ts`), which drops bad ids, duplicates, empty names and plain dividers, strips control characters and keeps the first 12. That module has no Tiptap import, so Settings can use it without loading the editor in the app shell.
+- **Rules**: `validSettings` allows the two keys; `dividerDefault` is a map of at most 7 known keys, `dividerPresets` a list of at most 12. Values are checked by the app, as for `customStatuses`. Security Rules must be deployed by the owner (`firebase deploy --only firestore:rules`) before saving: until then, setting a default or saving a preset fails with `permission-denied` and shows the deploy toast.
+- **New dividers only**: `---` and the Divider block type (the `/` menu and block menus) get the default. Paste, Markdown import, Raw Markdown and existing notes do not. The default is not a schema attribute default: a default there would restyle every stored divider whose JSON has no `divider` key, and every `---` coming back from Raw Markdown. Instead `editor-panel` copies the setting into the `dividerAttributes` extension storage; an input rule with the same pattern as Tiptap's runs first (extension priority 101) and, without a default, returns null so Tiptap's own rule runs exactly as before. The block type inserts with `setHorizontalRule` and sets the style in the same transaction, so undo is one step.
+- **UI**: the divider toolbar's Presets menu lists presets with a preview (applying one replaces the whole style, one undo step), "Save as preset…" (a name field; Enter saves, Escape cancels; off for a plain divider or at 12), "Delete a preset" (a submenu), "Use as default for new dividers" (checked when the divider already matches) and "Clear default".
+- **Not in backup**: JSON backup does not export `preferences/settings`, so presets and the default are not in it.
+- **Lucide icons as the Decorative symbol: declined.** The ornament node view is plain DOM; drawing a Lucide icon would need either a React root per divider node view or the whole icon set loaded into the editor bundle. Emoji and symbols from the existing picker already cover the use.

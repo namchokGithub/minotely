@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { Library, NotebookText, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useBooks } from "@/features/books/api";
+import { bookPath } from "@/lib/routes";
 import { useUiStore } from "@/stores/ui-store";
 
 type Tab = "books" | "notes" | "settings";
@@ -10,9 +11,8 @@ type Tab = "books" | "notes" | "settings";
 export function BottomNav({ active }: { active: Tab | null }) {
   const lastBookId = useUiStore((state) => state.lastBookId);
   const { data: books } = useBooks();
-  const lastBookExists = books?.some((b) => b.id === lastBookId);
-  const notesHref =
-    lastBookId && lastBookExists ? `/books/${lastBookId}` : "/notes";
+  const lastBook = books?.find((b) => b.id === lastBookId);
+  const notesHref = lastBook ? bookPath(lastBook) : "/notes";
 
   const tabs = [
     { id: "books", label: "Books", href: "/", icon: Library },

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { X } from "lucide-react";
 import { useUid } from "@/features/auth/auth-context";
+import { reportWriteError } from "@/lib/firestore-error";
 import { setNoteTags } from "@/features/notes/api";
 import { normalizeTag } from "@/features/notes/tags";
 import type { Note } from "@/features/notes/types";
@@ -18,8 +19,8 @@ export function TagEditor({
   const [input, setInput] = useState("");
 
   const save = (tags: string[]) =>
-    setNoteTags(uid, note.id, tags).catch((error) =>
-      console.error("Saving tags failed", error),
+    setNoteTags(uid, note.id, tags).catch((error: unknown) =>
+      reportWriteError("Save tags", error),
     );
 
   const add = () => {

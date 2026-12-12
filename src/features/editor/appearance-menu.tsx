@@ -9,6 +9,7 @@ import {
 import { dropdownKit, type MenuKit } from "@/components/menu-kit";
 import { useUid } from "@/features/auth/auth-context";
 import { setNoteFont, setNotePaperStyle } from "@/features/notes/api";
+import { reportWriteError } from "@/lib/firestore-error";
 import { withViewTransition } from "@/lib/motion";
 import type { Note, PaperStyle } from "@/features/notes/types";
 import {
@@ -41,7 +42,7 @@ const SIZES: Record<FontSize, string> = {
 };
 
 function logError(action: string) {
-  return (error: unknown) => console.error(`${action} failed`, error);
+  return (error: unknown) => reportWriteError(action, error);
 }
 
 type AppearanceItemsProps = {

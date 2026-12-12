@@ -13,18 +13,22 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
 ### Library, books and pages
 
 - Library → Books → Notes; each account sees only its own data (Google sign-in).
-- Books: color (preset or any color), icon, drag to reorder, live note count.
+- Books: color (preset or any color), icon, drag to reorder, live note count (up to 300 live pages per book, including sub-pages).
 - Pages: sub-pages up to 3 levels, shown as a tree in the Notes column and as Page lines in the content (click icon
   or title to open; hover Rename button to rename inline).
-- Page properties: Status (Draft, Planned, To Do; In Progress, Researching, In Review, On Hold, Blocked; Completed,
-  Verified, Archived), Priority (Low to Urgent) and Tags under the title; the status chip shows in the Notes list,
-  with Filter by status in Notes options.
+- Page properties: Status (11 built-in statuses across Not started / In progress / Completed, plus up to 20 synced
+  custom statuses with name, group, color and optional description), Priority (Low to Urgent) and Tags under the title;
+  the status chip shows in the Notes list, with Filter by status in Notes options.
 - Starred: star a note from its header or menu; a small star shows before its title and it keeps its place. Starred
   at the top of the Library lists starred notes from every book.
 - Note icon: an emoji (any skin tone) or a colored icon (about 300 Lucide icons, 10 colors); Add icon picks one that
   fits the title, and the picker has a filter (English and Thai), Random and Recent. Tags with filter, pin, lock
   (read-only).
-- Sort: Updated, Created, A–Z, Custom (drag or Move up / Move down).
+- Sort: Updated, Created, A–Z, Custom (drag in List, Gallery or Grid, or Move up / Move down).
+- Recent pages: the clock button next to Trash lists the last 10 pages opened on this device.
+- Readable links: book and page addresses use the title plus a short id (`/books/my-book-a1b2c3/notes/…`);
+  Secret pages show `secret-…` instead of the title; old links still open and move to the new address.
+- The browser tab icon follows the open page's icon.
 - Move notes to another book by drag and drop or the block / note menu.
 - Notes column views: **List** (with last-updated time), **Gallery**, **Grid** (2 columns); Gallery cards show the
   note's cover, else its background image at full clarity, with a theme-colored circular icon badge and sub-page
@@ -38,11 +42,16 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
 - Inline WYSIWYG (Tiptap) with live Markdown shortcuts; switch to editable Raw Markdown.
 - Headings, bulleted / numbered lists, checklists, quotes, callouts, GitHub alerts, hidden comments, tables,
   dividers, line breaks.
+- Dividers: select one for a style toolbar. Solid, Dashed, Dotted, Double, Fade, Wavy, Zigzag, Decorative (an emoji or
+  symbol in the middle) and Labeled (short text in the middle); color, thickness, width, alignment, spacing and
+  Reset. Save up to 12 presets and set a default style for new dividers (both synced). Markdown keeps `---`
+  only.
 - Bold, italic, underline, strikethrough, inline code, highlight, keyboard key, sub/superscript, text color, text
   font, alignment, paragraph indent (Tab / Shift+Tab), links with an edit bar; hover tooltips on toolbar and floating
   menu buttons.
 - Blocks: `/` menu, `+` to add, `⠿` to drag or open actions (duplicate, delete, turn into, move to another note,
-  copy link to block, side by side, unwrap columns).
+  copy link to block, side by side, unwrap columns); selected blocks copy and cut with Mod+C / Mod+X.
+- Typing while scrolled away brings the caret back into view.
 - Multi-block selection: marquee drag from the background or page gutter, `Shift+Click` / `Cmd/Ctrl+Click` on `⠿`,
   or `Esc` from a multi-block text selection — drag the whole group, format text across all selected blocks
   (floating bar or top toolbar), Turn into, duplicate, move to another note, or delete in one Undo step.
@@ -86,7 +95,7 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
 ### Save, sync and history
 
 - Every edit saved on the device at once (IndexedDB); synced 30 s after typing stops (at least every 5 min).
-- Works offline; Ctrl/⌘+S syncs now; gray status = synced.
+- Works offline; Ctrl/⌘+S syncs now; gray status = synced. A write the Security Rules reject shows a clear error.
 - Changed on another device: a git-like comparison lets you keep either version or both.
 - Version history: Auto and Manual versions per note, on this device, with a read-only preview.
 
@@ -129,14 +138,16 @@ Where each setting is and whether it follows you to other devices.
 
 ### Synced across devices (Firestore)
 
-| Setting                                      | Where                                         |
-| -------------------------------------------- | --------------------------------------------- |
-| Font (all notes), Size                       | T menu in the note header; Settings on phones |
-| Font (this note), Paper                      | T menu                                        |
-| Background (this note)                       | T menu → Background…                          |
-| Cover (position and zoom included)           | Hover above the title, or T menu → Add cover… |
-| Text font, alignment, code theme of a block  | In the content itself                         |
-| Secret pages (master password, recovery key) | Data menu or Settings → Secret pages…         |
+| Setting                                         | Where                                         |
+| ----------------------------------------------- | --------------------------------------------- |
+| Font (all notes), Size                          | T menu in the note header; Settings on phones |
+| Font (this note), Paper                         | T menu                                        |
+| Background (this note)                          | T menu → Background…                          |
+| Cover (position and zoom included)              | Hover above the title, or T menu → Add cover… |
+| Text font, alignment, code theme of a block     | In the content itself                         |
+| Secret pages (master password, recovery key)    | Data menu or Settings → Secret pages…         |
+| Custom statuses                                 | Status picker under the title                 |
+| Divider presets, default style for new dividers | Select a divider → Presets (bookmark button)  |
 
 ### This device only (browser storage)
 
@@ -152,6 +163,7 @@ Where each setting is and whether it follows you to other devices.
 | Suggestions on/off, Suggestion data          | Editor right-click; Data menu; Settings            |
 | Column widths, collapsed rails, Guide corner | Drag and click in the layout                       |
 | Version history                              | History button in the note header                  |
+| Recent pages                                 | Clock button next to Trash in the Library          |
 
 ### Data menu (gear at the bottom of the Library)
 
@@ -201,6 +213,9 @@ version.
   another note, or delete as a group.
 - Columns: `/` 2, 3 or 4 columns, right-click → Columns, or drag a block by `⠿` to the left or right edge of another. Backspace at the
   start of a column joins it to the one before.
+- Divider: type `---` or `/` Divider (it gets your default style, if set). Click a divider, or `⠿` → Divider
+  style, for its toolbar: Style, symbol (Decorative) or Edit label (Labeled), Color, Size and spacing, alignment,
+  Reset, and Presets (apply, save as preset, delete, use as default for new dividers, clear default).
 - Table: hover or focus a table for column/row drag handles, menus (insert, duplicate, GFM column alignment,
   delete), quick `+` row/column bars, and multi-cell selection.
 
@@ -243,6 +258,7 @@ version.
 - Sub-page: `/` Sub-page, or Add sub-page in the Notes column.
 - Note ⋯ or right-click: Details, Make secret, pin, lock, move, delete, and more.
 - Notes column ⋯ → View: List, Gallery, Grid.
+- Clock button next to Trash: recent pages on this device.
 - History button in the note header: version history.
 
 ### Keyboard shortcuts
@@ -272,7 +288,8 @@ version.
 
 Things only the owner runs; agents never do these.
 
-- **Security Rules:** `firebase deploy --only firestore:rules` after any `firestore.rules` change.
+- **Security Rules:** `firebase deploy --only firestore:rules` after any `firestore.rules` change (1.6.0 needs it
+  for custom statuses, readable URLs and divider presets / default).
 - **App:** push `develop` to `production`; `.github/workflows/deploy-production.yml` deploys Hosting.
 - **Image cleanup:** `.github/workflows/image-cleanup.yml`, daily at 03:00 UTC or Run workflow by hand.
   - Report only until the repository variable `CLEANUP_DELETE` is `true`.

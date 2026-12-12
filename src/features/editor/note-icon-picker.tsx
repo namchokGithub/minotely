@@ -38,6 +38,7 @@ import {
   type PickerEmoji,
   type SkinTone,
 } from "./emoji-data";
+import { reportWriteError } from "@/lib/firestore-error";
 import {
   pickRandom,
   randomIconFor,
@@ -46,7 +47,7 @@ import {
 } from "./icon-topics";
 
 function logError(error: unknown) {
-  console.error("Note icon failed", error);
+  reportWriteError("Save note icon", error);
 }
 
 /** Kept on this device (D87). */
@@ -177,16 +178,19 @@ export function NoteIconPicker({
 
 type Tab = "emoji" | "icon";
 
-function IconPickerPanel({
+/** Emoji and Icon tabs; `emojiOnly` shows the Emoji tab alone. */
+export function IconPickerPanel({
   icon,
   onPick,
+  emojiOnly = false,
 }: {
   icon: string;
   onPick: (icon: string) => void;
+  emojiOnly?: boolean;
 }) {
   const current = parseNoteIcon(icon);
   const [tab, setTab] = useState<Tab>(
-    current?.kind === "lucide" ? "icon" : "emoji",
+    current?.kind === "lucide" && !emojiOnly ? "icon" : "emoji",
   );
   const [query, setQuery] = useState("");
   const [swatchesOpen, setSwatchesOpen] = useState(false);
@@ -200,11 +204,12 @@ function IconPickerPanel({
     onPick(emoji);
   };
   const pickIcon = (name: string) => onPick(lucideNoteIcon(name, color));
+  const tabs: Tab[] = emojiOnly ? ["emoji"] : ["emoji", "icon"];
 
   return (
     <>
       <div className="flex items-center gap-1 border-b px-2 pt-1">
-        {(["emoji", "icon"] as const).map((key) => (
+        {tabs.map((key) => (
           <button
             key={key}
             type="button"

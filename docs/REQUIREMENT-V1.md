@@ -104,6 +104,9 @@ users/
       settings
         fontFamily (sans | serif | mono, or a Google Font key — D68)
         fontSize (sm | md | lg)
+        customStatuses (optional list, at most 20: { id, label, group, tone, description? } — D92)
+        dividerDefault (optional map: the style for new dividers, same keys as a divider — D95)
+        dividerPresets (optional list, at most 12: { id, name, divider } — D95)
       vault (Secret pages — D72; never deleted)
         version (1)
         salt (base64, PBKDF2-SHA256)
@@ -114,14 +117,16 @@ users/
         updatedAt
     books/
       {bookId}/
+        publicId (optional 6-char `[a-z0-9]` short URL id, immutable once set — D93)
         name
         color (preset key or #rrggbb)
         icon
         order
         createdAt
         updatedAt
-    notes/
+    notes/ (at most 300 live pages per book, including sub-pages — D91)
       {noteId}/
+        publicId (optional 6-char `[a-z0-9]` short URL id, immutable once set — D93)
         bookId
         title
         icon (one emoji with any skin tone, `lucide:<name>:<color>` with a color key, or empty — D46, D87)
@@ -130,7 +135,7 @@ users/
         plainText
         tags
         status (optional: draft, planned, todo, in-progress, researching, in-review, on-hold, blocked, completed,
-                verified, archived; missing = none — D89)
+                verified, archived, or `custom:<id>`; missing = none — D89, D92)
         priority (optional: low, medium, high, urgent; missing = none — D89)
         isPinned
         isStarred (optional bool; in Starred — D88; missing = not starred)

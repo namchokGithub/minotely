@@ -13,18 +13,22 @@ Detailed features, settings and guide: `docs/FEATURES.md`. How to use each tool:
 
 - **Library → Books → Notes** — books with color (preset or custom) and icon, drag to reorder, live note count.
 - **Pages** — sub-pages up to 3 levels (tree in the Notes column, editable Page lines in the content), note icon
-  (emoji), tags with filter, pin, lock (read-only), sort (updated, created, A–Z, custom), move notes by drag and
-  drop, Trash with restore.
+  (emoji or icon, also shown as the browser tab icon), page properties (built-in and synced custom statuses,
+  priority), starred notes, tags with filter, pin, lock (read-only), sort (updated, created, A–Z, custom drag in
+  every view), recent pages, readable links (title + short id; Secret pages hidden), up to 300 pages per book, move
+  notes by drag and drop, Trash with restore.
 - **Notes column views** — List (with last-updated time), Gallery and Grid (2 columns) cards with cover and
   sub-page count; Page details (created, last updated, size, character count); Hide preview per note or for all.
 - **Editor** — inline WYSIWYG (Tiptap) with live Markdown shortcuts and a Raw Markdown toggle; headings, lists,
   checklists, quotes, callouts, GitHub alerts, hidden comments, contextual GFM tables (row/column drag-and-drop,
-  duplicate, column alignment, multi-cell selection), dividers, strikethrough, inline code, keyboard keys,
+  duplicate, column alignment, multi-cell selection), styled dividers (nine styles including Decorative and Labeled,
+  color, size, alignment, spacing; synced presets and a default style), strikethrough, inline code, keyboard keys,
   sub/superscript, text color, highlight, text font and alignment, links with an edit bar, hover tooltips; pasted
   Markdown becomes rich text.
 - **Blocks** — `/` block menu, `+` and `⠿` block controls (drag, duplicate, turn into, move to another note, copy
   link to block), multi-block selection (marquee, Shift/⌘+click, Esc) for group drag and group formatting, 2–4
-  columns side by side, floating toolbar on selections, `Format` and `Turn into` right-click submenus.
+  columns side by side, floating toolbar on selections, `Format`, `Turn into` and `Columns` right-click submenus,
+  copy and cut of selected blocks.
 - **Code blocks** — syntax highlighting, language menu, Highlight.js themes per block or device.
 - **Images** — block images and flowing inline images (`/ Inline image`, Block ↔ Inline toggle) by https link or
   upload (compressed to WebP, uploaded to Cloudinary, retry on failure, finishes after the note is closed);

@@ -12,6 +12,8 @@ import {
   renameNote,
   useAllNotes,
 } from "@/features/notes/api";
+import { useBooks } from "@/features/books/api";
+import { notePath, resolveNoteParam } from "@/lib/routes";
 import { NoteIconView } from "@/features/notes/note-icon-view";
 
 const RENAME_DELAY_MS = 600;
@@ -29,7 +31,7 @@ export function PageLinkView({ node, editor, getPos }: NodeViewProps) {
   const navigate = useNavigate();
   const { data: allNotes } = useAllNotes();
   const pageId = String(node.attrs.pageId ?? "");
-  const page = allNotes?.find((note) => note.id === pageId);
+  const page = resolveNoteParam(pageId, allNotes ?? []);
   const liveTitle = page?.title ?? String(node.attrs.title ?? "");
   const [draft, setDraft] = useState<string | null>(null);
   const [editing, setEditing] = useState(() => isPageLinkFocusPending(pageId));
@@ -100,8 +102,11 @@ export function PageLinkView({ node, editor, getPos }: NodeViewProps) {
       });
   };
 
+  const { data: books = [] } = useBooks();
   const open = () => {
-    if (page) navigate(`/books/${page.bookId}/notes/${page.id}`);
+    if (!page) return;
+    const book = books.find((b) => b.id === page.bookId);
+    navigate(notePath(book, page));
   };
 
   /** Puts the cursor in the block after this line, adding an empty one at the end. */

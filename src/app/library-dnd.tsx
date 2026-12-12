@@ -22,21 +22,42 @@ import {
 import { useUid } from "@/features/auth/auth-context";
 import { setBookOrder, useBooks } from "@/features/books/api";
 import { BookGlyph } from "@/features/books/book-glyph";
-import type { Book } from "@/features/books/types";
 import { bookDragId, type DragData } from "./dnd-ids";
-import { moveBranch, undoMoveBranch, useAllNotes } from "@/features/notes/api";
-import { descendantsOf } from "@/features/notes/tree";
+import {
+  moveBranch,
+  setNoteOrder,
+  undoMoveBranch,
+  useAllNotes,
+} from "@/features/notes/api";
+import { pulseNotesLayout } from "@/features/notes/layout-motion";
+import { sortNotes } from "@/features/notes/sort";
+import {
+  bookPageRoom,
+  bookPageRoomMessage,
+  descendantsOf,
+  effectiveParentId,
+} from "@/features/notes/tree";
+import { notePath } from "@/lib/routes";
 import { useRouteIds } from "./use-route-ids";
 
-// Notes drop onto the book under the pointer; books sort by the closest slot.
+// Notes drop onto a book (to move) or onto a sibling note in Sort: Custom (to reorder);
+// books sort by the closest slot.
 const collisionDetection: CollisionDetection = (args) => {
   const type = (args.active.data.current as DragData | undefined)?.type;
   const books = args.droppableContainers.filter(
     (c) => (c.data.current as DragData | undefined)?.type === "book",
   );
-  return type === "note"
-    ? pointerWithin({ ...args, droppableContainers: books })
-    : closestCenter({ ...args, droppableContainers: books });
+  if (type === "note") {
+    const bookHits = pointerWithin({ ...args, droppableContainers: books });
+    if (bookHits.length > 0) return bookHits;
+    const notes = args.droppableContainers.filter(
+      (c) =>
+        (c.data.current as DragData | undefined)?.type === "note" &&
+        c.id !== args.active.id,
+    );
+    return pointerWithin({ ...args, droppableContainers: notes });
+  }
+  return closestCenter({ ...args, droppableContainers: books });
 };
 
 /** Logs the error and shows it as a toast. */
@@ -50,7 +71,10 @@ function failed(message: string) {
 }
 
 /** New order for an item dropped between two neighbours: one write, no renumbering. */
-function orderBetween(previous?: Book, next?: Book): number {
+function orderBetween(
+  previous?: { order: number },
+  next?: { order: number },
+): number {
   if (previous && next) return (previous.order + next.order) / 2;
   if (previous) return previous.order + 1;
   if (next) return next.order - 1;
@@ -83,7 +107,61 @@ export function LibraryDnd({ children }: { children: ReactNode }) {
     setDragging(null);
     const from = active.data.current as DragData | undefined;
     const to = over?.data.current as DragData | undefined;
-    if (!from || to?.type !== "book") return;
+    if (!from || !to) return;
+
+    if (from.type === "note" && to.type === "note") {
+      const note = from.note;
+      const target = to.note;
+      if (
+        note.id === target.id ||
+        note.bookId !== target.bookId ||
+        note.isPinned !== target.isPinned
+      ) {
+        return;
+      }
+      const bookNotes = (allNotes ?? []).filter(
+        (n) => n.bookId === note.bookId,
+      );
+      const parentId = effectiveParentId(note.id, bookNotes);
+      if (effectiveParentId(target.id, bookNotes) !== parentId) return;
+      const siblings = sortNotes(
+        bookNotes.filter(
+          (n) =>
+            n.isPinned === note.isPinned &&
+            effectiveParentId(n.id, bookNotes) === parentId,
+        ),
+        "custom",
+      );
+      const oldIndex = siblings.findIndex((n) => n.id === note.id);
+      const newIndex = siblings.findIndex((n) => n.id === target.id);
+      if (oldIndex < 0 || newIndex < 0 || oldIndex === newIndex) return;
+      const reordered = arrayMove(siblings, oldIndex, newIndex);
+      const order = orderBetween(
+        reordered[newIndex - 1],
+        reordered[newIndex + 1],
+      );
+      const title = note.title.trim() || "Untitled";
+      const prevOrder = note.order;
+      pulseNotesLayout();
+      setNoteOrder(uid, note.id, order)
+        .then(() =>
+          toast.success(`Moved “${title}” to position ${newIndex + 1}`, {
+            action: {
+              label: "Undo",
+              onClick: () => {
+                pulseNotesLayout();
+                setNoteOrder(uid, note.id, prevOrder).catch(
+                  failed("Undo reorder"),
+                );
+              },
+            },
+          }),
+        )
+        .catch(failed(`Could not move “${title}”`));
+      return;
+    }
+
+    if (to.type !== "book") return;
 
     if (from.type === "note") {
       const note = from.note;
@@ -96,11 +174,16 @@ export function LibraryDnd({ children }: { children: ReactNode }) {
         note.id,
         ...descendantsOf(note.id, notesBefore).map((n) => n.id),
       ];
-      // The open note, when it is the moved note or one of its sub-pages.
-      const openInBranch = () => {
-        const id = window.location.pathname.match(/\/notes\/([^/]+)$/)?.[1];
-        return id && branch.includes(id) ? id : null;
-      };
+      const room = bookPageRoom(target.id, notesBefore);
+      if (branch.length > room) {
+        toast.error(bookPageRoomMessage(target.name, room));
+        return;
+      }
+      const openInBranch =
+        openNoteId && branch.includes(openNoteId)
+          ? (notesBefore.find((n) => n.id === openNoteId) ?? null)
+          : null;
+      const sourceBook = books.find((b) => b.id === note.bookId);
       moveBranch(uid, note, target.id, notesBefore)
         .then(() =>
           toast.success(`Moved “${title}” to “${target.name}”`, {
@@ -110,15 +193,15 @@ export function LibraryDnd({ children }: { children: ReactNode }) {
                 undoMoveBranch(uid, note, notesBefore).catch(
                   failed("Undo move"),
                 );
-                const open = openInBranch();
-                if (open) navigate(`/books/${note.bookId}/notes/${open}`);
+                if (openInBranch) {
+                  navigate(notePath(sourceBook ?? note.bookId, openInBranch));
+                }
               },
             },
           }),
         )
         .catch(failed(`Could not move “${title}”`));
-      if (openNoteId && branch.includes(openNoteId))
-        navigate(`/books/${target.id}/notes/${openNoteId}`);
+      if (openInBranch) navigate(notePath(target, openInBranch));
       return;
     }
 

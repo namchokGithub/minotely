@@ -1,6 +1,29 @@
-import { common, createLowlight } from "lowlight";
+import type { createLowlight } from "lowlight";
 
-const lowlight = createLowlight(common);
+type LowlightInstance = ReturnType<typeof createLowlight>;
+
+let lowlight: LowlightInstance | null = null;
+let grammarsPromise: Promise<boolean> | null = null;
+
+/**
+ * Loads `lowlight` and the 38 common Highlight.js grammars on demand (only when
+ * a note actually renders a code block), keeping ~250 KB out of the initial
+ * editor bundle on slow links. Resolves to `true` when newly loaded.
+ */
+export function ensureLowlightGrammars(): Promise<boolean> {
+  if (lowlight) return Promise.resolve(false);
+  grammarsPromise ??= import("lowlight")
+    .then(({ common, createLowlight: makeLowlight }) => {
+      lowlight = makeLowlight(common);
+      return true;
+    })
+    .catch((error: unknown) => {
+      grammarsPromise = null;
+      console.error("Loading code highlight grammars failed", error);
+      return false;
+    });
+  return grammarsPromise;
+}
 
 /** Names shown in the language menu; other registered languages show their key. */
 const LABELS: Record<string, string> = {
@@ -44,9 +67,8 @@ const LABELS: Record<string, string> = {
 };
 
 /** Every language in the menu, Plain text first, then by name. */
-export const CODE_LANGUAGES = lowlight
-  .listLanguages()
-  .map((value) => ({ value, label: LABELS[value] ?? value }))
+export const CODE_LANGUAGES = Object.entries(LABELS)
+  .map(([value, label]) => ({ value, label }))
   .sort((a, b) =>
     a.value === "plaintext"
       ? -1
@@ -55,13 +77,23 @@ export const CODE_LANGUAGES = lowlight
         : a.label.localeCompare(b.label),
   );
 
+const plainTree = (code: string) => ({
+  type: "root" as const,
+  children: [{ type: "text" as const, value: code }],
+});
+
 /**
- * Highlighting never guesses (D70): a block without a known language is plain
- * text, because guessing is slow and often wrong.
+ * Highlighting never guesses (D70): a block without a known language (or while
+ * grammars are still loading) renders as plain text without throwing.
  */
 export const noGuessLowlight = {
-  ...lowlight,
-  highlightAuto: (code: string) => lowlight.highlight("plaintext", code),
+  listLanguages: () => lowlight?.listLanguages() ?? [],
+  registered: (lang: string) => lowlight?.registered(lang) ?? false,
+  highlight: (lang: string, code: string) =>
+    lowlight?.registered(lang)
+      ? lowlight.highlight(lang, code)
+      : plainTree(code),
+  highlightAuto: (code: string) => plainTree(code),
 };
 
 /** Menu name of a language key, or the key itself (```mermaid, a `js` alias). */

@@ -21,7 +21,9 @@ import {
 } from "firebase/firestore";
 import { useMemo } from "react";
 import type { JSONContent } from "@tiptap/core";
+import { reportWriteError } from "@/lib/firestore-error";
 import { db } from "@/lib/firestore";
+import { generatePublicId, isValidPublicId } from "@/lib/slug";
 import { deleteDraft, deleteVersions } from "@/lib/db";
 import { toDate } from "@/lib/firestore-utils";
 import { useSnapshotQuery } from "@/lib/use-snapshot-query";
@@ -64,6 +66,7 @@ export function toNote(snap: QueryDocumentSnapshot): Note {
   const secret = toSealed(data.secret);
   return {
     id: snap.id,
+    publicId: isValidPublicId(data.publicId) ? data.publicId : undefined,
     bookId: data.bookId,
     // Notes created before D49, and top-level notes, have no `parentId`.
     parentId:
@@ -146,9 +149,11 @@ function newNoteData(
   bookId: string,
   fields?: Partial<NoteContentFields>,
   order = Date.now(),
+  takenPublicIds?: ReadonlySet<string>,
 ) {
   return {
     bookId,
+    publicId: generatePublicId(takenPublicIds),
     title: "",
     content: EMPTY_DOC,
     plainText: "",
@@ -178,7 +183,7 @@ export function createNote(
   setDoc(ref, {
     ...newNoteData(bookId, fields),
     ...(parentId ? { parentId } : {}),
-  }).catch((error) => console.error("Create note failed", error));
+  }).catch((error: unknown) => reportWriteError("Create note", error));
   return ref.id;
 }
 
@@ -193,6 +198,61 @@ export function createSubPage(uid: string, parent: Note) {
     parentId: parent.id,
   });
   return { id: ref.id, written };
+}
+
+/**
+ * Duplicates a sub-page as a new note document (new id) with the same content
+ * and appearance under `parentId`. Returns the new id right away and the write.
+ */
+export function duplicateSubPage(
+  uid: string,
+  source: Note | null,
+  fallbackBookId: string,
+  parentId: string,
+  fallbackTitle = "",
+) {
+  const ref = doc(notesCol(uid));
+  const bookId = source?.bookId ?? fallbackBookId;
+  const rawTitle = (source?.title ?? fallbackTitle).trim();
+  const title = rawTitle ? `${rawTitle} (copy)`.slice(0, 200) : "";
+  const written = setDoc(ref, {
+    ...newNoteData(bookId, {
+      title,
+      content: source?.content ?? EMPTY_DOC,
+      plainText: source?.plainText ?? "",
+    }),
+    parentId,
+    tags: source?.tags ?? [],
+    paperStyle: source?.paperStyle ?? "plain",
+    ...(source?.icon ? { icon: source.icon } : {}),
+    ...(source?.status ? { status: source.status } : {}),
+    ...(source?.priority ? { priority: source.priority } : {}),
+    ...(source?.background ? { background: source.background } : {}),
+    ...(source?.cover ? { cover: source.cover } : {}),
+    ...(source?.fontFamily ? { fontFamily: source.fontFamily } : {}),
+  });
+  return { id: ref.id, bookId, title, written };
+}
+
+/**
+ * Quietly assigns a short `publicId` to existing notes that do not have one
+ * yet (D93). Never touches `updatedAt`, so "Last updated" order is unchanged.
+ */
+export async function backfillNotePublicIds(uid: string, notes: Note[]) {
+  const missing = notes.filter((n) => !n.publicId);
+  if (missing.length === 0) return;
+  const taken = new Set(
+    notes.map((n) => n.publicId).filter((id): id is string => Boolean(id)),
+  );
+  for (let i = 0; i < missing.length; i += BATCH_LIMIT) {
+    const batch = writeBatch(db);
+    for (const note of missing.slice(i, i + BATCH_LIMIT)) {
+      const publicId = generatePublicId(taken);
+      taken.add(publicId);
+      batch.update(doc(notesCol(uid), note.id), { publicId });
+    }
+    await batch.commit();
+  }
 }
 
 /** Creates several notes and waits for Firestore, so failures reach the caller. */
@@ -534,6 +594,11 @@ export function restoreBranch(
       },
     })),
   );
+}
+
+/** Places a note at a new custom order position (drag-to-reorder in Sort: Custom). */
+export function setNoteOrder(uid: string, noteId: string, order: number) {
+  return updateDoc(doc(notesCol(uid), noteId), { order });
 }
 
 /** Swaps the custom order of two notes. */

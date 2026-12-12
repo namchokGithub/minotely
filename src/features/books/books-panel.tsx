@@ -22,6 +22,8 @@ import {
   Sun,
   Trash2,
 } from "lucide-react";
+import { reportWriteError } from "@/lib/firestore-error";
+import { bookPath } from "@/lib/routes";
 import { AppContextMenu } from "@/components/app-context-menu";
 import { contextKit, dropdownKit, type MenuKit } from "@/components/menu-kit";
 import { Button } from "@/components/ui/button";
@@ -48,6 +50,7 @@ import { shortcut } from "@/lib/shortcuts";
 import { useAuth, useUid } from "@/features/auth/auth-context";
 import { DataMenu } from "@/features/data/data-menu";
 import { useAllNotes } from "@/features/notes/api";
+import { RecentPagesMenu } from "@/features/notes/recent-pages-menu";
 import { useUiStore, type ThemePreference } from "@/stores/ui-store";
 import {
   createBook,
@@ -89,7 +92,12 @@ export function BooksPanel() {
 
   const handleCreate = (input: Parameters<typeof createBook>[1]) => {
     const order = Math.max(0, ...(books ?? []).map((b) => b.order)) + 1;
-    navigate(`/books/${createBook(uid, input, order)}`);
+    const taken = new Set(
+      (books ?? [])
+        .map((b) => b.publicId)
+        .filter((id): id is string => Boolean(id)),
+    );
+    navigate(`/books/${createBook(uid, input, order, taken)}`);
   };
 
   const logo = (
@@ -194,7 +202,8 @@ export function BooksPanel() {
           )}
         </nav>
 
-        <div className="px-2 pb-2">
+        <div className="space-y-0.5 px-2 pb-2">
+          <RecentPagesMenu />
           <NavLink
             to="/trash"
             className={({ isActive }) =>
@@ -281,7 +290,7 @@ function BookRailLinks({
           return (
             <NavLink
               key={book.id}
-              to={`/books/${book.id}`}
+              to={bookPath(book)}
               title={name}
               aria-label={`${name}, ${count} ${count === 1 ? "note" : "notes"}`}
               className={railLinkClass}
@@ -296,7 +305,8 @@ function BookRailLinks({
           );
         })}
       </nav>
-      <div className="shrink-0 pb-2">
+      <div className="shrink-0 space-y-0.5 pb-2">
+        <RecentPagesMenu compact side="right" />
         <NavLink
           to="/trash"
           title="Trash"
@@ -397,8 +407,8 @@ function BookItem({ book, previous, next, noteCount }: BookItemProps) {
 
   const handleDelete = () => {
     if (activeBookId === book.id) navigate("/");
-    deleteBook(uid, book.id).catch((error) =>
-      console.error("Delete book failed", error),
+    deleteBook(uid, book.id).catch((error: unknown) =>
+      reportWriteError("Delete book", error),
     );
   };
 
@@ -415,8 +425,8 @@ function BookItem({ book, previous, next, noteCount }: BookItemProps) {
           allowAction("reorder", TOGGLE_GAP_MS) &&
           withBooksLayout(
             () =>
-              void swapBookOrder(uid, book, previous).catch((error) =>
-                console.error("Reorder failed", error),
+              void swapBookOrder(uid, book, previous).catch((error: unknown) =>
+                reportWriteError("Reorder book", error),
               ),
           )
         }
@@ -430,8 +440,8 @@ function BookItem({ book, previous, next, noteCount }: BookItemProps) {
           allowAction("reorder", TOGGLE_GAP_MS) &&
           withBooksLayout(
             () =>
-              void swapBookOrder(uid, book, next, "down").catch((error) =>
-                console.error("Reorder failed", error),
+              void swapBookOrder(uid, book, next, "down").catch(
+                (error: unknown) => reportWriteError("Reorder book", error),
               ),
           )
         }
@@ -463,7 +473,7 @@ function BookItem({ book, previous, next, noteCount }: BookItemProps) {
         )}
       >
         <NavLink
-          to={`/books/${book.id}`}
+          to={bookPath(book)}
           // Drag from the row; keyboard and screen-reader users reorder from the ⋯ menu.
           {...listeners}
           className={({ isActive }) =>
@@ -511,8 +521,8 @@ function BookItem({ book, previous, next, noteCount }: BookItemProps) {
           onOpenChange={setEditOpen}
           book={book}
           onSubmit={(input) =>
-            updateBook(uid, book.id, input).catch((error) =>
-              console.error("Update book failed", error),
+            updateBook(uid, book.id, input).catch((error: unknown) =>
+              reportWriteError("Update book", error),
             )
           }
         />

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { isPermissionDenied, reportWriteError } from "@/lib/firestore-error";
 import { deleteDraft, putDraft } from "@/lib/db";
 import { NoteConflictError, saveNoteContent } from "@/features/notes/api";
 import type { NoteContentFields } from "@/features/notes/types";
@@ -192,6 +193,9 @@ export function useAutoSave(
         if (!navigator.onLine) {
           setLiveStatus("offline");
           return;
+        }
+        if (isPermissionDenied(error)) {
+          reportWriteError("Save note", error);
         }
         setLiveStatus("error");
         if (!disposed) schedule(RETRY_DELAY_MS);

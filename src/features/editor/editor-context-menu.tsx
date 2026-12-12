@@ -43,6 +43,7 @@ import { shortcut } from "@/lib/shortcuts";
 import {
   applyMarkToSelectedBlocks,
   blocksHaveMark,
+  focusEditorKeepingBlockSelection,
   getSelectedBlockPositions,
   turnSelectedBlocksInto,
 } from "./block-selection";
@@ -97,15 +98,24 @@ export function EditorContextItems({
   onExportText: () => void;
 }) {
   const editable = editor.isEditable;
-  const { empty } = editor.state.selection;
-  // Cut and Copy use the editor's DOM selection and its own clipboard
-  // behavior: plain text plus formatting, like Ctrl/⌘+X and Ctrl/⌘+C (D52).
+  const selectedPositions = getSelectedBlockPositions(editor.state);
+  const empty = editor.state.selection.empty && selectedPositions.length === 0;
+  // Cut and Copy use the editor's DOM selection (or selected blocks via
+  // BlockSelection's copy/cut handlers): plain text plus formatting (D52).
   const cut = () => {
-    editor.commands.focus();
+    if (selectedPositions.length > 0) {
+      focusEditorKeepingBlockSelection(editor.view);
+    } else {
+      editor.commands.focus();
+    }
     document.execCommand("cut");
   };
   const copy = () => {
-    editor.commands.focus();
+    if (selectedPositions.length > 0) {
+      focusEditorKeepingBlockSelection(editor.view);
+    } else {
+      editor.commands.focus();
+    }
     document.execCommand("copy");
   };
   /** Plain text as is, or parsed as Markdown (D41). */
@@ -121,7 +131,6 @@ export function EditorContextItems({
     }
   };
   const chain = () => editor.chain().focus();
-  const selectedPositions = getSelectedBlockPositions(editor.state);
   const hasBlocks = () => getSelectedBlockPositions(editor.state).length > 0;
   const columnsTarget = editable
     ? resolveColumnsTarget(editor.state, selectedPositions)
