@@ -291,7 +291,7 @@ Things only the owner runs; agents never do these.
 - **Security Rules:** `firebase deploy --only firestore:rules` after any `firestore.rules` change (1.6.0 needs it
   for custom statuses, readable URLs and divider presets / default).
 - **App:** push `develop` to `production`; `.github/workflows/deploy-production.yml` deploys Hosting.
-- **Image cleanup:** `.github/workflows/image-cleanup.yml`, daily at 03:00 UTC or Run workflow by hand.
+- **Image cleanup:** `.github/workflows/image-cleanup.yml`, daily (around 03:00 UTC, GitHub may delay it) or Run workflow by hand.
   - Report only until the repository variable `CLEANUP_DELETE` is `true`.
   - A manual run deletes only when `CLEANUP_DELETE` is `true` **and** "Delete files" is ticked.
   - Logs: Actions → Image cleanup → a run → job `cleanup`.

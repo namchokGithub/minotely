@@ -993,7 +993,7 @@ and importing it elsewhere would mean nothing. A note's image URLs are in its co
 ## D78 — Cleanup of unused uploaded images (2026-12-05)
 
 Deleting from Cloudinary needs the API secret, and Cloud Functions need the Blaze plan, so a GitHub Actions
-workflow (`.github/workflows/image-cleanup.yml`, daily at 03:00 UTC, or by hand) runs
+workflow (`.github/workflows/image-cleanup.yml`, daily (around 03:00 UTC, GitHub may delay it), or by hand) runs
 `scripts/cleanup-images.mjs` with the Firebase Admin SDK (`firebase-admin`, a dev dependency, never in the app
 bundle) and the Cloudinary Admin API.
 
