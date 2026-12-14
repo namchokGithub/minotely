@@ -15,6 +15,8 @@ import {
   ArrowRightLeft,
   ArrowUpToLine,
   Check,
+  ChevronsDownUp,
+  ChevronsUpDown,
   Columns2,
   Copy,
   GripVertical,
@@ -85,6 +87,7 @@ import {
 import { parseContent } from "./extensions";
 import { IMAGE_ALIGNS } from "./image";
 import { withoutUploads } from "./image-upload";
+import { foldKeyOf, isFolded, toggleFold } from "./list-fold";
 import { cssZoom } from "./page-zoom";
 import { NoteIconView } from "@/features/notes/note-icon-view";
 
@@ -189,6 +192,8 @@ const HANDLE_WIDTH = 24;
 const CONTROLS_WIDTH = 48;
 /** Room for a bullet or number, so the controls sit left of the list marker. */
 const MARKER_WIDTH = 24;
+/** Room for the fold chevron of a list line with nested lines (D97). */
+const FOLD_WIDTH = 20;
 
 const MARQUEE_IGNORE =
   'button, input, textarea, select, a, [role="menu"], [role="dialog"], [data-block-controls], [data-block-selection-bar], [data-table-controls], [data-floating-toolbar], [data-radix-popper-content-wrapper], .note-title-row';
@@ -290,7 +295,9 @@ export function BlockControls({
       let found: Hovered | null = null;
       if (hit) {
         const rect = hit.dom.getBoundingClientRect();
-        const marker = hit.node.type.name === "listItem" ? MARKER_WIDTH : 0;
+        const marker =
+          (hit.node.type.name === "listItem" ? MARKER_WIDTH : 0) +
+          (foldKeyOf(hit.node) ? FOLD_WIDTH : 0);
         const inColumn = hit.column !== null;
         const width = inColumn ? HANDLE_WIDTH : CONTROLS_WIDTH;
         found = {
@@ -1161,6 +1168,10 @@ function BlockActionMenu({
     toast.success(`Moved to “${note.title.trim() || "Untitled"}”`);
   };
 
+  // A list line with nested lines folds (D97); a view state, never saved.
+  const foldKey = foldKeyOf(node);
+  const folded = foldKey !== null && isFolded(editor.state, foldKey);
+
   const copyLink = async () => {
     // List lines have no id of their own; their first paragraph has one.
     const id: unknown = isListItem(node)
@@ -1399,6 +1410,20 @@ function BlockActionMenu({
           }}
         >
           <SlidersHorizontal /> Divider style
+        </DropdownMenuItem>
+      )}
+      {foldKey && (
+        <DropdownMenuItem
+          onSelect={() => {
+            const tr = toggleFold(editor.state, foldKey);
+            if (tr) editor.view.dispatch(tr);
+          }}
+        >
+          {folded ? <ChevronsUpDown /> : <ChevronsDownUp />}
+          {folded ? "Expand" : "Collapse"}
+          <DropdownMenuShortcut>
+            {shortcut(folded ? "Mod+Alt+]" : "Mod+Alt+[").label}
+          </DropdownMenuShortcut>
         </DropdownMenuItem>
       )}
       <DropdownMenuItem onSelect={() => void copyLink()}>

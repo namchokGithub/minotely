@@ -148,6 +148,12 @@ export const GUIDE: GuideSection[] = [
         desktop: true,
       },
       {
+        title: "Fold a list line",
+        detail:
+          "A bulleted, numbered or checklist line with nested lines folds with the chevron on its left, ⠿ → Collapse / Expand, or right-click → Collapse all lists / Expand all lists. A folded line shows how many lines it hides; Find or the cursor opens them again. This device only: the note itself does not change.",
+        keys: ["Mod+Alt+[", "Mod+Alt+]"],
+      },
+      {
         title: "Columns",
         detail:
           "/ 2, 3 or 4 columns, right-click → Columns, or drag a block by ⠿ to the left or right edge of another. Blocks in a column have their own ⠿. Backspace at the start of a column joins it to the one before. Columns stack on phones.",
@@ -482,6 +488,16 @@ export const GUIDE: GuideSection[] = [
       { title: "Paste as plain text", detail: "", keys: ["Mod+Shift+V"] },
       { title: "Copy as Markdown", detail: "", keys: ["Mod+Alt+Shift+C"] },
       { title: "Indent / outdent", detail: "", keys: ["Tab", "Shift+Tab"] },
+      {
+        title: "Fold / unfold list line",
+        detail: "",
+        keys: ["Mod+Alt+[", "Mod+Alt+]"],
+      },
+      {
+        title: "Collapse / expand all lists",
+        detail: "",
+        keys: ["Mod+Alt+Shift+[", "Mod+Alt+Shift+]"],
+      },
       { title: "Accept suggestion", detail: "", keys: ["Tab"] },
     ],
   },

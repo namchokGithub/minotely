@@ -153,6 +153,7 @@ import { SlashCommand, SlashMenuStore, type SlashItem } from "./slash-command";
 import { SlashMenu } from "./slash-menu";
 import { NoteProperties } from "./note-properties";
 import { editorExtensions, parseContent } from "./extensions";
+import { foldStorageKey, ListFold, revealBlock } from "./list-fold";
 import {
   useAutoSave,
   waitForNoteFlush,
@@ -516,6 +517,8 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
       BlockDragDrop,
       GhostSuggest,
       FindReplace,
+      // Folded list items, this note on this device (D97); never saved.
+      ListFold.configure({ storageKey: foldStorageKey(uid, note.id) }),
     ],
     content: parseContent(initial.content),
     editable: !note.isLocked,
@@ -952,6 +955,9 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   useEffect(() => {
     const id = window.location.hash.match(/^#block-([\w-]+)$/)?.[1];
     if (!id) return;
+    // A block inside a folded list item is shown first (D97).
+    const reveal = revealBlock(editor.state, id);
+    if (reveal) editor.view.dispatch(reveal);
     const target = editor.view.dom.querySelector(
       `[data-id="${CSS.escape(id)}"]`,
     );

@@ -456,6 +456,57 @@ body {
   .minotely-editor ul[data-type="taskList"] ul[data-type="taskList"] {
     @apply mt-1 pl-1;
   }
+  /*
+   * Folding list items (D97): a chevron in the gutter left of the bullet,
+   * number or checkbox (absolute, so text never moves). Shown on hover of the
+   * item, always when folded and on touch screens. Folded items hide their
+   * nested lists and show how many lines are hidden after the first line.
+   */
+  .minotely-editor li.list-foldable {
+    position: relative;
+  }
+  .minotely-editor .list-fold-toggle {
+    --fold-top: 0.125rem;
+    @apply absolute grid size-4.5 cursor-pointer place-items-center rounded-sm text-muted-foreground opacity-0 select-none hover:bg-accent hover:text-foreground;
+    left: -2.5rem;
+    top: calc(var(--fold-top) + (1lh - 1.125rem) / 2);
+    transition:
+      opacity var(--motion-fast) var(--ease-calm) 150ms,
+      color var(--motion-fast) var(--ease-calm),
+      background-color var(--motion-fast) var(--ease-calm);
+  }
+  .minotely-editor ul[data-type="taskList"] > li > div > .list-fold-toggle {
+    left: -1.25rem;
+  }
+  .minotely-editor .list-fold-toggle svg {
+    @apply size-3.5;
+    rotate: 90deg;
+    transition: rotate var(--motion-base) var(--ease-spring);
+  }
+  .minotely-editor li.list-foldable:hover > .list-fold-toggle,
+  .minotely-editor li.list-foldable:hover > div > .list-fold-toggle,
+  .minotely-editor li.is-folded > .list-fold-toggle,
+  .minotely-editor li.is-folded > div > .list-fold-toggle {
+    opacity: 1;
+    transition-delay: 0s;
+  }
+  .minotely-editor li.is-folded > .list-fold-toggle svg,
+  .minotely-editor li.is-folded > div > .list-fold-toggle svg {
+    rotate: 0deg;
+  }
+  @media (pointer: coarse) {
+    .minotely-editor .list-fold-toggle {
+      opacity: 1;
+    }
+  }
+  .minotely-editor li.is-folded > :is(ul, ol),
+  .minotely-editor ul[data-type="taskList"] > li.is-folded > div > :is(ul, ol) {
+    display: none;
+  }
+  .minotely-editor li.is-folded p[data-fold-count]::after {
+    @apply ml-2 inline-block rounded-full bg-muted px-1.5 align-[0.1em] text-[0.75em] leading-normal font-medium text-muted-foreground;
+    content: attr(data-fold-count);
+  }
   .minotely-editor code {
     @apply rounded bg-muted px-1 py-0.5 font-mono text-[0.875em];
   }
@@ -1136,6 +1187,10 @@ body {
 }
 .paper-lined .minotely-editor ul[data-type="taskList"] li > label {
   margin-top: calc((var(--paper-row) - 1rem) / 2);
+}
+/* List paragraphs have no margin here, so the fold chevron centers on the row (D97). */
+.paper-lined .minotely-editor .list-fold-toggle {
+  --fold-top: 0rem;
 }
 /* Inline code is smaller and monospace; without this its box makes the row 1px taller. */
 .paper-lined .minotely-editor :not(pre) > code {

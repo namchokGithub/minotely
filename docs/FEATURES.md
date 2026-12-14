@@ -51,6 +51,10 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
   menu buttons.
 - Blocks: `/` menu, `+` to add, `⠿` to drag or open actions (duplicate, delete, turn into, move to another note,
   copy link to block, side by side, unwrap columns); selected blocks copy and cut with Mod+C / Mod+X.
+- Fold list lines: a bulleted, numbered or checklist line with nested lines folds with its chevron, `⠿` →
+  Collapse / Expand, the right-click menu (Collapse all lists / Expand all lists) or Mod+Alt+[ / Mod+Alt+]; a
+  folded line shows how many lines it hides. Folding is a view only (this device, never saved or synced);
+  hidden lines open when Find, the caret or a block link reaches them.
 - Typing while scrolled away brings the caret back into view.
 - Multi-block selection: marquee drag from the background or page gutter, `Shift+Click` / `Cmd/Ctrl+Click` on `⠿`,
   or `Esc` from a multi-block text selection — drag the whole group, format text across all selected blocks
@@ -162,6 +166,7 @@ Where each setting is and whether it follows you to other devices.
 | Spell check on/off, personal words           | Editor right-click                                 |
 | Suggestions on/off, Suggestion data          | Editor right-click; Data menu; Settings            |
 | Column widths, collapsed rails, Guide corner | Drag and click in the layout                       |
+| Folded list lines (per note)                 | Chevron beside a list line; `⠿` menu; right-click  |
 | Version history                              | History button in the note header                  |
 | Recent pages                                 | Clock button next to Trash in the Library          |
 
@@ -211,6 +216,9 @@ version.
   `Mod+Click` toggles individual blocks. Dragging from the background or page gutter draws a marquee box to select
   multiple blocks (or press `Esc` from a multi-block text selection) to move, format, Turn into, duplicate, move to
   another note, or delete as a group.
+- Fold a list line: the chevron left of a bulleted, numbered or checklist line with nested lines (shown on hover,
+  always when folded and on touch screens), `⠿` → Collapse / Expand, or right-click → Collapse all lists / Expand
+  all lists. A folded line shows how many lines it hides. This device only; the note does not change.
 - Columns: `/` 2, 3 or 4 columns, right-click → Columns, or drag a block by `⠿` to the left or right edge of another. Backspace at the
   start of a column joins it to the one before.
 - Divider: type `---` or `/` Divider (it gets your default style, if set). Click a divider, or `⠿` → Divider
@@ -263,24 +271,26 @@ version.
 
 ### Keyboard shortcuts
 
-| Action                    | Keys                  |
-| ------------------------- | --------------------- |
-| Bold / Italic / Underline | Mod+B / Mod+I / Mod+U |
-| Strikethrough             | Mod+Shift+S           |
-| Inline code               | Mod+E                 |
-| Highlight                 | Mod+Shift+H           |
-| Keyboard key              | Mod+Shift+K           |
-| Superscript / Subscript   | Mod+. / Mod+,         |
-| Checklist                 | Mod+Shift+9           |
-| Code block                | Mod+Alt+C             |
-| Link                      | Mod+K (in the editor) |
-| Search all notes          | Mod+K                 |
-| Find and replace          | Mod+F                 |
-| Sync now                  | Mod+S                 |
-| Paste as plain text       | Mod+Shift+V           |
-| Copy as Markdown          | Mod+Alt+Shift+C       |
-| Indent / outdent          | Tab / Shift+Tab       |
-| Accept suggestion         | Tab                   |
+| Action                      | Keys                              |
+| --------------------------- | --------------------------------- |
+| Bold / Italic / Underline   | Mod+B / Mod+I / Mod+U             |
+| Strikethrough               | Mod+Shift+S                       |
+| Inline code                 | Mod+E                             |
+| Highlight                   | Mod+Shift+H                       |
+| Keyboard key                | Mod+Shift+K                       |
+| Superscript / Subscript     | Mod+. / Mod+,                     |
+| Checklist                   | Mod+Shift+9                       |
+| Code block                  | Mod+Alt+C                         |
+| Link                        | Mod+K (in the editor)             |
+| Search all notes            | Mod+K                             |
+| Find and replace            | Mod+F                             |
+| Sync now                    | Mod+S                             |
+| Paste as plain text         | Mod+Shift+V                       |
+| Copy as Markdown            | Mod+Alt+Shift+C                   |
+| Indent / outdent            | Tab / Shift+Tab                   |
+| Fold / unfold list line     | Mod+Alt+[ / Mod+Alt+]             |
+| Collapse / expand all lists | Mod+Alt+Shift+[ / Mod+Alt+Shift+] |
+| Accept suggestion           | Tab                               |
 
 ---
 
