@@ -1,4 +1,5 @@
 import { useEditorState, type Editor } from "@tiptap/react";
+import { editorFocusScope } from "./bubble-focus";
 import { BubbleMenu } from "@tiptap/react/menus";
 import { NodeSelection } from "@tiptap/pm/state";
 import {
@@ -111,12 +112,13 @@ export function ImageToolbar({ editor }: { editor: Editor }) {
         // Nothing to do while an upload runs; a failed one offers Retry.
         return (
           e.isEditable &&
+          editorFocusScope(e.view) &&
           image !== null &&
           (image.attrs.uploadId == null || failedUploadId(image) !== null)
         );
       }}
       options={{ placement: "top", offset: 8, flip: true }}
-      className="motion-pop z-40 flex origin-bottom gap-0.5 rounded-lg border bg-popover p-0.5 shadow-md"
+      className="editor-bubble motion-pop z-40 flex origin-bottom gap-0.5 rounded-lg border bg-popover p-0.5 shadow-md"
     >
       {failedId && (
         <Button

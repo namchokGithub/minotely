@@ -1,5 +1,6 @@
 import { useState, type KeyboardEvent } from "react";
 import { getMarkRange, useEditorState, type Editor } from "@tiptap/react";
+import { editorFocusScope } from "./bubble-focus";
 import { BubbleMenu } from "@tiptap/react/menus";
 import { CellSelection } from "@tiptap/pm/tables";
 import { ExternalLink, Palette, Trash2 } from "lucide-react";
@@ -57,6 +58,7 @@ export function LinkBubble({ editor }: { editor: Editor }) {
       pluginKey="linkBubble"
       shouldShow={({ editor: e, state }) =>
         e.isEditable &&
+        editorFocusScope(e.view) &&
         e.isActive("link") &&
         !(state.selection instanceof CellSelection) &&
         getSelectedBlockPositions(state).length === 0
@@ -68,7 +70,7 @@ export function LinkBubble({ editor }: { editor: Editor }) {
         flip: true,
         shift: { padding: 8 },
       }}
-      className="motion-pop z-40 origin-bottom"
+      className="editor-bubble motion-pop z-40 origin-bottom"
     >
       {/* Keep BubbleMenu open when clicking the Link color dropdown trigger
           (DropdownMenuTrigger cancels pointerdown so no native mousedown fires;

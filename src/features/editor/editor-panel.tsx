@@ -154,6 +154,7 @@ import { SlashMenu } from "./slash-menu";
 import { NoteProperties } from "./note-properties";
 import { editorExtensions, parseContent } from "./extensions";
 import { foldStorageKey, ListFold, revealBlock } from "./list-fold";
+import { hideMenusOnBlur } from "./bubble-focus";
 import {
   useAutoSave,
   waitForNoteFlush,
@@ -952,6 +953,8 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   };
 
   // A link to a block (`#block-<id>`, D48): scroll to it and flash it once.
+  // Floating menus never stay up once focus leaves the editor.
+  useEffect(() => hideMenusOnBlur(editor), [editor]);
   useEffect(() => {
     const id = window.location.hash.match(/^#block-([\w-]+)$/)?.[1];
     if (!id) return;

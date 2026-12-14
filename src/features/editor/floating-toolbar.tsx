@@ -1,4 +1,5 @@
 import type { Editor } from "@tiptap/react";
+import { editorFocusScope } from "./bubble-focus";
 import { BubbleMenu } from "@tiptap/react/menus";
 import { NodeSelection } from "@tiptap/pm/state";
 import { CellSelection } from "@tiptap/pm/tables";
@@ -18,6 +19,7 @@ export function FloatingToolbar({ editor }: { editor: Editor }) {
       pluginKey="floatingToolbar"
       shouldShow={({ editor: e, state }) =>
         e.isEditable &&
+        editorFocusScope(e.view) &&
         !state.selection.empty &&
         !(state.selection instanceof NodeSelection) &&
         !(state.selection instanceof CellSelection) &&
@@ -31,7 +33,7 @@ export function FloatingToolbar({ editor }: { editor: Editor }) {
         flip: true,
         shift: { padding: 8 },
       }}
-      className="motion-pop z-40 origin-bottom rounded-lg border bg-popover p-0.5 shadow-md"
+      className="editor-bubble motion-pop z-40 origin-bottom rounded-lg border bg-popover p-0.5 shadow-md"
     >
       {/* A dropdown trigger (Text color, Highlight, Text alignment) cancels
           pointerdown, so the browser sends no mousedown, and the BubbleMenu
