@@ -148,9 +148,9 @@ export const GUIDE: GuideSection[] = [
         desktop: true,
       },
       {
-        title: "Fold a list line",
+        title: "Fold a list line or code block",
         detail:
-          "A bulleted, numbered or checklist line with nested lines folds with the chevron on its left, ⠿ → Collapse / Expand, or right-click → Collapse all lists / Expand all lists. A folded line shows how many lines it hides; Find or the cursor opens them again. This device only: the note itself does not change.",
+          "A bulleted, numbered or checklist line with nested lines folds with the chevron on its left; a code block of more than three lines, with the chevron at its top right, and then shows its first three lines. Also ⠿ → Collapse / Expand, or right-click → Collapse all / Expand all. A folded line or block shows how many lines it hides; Find or the cursor opens them again. This device only: the note itself does not change.",
         keys: ["Mod+Alt+[", "Mod+Alt+]"],
       },
       {
@@ -489,12 +489,12 @@ export const GUIDE: GuideSection[] = [
       { title: "Copy as Markdown", detail: "", keys: ["Mod+Alt+Shift+C"] },
       { title: "Indent / outdent", detail: "", keys: ["Tab", "Shift+Tab"] },
       {
-        title: "Fold / unfold list line",
+        title: "Fold / unfold line or block",
         detail: "",
         keys: ["Mod+Alt+[", "Mod+Alt+]"],
       },
       {
-        title: "Collapse / expand all lists",
+        title: "Collapse / expand all",
         detail: "",
         keys: ["Mod+Alt+Shift+[", "Mod+Alt+Shift+]"],
       },

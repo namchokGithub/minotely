@@ -11,21 +11,28 @@ import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import { DURATION, EASE_CALM, prefersReducedMotion } from "@/lib/motion";
 
 /**
- * Folding list items (D97): a view state only. The folded set never changes
- * the document, so folding is not saved, synced, versioned or undone. A list
- * item can fold when it has a nested list; its key is its first paragraph's
- * block id (D48), since list items have no id of their own.
+ * Folding list items and code blocks (D97): a view state only. The folded set
+ * never changes the document, so folding is not saved, synced, versioned or
+ * undone. A list item can fold when it has a nested list; its key is its first
+ * paragraph's block id (D48), since list items have no id of their own. A code
+ * block can fold when it has more than `PREVIEW_LINES` lines; its key is its
+ * own block id.
  */
 
 const LIST_TYPES = new Set(["bulletList", "orderedList", "taskList"]);
 const ITEM_TYPES = new Set(["listItem", "taskItem"]);
+const CODE_TYPE = "codeBlock";
+/** A folded code block still shows this many lines. */
+const PREVIEW_LINES = 3;
 /** At most this many folded items are remembered per note. */
 const MAX_FOLDS = 500;
 
 type FoldItem = {
-  /** Position before the list item. */
+  /** A list item hides its nested lists; a code block, its lines after the preview. */
+  kind: "list" | "code";
+  /** Position before the list item or code block. */
   pos: number;
-  /** List items hidden when it is folded (all depths). */
+  /** List items (all depths) or code lines hidden when it is folded. */
   hidden: number;
 };
 
@@ -46,11 +53,51 @@ export const listFoldKey = new PluginKey<FoldState>("listFold");
 export const foldStorageKey = (uid: string, noteId: string) =>
   `minotely:folds:${uid}:${noteId}`;
 
-/** The fold key of a list item with a nested list; null for anything else. */
+function idOf(node: PMNode | null | undefined): string | null {
+  const id: unknown = node?.attrs.id;
+  return typeof id === "string" && id ? id : null;
+}
+
+/** Lines in a code block: one more than its line breaks. */
+function codeLines(node: PMNode) {
+  let lines = 1;
+  node.forEach((child) => {
+    const text = child.text ?? "";
+    for (let i = text.indexOf("\n"); i >= 0; i = text.indexOf("\n", i + 1)) {
+      lines++;
+    }
+  });
+  return lines;
+}
+
+/** Offset in a code block of the line break after the preview; -1 when none. */
+function previewEnd(node: PMNode) {
+  let breaks = 0;
+  let end = -1;
+  let offset = 0;
+  node.forEach((child) => {
+    const text = child.text ?? "";
+    let i = text.indexOf("\n");
+    while (end < 0 && i >= 0) {
+      if (++breaks === PREVIEW_LINES) end = offset + i;
+      i = text.indexOf("\n", i + 1);
+    }
+    offset += child.nodeSize;
+  });
+  return end;
+}
+
+/**
+ * The fold key of a list item with a nested list or of a code block with
+ * hidden lines; null for anything else.
+ */
 export function foldKeyOf(node: PMNode): string | null {
+  if (node.type.name === CODE_TYPE) {
+    return codeLines(node) > PREVIEW_LINES ? idOf(node) : null;
+  }
   if (!ITEM_TYPES.has(node.type.name)) return null;
-  const id: unknown = node.firstChild?.attrs.id;
-  if (typeof id !== "string" || !id) return null;
+  const id = idOf(node.firstChild);
+  if (!id) return null;
   let nested = false;
   node.forEach((child) => {
     if (LIST_TYPES.has(child.type.name)) nested = true;
@@ -60,6 +107,14 @@ export function foldKeyOf(node: PMNode): string | null {
 
 export function isFolded(state: EditorState, key: string) {
   return listFoldKey.getState(state)?.folded.has(key) ?? false;
+}
+
+/** A code block's fold state for its view; null when it cannot fold. */
+export function foldInfo(state: EditorState, key: string) {
+  const fold = listFoldKey.getState(state);
+  const item = fold?.items.get(key);
+  if (!fold || !item) return null;
+  return { folded: fold.folded.has(key), hidden: item.hidden };
 }
 
 /** How many items can fold, and how many are folded. */
@@ -80,6 +135,14 @@ function countItems(node: PMNode) {
 function collectItems(doc: PMNode): Map<string, FoldItem> {
   const items = new Map<string, FoldItem>();
   doc.descendants((node, pos) => {
+    if (node.type.name === CODE_TYPE) {
+      const key = idOf(node);
+      const hidden = codeLines(node) - PREVIEW_LINES;
+      if (key && hidden > 0 && !items.has(key)) {
+        items.set(key, { kind: "code", pos, hidden });
+      }
+      return false;
+    }
     if (node.isTextblock) return false;
     const key = foldKeyOf(node);
     if (key && !items.has(key)) {
@@ -88,6 +151,7 @@ function collectItems(doc: PMNode): Map<string, FoldItem> {
         if (LIST_TYPES.has(child.type.name)) hidden += countItems(child);
       });
       items.set(key, {
+        kind: "list",
         pos,
         hidden,
       });
@@ -108,21 +172,34 @@ function onlyKnown(
   return new Set([...folded].filter((key) => items.has(key)));
 }
 
-/** Depths of folded items whose hidden lists contain `$pos`, outermost first. */
-function hiddenBy($pos: ResolvedPos, folded: ReadonlySet<string>) {
-  const depths: number[] = [];
-  if (folded.size === 0) return depths;
+/**
+ * Folded items that hide `$pos`, outermost first, each with `end`: the end of
+ * its visible part (the folded list line, or the code preview's last line).
+ */
+function hidersOf($pos: ResolvedPos, folded: ReadonlySet<string>) {
+  const hiders: { key: string; end: number }[] = [];
+  if (folded.size === 0) return hiders;
   for (let depth = 1; depth < $pos.depth; depth++) {
-    const key = foldKeyOf($pos.node(depth));
+    const node = $pos.node(depth);
+    const key = foldKeyOf(node);
     if (
       key &&
       folded.has(key) &&
       LIST_TYPES.has($pos.node(depth + 1).type.name)
     ) {
-      depths.push(depth);
+      const line = node.firstChild?.content.size ?? 0;
+      hiders.push({ key, end: $pos.start(depth) + 1 + line });
     }
   }
-  return depths;
+  const code = $pos.parent;
+  const key = code.type.name === CODE_TYPE ? idOf(code) : null;
+  if (key && folded.has(key)) {
+    const end = previewEnd(code);
+    if (end >= 0 && $pos.parentOffset > end) {
+      hiders.push({ key, end: $pos.start() + end });
+    }
+  }
+  return hiders;
 }
 
 /**
@@ -137,13 +214,8 @@ function foldTransaction(
   const meta: FoldMeta = { folded, reveal };
   const tr = state.tr.setMeta(listFoldKey, meta).setMeta("addToHistory", false);
   const { $from, $to } = state.selection;
-  const $pos = hiddenBy($from, folded).length ? $from : $to;
-  const [depth] = hiddenBy($pos, folded);
-  if (depth !== undefined) {
-    const paragraph = $pos.node(depth).firstChild;
-    const end = $pos.start(depth) + 1 + (paragraph?.content.size ?? 0);
-    tr.setSelection(TextSelection.create(state.doc, end));
-  }
+  const [hider] = [...hidersOf($from, folded), ...hidersOf($to, folded)];
+  if (hider) tr.setSelection(TextSelection.create(state.doc, hider.end));
   return tr;
 }
 
@@ -220,10 +292,7 @@ function unhide(state: EditorState, positions: ResolvedPos[]) {
   if (!fold) return null;
   const open = new Set<string>();
   for (const $pos of positions) {
-    for (const depth of hiddenBy($pos, fold.folded)) {
-      const key = foldKeyOf($pos.node(depth));
-      if (key) open.add(key);
-    }
+    for (const { key } of hidersOf($pos, fold.folded)) open.add(key);
   }
   if (open.size === 0) return null;
   const meta: FoldMeta = {
@@ -301,8 +370,13 @@ function toggleWidget(key: string) {
   };
 }
 
-/** Every step edits inside a single textblock, before and after. */
-function textOnly(tr: Transaction, oldDoc: PMNode) {
+/**
+ * When every step edits inside a single textblock, before and after: the
+ * positions in `tr.doc` of the code blocks that gained or lost a line break.
+ * Null when a step crosses a block boundary.
+ */
+function textOnly(tr: Transaction, oldDoc: PMNode): number[] | null {
+  const code: number[] = [];
   let docs = oldDoc;
   for (let i = 0; i < tr.steps.length; i++) {
     const step = tr.steps[i];
@@ -319,11 +393,23 @@ function textOnly(tr: Transaction, oldDoc: PMNode) {
         $a.sameParent($b) &&
         $c.parent.isTextblock &&
         $c.sameParent($d);
+      if (
+        ok &&
+        $c.parent.type.name === CODE_TYPE &&
+        ($a.parent
+          .textBetween($a.parentOffset, $b.parentOffset)
+          .includes("\n") ||
+          $c.parent
+            .textBetween($c.parentOffset, $d.parentOffset)
+            .includes("\n"))
+      ) {
+        code.push(tr.mapping.slice(i + 1).map($c.before()));
+      }
     });
-    if (!ok) return false;
+    if (!ok) return null;
     docs = next;
   }
-  return true;
+  return code;
 }
 
 function mapItems(items: ReadonlyMap<string, FoldItem>, tr: Transaction) {
@@ -345,6 +431,17 @@ function buildDecorations(
     const node = doc.nodeAt(item.pos);
     if (!node) continue;
     const isFoldedItem = folded.has(key);
+    // A code block's own view draws its chevron and hidden-line count.
+    if (item.kind === "code") {
+      if (isFoldedItem) {
+        decorations.push(
+          Decoration.node(item.pos, item.pos + node.nodeSize, {
+            class: "code-folded",
+          }),
+        );
+      }
+      continue;
+    }
     decorations.push(
       Decoration.node(item.pos, item.pos + node.nodeSize, {
         class: isFoldedItem ? "list-foldable is-folded" : "list-foldable",
@@ -418,12 +515,29 @@ function listFoldPlugin(storageKey: string | null) {
         if (!meta && !tr.docChanged) return prev;
         // Typing inside one line changes no list: move what is there instead
         // of walking the whole note again (a long note took ~12 ms a key).
-        if (!meta && textOnly(tr, oldState.doc)) {
+        const code = meta ? null : textOnly(tr, oldState.doc);
+        if (code) {
+          const items = mapItems(prev.items, tr);
+          // A line break typed or deleted in a code block: recount its lines.
+          for (const pos of code) {
+            const node = tr.doc.nodeAt(pos);
+            const key = idOf(node);
+            if (!node || !key) continue;
+            const hidden = codeLines(node) - PREVIEW_LINES;
+            if (hidden > 0) items.set(key, { kind: "code", pos, hidden });
+            else items.delete(key);
+          }
+          const folded = onlyKnown(prev.folded, items);
           return {
-            ...prev,
-            items: mapItems(prev.items, tr),
+            items,
+            folded,
             revealed: [],
-            decorations: prev.decorations.map(tr.mapping, tr.doc),
+            // A code block's decoration has no count; only a dropped fold
+            // (the block is down to three lines) changes them.
+            decorations:
+              folded === prev.folded
+                ? prev.decorations.map(tr.mapping, tr.doc)
+                : buildDecorations(tr.doc, items, folded),
           };
         }
         let items = tr.docChanged ? collectItems(state.doc) : prev.items;
@@ -443,7 +557,7 @@ function listFoldPlugin(storageKey: string | null) {
       },
     },
     // Auto expand: a caret or selection that lands in hidden lines (Find,
-    // arrow keys, undo, Tab) unfolds the items hiding it.
+    // arrow keys, undo, Tab) unfolds the items or code blocks hiding it.
     appendTransaction: (transactions, _oldState, state) => {
       if (transactions.some((tr) => tr.getMeta(listFoldKey))) return null;
       if (!transactions.some((tr) => tr.selectionSet || tr.docChanged)) {
@@ -491,8 +605,9 @@ function listFoldPlugin(storageKey: string | null) {
 }
 
 /**
- * List folding (D97). `storageKey` (from `foldStorageKey`) keeps the folds of
- * one note on this device; without it folds last until the editor closes.
+ * List and code block folding (D97). `storageKey` (from `foldStorageKey`)
+ * keeps the folds of one note on this device; without it folds last until the
+ * editor closes.
  */
 export const ListFold = Extension.create<{ storageKey: string | null }>({
   name: "listFold",

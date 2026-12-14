@@ -297,7 +297,7 @@ export function BlockControls({
         const rect = hit.dom.getBoundingClientRect();
         const marker =
           (hit.node.type.name === "listItem" ? MARKER_WIDTH : 0) +
-          (foldKeyOf(hit.node) ? FOLD_WIDTH : 0);
+          (isListItem(hit.node) && foldKeyOf(hit.node) ? FOLD_WIDTH : 0);
         const inColumn = hit.column !== null;
         const width = inColumn ? HANDLE_WIDTH : CONTROLS_WIDTH;
         found = {
@@ -1168,7 +1168,8 @@ function BlockActionMenu({
     toast.success(`Moved to “${note.title.trim() || "Untitled"}”`);
   };
 
-  // A list line with nested lines folds (D97); a view state, never saved.
+  // A list line with nested lines, or a code block of more than three lines,
+  // folds (D97); a view state, never saved.
   const foldKey = foldKeyOf(node);
   const folded = foldKey !== null && isFolded(editor.state, foldKey);
 

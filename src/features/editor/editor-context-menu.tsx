@@ -139,7 +139,8 @@ export function EditorContextItems({
     ? resolveColumnsTarget(editor.state, selectedPositions)
     : null;
   const turnIntoTypes = BLOCK_TYPE_LIST.filter((type) => type.turnInto);
-  // Folding lists (D97) is a view state, so it works in locked notes too.
+  // Folding lists and code blocks (D97) is a view state, so it works in
+  // locked notes too.
   const folds = foldCounts(editor.state);
   const fold = (command: typeof collapseAll) => {
     const tr = command(editor.state);
@@ -401,13 +402,13 @@ export function EditorContextItems({
             disabled={folds.folded === folds.foldable}
             onSelect={() => fold(collapseAll)}
           >
-            <ChevronsDownUp /> Collapse all lists {hint("Mod+Alt+Shift+[")}
+            <ChevronsDownUp /> Collapse all {hint("Mod+Alt+Shift+[")}
           </ContextMenuItem>
           <ContextMenuItem
             disabled={folds.folded === 0}
             onSelect={() => fold(expandAll)}
           >
-            <ChevronsUpDown /> Expand all lists {hint("Mod+Alt+Shift+]")}
+            <ChevronsUpDown /> Expand all {hint("Mod+Alt+Shift+]")}
           </ContextMenuItem>
         </>
       )}
