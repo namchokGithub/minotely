@@ -110,6 +110,7 @@ import {
   type SpellingTarget,
 } from "./spellcheck";
 import { LinkBubble } from "./link-bubble";
+import { PageStatsBar } from "./page-stats-bar";
 import { NoteIconPicker } from "./note-icon-picker";
 import { PageBreadcrumb } from "./page-trail";
 import { focusPageLinkOnMount } from "./page-link-focus";
@@ -1568,6 +1569,17 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
           />
         )}
       </div>
+
+      <PageStatsBar
+        key={note.id}
+        editor={editor}
+        note={note}
+        bookNotes={bookNotes}
+        title={title}
+        mode={mode}
+        rawMarkdown={rawMarkdown}
+        hidden={previewHidden}
+      />
 
       <ImageUrlDialog />
 
