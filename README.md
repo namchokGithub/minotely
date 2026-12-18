@@ -19,17 +19,21 @@ Detailed features, settings and guide: `docs/FEATURES.md`. How to use each tool:
   notes by drag and drop, Trash with restore.
 - **Notes column views** — List (with last-updated time), Gallery and Grid (2 columns) cards with cover and
   sub-page count; Page details (created, last updated, size, character count); Hide preview per note or for all.
-- **Editor** — inline WYSIWYG (Tiptap) with live Markdown shortcuts and a Raw Markdown toggle; headings, lists,
-  checklists, quotes, callouts, GitHub alerts, hidden comments, contextual GFM tables (row/column drag-and-drop,
-  duplicate, column alignment, multi-cell selection), styled dividers (nine styles including Decorative and Labeled,
-  color, size, alignment, spacing; synced presets and a default style), strikethrough, inline code, keyboard keys,
-  sub/superscript, text color, highlight, text font and alignment, links with an edit bar, hover tooltips; pasted
-  Markdown becomes rich text.
+- **Editor** — inline WYSIWYG (Tiptap) with live Markdown shortcuts, start-of-line formatting suggestions (`#`, `>`,
+  `!>`, `[!`, `<!--`, ` ``` `), and a Raw Markdown toggle; headings, lists, checklists, quotes, callouts, GitHub
+  alerts, hidden comments, contextual GFM tables (row/column drag-and-drop, duplicate, column alignment, multi-cell
+  selection), styled dividers (nine styles including Decorative and Labeled, color, size, alignment, spacing; synced
+  presets and a default style), strikethrough, inline code, keyboard keys, sub/superscript, text color, highlight, text
+  font and alignment, links with site favicons and an edit bar (alias, URL, color, copy, open), hover tooltips; pasted
+  Markdown becomes rich text; local **Page Statistics** status bar and detailed popover (multilingual word/character
+  count, reading time, structure counts, task progress, document and image sizes, selection stats, sub-page totals,
+  Link and Image inspectors).
 - **Blocks** — `/` block menu, `+` and `⠿` block controls (drag, duplicate, turn into, move to another note, copy
   link to block), multi-block selection (marquee, Shift/⌘+click, Esc) for group drag and group formatting, 2–4
   columns side by side, floating toolbar on selections, `Format`, `Turn into` and `Columns` right-click submenus,
   copy and cut of selected blocks.
-- **Code blocks** — syntax highlighting, language menu, Highlight.js themes per block or device.
+- **Code blocks** — syntax highlighting, language menu, Highlight.js themes per block or device, fold long blocks
+  (> 3 lines) to a 3-line preview (this device only).
 - **Images** — block images and flowing inline images (`/ Inline image`, Block ↔ Inline toggle) by https link or
   upload (compressed to WebP, uploaded to Cloudinary, retry on failure, finishes after the note is closed);
   independent aspect-ratio-locked resize, drag-and-drop reorder, align, side by side, edit URL, replace a file

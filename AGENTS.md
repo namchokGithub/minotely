@@ -56,6 +56,7 @@ firebase.json       # Hosting (dist, SPA rewrite, caching) + rules path (D19)
 - The editor defaults to inline WYSIWYG and can switch to editable Raw Markdown (D34). There is no Edit/Preview toggle.
 - Notes are soft-deleted with `deletedAt`; Trash restores or permanently deletes.
 - Auto Save debounces writes, shows Saving / Saved / Error, and keeps a local draft in Dexie until the write succeeds.
+- Page Statistics (`src/features/editor/page-stats.ts`, `page-stats-bar.tsx`) are computed locally with debounce and work offline: never trigger Autosave, Version History, extra image downloads, or unnecessary Firestore reads/writes, and suppress all statistics for locked Secret pages.
 - Paper Style is an editor background only; text is not snapped to lines, except Lined paper, where every block is a whole number of 2rem rows (D40).
 - Motion follows the motion system (D84): speeds and curves from `src/app/motion.css` and `src/lib/motion.ts` (120–240 ms; up to 400 ms only for signature moments), CSS classes (`motion-pop`, `motion-fade`, `motion-icon-pop`) for menus and simple enter/exit, Motion for React (`motion/react`) for layout and shared-element moves, View Transitions (`withViewTransition`) for crossfades; only transform, opacity and colors move, editor text never animates while writing, and `prefers-reduced-motion` is respected.
 - Row actions are defined once per row type and rendered in both the ⋯ menu and the right-click menu via `MenuKit` (D26). Add new actions there, not to one menu only.

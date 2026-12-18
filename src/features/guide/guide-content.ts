@@ -42,6 +42,12 @@ export const GUIDE: GuideSection[] = [
     title: "Type to format",
     items: [
       {
+        title: "Start-of-line suggestions",
+        detail:
+          "Type a prefix at the start of a line to open a live suggestion menu, including GitHub alerts and code block languages.",
+        type: "# > !> [! <!-- ```",
+      },
+      {
         title: "Headings",
         detail: "At the start of a line.",
         type: "# ## ###",
@@ -214,7 +220,8 @@ export const GUIDE: GuideSection[] = [
       },
       {
         title: "Links",
-        detail: "Ctrl/⌘+K adds or edits a link; Alt/⌥+Enter opens it.",
+        detail:
+          "Links show the site's favicon (globe fallback). Click a link to edit its text, URL, color, or copy it; Ctrl/⌘+Click or Alt/⌥+Enter opens it in a new tab.",
         keys: ["Mod+K", "Alt+Enter"],
       },
     ],
@@ -297,7 +304,8 @@ export const GUIDE: GuideSection[] = [
       },
       {
         title: "Find and replace in the note",
-        detail: "Also in the editor's right-click menu: Find in note….",
+        detail:
+          "Also in the editor's right-click menu: Find in note…. Use ↑/↓ or Enter to move between matches, and Esc to close from anywhere.",
         keys: ["Mod+F"],
       },
     ],
@@ -377,6 +385,11 @@ export const GUIDE: GuideSection[] = [
         title: "Page details",
         detail:
           "Note ⋯ or right-click → Details: created, last updated, size and character count.",
+      },
+      {
+        title: "Page statistics",
+        detail:
+          "Status bar at the bottom of the editor: live word count, reading time, task progress and selection stats. Click it for the full breakdown (headings, paragraphs, links, images, tables, code blocks, lists, dividers, callouts, document and image sizes), Link and Image inspectors, and a + Sub-pages toggle. Computed locally and hidden while a Secret page is locked.",
       },
       {
         title: "Hide preview",

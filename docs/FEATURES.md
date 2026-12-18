@@ -39,7 +39,8 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
 
 ### Editor
 
-- Inline WYSIWYG (Tiptap) with live Markdown shortcuts; switch to editable Raw Markdown.
+- Inline WYSIWYG (Tiptap) with live Markdown shortcuts, start-of-line formatting suggestions (`#`, `>`, `!>`, `[!`,
+  `<!--`, ` ``` ` + language), and an editable Raw Markdown toggle.
 - Headings, bulleted / numbered lists, checklists, quotes, callouts, GitHub alerts, hidden comments, tables,
   dividers, line breaks.
 - Dividers: select one for a style toolbar. Solid, Dashed, Dotted, Double, Fade, Wavy, Zigzag, Decorative (an emoji or
@@ -47,7 +48,8 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
   Reset. Save up to 12 presets and set a default style for new dividers (both synced). Markdown keeps `---`
   only.
 - Bold, italic, underline, strikethrough, inline code, highlight, keyboard key, sub/superscript, text color, text
-  font, alignment, paragraph indent (Tab / Shift+Tab), links with an edit bar; hover tooltips on toolbar and floating
+  font, alignment, paragraph indent (Tab / Shift+Tab), links with site favicons (globe fallback) and an edit bar
+  (alias, URL, color, copy, open, remove; Ctrl/⌘+Click opens in a new tab); hover tooltips on toolbar and floating
   menu buttons.
 - Blocks: `/` menu, `+` to add, `⠿` to drag or open actions (duplicate, delete, turn into, move to another note,
   copy link to block, side by side, unwrap columns); selected blocks copy and cut with Mod+C / Mod+X.
@@ -70,6 +72,11 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
 - Right-click menu: acts on the block under the pointer; `Format`, `Turn into` and `Columns` (1–4) submenus, copy as Markdown (Ctrl/⌘+Alt+Shift+C), paste as text or as
   Markdown, find in note, save, spell check, suggestions, export.
 - Find and replace in the note; Table of Contents of the note's headings.
+- **Page Statistics**: compact editor status bar (multilingual word and character counts via `Intl.Segmenter`,
+  language-adjusted reading time, task completion progress, and live selection stats) with a Detailed Statistics
+  popover — Overview (structure counts including collapsed lists, document size and total image size from existing
+  metadata), Link Inspector and Image Inspector, with a `Current` / `+ Sub-pages` toggle. Computed locally and
+  offline; hidden for locked Secret pages.
 
 ### Images
 
@@ -239,7 +246,8 @@ version.
 - Right-click in the editor _(desktop)_: moves the cursor to the clicked block; `Format`, `Turn into` and `Columns`
   submenus, find in note, save, copy as Markdown,
   paste as text or Markdown, spell check, suggestions, export.
-- Links: Mod+K adds or edits; Alt/⌥+Enter opens.
+- Links: site favicon before the link (globe fallback); click for the edit bar (color, copy, open, remove); Mod+K
+  adds or edits; Ctrl/⌘+Click or Alt/⌥+Enter opens in a new tab.
 
 ### Images
 
@@ -261,13 +269,16 @@ version.
 
 - Mod+K: search titles (including unsynced edits on this device), text and `#tags` of every book; locked Secret
   pages match by tags only.
-- Mod+F: find and replace in the note.
+- Mod+F: find and replace in the note; move between matches with `↑`/`↓` (or Enter) and close with `Esc` from
+  anywhere.
 - Tab takes the gray suggestion; ↑ enters the bar of three, ←/→ move, Enter or Tab take, ↓ or Esc leave.
 
 ### Notes and pages
 
 - Sub-page: `/` Sub-page, or Add sub-page in the Notes column.
 - Note ⋯ or right-click: Details, Make secret, pin, lock, move, delete, and more.
+- Editor bottom status bar: live Page Statistics (words, reading time, task progress, selection stats); click for
+  the detailed popover (Overview, Links, Images, and `+ Sub-pages`).
 - Notes column ⋯ → View: List, Gallery, Grid.
 - Clock button next to Trash: recent pages on this device.
 - History button in the note header: version history.
