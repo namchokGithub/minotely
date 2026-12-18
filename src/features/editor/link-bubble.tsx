@@ -1,4 +1,11 @@
-import { useState, type KeyboardEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
+import { posToDOMRect } from "@tiptap/core";
 import { getMarkRange, useEditorState, type Editor } from "@tiptap/react";
 import { editorFocusScope } from "./bubble-focus";
 import { BubbleMenu } from "@tiptap/react/menus";
@@ -36,29 +43,76 @@ const isMac =
   typeof navigator !== "undefined" &&
   /Mac|iPhone|iPad/.test(navigator.platform);
 
+const LINK_BUBBLE_OPTIONS = {
+  placement: "top" as const,
+  offset: 10,
+  flip: true,
+  inline: false,
+  shift: { padding: 8 },
+};
+
+function getLinkRect(view: Editor["view"], from: number, to: number): DOMRect {
+  try {
+    const start = view.domAtPos(from);
+    const end = view.domAtPos(to);
+    const domRange = document.createRange();
+    domRange.setStart(start.node, start.offset);
+    domRange.setEnd(end.node, end.offset);
+    const rect = domRange.getBoundingClientRect();
+    if (rect.width > 0 || rect.height > 0) return rect;
+  } catch {
+    // Fall back to ProseMirror coordinates if DOM nodes are mid-update.
+  }
+  return posToDOMRect(view, from, to);
+}
+
 /**
  * Floating bar above the link under the cursor (M5.7, D87): Alias, Link,
  * Link color, Open in new tab, Remove (keeps the text), and Ctrl/⌘+Click hint.
  */
 export function LinkBubble({ editor }: { editor: Editor }) {
-  // Anchor to the whole <a> element so the bar stays above the link text instead of following the click/caret.
-  const getLinkElement = () => {
+  const contentRef = useRef<HTMLDivElement>(null);
+
+  // BubbleMenu measures the element synchronously before React mounts LinkForm
+  // (when width is still 0px). Reposition as soon as the real bar width arrives
+  // or changes (e.g. viewport resize between 1280px and 360px).
+  useEffect(() => {
+    const el = contentRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    let lastWidth = 0;
+    let lastHeight = 0;
+    const observer = new ResizeObserver((entries) => {
+      const rect = entries[0]?.contentRect;
+      if (!rect || rect.width === 0) {
+        lastWidth = 0;
+        lastHeight = 0;
+        return;
+      }
+      if (rect.width === lastWidth && rect.height === lastHeight) return;
+      lastWidth = rect.width;
+      lastHeight = rect.height;
+      if (!editor.isDestroyed && editor.isActive("link")) {
+        editor.view.dispatch(
+          editor.state.tr.setMeta("linkBubble", "updatePosition"),
+        );
+      }
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [editor]);
+
+  // Anchor to the entire link mark range so the bar always centers on the full
+  // link text instead of shifting to whichever character was clicked.
+  const getLinkElement = useCallback(() => {
     const { state, view } = editor;
     if (!editor.isActive("link")) return null;
     const range = getMarkRange(state.selection.$from, state.schema.marks.link);
     if (!range) return null;
-    const domPos = view.domAtPos(Math.min(range.from + 1, range.to));
-    const anchor =
-      domPos.node instanceof Element
-        ? domPos.node.closest("a")
-        : domPos.node.parentElement?.closest("a");
-    if (!anchor) return null;
-    // Omit `getClientRects` so Floating UI always centers on the full <a> box
-    // rather than snapping to whichever character the user clicked.
     return {
-      getBoundingClientRect: () => anchor.getBoundingClientRect(),
+      getBoundingClientRect: () => getLinkRect(view, range.from, range.to),
+      contextElement: view.dom,
     };
-  };
+  }, [editor]);
 
   return (
     <BubbleMenu
@@ -72,13 +126,7 @@ export function LinkBubble({ editor }: { editor: Editor }) {
         getSelectedBlockPositions(state).length === 0
       }
       getReferencedVirtualElement={getLinkElement}
-      options={{
-        placement: "top",
-        offset: 10,
-        flip: true,
-        inline: false,
-        shift: { padding: 8 },
-      }}
+      options={LINK_BUBBLE_OPTIONS}
       className="editor-bubble motion-pop z-40 origin-bottom"
     >
       {/* Keep BubbleMenu open when clicking the Link color dropdown trigger
@@ -87,6 +135,7 @@ export function LinkBubble({ editor }: { editor: Editor }) {
           min-h-[46px] ensures Floating UI measures the real bar height before
           LinkBar mounts its form, so the bar never opens overlapping the link. */}
       <div
+        ref={contentRef}
         data-floating-toolbar=""
         className="min-h-[46px]"
         onPointerDownCapture={(event) => {
