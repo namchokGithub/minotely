@@ -1,20 +1,24 @@
 import { Extension, type Editor, type Range } from "@tiptap/react";
-import { PluginKey } from "@tiptap/pm/state";
+import { Plugin, PluginKey } from "@tiptap/pm/state";
 import Suggestion from "@tiptap/suggestion";
-import type { LucideIcon } from "lucide-react";
+import { Code2, type LucideIcon } from "lucide-react";
 import {
   applyBlockTypeAt,
   BLOCK_TYPE_LIST,
   filterBlockTypes,
+  type BlockType,
 } from "./block-types";
+import { CODE_LANGUAGES } from "./code-languages";
 
-/** One entry of the `/` menu: a block type, or an action such as Sub-page (D48, D49). */
+/** One entry of the `/` or Markdown trigger menu: a block type, or an action such as Sub-page (D48, D49). */
 export type SlashItem = {
   id: string;
   label: string;
   keywords: string[];
   icon: LucideIcon;
-  /** Runs the entry; `range` is the typed `/query`, still in the document. */
+  /** Optional short syntax hint shown on the right (e.g. `# `, `[!NOTE]`). */
+  hint?: string;
+  /** Runs the entry; `range` is the typed trigger text, still in the document. */
   run: (editor: Editor, range: Range) => void;
 };
 
@@ -26,11 +30,166 @@ const BLOCK_ITEMS: SlashItem[] = BLOCK_TYPE_LIST.map((type) => ({
   run: (editor, range) => applyBlockTypeAt(editor, range, type),
 }));
 
-/** What the `/` menu shows; null when it is closed (D48). */
+const BLOCK_BY_ID = new Map<string, BlockType>(
+  BLOCK_TYPE_LIST.map((type) => [type.id, type]),
+);
+
+function mdBlockItem(id: string, hint: string): SlashItem | null {
+  const type = BLOCK_BY_ID.get(id);
+  if (!type) return null;
+  return {
+    id: `md-${type.id}`,
+    label: type.label,
+    keywords: type.keywords,
+    icon: type.icon,
+    hint,
+    // clearNodes() is a no-op on plain paragraphs and lifts cleanly out of lists.
+    run: (editor, range) =>
+      type.apply(editor.chain().focus().deleteRange(range).clearNodes()).run(),
+  };
+}
+
+const ALERT_ITEMS: SlashItem[] = (
+  [
+    ["alert-note", "[!NOTE]"],
+    ["alert-tip", "[!TIP]"],
+    ["alert-important", "[!IMPORTANT]"],
+    ["alert-warning", "[!WARNING]"],
+    ["alert-caution", "[!CAUTION]"],
+  ] as const
+)
+  .map(([id, hint]) => mdBlockItem(id, hint))
+  .filter((item): item is SlashItem => item !== null);
+
+const HEADING_ITEMS = [
+  mdBlockItem("h1", "#"),
+  mdBlockItem("h2", "##"),
+  mdBlockItem("h3", "###"),
+].filter((item): item is SlashItem => item !== null);
+
+const QUOTE_ITEM = mdBlockItem("quote", ">");
+const CALLOUT_ITEM = mdBlockItem("callout", "!>");
+const COMMENT_ITEM = mdBlockItem("comment", "<!--");
+
+const POPULAR_LANGUAGES = new Set([
+  "plaintext",
+  "typescript",
+  "javascript",
+  "python",
+  "sql",
+  "json",
+  "bash",
+  "go",
+  "html",
+  "xml",
+  "css",
+]);
+
+const LANGUAGE_ALIASES: Record<string, string[]> = {
+  typescript: ["ts", "tsx"],
+  javascript: ["js", "jsx"],
+  python: ["py"],
+  bash: ["sh", "zsh"],
+  yaml: ["yml"],
+  markdown: ["md"],
+  xml: ["html", "svg"],
+  csharp: ["cs", "c#"],
+  cpp: ["c++"],
+  ruby: ["rb"],
+  rust: ["rs"],
+  kotlin: ["kt"],
+  objectivec: ["objc"],
+};
+
+function codeBlockItems(query: string): SlashItem[] {
+  const q = query.trim().toLowerCase();
+  const matched = q
+    ? CODE_LANGUAGES.filter((lang) => {
+        const aliases = LANGUAGE_ALIASES[lang.value] ?? [];
+        return (
+          lang.value.toLowerCase().includes(q) ||
+          lang.label.toLowerCase().includes(q) ||
+          aliases.some((alias) => alias.startsWith(q))
+        );
+      })
+    : CODE_LANGUAGES.filter((lang) => POPULAR_LANGUAGES.has(lang.value));
+
+  // Put exact / prefix matches first (e.g. `ts` -> TypeScript, `js` -> JavaScript).
+  const ordered = q
+    ? [...matched].sort((a, b) => {
+        const rank = (lang: (typeof CODE_LANGUAGES)[number]) => {
+          const aliases = LANGUAGE_ALIASES[lang.value] ?? [];
+          if (lang.value === q || aliases.includes(q)) return 0;
+          if (
+            lang.value.startsWith(q) ||
+            lang.label.toLowerCase().startsWith(q) ||
+            aliases.some((alias) => alias.startsWith(q))
+          ) {
+            return 1;
+          }
+          return 2;
+        };
+        return rank(a) - rank(b);
+      })
+    : matched;
+
+  return ordered.slice(0, 12).map((lang) => ({
+    id: `md-code-${lang.value}`,
+    label: lang.value === "plaintext" ? "Code block" : lang.label,
+    keywords: [lang.value, lang.label],
+    icon: Code2,
+    hint: lang.value === "plaintext" ? "```" : `\`\`\`${lang.value}`,
+    run: (editor, range) =>
+      editor
+        .chain()
+        .focus()
+        .deleteRange(range)
+        .clearNodes()
+        .setCodeBlock({ language: lang.value })
+        .run(),
+  }));
+}
+
+/**
+ * Matches start-of-line Markdown formatting prefixes and returns suggested
+ * block items, or null when the line is normal text.
+ */
+function matchMarkdownTrigger(text: string): SlashItem[] | null {
+  if (!text) return null;
+  if (/^#{1,3}$/.test(text)) {
+    return HEADING_ITEMS.slice(text.length - 1);
+  }
+  if (text === ">") {
+    return [...(QUOTE_ITEM ? [QUOTE_ITEM] : []), ...ALERT_ITEMS];
+  }
+  if (text === "!" || text === "!>") {
+    return [...(CALLOUT_ITEM ? [CALLOUT_ITEM] : []), ...ALERT_ITEMS];
+  }
+  const alertMatch = /^\[!([a-zA-Z]*)\]?$/.exec(text);
+  if (alertMatch) {
+    const q = alertMatch[1].toLowerCase();
+    const filtered = q
+      ? ALERT_ITEMS.filter((item) => item.label.toLowerCase().includes(q))
+      : ALERT_ITEMS;
+    return filtered.length > 0 ? filtered : null;
+  }
+  if (/^<!(?:-{0,2})$/.test(text)) {
+    return COMMENT_ITEM ? [COMMENT_ITEM] : null;
+  }
+  const codeMatch = /^```([a-zA-Z0-9+#._-]*)$/.exec(text);
+  if (codeMatch) {
+    const items = codeBlockItems(codeMatch[1]);
+    return items.length > 0 ? items : null;
+  }
+  return null;
+}
+
+/** What the `/` or Markdown trigger menu shows; null when it is closed (D48). */
 export type SlashMenuState = {
+  source: "slash" | "markdown";
   items: SlashItem[];
   selected: number;
-  /** Where the typed `/query` is, in viewport coordinates. */
+  /** Where the typed trigger text is, in viewport coordinates. */
   rect: DOMRect | null;
   pick: (item: SlashItem) => void;
 } | null;
@@ -66,12 +225,19 @@ export class SlashMenuStore {
 
 type SlashOptions = { store: SlashMenuStore };
 
+const markdownTriggerKey = new PluginKey("markdownTrigger");
+
 /**
  * `/` at the start of a block or after a space opens a filterable menu of
- * block types (D48). Arrow keys move, Enter or Tab picks, Escape closes.
+ * block types (D48), and start-of-line Markdown prefixes (`#`, `>`, `!>`, `[!`,
+ * `<!--`, ```` ``` ````) show matching formatting suggestions in the same menu.
+ * Arrow keys move, Enter or Tab picks, Escape closes.
  */
 export const SlashCommand = Extension.create<SlashOptions>({
   name: "slashCommand",
+  // Runs before CodeBlock (200) and core Keymap (100) so Enter/Tab/Arrows pick
+  // the highlighted suggestion when a menu is open.
+  priority: 250,
 
   addOptions() {
     return { store: new SlashMenuStore() };
@@ -100,9 +266,10 @@ export const SlashCommand = Extension.create<SlashOptions>({
         props.items.length === 0
           ? null
           : {
+              source: "slash",
               items: props.items,
               selected: Math.min(
-                previous?.selected ?? 0,
+                previous?.source === "slash" ? previous.selected : 0,
                 props.items.length - 1,
               ),
               rect: props.clientRect?.() ?? null,
@@ -110,6 +277,123 @@ export const SlashCommand = Extension.create<SlashOptions>({
             },
       );
     };
+
+    // Tracks dismissed Markdown trigger text so Escape stays closed until the
+    // user changes the line or moves to another block.
+    let dismissed: { pos: number; text: string } | null = null;
+    let mdRange: Range | null = null;
+    const hostEditor = this.editor;
+
+    const pickMarkdown = (item: SlashItem) => {
+      const targetRange = mdRange;
+      mdRange = null;
+      dismissed = null;
+      store.set(null);
+      if (targetRange) item.run(hostEditor, targetRange);
+    };
+
+    const closeMarkdownMenu = () => {
+      mdRange = null;
+      if (store.get()?.source === "markdown") store.set(null);
+    };
+
+    const markdownPlugin = new Plugin({
+      key: markdownTriggerKey,
+      view: () => ({
+        update(view) {
+          // Do not interfere when `/` menu is active.
+          if (store.get()?.source === "slash") return;
+          if (!hostEditor.isEditable || !view.hasFocus()) {
+            closeMarkdownMenu();
+            return;
+          }
+          const { selection } = view.state;
+          const { $from, empty } = selection;
+          if (
+            !empty ||
+            $from.parent.type.name !== "paragraph" ||
+            $from.parentOffset !== $from.parent.content.size
+          ) {
+            dismissed = null;
+            closeMarkdownMenu();
+            return;
+          }
+          const text = $from.parent.textContent;
+          const start = $from.start();
+          if (dismissed && dismissed.pos === start && dismissed.text === text) {
+            return;
+          }
+          const items = matchMarkdownTrigger(text);
+          if (!items) {
+            dismissed = null;
+            closeMarkdownMenu();
+            return;
+          }
+          mdRange = { from: start, to: $from.end() };
+          let rect: DOMRect | null;
+          try {
+            const coords = view.coordsAtPos(start);
+            rect = new DOMRect(
+              coords.left,
+              coords.top,
+              Math.max(0, coords.right - coords.left),
+              Math.max(0, coords.bottom - coords.top),
+            );
+          } catch {
+            rect = null;
+          }
+          const previous = store.get();
+          store.set({
+            source: "markdown",
+            items,
+            selected: Math.min(
+              previous?.source === "markdown" ? previous.selected : 0,
+              items.length - 1,
+            ),
+            rect,
+            pick: pickMarkdown,
+          });
+        },
+        destroy() {
+          closeMarkdownMenu();
+        },
+      }),
+      props: {
+        handleKeyDown(view, event) {
+          const current = store.get();
+          if (!current || current.source !== "markdown") return false;
+          const count = current.items.length;
+          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            const step = event.key === "ArrowDown" ? 1 : -1;
+            store.set({
+              ...current,
+              selected: (current.selected + step + count) % count,
+            });
+            return true;
+          }
+          if (event.key === "Enter" || event.key === "Tab") {
+            current.pick(current.items[current.selected]);
+            return true;
+          }
+          if (event.key === "Escape") {
+            const { $from } = view.state.selection;
+            dismissed = {
+              pos: $from.start(),
+              text: $from.parent.textContent,
+            };
+            closeMarkdownMenu();
+            return true;
+          }
+          return false;
+        },
+        handleDOMEvents: {
+          blur: () => {
+            closeMarkdownMenu();
+            return false;
+          },
+        },
+      },
+    });
 
     return [
       Suggestion<SlashItem, SlashItem>({
@@ -141,11 +425,11 @@ export const SlashCommand = Extension.create<SlashOptions>({
           onUpdate: show,
           onExit: () => {
             range = null;
-            store.set(null);
+            if (store.get()?.source === "slash") store.set(null);
           },
           onKeyDown: ({ event }) => {
             const current = store.get();
-            if (!current) return false;
+            if (!current || current.source !== "slash") return false;
             const count = current.items.length;
             if (event.key === "ArrowDown" || event.key === "ArrowUp") {
               const step = event.key === "ArrowDown" ? 1 : -1;
@@ -167,6 +451,7 @@ export const SlashCommand = Extension.create<SlashOptions>({
           },
         }),
       }),
+      markdownPlugin,
     ];
   },
 });

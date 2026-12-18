@@ -64,7 +64,12 @@ export function SlashMenu({ store }: { store: SlashMenuStore }) {
             <span className="flex size-7 shrink-0 items-center justify-center rounded-md border bg-background">
               <Icon className="size-4" />
             </span>
-            {item.label}
+            <span className="min-w-0 flex-1 truncate">{item.label}</span>
+            {item.hint && (
+              <code className="shrink-0 font-mono text-[11px] text-muted-foreground">
+                {item.hint}
+              </code>
+            )}
           </button>
         );
       })}
