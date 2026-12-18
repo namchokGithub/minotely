@@ -5,6 +5,7 @@ import { FileText, Pencil } from "lucide-react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { isPageLinkFocusPending, takePageLinkFocus } from "./page-link-focus";
+import { ghostSuggestKey } from "./ghost-suggest";
 import { useUid } from "@/features/auth/auth-context";
 import {
   NoteConflictError,
@@ -38,10 +39,17 @@ export function PageLinkView({ node, editor, getPos }: NodeViewProps) {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const input = useRef<HTMLInputElement>(null);
   const exiting = useRef(false);
+  const saving = useRef(false);
+  const queuedTitle = useRef<string | null>(null);
+  const knownTitle = useRef(page?.title ?? "");
   const editable =
     editor.isEditable && Boolean(page) && !(page && isSecretClosed(page));
   const isEditing = editing && editable;
   const displayTitle = draft ?? liveTitle;
+
+  useEffect(() => {
+    if (!saving.current && page) knownTitle.current = page.title;
+  }, [page]);
 
   useEffect(() => {
     takePageLinkFocus(pageId);
@@ -50,11 +58,19 @@ export function PageLinkView({ node, editor, getPos }: NodeViewProps) {
   useEffect(() => {
     if (!isEditing) return;
     exiting.current = false;
+    if (
+      !editor.isDestroyed &&
+      ghostSuggestKey.getState(editor.state)?.suggestion
+    ) {
+      editor.view.dispatch(
+        editor.state.tr.setMeta(ghostSuggestKey, { dismiss: true }),
+      );
+    }
     const el = input.current;
     if (!el) return;
     el.focus();
     if (el.value) el.select();
-  }, [isEditing]);
+  }, [isEditing, editor]);
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -74,13 +90,22 @@ export function PageLinkView({ node, editor, getPos }: NodeViewProps) {
           title: page.title,
           bookId: page.bookId,
         })
-        .setMeta("addToHistory", false),
+        .setMeta("addToHistory", false)
+        .setMeta(ghostSuggestKey, { dismiss: true }),
     );
   }, [page, node.attrs, editor, getPos]);
 
   const save = (title: string) => {
     clearTimeout(timer.current);
-    if (!page || title === page.title) {
+    if (!page) {
+      setDraft(null);
+      return;
+    }
+    if (saving.current) {
+      queuedTitle.current = title;
+      return;
+    }
+    if (title === knownTitle.current) {
       setDraft(null);
       return;
     }
@@ -89,9 +114,23 @@ export function PageLinkView({ node, editor, getPos }: NodeViewProps) {
       setDraft(null);
       return;
     }
-    renameNote(uid, page, title)
-      .then(() => setDraft(null))
+    saving.current = true;
+    const baseNote = { ...page, title: knownTitle.current };
+    renameNote(uid, baseNote, title)
+      .then(() => {
+        knownTitle.current = title;
+        const next = queuedTitle.current;
+        queuedTitle.current = null;
+        saving.current = false;
+        if (next !== null && next !== knownTitle.current) {
+          save(next);
+          return;
+        }
+        setDraft(null);
+      })
       .catch((error: unknown) => {
+        saving.current = false;
+        queuedTitle.current = null;
         console.error("Rename page failed", error);
         toast.error(
           error instanceof NoteConflictError
@@ -185,6 +224,10 @@ export function PageLinkView({ node, editor, getPos }: NodeViewProps) {
             placeholder="Untitled"
             aria-label="Page name"
             maxLength={200}
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="off"
+            spellCheck={false}
             className="min-w-0 flex-1 bg-transparent font-medium underline decoration-muted-foreground/40 underline-offset-4 outline-none placeholder:text-muted-foreground/60"
             onChange={(event) => {
               const value = event.target.value;

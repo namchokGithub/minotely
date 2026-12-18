@@ -169,6 +169,20 @@ function newNoteData(
   };
 }
 
+/** In-flight `setDoc` writes for newly created notes so `saveNoteContent` waits before `runTransaction`. */
+const pendingNoteCreates = new Map<string, Promise<void>>();
+
+function trackPendingCreate(id: string, written: Promise<void>) {
+  const settled = written.then(
+    () => undefined,
+    () => undefined,
+  );
+  pendingNoteCreates.set(id, settled);
+  void settled.finally(() => {
+    if (pendingNoteCreates.get(id) === settled) pendingNoteCreates.delete(id);
+  });
+}
+
 /**
  * Creates the note locally right away and returns its id; the write syncs in the background.
  * With `parentId` it is a sub-page (D49); top-level notes have no `parentId` key.
@@ -180,10 +194,12 @@ export function createNote(
   parentId?: string,
 ) {
   const ref = doc(notesCol(uid));
-  setDoc(ref, {
+  const written = setDoc(ref, {
     ...newNoteData(bookId, fields),
     ...(parentId ? { parentId } : {}),
-  }).catch((error: unknown) => reportWriteError("Create note", error));
+  });
+  trackPendingCreate(ref.id, written);
+  written.catch((error: unknown) => reportWriteError("Create note", error));
   return ref.id;
 }
 
@@ -197,6 +213,7 @@ export function createSubPage(uid: string, parent: Note) {
     ...newNoteData(parent.bookId),
     parentId: parent.id,
   });
+  trackPendingCreate(ref.id, written);
   return { id: ref.id, written };
 }
 
@@ -231,6 +248,7 @@ export function duplicateSubPage(
     ...(source?.cover ? { cover: source.cover } : {}),
     ...(source?.fontFamily ? { fontFamily: source.fontFamily } : {}),
   });
+  trackPendingCreate(ref.id, written);
   return { id: ref.id, bookId, title, written };
 }
 
@@ -291,12 +309,14 @@ const sameContent = (a: ContentBase, b: ContentBase) =>
  * (NoteConflictError) when Firestore holds a version that is neither the base nor
  * this edit. `base: null` overwrites. Needs the server: fails while offline.
  */
-export function saveNoteContent(
+export async function saveNoteContent(
   uid: string,
   noteId: string,
   fields: NoteContentFields,
   base: ContentBase | null,
 ) {
+  const pending = pendingNoteCreates.get(noteId);
+  if (pending) await pending;
   const ref = doc(notesCol(uid), noteId);
   // Capture the vault key synchronously so an in-flight flush started right
   // before `lockVault()` can still encrypt and finish saving.
