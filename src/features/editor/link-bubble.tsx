@@ -3,7 +3,14 @@ import { getMarkRange, useEditorState, type Editor } from "@tiptap/react";
 import { editorFocusScope } from "./bubble-focus";
 import { BubbleMenu } from "@tiptap/react/menus";
 import { CellSelection } from "@tiptap/pm/tables";
-import { ExternalLink, Palette, Trash2 } from "lucide-react";
+import {
+  Check,
+  Copy,
+  ExternalLink,
+  Globe,
+  Palette,
+  Trash2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -46,9 +53,10 @@ export function LinkBubble({ editor }: { editor: Editor }) {
         ? domPos.node.closest("a")
         : domPos.node.parentElement?.closest("a");
     if (!anchor) return null;
+    // Omit `getClientRects` so Floating UI always centers on the full <a> box
+    // rather than snapping to whichever character the user clicked.
     return {
       getBoundingClientRect: () => anchor.getBoundingClientRect(),
-      getClientRects: () => anchor.getClientRects(),
     };
   };
 
@@ -68,6 +76,7 @@ export function LinkBubble({ editor }: { editor: Editor }) {
         placement: "top",
         offset: 10,
         flip: true,
+        inline: false,
         shift: { padding: 8 },
       }}
       className="editor-bubble motion-pop z-40 origin-bottom"
@@ -137,13 +146,72 @@ type LinkInfo = {
   alias: string;
 };
 
+function parseWebUrl(raw: string): URL | null {
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+    if (
+      !url.hostname ||
+      url.hostname === "localhost" ||
+      /^\d{1,3}(?:\.\d{1,3}){3}$/.test(url.hostname)
+    ) {
+      return null;
+    }
+    return url;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Site favicon with cascading fallback:
+ * 1. Direct `{origin}/favicon.ico`
+ * 2. Google Favicon API (`https://www.google.com/s2/favicons?domain=<host>&sz=32`)
+ * 3. `<Globe />` icon when unavailable or offline
+ */
+function LinkFavicon({ href }: { href: string }) {
+  const url = parseWebUrl(href);
+  const [stage, setStage] = useState<"direct" | "google" | "globe">("direct");
+
+  if (!url || stage === "globe") {
+    return (
+      <span className="flex size-7 shrink-0 items-center justify-center text-muted-foreground">
+        <Globe className="size-4" aria-hidden />
+      </span>
+    );
+  }
+
+  const src =
+    stage === "direct"
+      ? `${url.origin}/favicon.ico`
+      : `https://www.google.com/s2/favicons?domain=${encodeURIComponent(url.hostname)}&sz=32`;
+
+  return (
+    <span className="flex size-7 shrink-0 items-center justify-center">
+      <img
+        src={src}
+        alt=""
+        width={16}
+        height={16}
+        referrerPolicy="no-referrer"
+        className="size-4 rounded-xs object-contain"
+        onError={() =>
+          setStage((prev) => (prev === "direct" ? "google" : "globe"))
+        }
+      />
+    </span>
+  );
+}
+
 function LinkForm({ editor, link }: { editor: Editor; link: LinkInfo }) {
   const [alias, setAlias] = useState(link.alias);
   const [href, setHref] = useState(
     link.href === NEW_LINK_HREF ? "" : link.href,
   );
   const [invalid, setInvalid] = useState(false);
+  const [copied, setCopied] = useState(false);
   const range = { from: link.from, to: link.to };
+  const resolvedHref = normalizeHref(href) || link.href;
 
   const linkAttrs = (nextHref: string, nextColor: LinkColor | null) => ({
     href: nextHref,
@@ -208,6 +276,14 @@ function LinkForm({ editor, link }: { editor: Editor; link: LinkInfo }) {
     }
   };
 
+  const copyHref = () => {
+    if (!resolvedHref || resolvedHref === NEW_LINK_HREF) return;
+    void navigator.clipboard.writeText(resolvedHref).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    });
+  };
+
   const swatchHex = link.color ? linkColorHex(link.color) : undefined;
 
   return (
@@ -216,6 +292,7 @@ function LinkForm({ editor, link }: { editor: Editor; link: LinkInfo }) {
       aria-label="Edit link"
       className="flex max-w-[calc(100vw-1rem)] items-center gap-1.5 rounded-xl border bg-popover p-1.5 text-popover-foreground shadow-lg"
     >
+      <LinkFavicon key={resolvedHref} href={resolvedHref} />
       <input
         value={alias}
         aria-label="Link text"
@@ -267,6 +344,16 @@ function LinkForm({ editor, link }: { editor: Editor; link: LinkInfo }) {
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      <HintTooltip label={copied ? "Copied" : "Copy link"} side="top">
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Copy link URL"
+          onClick={copyHref}
+        >
+          {copied ? <Check /> : <Copy />}
+        </Button>
+      </HintTooltip>
       <HintTooltip
         label={`Open in new tab (${isMac ? "⌘+Click / ⌥Enter" : "Ctrl+Click / Alt+Enter"})`}
         side="top"
@@ -275,7 +362,7 @@ function LinkForm({ editor, link }: { editor: Editor; link: LinkInfo }) {
           variant="ghost"
           size="icon-sm"
           aria-label="Open link in new tab"
-          onClick={() => openLink(normalizeHref(href) || link.href)}
+          onClick={() => openLink(resolvedHref)}
         >
           <ExternalLink />
         </Button>
