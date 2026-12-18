@@ -34,7 +34,12 @@ import { DividerAttributes } from "./divider";
 import { HomeKey } from "./home-key";
 import { Extension, type JSONContent } from "@tiptap/react";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
-import { insertOrEditLink, isLinkColor, openLink } from "./links";
+import {
+  ensureLinkFavicon,
+  insertOrEditLink,
+  isLinkColor,
+  openLink,
+} from "./links";
 
 /**
  * ⌥Enter / Alt+Enter opens the link under the cursor in a new tab (M5.7).
@@ -92,6 +97,24 @@ const LinkShortcuts = Extension.create({
               return true;
             },
           },
+        },
+        view: (initialView) => {
+          const scanDoc = (doc: typeof initialView.state.doc) => {
+            const linkMark = initialView.state.schema.marks.link;
+            if (!linkMark) return;
+            doc.descendants((node) => {
+              if (!node.isText) return;
+              const mark = node.marks.find((m) => m.type === linkMark);
+              const href = mark?.attrs.href;
+              if (typeof href === "string" && href) ensureLinkFavicon(href);
+            });
+          };
+          scanDoc(initialView.state.doc);
+          return {
+            update(view, prevState) {
+              if (view.state.doc !== prevState.doc) scanDoc(view.state.doc);
+            },
+          };
         },
       }),
     ];

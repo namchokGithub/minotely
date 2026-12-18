@@ -32,10 +32,12 @@ import {
   LINK_COLORS,
   LINK_URL_FIELD,
   NEW_LINK_HREF,
+  googleFaviconUrl,
   isLinkColor,
   linkColorHex,
   normalizeHref,
   openLink,
+  parseWebUrl,
   type LinkColor,
 } from "./links";
 
@@ -195,23 +197,6 @@ type LinkInfo = {
   alias: string;
 };
 
-function parseWebUrl(raw: string): URL | null {
-  try {
-    const url = new URL(raw);
-    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
-    if (
-      !url.hostname ||
-      url.hostname === "localhost" ||
-      /^\d{1,3}(?:\.\d{1,3}){3}$/.test(url.hostname)
-    ) {
-      return null;
-    }
-    return url;
-  } catch {
-    return null;
-  }
-}
-
 /**
  * Site favicon with cascading fallback:
  * 1. Direct `{origin}/favicon.ico`
@@ -233,7 +218,7 @@ function LinkFavicon({ href }: { href: string }) {
   const src =
     stage === "direct"
       ? `${url.origin}/favicon.ico`
-      : `https://www.google.com/s2/favicons?domain=${encodeURIComponent(url.hostname)}&sz=32`;
+      : googleFaviconUrl(url.hostname);
 
   return (
     <span className="flex size-7 shrink-0 items-center justify-center">
