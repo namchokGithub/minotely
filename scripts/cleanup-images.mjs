@@ -124,7 +124,10 @@ function cloudinaryIdsIn(text) {
 }
 
 async function referencedNotes(uid) {
-  const notes = await db.collection(`users/${uid}/notes`).get();
+  const [notes, shares] = await Promise.all([
+    db.collection(`users/${uid}/notes`).get(),
+    db.collection(`users/${uid}/shares`).get(),
+  ]);
   const parts = [];
   const secretNoteIds = new Set();
   for (const note of notes.docs) {
@@ -135,6 +138,32 @@ async function referencedNotes(uid) {
     // Background (D65) and cover (D83) image links.
     for (const imageUrl of [data.background?.imageUrl, data.cover?.imageUrl]) {
       if (typeof imageUrl === "string") parts.push(imageUrl);
+    }
+  }
+  // Keep images still referenced by active (unexpired) Snapshot/Live shared notes (D96).
+  const now = Date.now();
+  const activeTokens = shares.docs
+    .filter((d) => {
+      const exp = d.data().expiresAt;
+      const ms = exp && typeof exp.toMillis === "function" ? exp.toMillis() : 0;
+      return ms > now;
+    })
+    .map((d) => d.id);
+  for (let i = 0; i < activeTokens.length; i += 100) {
+    const refs = activeTokens
+      .slice(i, i + 100)
+      .map((token) => db.doc(`sharedNotes/${token}`));
+    const sharedSnaps = await db.getAll(...refs);
+    for (const snap of sharedSnaps) {
+      if (!snap.exists) continue;
+      const data = snap.data();
+      if (typeof data.content === "string") parts.push(data.content);
+      for (const imageUrl of [
+        data.background?.imageUrl,
+        data.cover?.imageUrl,
+      ]) {
+        if (typeof imageUrl === "string") parts.push(imageUrl);
+      }
     }
   }
   return { text: parts.join("\n"), secretNoteIds };

@@ -181,6 +181,58 @@ service cloud.firestore {
         && d.createdAt == request.time;
     }
 
+    function isGoogleUser() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == "google.com";
+    }
+
+    // Public share link token (D96): 21 URL-safe random characters (~126 bits).
+    function validShareToken(token) {
+      return token is string && token.matches("^[A-Za-z0-9_-]{21}$");
+    }
+
+    // Every share link must expire (default 1d, max 30d + 1d clock cushion; never permanent).
+    function validShareExpiry(exp) {
+      return exp is timestamp
+        && exp > request.time
+        && exp <= request.time + duration.value(31, 'd');
+    }
+
+    // Owner's private share index (D96): powers Settings and proves ownership for sharedNotes.
+    function validOwnerShare(d) {
+      return d.keys().hasOnly(["noteId", "mode", "title", "expiresAt", "createdAt", "updatedAt"])
+        && d.keys().hasAll(["noteId", "mode", "title", "expiresAt", "createdAt", "updatedAt"])
+        && d.noteId is string && d.noteId.size() > 0 && d.noteId.size() <= 128
+        && d.mode in ["live", "snapshot"]
+        && d.title is string && d.title.size() <= 200
+        && validShareExpiry(d.expiresAt)
+        && d.createdAt is timestamp
+        && d.updatedAt is timestamp;
+    }
+
+    // Sanitized public note payload (D96): never contains ownerUid, noteId, bookId, tags, or secret fields.
+    function validSharedNote(d) {
+      return d.keys().hasOnly([
+          "title", "icon", "content", "paperStyle", "background", "cover", "fontFamily",
+          "mode", "expiresAt", "createdAt", "updatedAt"
+        ])
+        && d.keys().hasAll(["title", "content", "paperStyle", "mode", "expiresAt", "createdAt", "updatedAt"])
+        && d.title is string && d.title.size() <= 200
+        && d.get("icon", "") is string
+        && (d.get("icon", "").size() <= 16
+          || (d.get("icon", "").size() <= 64
+            && d.get("icon", "").matches("^lucide:[a-z0-9]+(-[a-z0-9]+)*:(default|gray|brown|orange|yellow|green|blue|purple|pink|red)$")))
+        && d.content is string && d.content.size() <= 1040000
+        && d.paperStyle in ["plain", "margin", "lined", "grid", "dotted"]
+        && (!d.keys().hasAny(["background"]) || validBackground(d.background))
+        && (!d.keys().hasAny(["cover"]) || validCover(d.cover))
+        && (!d.keys().hasAny(["fontFamily"]) || validFontKey(d.fontFamily))
+        && d.mode in ["live", "snapshot"]
+        && validShareExpiry(d.expiresAt)
+        && d.createdAt is timestamp
+        && d.updatedAt is timestamp;
+    }
+
     match /users/{uid}/books/{bookId} {
       allow read, delete: if isUser(uid);
       allow create: if isUser(uid) && validBook(request.resource.data);
@@ -212,6 +264,30 @@ service cloud.firestore {
         && validVault(request.resource.data);
       allow update: if isUser(uid) && docId == "vault"
         && validVault(request.resource.data) && keepsCreatedAt();
+    }
+
+    match /users/{uid}/shares/{shareToken} {
+      allow read, delete: if isUser(uid);
+      allow create: if isUser(uid) && validShareToken(shareToken)
+        && validOwnerShare(request.resource.data);
+      allow update: if isUser(uid) && validShareToken(shareToken)
+        && validOwnerShare(request.resource.data) && keepsCreatedAt();
+    }
+
+    // Public shared note snapshots/live mirrors (D96): exact-token get while unexpired only; never listable.
+    match /sharedNotes/{shareToken} {
+      allow list: if false;
+      allow get: if resource.data.expiresAt > request.time;
+      allow create: if isGoogleUser()
+        && validShareToken(shareToken)
+        && existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)/shares/$(shareToken))
+        && validSharedNote(request.resource.data);
+      allow update: if isGoogleUser()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid)/shares/$(shareToken))
+        && validSharedNote(request.resource.data)
+        && keepsCreatedAt();
+      allow delete: if isGoogleUser()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid)/shares/$(shareToken));
     }
   }
 }

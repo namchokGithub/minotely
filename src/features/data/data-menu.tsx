@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import {
   Download,
   BookText,
+  Globe,
   Images,
   Settings2,
   Shield,
@@ -21,6 +22,7 @@ import {
 import { useUid } from "@/features/auth/auth-context";
 import { openVault } from "@/features/vault/vault-request";
 import { openImages } from "@/features/images/images-request";
+import { openSharedNotes } from "@/features/share/shared-notes-request";
 import { openSuggestionData } from "@/features/editor/suggestion-data-request";
 import { useUiStore } from "@/stores/ui-store";
 import { exportBackup, importBackup, parseBackup } from "./backup";
@@ -127,6 +129,9 @@ export function DataMenu({ side = "top" }: { side?: "top" | "right" }) {
           </DropdownMenuCheckboxItem>
           <DropdownMenuSeparator />
           <DropdownMenuLabel>Security</DropdownMenuLabel>
+          <DropdownMenuItem onSelect={openSharedNotes}>
+            <Globe /> Shared notes…
+          </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => void openVault()}>
             <Shield /> Secret pages…
           </DropdownMenuItem>

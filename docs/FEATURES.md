@@ -117,6 +117,19 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
 - Opened only with the master password; a recovery key resets it.
 - Locks on reload and after 15 minutes idle.
 
+### Public link sharing
+
+- Share any non-secret note via a temporary read-only link (`/share/:shareToken`) that works without signing in.
+- Public viewer shows only the shared note (preserving paper style, cover, background, fonts, images, tables, code
+  blocks, callouts, dividers) with no Library, Book, Notes sidebar, or editing controls.
+- Modes: **Live** (updates automatically when you save) or **Snapshot** (frozen at publish time with manual update).
+- Expiration: `1 hour`, `1 day` (default), `7 days`, or `30 days` — no permanent public links; expired links are
+  blocked by Firestore Security Rules.
+- Actions: Copy link, Preview as visitor, Regenerate link (replaces old token immediately), Stop sharing, and
+  **Shared notes…** management in the Data menu and mobile Settings.
+- Privacy: stored in a separate `sharedNotes` collection with hidden comments, sub-page lines, internal links, block
+  IDs, and private metadata stripped. Trashing, deleting, or making a note secret stops sharing automatically.
+
 ### Appearance
 
 - Paper per note: Plain, Margin, Lined, Grid, Dotted (Lined keeps text on the lines).
@@ -184,7 +197,7 @@ Where each setting is and whether it follows you to other devices.
 - **Storage:** Images…
 - **Suggestions (this device):** Suggestion data…
 - **Display (this device):** Hide preview of all notes
-- **Security:** Secret pages…
+- **Security:** Shared notes…, Secret pages…
 
 ### Settings screen (phones)
 

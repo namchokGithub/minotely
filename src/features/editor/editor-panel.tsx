@@ -162,6 +162,8 @@ import {
   type SaveStatus,
 } from "./use-auto-save";
 import { VersionHistory } from "@/features/versions/version-history";
+import { ShareMenu } from "@/features/share/share-menu";
+import { syncLiveShare, useNoteShare } from "@/features/share/api";
 import { ConflictDialog } from "./conflict-dialog";
 import { FindBar } from "./find-bar";
 import { FindReplace, INITIAL_FIND, type FindState } from "./find-replace";
@@ -338,6 +340,41 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   const rawTextarea = useRef<HTMLTextAreaElement>(null);
   const pagePointerDown = useRef<{ x: number; y: number } | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const noteShare = useNoteShare(note.id);
+
+  // Live Share sync (D96): mirror the saved note whenever its synced content or
+  // appearance changes; no-op when offline, secret, trashed, or not live-shared.
+  const syncedRevision = [
+    note.updatedAt.getTime(),
+    note.title,
+    note.icon,
+    note.paperStyle,
+    note.fontFamily ?? "",
+    note.cover?.imageUrl ?? "",
+    note.cover?.x ?? "",
+    note.cover?.y ?? "",
+    note.cover?.zoom ?? "",
+    note.background?.color ?? "",
+    note.background?.imageUrl ?? "",
+    note.background?.opacity ?? "",
+    note.background?.brightness ?? "",
+  ].join("|");
+  const lastLiveSync = useRef<string | null>(null);
+  useEffect(() => {
+    if (!noteShare || noteShare.mode !== "live") {
+      lastLiveSync.current = null;
+      return;
+    }
+    if (lastLiveSync.current === null) {
+      lastLiveSync.current = syncedRevision;
+      return;
+    }
+    if (lastLiveSync.current === syncedRevision) return;
+    lastLiveSync.current = syncedRevision;
+    void syncLiveShare(uid, noteShare, note).catch((error: unknown) => {
+      console.error("Sync live share failed", error);
+    });
+  }, [uid, noteShare, note, syncedRevision]);
   const [pinPopped, setPinPopped] = useState(false);
   const [starPopped, setStarPopped] = useState(false);
   const [find, setFind] = useState<FindState>(INITIAL_FIND);
@@ -1178,6 +1215,11 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
         >
           <History />
         </Button>
+        <ShareMenu
+          note={note}
+          liveTitle={title}
+          getLiveContent={() => latest.current.content}
+        />
         <ZoomControl />
         <AppearanceMenu
           note={note}

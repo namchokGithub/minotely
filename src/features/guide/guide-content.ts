@@ -371,6 +371,11 @@ export const GUIDE: GuideSection[] = [
           "Addresses use the book and page title plus a short id; Secret pages show secret-… instead of the title. Old links still open.",
       },
       {
+        title: "Share note (public link)",
+        detail:
+          "Share button in the note header: create a temporary read-only link (1 hour to 30 days, default 1 day) in Live or Snapshot mode, preview as visitor, regenerate or stop anytime. Hidden comments, sub-pages and private metadata are stripped; Secret pages cannot be shared. Manage all links in Data menu or Settings → Shared notes.",
+      },
+      {
         title: "Save and sync",
         detail:
           "Auto Save keeps a local draft and syncs; Ctrl/⌘+S syncs now. Gray = synced.",

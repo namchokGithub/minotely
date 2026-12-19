@@ -50,6 +50,10 @@ Detailed features, settings and guide: `docs/FEATURES.md`. How to use each tool:
 - **Version history** — Auto and Manual versions of each note, kept on this device, with a read-only preview.
 - **Secret pages** — title and text encrypted in the browser (AES-256-GCM) with a master password and recovery
   key; lock on reload and after 15 minutes idle.
+- **Public link sharing** — temporary read-only `/share/:token` links (1 hour to 30 days, default 1 day; never
+  permanent) in Live or Snapshot mode, with Visitor preview, Regenerate, Stop sharing, and a Shared notes manager;
+  sanitized in a separate collection with hidden comments, sub-pages, and private metadata stripped (Secret pages
+  cannot be shared).
 - **Appearance** — paper styles (plain, margin, lined, grid, dotted) per note, page width (Default, A5, A4,
   Letter, A3, Full), fonts per note or all notes (system and Google Fonts: Thai, English, CJK) and size,
   background around the page (color or image, per note or device, page opacity), page zoom 50–200%,

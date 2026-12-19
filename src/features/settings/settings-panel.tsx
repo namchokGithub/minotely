@@ -4,6 +4,7 @@ import {
   ChevronRight,
   BookText,
   EyeOff,
+  Globe,
   Images,
   Monitor,
   Moon,
@@ -25,6 +26,7 @@ import { APP_VERSION, APP_VERSION_TITLE } from "@/lib/app-version";
 import { FONT_GROUPS } from "./fonts";
 import { openVault } from "@/features/vault/vault-request";
 import { openImages } from "@/features/images/images-request";
+import { openSharedNotes } from "@/features/share/shared-notes-request";
 import { openSuggestionData } from "@/features/editor/suggestion-data-request";
 
 const THEMES = [
@@ -141,6 +143,18 @@ export function SettingsPanel() {
           >
             <Shield className="size-4" aria-hidden />
             <span className="flex-1">Secret pages</span>
+            <ChevronRight
+              className="size-4 text-muted-foreground"
+              aria-hidden
+            />
+          </button>
+          <button
+            type="button"
+            onClick={openSharedNotes}
+            className="flex h-12 items-center gap-3 rounded-lg border px-3 text-left text-sm transition-colors duration-150 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
+          >
+            <Globe className="size-4" aria-hidden />
+            <span className="flex-1">Shared notes</span>
             <ChevronRight
               className="size-4 text-muted-foreground"
               aria-hidden

@@ -14,6 +14,7 @@ import { SearchDialog } from "@/features/search/search-dialog";
 import { useUiStore } from "@/stores/ui-store";
 import { VaultDialogHost } from "@/features/vault/vault-dialog";
 import { ImagesDialogHost } from "@/features/images/images-host";
+import { SharedNotesDialogHost } from "@/features/share/shared-notes-host";
 import { SuggestionDataHost } from "@/features/editor/suggestion-data-host";
 import { BottomNav } from "./bottom-nav";
 import { LibraryDnd } from "./library-dnd";
@@ -366,6 +367,7 @@ export function AppLayout() {
         </Suspense>
         <VaultDialogHost />
         <ImagesDialogHost />
+        <SharedNotesDialogHost />
         <SuggestionDataHost />
         {/* Here, not in the app root, so sonner loads after sign-in (D18). */}
         {/* Top right, under the header row (D28). */}

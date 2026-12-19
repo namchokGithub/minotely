@@ -25,6 +25,7 @@ import { reportWriteError } from "@/lib/firestore-error";
 import { db } from "@/lib/firestore";
 import { generatePublicId, isValidPublicId } from "@/lib/slug";
 import { deleteDraft, deleteVersions } from "@/lib/db";
+import { stopSharingForNotes } from "@/features/share/api";
 import { toDate } from "@/lib/firestore-utils";
 import { useSnapshotQuery } from "@/lib/use-snapshot-query";
 import { useUid } from "@/features/auth/auth-context";
@@ -393,8 +394,13 @@ export function setNoteSecret(uid: string, noteId: string, secret: boolean) {
     });
   }).then(() => {
     // Just made secret: show it locked here, so it is clear it is protected (D72).
-    if (secret) closeSecret(noteId);
-    else {
+    if (secret) {
+      closeSecret(noteId);
+      // Secret pages can never remain publicly shared (D96).
+      void stopSharingForNotes(uid, [noteId]).catch((error: unknown) => {
+        console.error("Stop sharing on make secret failed", error);
+      });
+    } else {
       excludeFromWords(noteId, false);
       forgetSecret(noteId);
     }
@@ -579,6 +585,13 @@ export function deleteBranch(uid: string, note: Note, allNotes: Note[]) {
   // One batch gives every note the same server time; several batches would not.
   const deletedAt =
     branch.length <= BATCH_LIMIT ? serverTimestamp() : Timestamp.now();
+  // Trashed notes must never stay publicly reachable (D96).
+  void stopSharingForNotes(
+    uid,
+    branch.map((n) => n.id),
+  ).catch((error: unknown) => {
+    console.error("Stop sharing on trash failed", error);
+  });
   return commitInBatches(
     branch.map((n) => ({
       ref: doc(notesCol(uid), n.id),
@@ -642,7 +655,11 @@ export function swapNoteOrder(
 
 export async function deleteNoteForever(uid: string, noteId: string) {
   await deleteDoc(doc(notesCol(uid), noteId));
-  await Promise.all([deleteDraft(noteId), deleteVersions(noteId)]);
+  await Promise.all([
+    deleteDraft(noteId),
+    deleteVersions(noteId),
+    stopSharingForNotes(uid, [noteId]).catch(() => undefined),
+  ]);
 }
 
 export async function emptyTrash(uid: string, noteIds: string[]) {
@@ -653,9 +670,10 @@ export async function emptyTrash(uid: string, noteIds: string[]) {
     }
     await batch.commit();
   }
-  await Promise.all(
-    noteIds.flatMap((id) => [deleteDraft(id), deleteVersions(id)]),
-  );
+  await Promise.all([
+    ...noteIds.flatMap((id) => [deleteDraft(id), deleteVersions(id)]),
+    stopSharingForNotes(uid, noteIds).catch(() => undefined),
+  ]);
 }
 
 /**
