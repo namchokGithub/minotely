@@ -61,7 +61,9 @@ Detailed features, settings and guide: `docs/FEATURES.md`. How to use each tool:
 - **Copy and export** — copy as Markdown (Ctrl/⌘+Alt+Shift+C), paste as text or Markdown; export a note as
   Markdown or plain text; JSON backup export/import; Markdown import.
 - **Responsive** — 3 resizable columns on desktop and tablet, each side column collapsible to a rail, one
-  screen at a time with a bottom menu on mobile.
+  screen at a time with a bottom menu on mobile; **Quick Reference View** (Floating, Split Right, or Split Bottom)
+  to read or compare any note live side by side with drag/resize, Pin, Minimize, Maximize, independent scrolling,
+  and instant close when a Secret note locks.
 - **Keyboard and accessibility** — shortcuts with hints, app right-click menus (a second right-click opens the
   browser menu), in-app Guide of every tool, reduced-motion support.
 

@@ -25,6 +25,7 @@ import {
   Loader2,
   Lock,
   LockOpen,
+  PictureInPicture2,
   Pin,
   PinOff,
   RefreshCw,
@@ -51,6 +52,7 @@ import {
 import { textFontsOf } from "./text-font";
 import { blockThemesOf, toCodeTheme, useCodeTheme } from "./code-theme";
 import {
+  isSecretClosed,
   setNoteBackground,
   setNoteCover,
   setNoteLocked,
@@ -164,6 +166,7 @@ import {
 import { VersionHistory } from "@/features/versions/version-history";
 import { ShareMenu } from "@/features/share/share-menu";
 import { syncLiveShare, useNoteShare } from "@/features/share/api";
+import { useReferenceStore } from "@/features/reference/reference-store";
 import { ConflictDialog } from "./conflict-dialog";
 import { FindBar } from "./find-bar";
 import { FindReplace, INITIAL_FIND, type FindState } from "./find-replace";
@@ -341,6 +344,11 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   const pagePointerDown = useRef<{ x: number; y: number } | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const noteShare = useNoteShare(note.id);
+  const refNoteId = useReferenceStore((s) => s.noteId);
+  const openReference = useReferenceStore((s) => s.openReference);
+  const closeReference = useReferenceStore((s) => s.closeReference);
+  const setLiveMirror = useReferenceStore((s) => s.setLiveMirror);
+  const isRefThisNote = refNoteId === note.id;
 
   // Live Share sync (D96): mirror the saved note whenever its synced content or
   // appearance changes; no-op when offline, secret, trashed, or not live-shared.
@@ -617,6 +625,42 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   useEffect(() => {
     if (editor) setDividerDefault(editor, dividerDefault);
   }, [editor, dividerDefault]);
+
+  // Live mirror (D99): keep Reference View in sync with unsaved edits on the
+  // open note (~200ms debounce) without triggering Autosave or Firestore writes.
+  useEffect(() => {
+    if (!isRefThisNote || isSecretClosed(note) || !editor) {
+      const cur = useReferenceStore.getState().liveMirror;
+      if (cur?.noteId === note.id) setLiveMirror(null);
+      return;
+    }
+    const push = () => {
+      setLiveMirror({
+        noteId: note.id,
+        title: latest.current.title,
+        content: latest.current.content,
+      });
+    };
+    push();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const onUpdate = () => {
+      clearTimeout(timer);
+      timer = setTimeout(push, 200);
+    };
+    editor.on("update", onUpdate);
+    return () => {
+      clearTimeout(timer);
+      editor.off("update", onUpdate);
+    };
+  }, [isRefThisNote, note, title, editor, setLiveMirror]);
+
+  useEffect(
+    () => () => {
+      const cur = useReferenceStore.getState().liveMirror;
+      if (cur?.noteId === note.id) setLiveMirror(null);
+    },
+    [note.id, setLiveMirror],
+  );
 
   // If the user scrolled away from the caret and starts typing, bring the caret
   // back into view inside `scrollArea`. Far-off carets center cleanly; carets
@@ -1220,6 +1264,24 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
           liveTitle={title}
           getLiveContent={() => latest.current.content}
         />
+        <Button
+          variant={isRefThisNote ? "secondary" : "ghost"}
+          size="icon-sm"
+          className="shrink-0"
+          aria-pressed={isRefThisNote}
+          aria-label={
+            isRefThisNote ? "Close Reference View" : "Open in Reference View"
+          }
+          title={
+            isRefThisNote ? "Close Reference View" : "Open in Reference View"
+          }
+          disabled={isSecretClosed(note)}
+          onClick={() =>
+            isRefThisNote ? closeReference() : openReference(note.id)
+          }
+        >
+          <PictureInPicture2 />
+        </Button>
         <ZoomControl />
         <AppearanceMenu
           note={note}
@@ -1563,7 +1625,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                         </div>
                       </AppContextMenu>
                       <LinkBubble editor={editor} />
-                      <FloatingToolbar editor={editor} />
+                      <FloatingToolbar editor={editor} noteId={note.id} />
                       <ImageToolbar editor={editor} />
                       <DividerToolbar editor={editor} />
                       <SuggestionBar editor={editor} />

@@ -151,6 +151,10 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
 ### Layout and access
 
 - Desktop and tablet: 3 resizable columns; Library and Notes collapse to a rail from their titles.
+- **Quick Reference View**: open the current note or any other note in a read-only **Floating** (drag/resize),
+  **Split Right**, or **Split Bottom** pane with independent scrolling, Pin (on by default), Minimize, Maximize,
+  live updates, note switcher, and saved layout/size. Open from the note header, note `⋯`/right-click menu, block
+  menu `⠿`, or text selection toolbar; closes immediately when a Secret note locks.
 - Mobile: one screen at a time with a bottom menu.
 - App right-click menus (a second right-click opens the browser menu), keyboard shortcuts with hints,
   reduced-motion support, in-app Guide.

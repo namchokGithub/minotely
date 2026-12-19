@@ -376,6 +376,11 @@ export const GUIDE: GuideSection[] = [
           "Share button in the note header: create a temporary read-only link (1 hour to 30 days, default 1 day) in Live or Snapshot mode, preview as visitor, regenerate or stop anytime. Hidden comments, sub-pages and private metadata are stripped; Secret pages cannot be shared. Manage all links in Data menu or Settings → Shared notes.",
       },
       {
+        title: "Quick Reference View",
+        detail:
+          "Open any note in a Floating, Split Right, or Split Bottom read-only pane to compare while writing (drag/resize, Pin on by default, Minimize, Maximize, live updates). Open from the note header, note menu, block ⠿ menu, or text selection toolbar; closes automatically if a Secret note locks.",
+      },
+      {
         title: "Save and sync",
         detail:
           "Auto Save keeps a local draft and syncs; Ctrl/⌘+S syncs now. Gray = synced.",

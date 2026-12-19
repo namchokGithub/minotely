@@ -21,6 +21,7 @@ import {
   Copy,
   GripVertical,
   Link2,
+  PictureInPicture2,
   Plus,
   Repeat2,
   Trash2,
@@ -52,6 +53,7 @@ import {
   useAllNotes,
 } from "@/features/notes/api";
 import { BOOK_PAGE_LIMIT_MESSAGE, bookPageRoom } from "@/features/notes/tree";
+import { useReferenceStore } from "@/features/reference/reference-store";
 import type { Note } from "@/features/notes/types";
 import { reportWriteError } from "@/lib/firestore-error";
 import { notePath } from "@/lib/routes";
@@ -1429,6 +1431,24 @@ function BlockActionMenu({
       )}
       <DropdownMenuItem onSelect={() => void copyLink()}>
         <Link2 /> Copy link to block
+      </DropdownMenuItem>
+      <DropdownMenuItem
+        onSelect={() => {
+          const current = editor.state.doc.nodeAt(pos);
+          const targetId =
+            current?.type.name === "pageLink" &&
+            typeof current.attrs.pageId === "string" &&
+            current.attrs.pageId
+              ? current.attrs.pageId
+              : noteId;
+          const blockId =
+            targetId === noteId && typeof current?.attrs.id === "string"
+              ? current.attrs.id
+              : null;
+          useReferenceStore.getState().openReference(targetId, { blockId });
+        }}
+      >
+        <PictureInPicture2 /> Open in Reference View
       </DropdownMenuItem>
       <DropdownMenuSeparator />
       <DropdownMenuItem variant="destructive" onSelect={remove}>
