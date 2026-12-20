@@ -42,8 +42,10 @@ Detailed features, settings and guide: `docs/FEATURES.md`. How to use each tool:
 - **Writing help** — inline suggestions from your own notes and common Thai words (Tab to accept, choose from
   three); Suggestion data view to browse and delete kept words; English and Thai spell check in the right-click
   menu with personal words.
-- **Find** — search titles, content and `#tags` across all books (Ctrl/⌘+K); find and replace in the note
-  (Ctrl/⌘+F); a Table of Contents of the open note's headings.
+- **Find & Document Outline** — search titles, content and `#tags` across all books (Ctrl/⌘+K); find and replace
+  in the note (Ctrl/⌘+F); **Document Outline** for H1–H6 headings in Compact (centered minimap), Floating
+  (pinnable, resizable), or Docked Sidebar mode with multi-line titles, expand/collapse groups, heading search,
+  active scroll spy, reading progress, and independent scrolling.
 - **Reliable Auto Save** — every edit saved on the device at once (IndexedDB), synced 30 s after typing stops
   (at least every 5 min), keeps working offline; a version changed on another device opens a git-like
   comparison to keep either or both; Ctrl/⌘+S syncs now.
@@ -58,8 +60,10 @@ Detailed features, settings and guide: `docs/FEATURES.md`. How to use each tool:
   Letter, A3, Full), fonts per note or all notes (system and Google Fonts: Thai, English, CJK) and size,
   background around the page (color or image, per note or device, page opacity), page zoom 50–200%,
   light/dark theme.
-- **Copy and export** — copy as Markdown (Ctrl/⌘+Alt+Shift+C), paste as text or Markdown; export a note as
-  Markdown or plain text; JSON backup export/import; Markdown import.
+- **Copy, export & manual backup** — copy as Markdown (Ctrl/⌘+Alt+Shift+C), paste as text or Markdown; export a
+  note as Markdown or plain text; Markdown import; **Manual Backup (JSON Schema v2) & Selective Restore** with
+  optional Trash, local Version History, encrypted Secret pages (never decrypted), Custom Statuses, offline
+  export/restore, Tree View preview, Destination Book selection, and Copy/Skip/Overwrite conflict resolution.
 - **Responsive** — 3 resizable columns on desktop and tablet, each side column collapsible to a rail, one
   screen at a time with a bottom menu on mobile; **Quick Reference View** (Floating, Split Right, or Split Bottom)
   to read or compare any note live side by side with drag/resize, Pin, Minimize, Maximize, independent scrolling,
@@ -69,17 +73,17 @@ Detailed features, settings and guide: `docs/FEATURES.md`. How to use each tool:
 
 ## Tech stack
 
-| Area          | Technology                                                  |
-| ------------- | ----------------------------------------------------------- |
-| App           | React 19, Vite 8, TypeScript 6, React Router                |
-| UI            | Tailwind CSS v4, shadcn/ui + Radix UI, Lucide React, sonner |
-| Editor        | Tiptap 3 (+ `@tiptap/markdown`, task lists), nspell         |
-| Drag and drop | `@dnd-kit`                                                  |
-| State         | TanStack Query (server data), Zustand (UI state)            |
-| Backend       | Firebase Authentication (Google), Cloud Firestore           |
-| Local storage | Dexie (IndexedDB drafts)                                    |
-| Hosting       | Firebase Hosting, deployed by GitHub Actions                |
-| Tooling       | pnpm, ESLint, Prettier, Vitest                              |
+| Area          | Technology                                                   |
+| ------------- | ------------------------------------------------------------ |
+| App           | React 19, Vite 8, TypeScript 6, React Router                 |
+| UI            | Tailwind CSS v4, shadcn/ui + Radix UI, Lucide React, sonner  |
+| Editor        | Tiptap 3 (+ `@tiptap/markdown`, task lists), nspell          |
+| Drag and drop | `@dnd-kit`                                                   |
+| State         | TanStack Query (server data), Zustand (UI state)             |
+| Backend       | Firebase Authentication (Google), Cloud Firestore            |
+| Local storage | Dexie (IndexedDB drafts & versions), Zod (backup validation) |
+| Hosting       | Firebase Hosting, deployed by GitHub Actions                 |
+| Tooling       | pnpm, ESLint, Prettier, Vitest                               |
 
 ## Dictionary credits
 

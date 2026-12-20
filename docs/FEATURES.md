@@ -71,7 +71,10 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
 - Pasted Markdown becomes rich text; Ctrl/⌘+Shift+V pastes plain text.
 - Right-click menu: acts on the block under the pointer; `Format`, `Turn into` and `Columns` (1–4) submenus, copy as Markdown (Ctrl/⌘+Alt+Shift+C), paste as text or as
   Markdown, find in note, save, spell check, suggestions, export.
-- Find and replace in the note; Table of Contents of the note's headings.
+- Find and replace in the note; **Document Outline** for H1–H6 headings in **Compact** (centered minimap),
+  **Floating** (pinnable, resizable), or **Docked Sidebar** mode with multi-line titles, expand/collapse heading
+  groups, heading search, active scroll spy, reading progress, independent scrolling, responsive mobile overlay,
+  and persisted layout/width/collapsed state.
 - **Page Statistics**: compact editor status bar (multilingual word and character counts via `Intl.Segmenter`,
   language-adjusted reading time, task completion progress, and live selection stats) with a Detailed Statistics
   popover — Overview (structure counts including collapsed lists, document size and total image size from existing
@@ -146,7 +149,15 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
 ### Data
 
 - Export a note as Markdown (`.md`) or plain text (`.txt`); import Markdown.
-- Export all as a JSON backup; import a backup.
+- **Manual Backup (JSON Schema v2)**: export books, notes, sub-pages, formatting, metadata, custom statuses, and
+  image URLs as `minotely-backup-YYYY-MM-DD.json`, with optional Trash, local Version History (this device), and
+  encrypted Secret pages (kept as ciphertext, never decrypted); works offline from local cache with a partial-data
+  warning and never exports credentials or public share links.
+- **Selective Restore**: validate v1/v2 backup files with Zod, preview books/notes/sub-pages in a Tree View with
+  Select All / Deselect All, pick Destination Book (Original / Existing / New), and resolve conflicts via
+  **Restore as new copy** (remaps IDs, sub-pages, and internal links), **Skip existing**, or **Overwrite
+  existing** (saves a local Dexie version snapshot first); works offline with deferred sync, progress bar, and
+  error summary. Public sharing is never re-enabled automatically.
 
 ### Layout and access
 
@@ -191,13 +202,14 @@ Where each setting is and whether it follows you to other devices.
 | Spell check on/off, personal words           | Editor right-click                                 |
 | Suggestions on/off, Suggestion data          | Editor right-click; Data menu; Settings            |
 | Column widths, collapsed rails, Guide corner | Drag and click in the layout                       |
+| Document Outline mode, width, pin, groups    | Outline header controls and drag resize handle     |
 | Folded list lines, code blocks (per note)    | Chevron on the line or block; `⠿`; right-click     |
 | Version history                              | History button in the note header                  |
 | Recent pages                                 | Clock button next to Trash in the Library          |
 
 ### Data menu (gear at the bottom of the Library)
 
-- **Backup (JSON):** Export all, Import…
+- **Backup (JSON):** Export backup…, Restore backup…
 - **Storage:** Images…
 - **Suggestions (this device):** Suggestion data…
 - **Display (this device):** Hide preview of all notes
@@ -205,8 +217,8 @@ Where each setting is and whether it follows you to other devices.
 
 ### Settings screen (phones)
 
-Theme, Editor font, Text size, Hide preview of all notes, Secret pages, Suggestion data, Images, Trash, app
-version.
+Theme, Editor font, Text size, Link color, Hide preview of all notes, Export backup, Restore backup, Secret
+pages, Shared notes, Suggestion data, Images, Trash, app version.
 
 ---
 

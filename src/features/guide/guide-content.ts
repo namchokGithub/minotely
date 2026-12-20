@@ -49,8 +49,8 @@ export const GUIDE: GuideSection[] = [
       },
       {
         title: "Headings",
-        detail: "At the start of a line.",
-        type: "# ## ###",
+        detail: "At the start of a line (H1–H6).",
+        type: "# to ######",
         preview: "headings",
       },
       {
@@ -381,6 +381,11 @@ export const GUIDE: GuideSection[] = [
           "Open any note in a Floating, Split Right, or Split Bottom read-only pane to compare while writing (drag/resize, Pin on by default, Minimize, Maximize, live updates). Open from the note header, note menu, block ⠿ menu, or text selection toolbar; closes automatically if a Secret note locks.",
       },
       {
+        title: "Document Outline",
+        detail:
+          "Centered right-edge outline for H1–H6 headings: switch between Compact minimap, Floating (pinnable & resizable), and Docked Sidebar modes. Supports multi-line titles, expand/collapse groups, heading search, scroll spy, reading progress, and a compact mobile button.",
+      },
+      {
         title: "Save and sync",
         detail:
           "Auto Save keeps a local draft and syncs; Ctrl/⌘+S syncs now. Gray = synced.",
@@ -475,9 +480,9 @@ export const GUIDE: GuideSection[] = [
           "T menu or right-click: Export Markdown (.md) or Export plain text (.txt).",
       },
       {
-        title: "Backup and import",
+        title: "Backup and selective restore",
         detail:
-          "Data menu (gear at the bottom of the Library): Export all as a JSON backup, Import….",
+          "Data menu (or Settings on phones) → Export backup… / Restore backup…: export JSON (optional Trash, local Version History, encrypted Secret pages; works offline) and selectively restore via Tree View with Destination Book and Copy, Skip, or Overwrite options.",
       },
       {
         title: "Secret pages",

@@ -8,7 +8,7 @@ Minotely is a private notebook web app (any Google account; each user's data is 
 
 ## Tech Stack
 
-React + Vite + TypeScript, Tailwind CSS v4, shadcn/ui + Radix UI, Tiptap (+ `@tiptap/markdown`), Lucide React, React Router, TanStack Query (server state), Zustand (UI state), Firebase Authentication (Google), Cloud Firestore, Dexie (IndexedDB), Vitest, Firebase Hosting (deployed by GitHub Actions on push to `production`). Package manager: `pnpm`.
+React + Vite + TypeScript, Tailwind CSS v4, shadcn/ui + Radix UI, Tiptap (+ `@tiptap/markdown`), Lucide React, React Router, TanStack Query (server state), Zustand (UI state), Zod (backup validation), Firebase Authentication (Google), Cloud Firestore, Dexie (IndexedDB), Vitest, Firebase Hosting (deployed by GitHub Actions on push to `production`). Package manager: `pnpm`.
 
 Libraries beyond the Vite/Tailwind baseline are added per milestone (see `docs/PROGRESS.md`); do not assume one is installed until it is in `package.json`.
 
@@ -33,7 +33,7 @@ src/
   app/              # app root, router, providers, layout shell, theme
   components/ui/    # shadcn/ui components
   features/
-    auth/  books/  notes/  editor/  search/  trash/  settings/  data/ (import/export)  versions/
+    auth/  books/  notes/  editor/  search/  trash/  settings/  data/ (backup/import/export)  versions/  share/  reference/
   lib/
     firebase.ts     # Firebase app + Auth (real project via .env.local)
     firestore.ts    # Firestore, loaded only after sign-in (D18)
