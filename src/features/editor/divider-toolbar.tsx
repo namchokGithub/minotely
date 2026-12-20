@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { useEditorState, type Editor } from "@tiptap/react";
+import { editorFocusScope } from "./bubble-focus";
 import { BubbleMenu } from "@tiptap/react/menus";
 import {
   AlignCenter,
@@ -457,6 +458,7 @@ export function DividerToolbar({ editor }: { editor: Editor }) {
       pluginKey="dividerToolbar"
       shouldShow={({ editor: e, state }) =>
         e.isEditable &&
+        editorFocusScope(e.view) &&
         getSelectedBlockPositions(state).length === 0 &&
         selectedDivider(e as Editor) !== null
       }
@@ -466,7 +468,7 @@ export function DividerToolbar({ editor }: { editor: Editor }) {
         flip: true,
         shift: { padding: 8 },
       }}
-      className="motion-pop z-40 origin-bottom rounded-lg border bg-popover p-0.5 shadow-md"
+      className="editor-bubble motion-pop z-40 origin-bottom rounded-lg border bg-popover p-0.5 shadow-md"
     >
       {/* Same as the floating toolbar: a dropdown trigger cancels pointerdown,
           and the BubbleMenu only stays through the editor's blur after a

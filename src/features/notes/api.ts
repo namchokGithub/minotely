@@ -25,6 +25,7 @@ import { reportWriteError } from "@/lib/firestore-error";
 import { db } from "@/lib/firestore";
 import { generatePublicId, isValidPublicId } from "@/lib/slug";
 import { deleteDraft, deleteVersions } from "@/lib/db";
+import { stopSharingForNotes } from "@/features/share/api";
 import { toDate } from "@/lib/firestore-utils";
 import { useSnapshotQuery } from "@/lib/use-snapshot-query";
 import { useUid } from "@/features/auth/auth-context";
@@ -169,6 +170,20 @@ function newNoteData(
   };
 }
 
+/** In-flight `setDoc` writes for newly created notes so `saveNoteContent` waits before `runTransaction`. */
+const pendingNoteCreates = new Map<string, Promise<void>>();
+
+function trackPendingCreate(id: string, written: Promise<void>) {
+  const settled = written.then(
+    () => undefined,
+    () => undefined,
+  );
+  pendingNoteCreates.set(id, settled);
+  void settled.finally(() => {
+    if (pendingNoteCreates.get(id) === settled) pendingNoteCreates.delete(id);
+  });
+}
+
 /**
  * Creates the note locally right away and returns its id; the write syncs in the background.
  * With `parentId` it is a sub-page (D49); top-level notes have no `parentId` key.
@@ -180,10 +195,12 @@ export function createNote(
   parentId?: string,
 ) {
   const ref = doc(notesCol(uid));
-  setDoc(ref, {
+  const written = setDoc(ref, {
     ...newNoteData(bookId, fields),
     ...(parentId ? { parentId } : {}),
-  }).catch((error: unknown) => reportWriteError("Create note", error));
+  });
+  trackPendingCreate(ref.id, written);
+  written.catch((error: unknown) => reportWriteError("Create note", error));
   return ref.id;
 }
 
@@ -197,6 +214,7 @@ export function createSubPage(uid: string, parent: Note) {
     ...newNoteData(parent.bookId),
     parentId: parent.id,
   });
+  trackPendingCreate(ref.id, written);
   return { id: ref.id, written };
 }
 
@@ -231,6 +249,7 @@ export function duplicateSubPage(
     ...(source?.cover ? { cover: source.cover } : {}),
     ...(source?.fontFamily ? { fontFamily: source.fontFamily } : {}),
   });
+  trackPendingCreate(ref.id, written);
   return { id: ref.id, bookId, title, written };
 }
 
@@ -291,12 +310,14 @@ const sameContent = (a: ContentBase, b: ContentBase) =>
  * (NoteConflictError) when Firestore holds a version that is neither the base nor
  * this edit. `base: null` overwrites. Needs the server: fails while offline.
  */
-export function saveNoteContent(
+export async function saveNoteContent(
   uid: string,
   noteId: string,
   fields: NoteContentFields,
   base: ContentBase | null,
 ) {
+  const pending = pendingNoteCreates.get(noteId);
+  if (pending) await pending;
   const ref = doc(notesCol(uid), noteId);
   // Capture the vault key synchronously so an in-flight flush started right
   // before `lockVault()` can still encrypt and finish saving.
@@ -373,8 +394,13 @@ export function setNoteSecret(uid: string, noteId: string, secret: boolean) {
     });
   }).then(() => {
     // Just made secret: show it locked here, so it is clear it is protected (D72).
-    if (secret) closeSecret(noteId);
-    else {
+    if (secret) {
+      closeSecret(noteId);
+      // Secret pages can never remain publicly shared (D96).
+      void stopSharingForNotes(uid, [noteId]).catch((error: unknown) => {
+        console.error("Stop sharing on make secret failed", error);
+      });
+    } else {
       excludeFromWords(noteId, false);
       forgetSecret(noteId);
     }
@@ -559,6 +585,13 @@ export function deleteBranch(uid: string, note: Note, allNotes: Note[]) {
   // One batch gives every note the same server time; several batches would not.
   const deletedAt =
     branch.length <= BATCH_LIMIT ? serverTimestamp() : Timestamp.now();
+  // Trashed notes must never stay publicly reachable (D96).
+  void stopSharingForNotes(
+    uid,
+    branch.map((n) => n.id),
+  ).catch((error: unknown) => {
+    console.error("Stop sharing on trash failed", error);
+  });
   return commitInBatches(
     branch.map((n) => ({
       ref: doc(notesCol(uid), n.id),
@@ -622,7 +655,11 @@ export function swapNoteOrder(
 
 export async function deleteNoteForever(uid: string, noteId: string) {
   await deleteDoc(doc(notesCol(uid), noteId));
-  await Promise.all([deleteDraft(noteId), deleteVersions(noteId)]);
+  await Promise.all([
+    deleteDraft(noteId),
+    deleteVersions(noteId),
+    stopSharingForNotes(uid, [noteId]).catch(() => undefined),
+  ]);
 }
 
 export async function emptyTrash(uid: string, noteIds: string[]) {
@@ -633,9 +670,10 @@ export async function emptyTrash(uid: string, noteIds: string[]) {
     }
     await batch.commit();
   }
-  await Promise.all(
-    noteIds.flatMap((id) => [deleteDraft(id), deleteVersions(id)]),
-  );
+  await Promise.all([
+    ...noteIds.flatMap((id) => [deleteDraft(id), deleteVersions(id)]),
+    stopSharingForNotes(uid, noteIds).catch(() => undefined),
+  ]);
 }
 
 /**

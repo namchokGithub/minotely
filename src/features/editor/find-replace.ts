@@ -94,3 +94,14 @@ export {
   replaceAll,
   replaceNext,
 } from "prosemirror-search";
+
+/**
+ * Scrolls the current match into view. ProseMirror's own `scrollIntoView`
+ * follows the DOM selection, which stays in the find input, so it does not
+ * scroll while the find bar has focus.
+ */
+export function scrollToActiveMatch(view: EditorView) {
+  view.dom
+    .querySelector(".ProseMirror-active-search-match")
+    ?.scrollIntoView({ block: "center", inline: "nearest" });
+}

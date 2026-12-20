@@ -42,9 +42,15 @@ export const GUIDE: GuideSection[] = [
     title: "Type to format",
     items: [
       {
+        title: "Start-of-line suggestions",
+        detail:
+          "Type a prefix at the start of a line to open a live suggestion menu, including GitHub alerts and code block languages.",
+        type: "# > !> [! <!-- ```",
+      },
+      {
         title: "Headings",
-        detail: "At the start of a line.",
-        type: "# ## ###",
+        detail: "At the start of a line (H1–H6).",
+        type: "# to ######",
         preview: "headings",
       },
       {
@@ -148,6 +154,12 @@ export const GUIDE: GuideSection[] = [
         desktop: true,
       },
       {
+        title: "Fold a list line or code block",
+        detail:
+          "A bulleted, numbered or checklist line with nested lines folds with the chevron on its left; a code block of more than three lines, with the chevron at its top right, and then shows its first three lines. Also ⠿ → Collapse / Expand, or right-click → Collapse all / Expand all. A folded line or block shows how many lines it hides; Find or the cursor opens them again. This device only: the note itself does not change.",
+        keys: ["Mod+Alt+[", "Mod+Alt+]"],
+      },
+      {
         title: "Columns",
         detail:
           "/ 2, 3 or 4 columns, right-click → Columns, or drag a block by ⠿ to the left or right edge of another. Blocks in a column have their own ⠿. Backspace at the start of a column joins it to the one before. Columns stack on phones.",
@@ -208,7 +220,8 @@ export const GUIDE: GuideSection[] = [
       },
       {
         title: "Links",
-        detail: "Ctrl/⌘+K adds or edits a link; Alt/⌥+Enter opens it.",
+        detail:
+          "Links show the site's favicon (globe fallback). Click a link to edit its text, URL, color, or copy it; Ctrl/⌘+Click or Alt/⌥+Enter opens it in a new tab.",
         keys: ["Mod+K", "Alt+Enter"],
       },
     ],
@@ -291,7 +304,8 @@ export const GUIDE: GuideSection[] = [
       },
       {
         title: "Find and replace in the note",
-        detail: "Also in the editor's right-click menu: Find in note….",
+        detail:
+          "Also in the editor's right-click menu: Find in note…. Use ↑/↓ or Enter to move between matches, and Esc to close from anywhere.",
         keys: ["Mod+F"],
       },
     ],
@@ -357,6 +371,21 @@ export const GUIDE: GuideSection[] = [
           "Addresses use the book and page title plus a short id; Secret pages show secret-… instead of the title. Old links still open.",
       },
       {
+        title: "Share note (public link)",
+        detail:
+          "Share button in the note header: create a temporary read-only link (1 hour to 30 days, default 1 day) in Live or Snapshot mode, preview as visitor, regenerate or stop anytime. Hidden comments, sub-pages and private metadata are stripped; Secret pages cannot be shared. Manage all links in Data menu or Settings → Shared notes.",
+      },
+      {
+        title: "Quick Reference View",
+        detail:
+          "Open any note in a Floating, Split Right, or Split Bottom read-only pane to compare while writing (drag/resize, Pin on by default, Minimize, Maximize, live updates). Open from the note header, note menu, block ⠿ menu, or text selection toolbar; closes automatically if a Secret note locks.",
+      },
+      {
+        title: "Document Outline",
+        detail:
+          "Centered right-edge outline for H1–H6 headings: switch between Compact minimap, Floating (pinnable & resizable), and Docked Sidebar modes. Supports multi-line titles, expand/collapse groups, heading search, scroll spy, reading progress, and a compact mobile button.",
+      },
+      {
         title: "Save and sync",
         detail:
           "Auto Save keeps a local draft and syncs; Ctrl/⌘+S syncs now. Gray = synced.",
@@ -371,6 +400,11 @@ export const GUIDE: GuideSection[] = [
         title: "Page details",
         detail:
           "Note ⋯ or right-click → Details: created, last updated, size and character count.",
+      },
+      {
+        title: "Page statistics",
+        detail:
+          "Status bar at the bottom of the editor: live word count, reading time, task progress and selection stats. Click it for the full breakdown (headings, paragraphs, links, images, tables, code blocks, lists, dividers, callouts, document and image sizes), Link and Image inspectors, and a + Sub-pages toggle. Computed locally and hidden while a Secret page is locked.",
       },
       {
         title: "Hide preview",
@@ -446,9 +480,9 @@ export const GUIDE: GuideSection[] = [
           "T menu or right-click: Export Markdown (.md) or Export plain text (.txt).",
       },
       {
-        title: "Backup and import",
+        title: "Backup and selective restore",
         detail:
-          "Data menu (gear at the bottom of the Library): Export all as a JSON backup, Import….",
+          "Data menu (or Settings on phones) → Export backup… / Restore backup…: export JSON (optional Trash, local Version History, encrypted Secret pages; works offline) and selectively restore via Tree View with Destination Book and Copy, Skip, or Overwrite options.",
       },
       {
         title: "Secret pages",
@@ -482,6 +516,16 @@ export const GUIDE: GuideSection[] = [
       { title: "Paste as plain text", detail: "", keys: ["Mod+Shift+V"] },
       { title: "Copy as Markdown", detail: "", keys: ["Mod+Alt+Shift+C"] },
       { title: "Indent / outdent", detail: "", keys: ["Tab", "Shift+Tab"] },
+      {
+        title: "Fold / unfold line or block",
+        detail: "",
+        keys: ["Mod+Alt+[", "Mod+Alt+]"],
+      },
+      {
+        title: "Collapse / expand all",
+        detail: "",
+        keys: ["Mod+Alt+Shift+[", "Mod+Alt+Shift+]"],
+      },
       { title: "Accept suggestion", detail: "", keys: ["Tab"] },
     ],
   },

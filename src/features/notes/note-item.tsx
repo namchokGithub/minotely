@@ -26,6 +26,7 @@ import {
   LockOpen,
   MoreHorizontal,
   Pin,
+  PictureInPicture2,
   PinOff,
   Shield,
   ShieldOff,
@@ -84,6 +85,7 @@ import { httpsUrl } from "./note-background";
 import type { Note, NoteSort, NoteView } from "./types";
 import { requestPageLink } from "./page-link-request";
 import { NoteDetailsDialog } from "./note-details-dialog";
+import { useReferenceStore } from "@/features/reference/reference-store";
 import { RemoveSecretDialog } from "./remove-secret-dialog";
 import {
   canAddChild,
@@ -333,6 +335,13 @@ export function NoteItem({
   // Same items in the ⋯ menu and the right-click menu (M5.9).
   const menuItems = (k: MenuKit) => (
     <>
+      {!isSecretClosed(note) && (
+        <k.Item
+          onSelect={() => useReferenceStore.getState().openReference(note.id)}
+        >
+          <PictureInPicture2 /> Open in Reference View
+        </k.Item>
+      )}
       <k.Item
         onSelect={() => {
           if (!allowAction(`pin:${note.id}`, TOGGLE_GAP_MS)) return;

@@ -15,8 +15,16 @@ const SHIFTED_DIGITS: Record<string, string> = {
   "0": ")",
 };
 
+/** Brackets, for folding lists (D97): unshifted and shifted. */
+const BRACKETS: Record<string, [string, string]> = {
+  BracketLeft: ["[", "{"],
+  BracketRight: ["]", "}"],
+};
+
 /** The key a US layout gives for this physical key, or null for other keys. */
 function usKey(event: KeyboardEvent): string | null {
+  const bracket = BRACKETS[event.code];
+  if (bracket) return bracket[event.shiftKey ? 1 : 0];
   const match = /^(?:Key([A-Z])|Digit([0-9]))$/.exec(event.code);
   if (!match) return null;
   if (match[1]) return event.shiftKey ? match[1] : match[1].toLowerCase();

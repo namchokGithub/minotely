@@ -19,17 +19,21 @@ Detailed features, settings and guide: `docs/FEATURES.md`. How to use each tool:
   notes by drag and drop, Trash with restore.
 - **Notes column views** — List (with last-updated time), Gallery and Grid (2 columns) cards with cover and
   sub-page count; Page details (created, last updated, size, character count); Hide preview per note or for all.
-- **Editor** — inline WYSIWYG (Tiptap) with live Markdown shortcuts and a Raw Markdown toggle; headings, lists,
-  checklists, quotes, callouts, GitHub alerts, hidden comments, contextual GFM tables (row/column drag-and-drop,
-  duplicate, column alignment, multi-cell selection), styled dividers (nine styles including Decorative and Labeled,
-  color, size, alignment, spacing; synced presets and a default style), strikethrough, inline code, keyboard keys,
-  sub/superscript, text color, highlight, text font and alignment, links with an edit bar, hover tooltips; pasted
-  Markdown becomes rich text.
+- **Editor** — inline WYSIWYG (Tiptap) with live Markdown shortcuts, start-of-line formatting suggestions (`#`, `>`,
+  `!>`, `[!`, `<!--`, ` ``` `), and a Raw Markdown toggle; headings, lists, checklists, quotes, callouts, GitHub
+  alerts, hidden comments, contextual GFM tables (row/column drag-and-drop, duplicate, column alignment, multi-cell
+  selection), styled dividers (nine styles including Decorative and Labeled, color, size, alignment, spacing; synced
+  presets and a default style), strikethrough, inline code, keyboard keys, sub/superscript, text color, highlight, text
+  font and alignment, links with site favicons and an edit bar (alias, URL, color, copy, open), hover tooltips; pasted
+  Markdown becomes rich text; local **Page Statistics** status bar and detailed popover (multilingual word/character
+  count, reading time, structure counts, task progress, document and image sizes, selection stats, sub-page totals,
+  Link and Image inspectors).
 - **Blocks** — `/` block menu, `+` and `⠿` block controls (drag, duplicate, turn into, move to another note, copy
   link to block), multi-block selection (marquee, Shift/⌘+click, Esc) for group drag and group formatting, 2–4
   columns side by side, floating toolbar on selections, `Format`, `Turn into` and `Columns` right-click submenus,
   copy and cut of selected blocks.
-- **Code blocks** — syntax highlighting, language menu, Highlight.js themes per block or device.
+- **Code blocks** — syntax highlighting, language menu, Highlight.js themes per block or device, fold long blocks
+  (> 3 lines) to a 3-line preview (this device only).
 - **Images** — block images and flowing inline images (`/ Inline image`, Block ↔ Inline toggle) by https link or
   upload (compressed to WebP, uploaded to Cloudinary, retry on failure, finishes after the note is closed);
   independent aspect-ratio-locked resize, drag-and-drop reorder, align, side by side, edit URL, replace a file
@@ -38,38 +42,48 @@ Detailed features, settings and guide: `docs/FEATURES.md`. How to use each tool:
 - **Writing help** — inline suggestions from your own notes and common Thai words (Tab to accept, choose from
   three); Suggestion data view to browse and delete kept words; English and Thai spell check in the right-click
   menu with personal words.
-- **Find** — search titles, content and `#tags` across all books (Ctrl/⌘+K); find and replace in the note
-  (Ctrl/⌘+F); a Table of Contents of the open note's headings.
+- **Find & Document Outline** — search titles, content and `#tags` across all books (Ctrl/⌘+K); find and replace
+  in the note (Ctrl/⌘+F); **Document Outline** for H1–H6 headings in Compact (centered minimap), Floating
+  (pinnable, resizable), or Docked Sidebar mode with multi-line titles, expand/collapse groups, heading search,
+  active scroll spy, reading progress, and independent scrolling.
 - **Reliable Auto Save** — every edit saved on the device at once (IndexedDB), synced 30 s after typing stops
   (at least every 5 min), keeps working offline; a version changed on another device opens a git-like
   comparison to keep either or both; Ctrl/⌘+S syncs now.
 - **Version history** — Auto and Manual versions of each note, kept on this device, with a read-only preview.
 - **Secret pages** — title and text encrypted in the browser (AES-256-GCM) with a master password and recovery
   key; lock on reload and after 15 minutes idle.
+- **Public link sharing** — temporary read-only `/share/:token` links (1 hour to 30 days, default 1 day; never
+  permanent) in Live or Snapshot mode, with Visitor preview, Regenerate, Stop sharing, and a Shared notes manager;
+  sanitized in a separate collection with hidden comments, sub-pages, and private metadata stripped (Secret pages
+  cannot be shared).
 - **Appearance** — paper styles (plain, margin, lined, grid, dotted) per note, page width (Default, A5, A4,
   Letter, A3, Full), fonts per note or all notes (system and Google Fonts: Thai, English, CJK) and size,
   background around the page (color or image, per note or device, page opacity), page zoom 50–200%,
   light/dark theme.
-- **Copy and export** — copy as Markdown (Ctrl/⌘+Alt+Shift+C), paste as text or Markdown; export a note as
-  Markdown or plain text; JSON backup export/import; Markdown import.
+- **Copy, export & manual backup** — copy as Markdown (Ctrl/⌘+Alt+Shift+C), paste as text or Markdown; export a
+  note as Markdown or plain text; Markdown import; **Manual Backup (JSON Schema v2) & Selective Restore** with
+  optional Trash, local Version History, encrypted Secret pages (never decrypted), Custom Statuses, offline
+  export/restore, Tree View preview, Destination Book selection, and Copy/Skip/Overwrite conflict resolution.
 - **Responsive** — 3 resizable columns on desktop and tablet, each side column collapsible to a rail, one
-  screen at a time with a bottom menu on mobile.
+  screen at a time with a bottom menu on mobile; **Quick Reference View** (Floating, Split Right, or Split Bottom)
+  to read or compare any note live side by side with drag/resize, Pin, Minimize, Maximize, independent scrolling,
+  and instant close when a Secret note locks.
 - **Keyboard and accessibility** — shortcuts with hints, app right-click menus (a second right-click opens the
   browser menu), in-app Guide of every tool, reduced-motion support.
 
 ## Tech stack
 
-| Area          | Technology                                                  |
-| ------------- | ----------------------------------------------------------- |
-| App           | React 19, Vite 8, TypeScript 6, React Router                |
-| UI            | Tailwind CSS v4, shadcn/ui + Radix UI, Lucide React, sonner |
-| Editor        | Tiptap 3 (+ `@tiptap/markdown`, task lists), nspell         |
-| Drag and drop | `@dnd-kit`                                                  |
-| State         | TanStack Query (server data), Zustand (UI state)            |
-| Backend       | Firebase Authentication (Google), Cloud Firestore           |
-| Local storage | Dexie (IndexedDB drafts)                                    |
-| Hosting       | Firebase Hosting, deployed by GitHub Actions                |
-| Tooling       | pnpm, ESLint, Prettier, Vitest                              |
+| Area          | Technology                                                   |
+| ------------- | ------------------------------------------------------------ |
+| App           | React 19, Vite 8, TypeScript 6, React Router                 |
+| UI            | Tailwind CSS v4, shadcn/ui + Radix UI, Lucide React, sonner  |
+| Editor        | Tiptap 3 (+ `@tiptap/markdown`, task lists), nspell          |
+| Drag and drop | `@dnd-kit`                                                   |
+| State         | TanStack Query (server data), Zustand (UI state)             |
+| Backend       | Firebase Authentication (Google), Cloud Firestore            |
+| Local storage | Dexie (IndexedDB drafts & versions), Zod (backup validation) |
+| Hosting       | Firebase Hosting, deployed by GitHub Actions                 |
+| Tooling       | pnpm, ESLint, Prettier, Vitest                               |
 
 ## Dictionary credits
 

@@ -1,10 +1,11 @@
 import {
   NodeViewContent,
   NodeViewWrapper,
+  useEditorState,
   type NodeViewProps,
 } from "@tiptap/react";
-import { useEffect, useState } from "react";
-import { Check, ChevronDown, Copy, Trash2 } from "lucide-react";
+import { useEffect, useState, type MouseEvent } from "react";
+import { Check, ChevronDown, ChevronRight, Copy, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   DropdownMenu,
@@ -30,11 +31,17 @@ import {
   toCodeTheme,
   type CodeTheme,
 } from "./code-theme";
+import { foldInfo, toggleFold } from "./list-fold";
+
+/** Mousedown on a fold control: focus and the caret stay in the editor. */
+const keepCaret = (event: MouseEvent) => event.preventDefault();
 
 /**
  * A code block (D70): the code, and at its top right a menu for the
  * block's language and its own theme (Default: the device's code theme, set
  * in Page appearance), Copy (also in locked notes) and Delete (while editing).
+ * A block with more than three lines folds to a preview of them (D97), also in
+ * locked notes.
  */
 export function CodeBlockView({
   node,
@@ -73,6 +80,22 @@ export function CodeBlockView({
     };
   }, [editor, getPos, node.attrs.language]);
 
+  // Folding is a view state of the fold plugin (D97), not of the node. Only
+  // the plugin's decorations change on a fold, and the React node view does
+  // not re-render for those, so read the state here.
+  const id = typeof node.attrs.id === "string" ? node.attrs.id : "";
+  const fold = useEditorState({
+    editor,
+    selector: ({ editor: current }) => foldInfo(current.state, id),
+  });
+  const toggle = () => {
+    const tr = toggleFold(editor.state, id);
+    if (tr) editor.view.dispatch(tr);
+  };
+  const hiddenLines = fold
+    ? `${fold.hidden} hidden ${fold.hidden === 1 ? "line" : "lines"}`
+    : "";
+
   const copy = () => {
     navigator.clipboard.writeText(node.textContent).then(
       () => setCopied(true),
@@ -100,6 +123,21 @@ export function CodeBlockView({
       data-theme={blockTheme ?? undefined}
     >
       <div contentEditable={false} className="code-tools">
+        {fold && (
+          <button
+            type="button"
+            aria-expanded={!fold.folded}
+            aria-label={
+              fold.folded ? `Expand code (${hiddenLines})` : "Collapse code"
+            }
+            title={fold.folded ? "Expand code" : "Collapse code"}
+            className="code-tool code-fold"
+            onMouseDown={keepCaret}
+            onClick={toggle}
+          >
+            <ChevronRight aria-hidden className="size-3.5" />
+          </button>
+        )}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
@@ -200,6 +238,18 @@ export function CodeBlockView({
         as="code"
         className={language ? `language-${language}` : undefined}
       />
+      {fold?.folded && (
+        <button
+          type="button"
+          contentEditable={false}
+          aria-label={`Expand code (${hiddenLines})`}
+          className="code-fold-more"
+          onMouseDown={keepCaret}
+          onClick={toggle}
+        >
+          +{fold.hidden} {fold.hidden === 1 ? "line" : "lines"}
+        </button>
+      )}
     </NodeViewWrapper>
   );
 }
