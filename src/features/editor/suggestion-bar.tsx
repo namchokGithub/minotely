@@ -21,7 +21,7 @@ export function SuggestionBar({ editor }: { editor: Editor }) {
   const suggestion = useEditorState({
     editor,
     selector: ({ editor: e }) =>
-      e.isEditable
+      e.isEditable && e.view.hasFocus()
         ? (ghostSuggestKey.getState(e.state)?.suggestion ?? null)
         : null,
   });

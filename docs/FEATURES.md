@@ -39,7 +39,8 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
 
 ### Editor
 
-- Inline WYSIWYG (Tiptap) with live Markdown shortcuts; switch to editable Raw Markdown.
+- Inline WYSIWYG (Tiptap) with live Markdown shortcuts, start-of-line formatting suggestions (`#`, `>`, `!>`, `[!`,
+  `<!--`, ` ``` ` + language), and an editable Raw Markdown toggle.
 - Headings, bulleted / numbered lists, checklists, quotes, callouts, GitHub alerts, hidden comments, tables,
   dividers, line breaks.
 - Dividers: select one for a style toolbar. Solid, Dashed, Dotted, Double, Fade, Wavy, Zigzag, Decorative (an emoji or
@@ -47,10 +48,16 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
   Reset. Save up to 12 presets and set a default style for new dividers (both synced). Markdown keeps `---`
   only.
 - Bold, italic, underline, strikethrough, inline code, highlight, keyboard key, sub/superscript, text color, text
-  font, alignment, paragraph indent (Tab / Shift+Tab), links with an edit bar; hover tooltips on toolbar and floating
+  font, alignment, paragraph indent (Tab / Shift+Tab), links with site favicons (globe fallback) and an edit bar
+  (alias, URL, color, copy, open, remove; Ctrl/⌘+Click opens in a new tab); hover tooltips on toolbar and floating
   menu buttons.
 - Blocks: `/` menu, `+` to add, `⠿` to drag or open actions (duplicate, delete, turn into, move to another note,
   copy link to block, side by side, unwrap columns); selected blocks copy and cut with Mod+C / Mod+X.
+- Fold list lines and code blocks: a bulleted, numbered or checklist line with nested lines, or a code block of more
+  than three lines, folds with its chevron, `⠿` → Collapse / Expand, the right-click menu (Collapse all / Expand all)
+  or Mod+Alt+[ / Mod+Alt+]; a folded line shows how many lines it hides, and a folded code block shows its first
+  three lines and "+N lines". Folding is a view only (this device, never saved or synced); hidden lines open when
+  Find, the caret or a block link reaches them.
 - Typing while scrolled away brings the caret back into view.
 - Multi-block selection: marquee drag from the background or page gutter, `Shift+Click` / `Cmd/Ctrl+Click` on `⠿`,
   or `Esc` from a multi-block text selection — drag the whole group, format text across all selected blocks
@@ -64,7 +71,15 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
 - Pasted Markdown becomes rich text; Ctrl/⌘+Shift+V pastes plain text.
 - Right-click menu: acts on the block under the pointer; `Format`, `Turn into` and `Columns` (1–4) submenus, copy as Markdown (Ctrl/⌘+Alt+Shift+C), paste as text or as
   Markdown, find in note, save, spell check, suggestions, export.
-- Find and replace in the note; Table of Contents of the note's headings.
+- Find and replace in the note; **Document Outline** for H1–H6 headings in **Compact** (centered minimap),
+  **Floating** (pinnable, resizable), or **Docked Sidebar** mode with multi-line titles, expand/collapse heading
+  groups, heading search, active scroll spy, reading progress, independent scrolling, responsive mobile overlay,
+  and persisted layout/width/collapsed state.
+- **Page Statistics**: compact editor status bar (multilingual word and character counts via `Intl.Segmenter`,
+  language-adjusted reading time, task completion progress, and live selection stats) with a Detailed Statistics
+  popover — Overview (structure counts including collapsed lists, document size and total image size from existing
+  metadata), Link Inspector and Image Inspector, with a `Current` / `+ Sub-pages` toggle. Computed locally and
+  offline; hidden for locked Secret pages.
 
 ### Images
 
@@ -105,6 +120,19 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
 - Opened only with the master password; a recovery key resets it.
 - Locks on reload and after 15 minutes idle.
 
+### Public link sharing
+
+- Share any non-secret note via a temporary read-only link (`/share/:shareToken`) that works without signing in.
+- Public viewer shows only the shared note (preserving paper style, cover, background, fonts, images, tables, code
+  blocks, callouts, dividers) with no Library, Book, Notes sidebar, or editing controls.
+- Modes: **Live** (updates automatically when you save) or **Snapshot** (frozen at publish time with manual update).
+- Expiration: `1 hour`, `1 day` (default), `7 days`, or `30 days` — no permanent public links; expired links are
+  blocked by Firestore Security Rules.
+- Actions: Copy link, Preview as visitor, Regenerate link (replaces old token immediately), Stop sharing, and
+  **Shared notes…** management in the Data menu and mobile Settings.
+- Privacy: stored in a separate `sharedNotes` collection with hidden comments, sub-page lines, internal links, block
+  IDs, and private metadata stripped. Trashing, deleting, or making a note secret stops sharing automatically.
+
 ### Appearance
 
 - Paper per note: Plain, Margin, Lined, Grid, Dotted (Lined keeps text on the lines).
@@ -121,11 +149,23 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
 ### Data
 
 - Export a note as Markdown (`.md`) or plain text (`.txt`); import Markdown.
-- Export all as a JSON backup; import a backup.
+- **Manual Backup (JSON Schema v2)**: export books, notes, sub-pages, formatting, metadata, custom statuses, and
+  image URLs as `minotely-backup-YYYY-MM-DD.json`, with optional Trash, local Version History (this device), and
+  encrypted Secret pages (kept as ciphertext, never decrypted); works offline from local cache with a partial-data
+  warning and never exports credentials or public share links.
+- **Selective Restore**: validate v1/v2 backup files with Zod, preview books/notes/sub-pages in a Tree View with
+  Select All / Deselect All, pick Destination Book (Original / Existing / New), and resolve conflicts via
+  **Restore as new copy** (remaps IDs, sub-pages, and internal links), **Skip existing**, or **Overwrite
+  existing** (saves a local Dexie version snapshot first); works offline with deferred sync, progress bar, and
+  error summary. Public sharing is never re-enabled automatically.
 
 ### Layout and access
 
 - Desktop and tablet: 3 resizable columns; Library and Notes collapse to a rail from their titles.
+- **Quick Reference View**: open the current note or any other note in a read-only **Floating** (drag/resize),
+  **Split Right**, or **Split Bottom** pane with independent scrolling, Pin (on by default), Minimize, Maximize,
+  live updates, note switcher, and saved layout/size. Open from the note header, note `⋯`/right-click menu, block
+  menu `⠿`, or text selection toolbar; closes immediately when a Secret note locks.
 - Mobile: one screen at a time with a bottom menu.
 - App right-click menus (a second right-click opens the browser menu), keyboard shortcuts with hints,
   reduced-motion support, in-app Guide.
@@ -162,21 +202,23 @@ Where each setting is and whether it follows you to other devices.
 | Spell check on/off, personal words           | Editor right-click                                 |
 | Suggestions on/off, Suggestion data          | Editor right-click; Data menu; Settings            |
 | Column widths, collapsed rails, Guide corner | Drag and click in the layout                       |
+| Document Outline mode, width, pin, groups    | Outline header controls and drag resize handle     |
+| Folded list lines, code blocks (per note)    | Chevron on the line or block; `⠿`; right-click     |
 | Version history                              | History button in the note header                  |
 | Recent pages                                 | Clock button next to Trash in the Library          |
 
 ### Data menu (gear at the bottom of the Library)
 
-- **Backup (JSON):** Export all, Import…
+- **Backup (JSON):** Export backup…, Restore backup…
 - **Storage:** Images…
 - **Suggestions (this device):** Suggestion data…
 - **Display (this device):** Hide preview of all notes
-- **Security:** Secret pages…
+- **Security:** Shared notes…, Secret pages…
 
 ### Settings screen (phones)
 
-Theme, Editor font, Text size, Hide preview of all notes, Secret pages, Suggestion data, Images, Trash, app
-version.
+Theme, Editor font, Text size, Link color, Hide preview of all notes, Export backup, Restore backup, Secret
+pages, Shared notes, Suggestion data, Images, Trash, app version.
 
 ---
 
@@ -211,6 +253,11 @@ version.
   `Mod+Click` toggles individual blocks. Dragging from the background or page gutter draws a marquee box to select
   multiple blocks (or press `Esc` from a multi-block text selection) to move, format, Turn into, duplicate, move to
   another note, or delete as a group.
+- Fold a list line or code block: the chevron left of a bulleted, numbered or checklist line with nested lines
+  (shown on hover, always when folded and on touch screens) or at the top right of a code block of more than three
+  lines (next to Copy, also in locked notes), `⠿` → Collapse / Expand, or right-click → Collapse all / Expand all.
+  A folded line shows how many lines it hides; a folded code block shows its first three lines and a "+N lines" bar
+  that opens it. This device only; the note does not change.
 - Columns: `/` 2, 3 or 4 columns, right-click → Columns, or drag a block by `⠿` to the left or right edge of another. Backspace at the
   start of a column joins it to the one before.
 - Divider: type `---` or `/` Divider (it gets your default style, if set). Click a divider, or `⠿` → Divider
@@ -228,7 +275,8 @@ version.
 - Right-click in the editor _(desktop)_: moves the cursor to the clicked block; `Format`, `Turn into` and `Columns`
   submenus, find in note, save, copy as Markdown,
   paste as text or Markdown, spell check, suggestions, export.
-- Links: Mod+K adds or edits; Alt/⌥+Enter opens.
+- Links: site favicon before the link (globe fallback); click for the edit bar (color, copy, open, remove); Mod+K
+  adds or edits; Ctrl/⌘+Click or Alt/⌥+Enter opens in a new tab.
 
 ### Images
 
@@ -250,37 +298,42 @@ version.
 
 - Mod+K: search titles (including unsynced edits on this device), text and `#tags` of every book; locked Secret
   pages match by tags only.
-- Mod+F: find and replace in the note.
+- Mod+F: find and replace in the note; move between matches with `↑`/`↓` (or Enter) and close with `Esc` from
+  anywhere.
 - Tab takes the gray suggestion; ↑ enters the bar of three, ←/→ move, Enter or Tab take, ↓ or Esc leave.
 
 ### Notes and pages
 
 - Sub-page: `/` Sub-page, or Add sub-page in the Notes column.
 - Note ⋯ or right-click: Details, Make secret, pin, lock, move, delete, and more.
+- Editor bottom status bar: live Page Statistics (words, reading time, task progress, selection stats); click for
+  the detailed popover (Overview, Links, Images, and `+ Sub-pages`).
 - Notes column ⋯ → View: List, Gallery, Grid.
 - Clock button next to Trash: recent pages on this device.
 - History button in the note header: version history.
 
 ### Keyboard shortcuts
 
-| Action                    | Keys                  |
-| ------------------------- | --------------------- |
-| Bold / Italic / Underline | Mod+B / Mod+I / Mod+U |
-| Strikethrough             | Mod+Shift+S           |
-| Inline code               | Mod+E                 |
-| Highlight                 | Mod+Shift+H           |
-| Keyboard key              | Mod+Shift+K           |
-| Superscript / Subscript   | Mod+. / Mod+,         |
-| Checklist                 | Mod+Shift+9           |
-| Code block                | Mod+Alt+C             |
-| Link                      | Mod+K (in the editor) |
-| Search all notes          | Mod+K                 |
-| Find and replace          | Mod+F                 |
-| Sync now                  | Mod+S                 |
-| Paste as plain text       | Mod+Shift+V           |
-| Copy as Markdown          | Mod+Alt+Shift+C       |
-| Indent / outdent          | Tab / Shift+Tab       |
-| Accept suggestion         | Tab                   |
+| Action                      | Keys                              |
+| --------------------------- | --------------------------------- |
+| Bold / Italic / Underline   | Mod+B / Mod+I / Mod+U             |
+| Strikethrough               | Mod+Shift+S                       |
+| Inline code                 | Mod+E                             |
+| Highlight                   | Mod+Shift+H                       |
+| Keyboard key                | Mod+Shift+K                       |
+| Superscript / Subscript     | Mod+. / Mod+,                     |
+| Checklist                   | Mod+Shift+9                       |
+| Code block                  | Mod+Alt+C                         |
+| Link                        | Mod+K (in the editor)             |
+| Search all notes            | Mod+K                             |
+| Find and replace            | Mod+F                             |
+| Sync now                    | Mod+S                             |
+| Paste as plain text         | Mod+Shift+V                       |
+| Copy as Markdown            | Mod+Alt+Shift+C                   |
+| Indent / outdent            | Tab / Shift+Tab                   |
+| Fold / unfold line or block | Mod+Alt+[ / Mod+Alt+]             |
+| Collapse / expand all       | Mod+Alt+Shift+[ / Mod+Alt+Shift+] |
+| Accept suggestion           | Tab                               |
 
 ---
 
@@ -291,7 +344,7 @@ Things only the owner runs; agents never do these.
 - **Security Rules:** `firebase deploy --only firestore:rules` after any `firestore.rules` change (1.6.0 needs it
   for custom statuses, readable URLs and divider presets / default).
 - **App:** push `develop` to `production`; `.github/workflows/deploy-production.yml` deploys Hosting.
-- **Image cleanup:** `.github/workflows/image-cleanup.yml`, daily at 03:00 UTC or Run workflow by hand.
+- **Image cleanup:** `.github/workflows/image-cleanup.yml`, daily (around 03:00 UTC, GitHub may delay it) or Run workflow by hand.
   - Report only until the repository variable `CLEANUP_DELETE` is `true`.
   - A manual run deletes only when `CLEANUP_DELETE` is `true` **and** "Delete files" is ticked.
   - Logs: Actions → Image cleanup → a run → job `cleanup`.

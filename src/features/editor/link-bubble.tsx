@@ -1,8 +1,23 @@
-import { useState, type KeyboardEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
+import { posToDOMRect } from "@tiptap/core";
 import { getMarkRange, useEditorState, type Editor } from "@tiptap/react";
+import { editorFocusScope } from "./bubble-focus";
 import { BubbleMenu } from "@tiptap/react/menus";
 import { CellSelection } from "@tiptap/pm/tables";
-import { ExternalLink, Palette, Trash2 } from "lucide-react";
+import {
+  Check,
+  Copy,
+  ExternalLink,
+  Globe,
+  Palette,
+  Trash2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -17,10 +32,12 @@ import {
   LINK_COLORS,
   LINK_URL_FIELD,
   NEW_LINK_HREF,
+  googleFaviconUrl,
   isLinkColor,
   linkColorHex,
   normalizeHref,
   openLink,
+  parseWebUrl,
   type LinkColor,
 } from "./links";
 
@@ -28,28 +45,76 @@ const isMac =
   typeof navigator !== "undefined" &&
   /Mac|iPhone|iPad/.test(navigator.platform);
 
+const LINK_BUBBLE_OPTIONS = {
+  placement: "top" as const,
+  offset: 10,
+  flip: true,
+  inline: false,
+  shift: { padding: 8 },
+};
+
+function getLinkRect(view: Editor["view"], from: number, to: number): DOMRect {
+  try {
+    const start = view.domAtPos(from);
+    const end = view.domAtPos(to);
+    const domRange = document.createRange();
+    domRange.setStart(start.node, start.offset);
+    domRange.setEnd(end.node, end.offset);
+    const rect = domRange.getBoundingClientRect();
+    if (rect.width > 0 || rect.height > 0) return rect;
+  } catch {
+    // Fall back to ProseMirror coordinates if DOM nodes are mid-update.
+  }
+  return posToDOMRect(view, from, to);
+}
+
 /**
  * Floating bar above the link under the cursor (M5.7, D87): Alias, Link,
  * Link color, Open in new tab, Remove (keeps the text), and Ctrl/⌘+Click hint.
  */
 export function LinkBubble({ editor }: { editor: Editor }) {
-  // Anchor to the whole <a> element so the bar stays above the link text instead of following the click/caret.
-  const getLinkElement = () => {
+  const contentRef = useRef<HTMLDivElement>(null);
+
+  // BubbleMenu measures the element synchronously before React mounts LinkForm
+  // (when width is still 0px). Reposition as soon as the real bar width arrives
+  // or changes (e.g. viewport resize between 1280px and 360px).
+  useEffect(() => {
+    const el = contentRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    let lastWidth = 0;
+    let lastHeight = 0;
+    const observer = new ResizeObserver((entries) => {
+      const rect = entries[0]?.contentRect;
+      if (!rect || rect.width === 0) {
+        lastWidth = 0;
+        lastHeight = 0;
+        return;
+      }
+      if (rect.width === lastWidth && rect.height === lastHeight) return;
+      lastWidth = rect.width;
+      lastHeight = rect.height;
+      if (!editor.isDestroyed && editor.isActive("link")) {
+        editor.view.dispatch(
+          editor.state.tr.setMeta("linkBubble", "updatePosition"),
+        );
+      }
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [editor]);
+
+  // Anchor to the entire link mark range so the bar always centers on the full
+  // link text instead of shifting to whichever character was clicked.
+  const getLinkElement = useCallback(() => {
     const { state, view } = editor;
     if (!editor.isActive("link")) return null;
     const range = getMarkRange(state.selection.$from, state.schema.marks.link);
     if (!range) return null;
-    const domPos = view.domAtPos(Math.min(range.from + 1, range.to));
-    const anchor =
-      domPos.node instanceof Element
-        ? domPos.node.closest("a")
-        : domPos.node.parentElement?.closest("a");
-    if (!anchor) return null;
     return {
-      getBoundingClientRect: () => anchor.getBoundingClientRect(),
-      getClientRects: () => anchor.getClientRects(),
+      getBoundingClientRect: () => getLinkRect(view, range.from, range.to),
+      contextElement: view.dom,
     };
-  };
+  }, [editor]);
 
   return (
     <BubbleMenu
@@ -57,18 +122,14 @@ export function LinkBubble({ editor }: { editor: Editor }) {
       pluginKey="linkBubble"
       shouldShow={({ editor: e, state }) =>
         e.isEditable &&
+        editorFocusScope(e.view) &&
         e.isActive("link") &&
         !(state.selection instanceof CellSelection) &&
         getSelectedBlockPositions(state).length === 0
       }
       getReferencedVirtualElement={getLinkElement}
-      options={{
-        placement: "top",
-        offset: 10,
-        flip: true,
-        shift: { padding: 8 },
-      }}
-      className="motion-pop z-40 origin-bottom"
+      options={LINK_BUBBLE_OPTIONS}
+      className="editor-bubble motion-pop z-40 origin-bottom"
     >
       {/* Keep BubbleMenu open when clicking the Link color dropdown trigger
           (DropdownMenuTrigger cancels pointerdown so no native mousedown fires;
@@ -76,6 +137,7 @@ export function LinkBubble({ editor }: { editor: Editor }) {
           min-h-[46px] ensures Floating UI measures the real bar height before
           LinkBar mounts its form, so the bar never opens overlapping the link. */}
       <div
+        ref={contentRef}
         data-floating-toolbar=""
         className="min-h-[46px]"
         onPointerDownCapture={(event) => {
@@ -135,13 +197,55 @@ type LinkInfo = {
   alias: string;
 };
 
+/**
+ * Site favicon with cascading fallback:
+ * 1. Direct `{origin}/favicon.ico`
+ * 2. Google Favicon API (`https://www.google.com/s2/favicons?domain=<host>&sz=32`)
+ * 3. `<Globe />` icon when unavailable or offline
+ */
+function LinkFavicon({ href }: { href: string }) {
+  const url = parseWebUrl(href);
+  const [stage, setStage] = useState<"direct" | "google" | "globe">("direct");
+
+  if (!url || stage === "globe") {
+    return (
+      <span className="flex size-7 shrink-0 items-center justify-center text-muted-foreground">
+        <Globe className="size-4" aria-hidden />
+      </span>
+    );
+  }
+
+  const src =
+    stage === "direct"
+      ? `${url.origin}/favicon.ico`
+      : googleFaviconUrl(url.hostname);
+
+  return (
+    <span className="flex size-7 shrink-0 items-center justify-center">
+      <img
+        src={src}
+        alt=""
+        width={16}
+        height={16}
+        referrerPolicy="no-referrer"
+        className="size-4 rounded-xs object-contain"
+        onError={() =>
+          setStage((prev) => (prev === "direct" ? "google" : "globe"))
+        }
+      />
+    </span>
+  );
+}
+
 function LinkForm({ editor, link }: { editor: Editor; link: LinkInfo }) {
   const [alias, setAlias] = useState(link.alias);
   const [href, setHref] = useState(
     link.href === NEW_LINK_HREF ? "" : link.href,
   );
   const [invalid, setInvalid] = useState(false);
+  const [copied, setCopied] = useState(false);
   const range = { from: link.from, to: link.to };
+  const resolvedHref = normalizeHref(href) || link.href;
 
   const linkAttrs = (nextHref: string, nextColor: LinkColor | null) => ({
     href: nextHref,
@@ -206,6 +310,14 @@ function LinkForm({ editor, link }: { editor: Editor; link: LinkInfo }) {
     }
   };
 
+  const copyHref = () => {
+    if (!resolvedHref || resolvedHref === NEW_LINK_HREF) return;
+    void navigator.clipboard.writeText(resolvedHref).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    });
+  };
+
   const swatchHex = link.color ? linkColorHex(link.color) : undefined;
 
   return (
@@ -214,6 +326,7 @@ function LinkForm({ editor, link }: { editor: Editor; link: LinkInfo }) {
       aria-label="Edit link"
       className="flex max-w-[calc(100vw-1rem)] items-center gap-1.5 rounded-xl border bg-popover p-1.5 text-popover-foreground shadow-lg"
     >
+      <LinkFavicon key={resolvedHref} href={resolvedHref} />
       <input
         value={alias}
         aria-label="Link text"
@@ -265,6 +378,16 @@ function LinkForm({ editor, link }: { editor: Editor; link: LinkInfo }) {
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      <HintTooltip label={copied ? "Copied" : "Copy link"} side="top">
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Copy link URL"
+          onClick={copyHref}
+        >
+          {copied ? <Check /> : <Copy />}
+        </Button>
+      </HintTooltip>
       <HintTooltip
         label={`Open in new tab (${isMac ? "⌘+Click / ⌥Enter" : "Ctrl+Click / Alt+Enter"})`}
         side="top"
@@ -273,7 +396,7 @@ function LinkForm({ editor, link }: { editor: Editor; link: LinkInfo }) {
           variant="ghost"
           size="icon-sm"
           aria-label="Open link in new tab"
-          onClick={() => openLink(normalizeHref(href) || link.href)}
+          onClick={() => openLink(resolvedHref)}
         >
           <ExternalLink />
         </Button>

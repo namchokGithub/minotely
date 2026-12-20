@@ -4,6 +4,8 @@ import {
   Bold,
   BookPlus,
   Check,
+  ChevronsDownUp,
+  ChevronsUpDown,
   ClipboardPaste,
   Code,
   Columns2,
@@ -54,6 +56,7 @@ import {
   resolveColumnsTarget,
 } from "./columns";
 import { insertOrEditLink } from "./links";
+import { collapseAll, expandAll, foldCounts } from "./list-fold";
 import { copySelectionAsMarkdown } from "./copy-markdown";
 import { pasteAsMarkdown } from "./paste-markdown";
 import type { NoteSpellcheckController, SpellingTarget } from "./spellcheck";
@@ -136,6 +139,13 @@ export function EditorContextItems({
     ? resolveColumnsTarget(editor.state, selectedPositions)
     : null;
   const turnIntoTypes = BLOCK_TYPE_LIST.filter((type) => type.turnInto);
+  // Folding lists and code blocks (D97) is a view state, so it works in
+  // locked notes too.
+  const folds = foldCounts(editor.state);
+  const fold = (command: typeof collapseAll) => {
+    const tr = command(editor.state);
+    if (tr) editor.view.dispatch(tr);
+  };
   const hint = (keys: string) => (
     <ContextMenuShortcut>{shortcut(keys).label}</ContextMenuShortcut>
   );
@@ -385,6 +395,23 @@ export function EditorContextItems({
       <ContextMenuItem onSelect={onFind}>
         <Search /> Find in note… {hint("Mod+F")}
       </ContextMenuItem>
+      {folds.foldable > 0 && (
+        <>
+          <ContextMenuSeparator />
+          <ContextMenuItem
+            disabled={folds.folded === folds.foldable}
+            onSelect={() => fold(collapseAll)}
+          >
+            <ChevronsDownUp /> Collapse all {hint("Mod+Alt+Shift+[")}
+          </ContextMenuItem>
+          <ContextMenuItem
+            disabled={folds.folded === 0}
+            onSelect={() => fold(expandAll)}
+          >
+            <ChevronsUpDown /> Expand all {hint("Mod+Alt+Shift+]")}
+          </ContextMenuItem>
+        </>
+      )}
       <ContextMenuSeparator />
       <ContextMenuCheckboxItem
         checked={spellcheckEnabled}

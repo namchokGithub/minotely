@@ -415,6 +415,7 @@ export const GhostSuggest = Extension.create({
               view.dispatch(
                 state.tr.setMeta(ghostSuggestKey, {
                   index: buildIndex(state.doc, cursor),
+                  dismiss: !view.hasFocus(),
                 } satisfies GhostMeta),
               );
             };

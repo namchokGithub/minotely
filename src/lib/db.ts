@@ -111,6 +111,53 @@ export function deleteVersionsExcept(uid: string, noteIds: Set<string>) {
     .delete();
 }
 
+/** All versions stored on this device for one user, newest first (manual backup). */
+export async function listAllVersions(uid: string): Promise<NoteVersion[]> {
+  const versions = await localDb.versions.where("uid").equals(uid).toArray();
+  return versions.sort((a, b) => b.createdAt - a.createdAt || b.id - a.id);
+}
+
+/**
+ * Restores versions from a backup into this device's Dexie store.
+ * Deduplicates by (noteId, kind, createdAt) and enforces MAX_VERSIONS_PER_KIND.
+ */
+export async function restoreVersions(
+  uid: string,
+  entries: Omit<NoteVersion, "id" | "uid">[],
+): Promise<number> {
+  if (entries.length === 0) return 0;
+  let added = 0;
+  await localDb.transaction("rw", localDb.versions, async () => {
+    const byNote = new Map<string, Omit<NoteVersion, "id" | "uid">[]>();
+    for (const entry of entries) {
+      const list = byNote.get(entry.noteId) ?? [];
+      list.push(entry);
+      byNote.set(entry.noteId, list);
+    }
+    for (const [noteId, items] of byNote) {
+      const existing = await listVersions(uid, noteId);
+      const seen = new Set(existing.map((v) => `${v.kind}:${v.createdAt}`));
+      for (const item of items) {
+        const key = `${item.kind}:${item.createdAt}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        await localDb.versions.add({ ...item, uid });
+        added += 1;
+      }
+      const after = await listVersions(uid, noteId);
+      for (const kind of ["auto", "manual"] as const) {
+        const sameKind = after.filter((v) => v.kind === kind);
+        if (sameKind.length > MAX_VERSIONS_PER_KIND) {
+          await localDb.versions.bulkDelete(
+            sameKind.slice(MAX_VERSIONS_PER_KIND).map((old) => old.id),
+          );
+        }
+      }
+    }
+  });
+  return added;
+}
+
 /** This user's word counts on this device (D62). */
 export function listWordStats(uid: string) {
   return localDb.wordStats.where("uid").equals(uid).toArray();

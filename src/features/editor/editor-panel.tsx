@@ -25,6 +25,7 @@ import {
   Loader2,
   Lock,
   LockOpen,
+  PictureInPicture2,
   Pin,
   PinOff,
   RefreshCw,
@@ -51,6 +52,7 @@ import {
 import { textFontsOf } from "./text-font";
 import { blockThemesOf, toCodeTheme, useCodeTheme } from "./code-theme";
 import {
+  isSecretClosed,
   setNoteBackground,
   setNoteCover,
   setNoteLocked,
@@ -110,6 +112,7 @@ import {
   type SpellingTarget,
 } from "./spellcheck";
 import { LinkBubble } from "./link-bubble";
+import { PageStatsBar } from "./page-stats-bar";
 import { NoteIconPicker } from "./note-icon-picker";
 import { PageBreadcrumb } from "./page-trail";
 import { focusPageLinkOnMount } from "./page-link-focus";
@@ -153,12 +156,17 @@ import { SlashCommand, SlashMenuStore, type SlashItem } from "./slash-command";
 import { SlashMenu } from "./slash-menu";
 import { NoteProperties } from "./note-properties";
 import { editorExtensions, parseContent } from "./extensions";
+import { foldStorageKey, ListFold, revealBlock } from "./list-fold";
+import { hideMenusOnBlur } from "./bubble-focus";
 import {
   useAutoSave,
   waitForNoteFlush,
   type SaveStatus,
 } from "./use-auto-save";
 import { VersionHistory } from "@/features/versions/version-history";
+import { ShareMenu } from "@/features/share/share-menu";
+import { syncLiveShare, useNoteShare } from "@/features/share/api";
+import { useReferenceStore } from "@/features/reference/reference-store";
 import { ConflictDialog } from "./conflict-dialog";
 import { FindBar } from "./find-bar";
 import { FindReplace, INITIAL_FIND, type FindState } from "./find-replace";
@@ -335,6 +343,46 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   const rawTextarea = useRef<HTMLTextAreaElement>(null);
   const pagePointerDown = useRef<{ x: number; y: number } | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const noteShare = useNoteShare(note.id);
+  const refNoteId = useReferenceStore((s) => s.noteId);
+  const openReference = useReferenceStore((s) => s.openReference);
+  const closeReference = useReferenceStore((s) => s.closeReference);
+  const setLiveMirror = useReferenceStore((s) => s.setLiveMirror);
+  const isRefThisNote = refNoteId === note.id;
+
+  // Live Share sync (D96): mirror the saved note whenever its synced content or
+  // appearance changes; no-op when offline, secret, trashed, or not live-shared.
+  const syncedRevision = [
+    note.updatedAt.getTime(),
+    note.title,
+    note.icon,
+    note.paperStyle,
+    note.fontFamily ?? "",
+    note.cover?.imageUrl ?? "",
+    note.cover?.x ?? "",
+    note.cover?.y ?? "",
+    note.cover?.zoom ?? "",
+    note.background?.color ?? "",
+    note.background?.imageUrl ?? "",
+    note.background?.opacity ?? "",
+    note.background?.brightness ?? "",
+  ].join("|");
+  const lastLiveSync = useRef<string | null>(null);
+  useEffect(() => {
+    if (!noteShare || noteShare.mode !== "live") {
+      lastLiveSync.current = null;
+      return;
+    }
+    if (lastLiveSync.current === null) {
+      lastLiveSync.current = syncedRevision;
+      return;
+    }
+    if (lastLiveSync.current === syncedRevision) return;
+    lastLiveSync.current = syncedRevision;
+    void syncLiveShare(uid, noteShare, note).catch((error: unknown) => {
+      console.error("Sync live share failed", error);
+    });
+  }, [uid, noteShare, note, syncedRevision]);
   const [pinPopped, setPinPopped] = useState(false);
   const [starPopped, setStarPopped] = useState(false);
   const [find, setFind] = useState<FindState>(INITIAL_FIND);
@@ -516,6 +564,8 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
       BlockDragDrop,
       GhostSuggest,
       FindReplace,
+      // Folded list items, this note on this device (D97); never saved.
+      ListFold.configure({ storageKey: foldStorageKey(uid, note.id) }),
     ],
     content: parseContent(initial.content),
     editable: !note.isLocked,
@@ -575,6 +625,42 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   useEffect(() => {
     if (editor) setDividerDefault(editor, dividerDefault);
   }, [editor, dividerDefault]);
+
+  // Live mirror (D99): keep Reference View in sync with unsaved edits on the
+  // open note (~200ms debounce) without triggering Autosave or Firestore writes.
+  useEffect(() => {
+    if (!isRefThisNote || isSecretClosed(note) || !editor) {
+      const cur = useReferenceStore.getState().liveMirror;
+      if (cur?.noteId === note.id) setLiveMirror(null);
+      return;
+    }
+    const push = () => {
+      setLiveMirror({
+        noteId: note.id,
+        title: latest.current.title,
+        content: latest.current.content,
+      });
+    };
+    push();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const onUpdate = () => {
+      clearTimeout(timer);
+      timer = setTimeout(push, 200);
+    };
+    editor.on("update", onUpdate);
+    return () => {
+      clearTimeout(timer);
+      editor.off("update", onUpdate);
+    };
+  }, [isRefThisNote, note, title, editor, setLiveMirror]);
+
+  useEffect(
+    () => () => {
+      const cur = useReferenceStore.getState().liveMirror;
+      if (cur?.noteId === note.id) setLiveMirror(null);
+    },
+    [note.id, setLiveMirror],
+  );
 
   // If the user scrolled away from the caret and starts typing, bring the caret
   // back into view inside `scrollArea`. Far-off carets center cleanly; carets
@@ -949,9 +1035,14 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   };
 
   // A link to a block (`#block-<id>`, D48): scroll to it and flash it once.
+  // Floating menus never stay up once focus leaves the editor.
+  useEffect(() => hideMenusOnBlur(editor), [editor]);
   useEffect(() => {
     const id = window.location.hash.match(/^#block-([\w-]+)$/)?.[1];
     if (!id) return;
+    // A block inside a folded list item is shown first (D97).
+    const reveal = revealBlock(editor.state, id);
+    if (reveal) editor.view.dispatch(reveal);
     const target = editor.view.dom.querySelector(
       `[data-id="${CSS.escape(id)}"]`,
     );
@@ -1168,6 +1259,29 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
         >
           <History />
         </Button>
+        <ShareMenu
+          note={note}
+          liveTitle={title}
+          getLiveContent={() => latest.current.content}
+        />
+        <Button
+          variant={isRefThisNote ? "secondary" : "ghost"}
+          size="icon-sm"
+          className="shrink-0"
+          aria-pressed={isRefThisNote}
+          aria-label={
+            isRefThisNote ? "Close Reference View" : "Open in Reference View"
+          }
+          title={
+            isRefThisNote ? "Close Reference View" : "Open in Reference View"
+          }
+          disabled={isSecretClosed(note)}
+          onClick={() =>
+            isRefThisNote ? closeReference() : openReference(note.id)
+          }
+        >
+          <PictureInPicture2 />
+        </Button>
         <ZoomControl />
         <AppearanceMenu
           note={note}
@@ -1180,7 +1294,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
       </div>
 
       {/* Background around the page (D43): a fixed layer behind the scrolling page. */}
-      <div className="relative flex min-h-0 flex-1 flex-col">
+      <div className="relative flex min-h-0 flex-1 flex-row">
         <BackgroundLayer
           background={shownBackground}
           load={{
@@ -1231,7 +1345,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
               );
             }}
             className={cn(
-              "relative min-h-0 flex-1 overflow-y-auto",
+              "relative min-h-0 min-w-0 flex-1 overflow-y-auto",
               `paper-${note.paperStyle}`,
               `editor-font-${noteFont}`,
               webFontStack && "editor-font-web",
@@ -1511,7 +1625,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                         </div>
                       </AppContextMenu>
                       <LinkBubble editor={editor} />
-                      <FloatingToolbar editor={editor} />
+                      <FloatingToolbar editor={editor} noteId={note.id} />
                       <ImageToolbar editor={editor} />
                       <DividerToolbar editor={editor} />
                       <SuggestionBar editor={editor} />
@@ -1546,9 +1660,14 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
             </Button>
           </div>
         )}
-        {/* Table of Contents (D47): over the right edge of the editor area, not inside the page. */}
+        {/* Document Outline (D47, D101): Compact minimap, Floating panel, or Docked right sidebar. */}
         {mode === "wysiwyg" && !previewHidden && (
-          <DocumentOutline editor={editor} />
+          <DocumentOutline
+            key={note.id}
+            editor={editor}
+            noteId={note.id}
+            scrollContainer={scrollArea}
+          />
         )}
         {mode === "wysiwyg" && !previewHidden && find.open && (
           <FindBar
@@ -1559,6 +1678,17 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
           />
         )}
       </div>
+
+      <PageStatsBar
+        key={note.id}
+        editor={editor}
+        note={note}
+        bookNotes={bookNotes}
+        title={title}
+        mode={mode}
+        rawMarkdown={rawMarkdown}
+        hidden={previewHidden}
+      />
 
       <ImageUrlDialog />
 

@@ -434,7 +434,7 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
           </div>
         )}
 
-        <div className="flex-1 overflow-y-auto px-2 pb-2">
+        <div className="flex-1 overflow-y-auto px-2 pb-2 [scrollbar-width:none]">
           {!bookId ? (
             <PanelMessage>
               <span className="grid justify-items-center gap-2">

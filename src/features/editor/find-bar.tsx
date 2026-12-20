@@ -19,6 +19,7 @@ import {
   replaceAll,
   replaceNext,
   revealMatchFrom,
+  scrollToActiveMatch,
   setFindQuery,
   type FindState,
 } from "./find-replace";
@@ -74,23 +75,58 @@ export function FindBar({ editor, state, onChange, readOnly }: FindBarProps) {
   // Typing jumps to the first match from where the cursor was.
   useEffect(() => {
     revealMatchFrom(editor.view, anchor);
+    scrollToActiveMatch(editor.view);
   }, [editor, search, caseSensitive, anchor]);
 
-  const run = (command: typeof findNext) =>
+  const run = (command: typeof findNext) => {
     command(editor.view.state, editor.view.dispatch);
+    scrollToActiveMatch(editor.view);
+  };
 
   const close = () => {
     onChange({ open: false });
     editor.commands.focus();
   };
 
-  const onKeyDown = (event: React.KeyboardEvent, inReplace: boolean) => {
-    if (event.key === "Escape") {
+  // Esc closes the bar wherever focus is (editor, title, page, sidebar),
+  // unless something else used the key first (slash menu, block selection)
+  // or it belongs to an open dialog or menu.
+  useEffect(() => {
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (event.isComposing) return;
+      const target = event.target;
+      if (
+        target instanceof Element &&
+        target.closest(
+          '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [data-radix-popper-content-wrapper]',
+        )
+      ) {
+        return;
+      }
       event.preventDefault();
-      close();
+      onChange({ open: false });
+    };
+    window.addEventListener("keydown", onEscape);
+    return () => window.removeEventListener("keydown", onEscape);
+  }, [onChange]);
+
+  const onKeyDown = (event: React.KeyboardEvent, inReplace: boolean) => {
+    if (event.nativeEvent.isComposing) return;
+    // Arrow keys move between matches, like Enter and Shift+Enter.
+    if (
+      !inReplace &&
+      (event.key === "ArrowDown" || event.key === "ArrowUp") &&
+      !event.altKey &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      !event.shiftKey
+    ) {
+      event.preventDefault();
+      run(event.key === "ArrowUp" ? findPrev : findNext);
       return;
     }
-    if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+    if (event.key !== "Enter") return;
     event.preventDefault();
     if (!inReplace) run(event.shiftKey ? findPrev : findNext);
     else if (event.metaKey || event.ctrlKey) run(replaceAll);
@@ -104,9 +140,15 @@ export function FindBar({ editor, state, onChange, readOnly }: FindBarProps) {
       : `${counts.current || "?"}/${counts.total}`;
 
   return (
+    // Esc anywhere in the bar (inputs, buttons) closes it.
     <div
       role="search"
       aria-label="Find in note"
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
+        event.preventDefault();
+        close();
+      }}
       className="absolute top-2 right-2 z-30 flex w-[min(24rem,calc(100%-1rem))] origin-top-right gap-1 rounded-lg border bg-popover p-1.5 text-popover-foreground shadow-md motion-pop"
     >
       {!readOnly && (

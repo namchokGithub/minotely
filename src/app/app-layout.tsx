@@ -1,4 +1,11 @@
-import { lazy, Suspense, useEffect, useState, type CSSProperties } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { Navigate } from "react-router";
 import { MotionConfig } from "motion/react";
 import { DURATION, EASE_CALM } from "@/lib/motion";
@@ -14,6 +21,12 @@ import { SearchDialog } from "@/features/search/search-dialog";
 import { useUiStore } from "@/stores/ui-store";
 import { VaultDialogHost } from "@/features/vault/vault-dialog";
 import { ImagesDialogHost } from "@/features/images/images-host";
+import { SharedNotesDialogHost } from "@/features/share/shared-notes-host";
+import { BackupDialogHost } from "@/features/data/backup-host";
+import {
+  useReferenceStore,
+  type ReferenceMode,
+} from "@/features/reference/reference-store";
 import { SuggestionDataHost } from "@/features/editor/suggestion-data-host";
 import { BottomNav } from "./bottom-nav";
 import { LibraryDnd } from "./library-dnd";
@@ -27,6 +40,11 @@ import { useCanonicalUrl } from "./use-canonical-url";
 const EditorPanel = lazy(() =>
   import("@/features/editor/editor-panel").then((m) => ({
     default: m.EditorPanel,
+  })),
+);
+const ReferenceView = lazy(() =>
+  import("@/features/reference/reference-view").then((m) => ({
+    default: m.ReferenceView,
   })),
 );
 const TrashPanel = lazy(() =>
@@ -77,6 +95,22 @@ export function AppLayout() {
   // Bottom menu on phones, except while writing (D30).
   const showBottomNav = mobileScreen !== "editor";
   const isMobile = useMediaQuery("(max-width: 767.98px)");
+
+  // Quick Reference View (D99): Split Right falls back to Split Bottom on narrow screens;
+  // unpinned reference closes automatically when switching notes.
+  const refNoteId = useReferenceStore((s) => s.noteId);
+  const refMode = useReferenceStore((s) => s.mode);
+  const refPinned = useReferenceStore((s) => s.pinned);
+  const closeReference = useReferenceStore((s) => s.closeReference);
+  const effectiveRefMode: ReferenceMode =
+    isMobile && refMode === "split-right" ? "split-bottom" : refMode;
+  const prevRouteNoteId = useRef(noteId);
+  useEffect(() => {
+    if (prevRouteNoteId.current !== noteId) {
+      prevRouteNoteId.current = noteId;
+      if (!refPinned && refNoteId) closeReference();
+    }
+  }, [noteId, refPinned, refNoteId, closeReference]);
   // Phones (D84): a deeper screen slides in from the end, going back from the
   // start, Settings fades. Not on first paint. Only the screen being shown
   // animates; the others stay mounted and hidden, so the editor keeps its state.
@@ -310,21 +344,34 @@ export function AppLayout() {
           id="editor"
           tabIndex={-1}
           className={cn(
-            "min-w-0 flex-1 flex-col md:flex",
+            "min-w-0 flex-1 overflow-hidden md:flex",
+            effectiveRefMode === "split-right" ? "flex-row" : "flex-col",
             mobileScreen === "editor" ? "flex" : "hidden",
             screenClass("editor"),
           )}
         >
-          <Suspense
-            fallback={
-              <div className="flex flex-1 items-center justify-center text-muted-foreground">
-                <Spinner />
-              </div>
-            }
-          >
-            <EditorPanel bookId={bookId} noteId={noteId} />
-          </Suspense>
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+            <Suspense
+              fallback={
+                <div className="flex flex-1 items-center justify-center text-muted-foreground">
+                  <Spinner />
+                </div>
+              }
+            >
+              <EditorPanel bookId={bookId} noteId={noteId} />
+            </Suspense>
+          </div>
+          {refNoteId && effectiveRefMode !== "floating" && (
+            <Suspense fallback={null}>
+              <ReferenceView effectiveMode={effectiveRefMode} />
+            </Suspense>
+          )}
         </main>
+        {refNoteId && effectiveRefMode === "floating" && (
+          <Suspense fallback={null}>
+            <ReferenceView effectiveMode="floating" />
+          </Suspense>
+        )}
 
         {isSettings && (
           <section
@@ -366,6 +413,8 @@ export function AppLayout() {
         </Suspense>
         <VaultDialogHost />
         <ImagesDialogHost />
+        <SharedNotesDialogHost />
+        <BackupDialogHost />
         <SuggestionDataHost />
         {/* Here, not in the app root, so sonner loads after sign-in (D18). */}
         {/* Top right, under the header row (D28). */}
