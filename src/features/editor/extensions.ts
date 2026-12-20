@@ -145,7 +145,7 @@ export const BLOCK_TYPES = [
  */
 export const editorExtensions = [
   StarterKit.configure({
-    heading: { levels: [1, 2, 3] },
+    heading: { levels: [1, 2, 3, 4, 5, 6] },
     // Replaced by the highlighted code block below (D70).
     codeBlock: false,
     // Drop line while dragging a block (D48): drawn by the `.block-drop-cursor` class.

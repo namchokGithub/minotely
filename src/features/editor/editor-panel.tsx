@@ -1294,7 +1294,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
       </div>
 
       {/* Background around the page (D43): a fixed layer behind the scrolling page. */}
-      <div className="relative flex min-h-0 flex-1 flex-col">
+      <div className="relative flex min-h-0 flex-1 flex-row">
         <BackgroundLayer
           background={shownBackground}
           load={{
@@ -1345,7 +1345,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
               );
             }}
             className={cn(
-              "relative min-h-0 flex-1 overflow-y-auto",
+              "relative min-h-0 min-w-0 flex-1 overflow-y-auto",
               `paper-${note.paperStyle}`,
               `editor-font-${noteFont}`,
               webFontStack && "editor-font-web",
@@ -1660,9 +1660,14 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
             </Button>
           </div>
         )}
-        {/* Table of Contents (D47): over the right edge of the editor area, not inside the page. */}
+        {/* Document Outline (D47, D101): Compact minimap, Floating panel, or Docked right sidebar. */}
         {mode === "wysiwyg" && !previewHidden && (
-          <DocumentOutline editor={editor} />
+          <DocumentOutline
+            key={note.id}
+            editor={editor}
+            noteId={note.id}
+            scrollContainer={scrollArea}
+          />
         )}
         {mode === "wysiwyg" && !previewHidden && find.open && (
           <FindBar

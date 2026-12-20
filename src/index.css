@@ -179,6 +179,15 @@ body {
   .minotely-editor h3 {
     @apply mt-5 text-lg font-semibold;
   }
+  .minotely-editor h4 {
+    @apply mt-4 text-base font-semibold;
+  }
+  .minotely-editor h5 {
+    @apply mt-3 text-sm font-semibold;
+  }
+  .minotely-editor h6 {
+    @apply mt-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground;
+  }
   .minotely-editor ul {
     @apply list-disc pl-6;
   }
@@ -1201,11 +1210,14 @@ body {
 }
 .paper-lined .minotely-editor h1,
 .paper-lined .minotely-editor h2,
-.paper-lined .minotely-editor h3 {
+.paper-lined .minotely-editor h3,
+.paper-lined .minotely-editor h4,
+.paper-lined .minotely-editor h5,
+.paper-lined .minotely-editor h6 {
   margin-top: var(--paper-row);
   line-height: var(--paper-row);
 }
-.paper-lined .minotely-editor > :is(h1, h2, h3):first-child {
+.paper-lined .minotely-editor > :is(h1, h2, h3, h4, h5, h6):first-child {
   margin-top: 0;
 }
 /* A divider fills one row (Wide: three), centered on it (D94). */
