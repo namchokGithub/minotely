@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import {
   ChevronRight,
   BookText,
+  Download,
   EyeOff,
   Globe,
   Images,
@@ -11,6 +12,7 @@ import {
   Shield,
   Sun,
   Trash2,
+  Upload,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useUid } from "@/features/auth/auth-context";
@@ -27,6 +29,10 @@ import { FONT_GROUPS } from "./fonts";
 import { openVault } from "@/features/vault/vault-request";
 import { openImages } from "@/features/images/images-request";
 import { openSharedNotes } from "@/features/share/shared-notes-request";
+import {
+  openExportBackup,
+  openRestoreBackup,
+} from "@/features/data/backup-request";
 import { openSuggestionData } from "@/features/editor/suggestion-data-request";
 
 const THEMES = [
@@ -136,6 +142,30 @@ export function SettingsPanel() {
           />
         </label>
         <section aria-label="Data" className="grid gap-2">
+          <button
+            type="button"
+            onClick={openExportBackup}
+            className="flex h-12 items-center gap-3 rounded-lg border px-3 text-left text-sm transition-colors duration-150 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
+          >
+            <Download className="size-4" aria-hidden />
+            <span className="flex-1">Export backup</span>
+            <ChevronRight
+              className="size-4 text-muted-foreground"
+              aria-hidden
+            />
+          </button>
+          <button
+            type="button"
+            onClick={openRestoreBackup}
+            className="flex h-12 items-center gap-3 rounded-lg border px-3 text-left text-sm transition-colors duration-150 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
+          >
+            <Upload className="size-4" aria-hidden />
+            <span className="flex-1">Restore backup</span>
+            <ChevronRight
+              className="size-4 text-muted-foreground"
+              aria-hidden
+            />
+          </button>
           <button
             type="button"
             onClick={() => void openVault()}

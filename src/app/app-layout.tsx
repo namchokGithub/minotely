@@ -22,6 +22,7 @@ import { useUiStore } from "@/stores/ui-store";
 import { VaultDialogHost } from "@/features/vault/vault-dialog";
 import { ImagesDialogHost } from "@/features/images/images-host";
 import { SharedNotesDialogHost } from "@/features/share/shared-notes-host";
+import { BackupDialogHost } from "@/features/data/backup-host";
 import {
   useReferenceStore,
   type ReferenceMode,
@@ -413,6 +414,7 @@ export function AppLayout() {
         <VaultDialogHost />
         <ImagesDialogHost />
         <SharedNotesDialogHost />
+        <BackupDialogHost />
         <SuggestionDataHost />
         {/* Here, not in the app root, so sonner loads after sign-in (D18). */}
         {/* Top right, under the header row (D28). */}
