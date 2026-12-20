@@ -625,7 +625,7 @@ export function DocumentOutline({
         <aside
           ref={panelRef}
           aria-label="Document Outline"
-          className="relative z-10 flex h-full shrink-0 flex-col items-center border-l bg-background/90 px-1 py-3 backdrop-blur-sm"
+          className="relative z-10 flex h-full shrink-0 flex-col items-center border-l bg-background/75 px-1 py-3 backdrop-blur-md dark:bg-popover/75"
         >
           <button
             type="button"
@@ -652,7 +652,7 @@ export function DocumentOutline({
         aria-label="Document Outline"
         style={{ width }}
         className={cn(
-          "relative z-10 flex h-full shrink-0 flex-col border-l bg-background/95 backdrop-blur-sm",
+          "relative z-10 flex h-full shrink-0 flex-col border-l bg-background/80 backdrop-blur-md dark:bg-popover/80",
           resizing && "select-none",
         )}
       >
@@ -681,7 +681,7 @@ export function DocumentOutline({
         <nav
           ref={panelRef}
           aria-label="Document Outline"
-          className="absolute top-4 right-4 z-20"
+          className="absolute top-1/2 right-4 z-20 -translate-y-1/2"
         >
           <button
             type="button"
@@ -689,7 +689,7 @@ export function DocumentOutline({
             aria-expanded={false}
             title="Open Document Outline"
             aria-label="Open Document Outline"
-            className="flex h-8 items-center gap-1.5 rounded-full border bg-popover/95 px-2.5 text-xs font-medium text-popover-foreground shadow-sm backdrop-blur-sm transition-colors hover:bg-muted"
+            className="flex h-8 items-center gap-1.5 rounded-full border border-border/60 bg-background/80 px-2.5 text-xs font-medium text-popover-foreground shadow-sm backdrop-blur-md transition-colors hover:bg-muted dark:bg-popover/80"
           >
             <List className="size-3.5" aria-hidden />
             <span>Outline</span>
@@ -707,7 +707,7 @@ export function DocumentOutline({
         aria-label="Document Outline"
         style={{ width }}
         className={cn(
-          "motion-pop absolute top-4 right-4 z-20 flex max-h-[calc(100%-2.5rem)] flex-col overflow-hidden rounded-lg border bg-popover/95 text-popover-foreground shadow-md backdrop-blur-sm",
+          "motion-pop absolute top-1/2 right-4 z-20 flex max-h-[min(76vh,calc(100%-3rem))] -translate-y-1/2 flex-col overflow-hidden rounded-lg border border-border/60 bg-background/85 text-popover-foreground shadow-md backdrop-blur-md dark:bg-popover/85",
           resizing && "select-none",
         )}
       >
@@ -728,19 +728,19 @@ export function DocumentOutline({
     );
   }
 
-  // Desktop Compact mode: minimap bars + hover/click popover.
+  // Desktop Compact mode: centered minimap bars with soft translucent background + hover/click popover.
   return (
     <nav
       ref={panelRef}
       aria-label="Document Outline"
-      className="group absolute top-6 right-5 z-20"
+      className="group absolute top-1/2 right-4 z-20 -translate-y-1/2"
     >
       <button
         type="button"
         aria-expanded={compactOpen}
         aria-controls="document-outline-list"
         title={`Document Outline (${progress}%)`}
-        className="flex flex-col items-end gap-1.5 rounded-md p-1.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="flex flex-col items-end gap-1.5 rounded-lg border border-border/50 bg-background/75 px-2 py-2.5 shadow-xs backdrop-blur-sm outline-none transition-colors hover:bg-background/90 focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-popover/75 dark:hover:bg-popover/90"
         onClick={() => setCompactOpen((open) => !open)}
       >
         <span className="sr-only">Document Outline</span>
@@ -752,7 +752,7 @@ export function DocumentOutline({
               "h-0.5 rounded-full transition-colors duration-(--motion-base) ease-(--ease-calm)",
               index === activeIndex
                 ? "bg-foreground/80"
-                : "bg-muted-foreground/40",
+                : "bg-muted-foreground/45",
               BAR_WIDTH[heading.level] ?? "w-1.5",
             )}
           />
@@ -762,7 +762,7 @@ export function DocumentOutline({
       <div
         style={{ width }}
         className={cn(
-          "absolute top-0 right-0 flex max-h-[70vh] flex-col overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-md transition-opacity duration-(--motion-base) ease-(--ease-calm)",
+          "absolute top-1/2 right-0 flex max-h-[min(72vh,calc(100vh-10rem))] -translate-y-1/2 flex-col overflow-hidden rounded-lg border border-border/60 bg-background/85 text-popover-foreground shadow-md backdrop-blur-md transition-opacity duration-(--motion-base) ease-(--ease-calm) dark:bg-popover/85",
           compactOpen
             ? "visible opacity-100"
             : "invisible opacity-0 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100",
