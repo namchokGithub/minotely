@@ -34,7 +34,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { editorExtensions } from "@/features/editor/extensions";
 import { FindBar } from "@/features/editor/find-bar";
-import { INITIAL_FIND, type FindState } from "@/features/editor/find-replace";
+import {
+  FindReplace,
+  INITIAL_FIND,
+  type FindState,
+} from "@/features/editor/find-replace";
 import { PublicPageStatsBar } from "@/features/editor/page-stats-bar";
 import { PAGE_WIDTHS, type PageWidth } from "@/features/editor/page-width";
 import {
@@ -56,6 +60,8 @@ import {
   isValidShareToken,
   type SharedNoteDocument,
 } from "./types";
+
+const sharedEditorExtensions = [...editorExtensions, FindReplace];
 
 const FONT_SIZES: Record<FontSize, string> = {
   sm: "Small",
@@ -106,7 +112,7 @@ export function SharedNoteView({
 
   const editor = useEditor(
     {
-      extensions: editorExtensions,
+      extensions: sharedEditorExtensions,
       content: initialContent,
       editable: false,
       editorProps: {
