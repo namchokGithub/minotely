@@ -6,7 +6,7 @@ import {
   type CSSProperties,
 } from "react";
 import { useParams } from "react-router";
-import { EditorContent, useEditor } from "@tiptap/react";
+import { EditorContent, useEditor, type JSONContent } from "@tiptap/react";
 import {
   Clock,
   Eye,
@@ -39,6 +39,7 @@ import {
   INITIAL_FIND,
   type FindState,
 } from "@/features/editor/find-replace";
+import { ListFold } from "@/features/editor/list-fold";
 import { PublicPageStatsBar } from "@/features/editor/page-stats-bar";
 import { PAGE_WIDTHS, type PageWidth } from "@/features/editor/page-width";
 import {
@@ -61,19 +62,46 @@ import {
   type SharedNoteDocument,
 } from "./types";
 
-const sharedEditorExtensions = [...editorExtensions, FindReplace];
-
 const FONT_SIZES: Record<FontSize, string> = {
   sm: "Small",
   md: "Medium",
   lg: "Large",
 };
 
-function parseSharedDoc(raw: string) {
+const FOLDABLE_ID_TYPES = new Set(["paragraph", "codeBlock"]);
+
+/**
+ * Assigns deterministic local-only block IDs to paragraphs and code blocks
+ * after `sanitizeContentForShare` strips private UniqueIDs, so `ListFold` can
+ * collapse/expand nested lists and long code blocks on shared pages without
+ * leaking internal block IDs in Firestore.
+ */
+function assignLocalFoldIds(root: JSONContent): JSONContent {
+  let seq = 0;
+  const walk = (node: JSONContent): JSONContent => {
+    const needsId =
+      typeof node.type === "string" &&
+      FOLDABLE_ID_TYPES.has(node.type) &&
+      !node.attrs?.id;
+    const attrs = needsId ? { ...node.attrs, id: `s-${++seq}` } : node.attrs;
+    const content = node.content ? node.content.map(walk) : undefined;
+    if (!needsId && !content) return node;
+    return {
+      ...node,
+      ...(attrs !== undefined ? { attrs } : {}),
+      ...(content !== undefined ? { content } : {}),
+    };
+  };
+  return walk(root);
+}
+
+function parseSharedDoc(raw: string): JSONContent {
   try {
-    return JSON.parse(raw || EMPTY_SHARED_DOC);
+    return assignLocalFoldIds(
+      JSON.parse(raw || EMPTY_SHARED_DOC) as JSONContent,
+    );
   } catch {
-    return JSON.parse(EMPTY_SHARED_DOC);
+    return JSON.parse(EMPTY_SHARED_DOC) as JSONContent;
   }
 }
 
@@ -110,9 +138,22 @@ export function SharedNoteView({
     [shared.content],
   );
 
+  const extensions = useMemo(
+    () => [
+      ...editorExtensions,
+      FindReplace,
+      ListFold.configure({
+        storageKey: previewBanner
+          ? null
+          : `minotely:shared-folds:${shared.token}`,
+      }),
+    ],
+    [previewBanner, shared.token],
+  );
+
   const editor = useEditor(
     {
-      extensions: sharedEditorExtensions,
+      extensions,
       content: initialContent,
       editable: false,
       editorProps: {
@@ -121,7 +162,7 @@ export function SharedNoteView({
         },
       },
     },
-    [initialContent],
+    [initialContent, extensions],
   );
 
   const inlineFonts = editor ? textFontsOf(editor.state.doc) : "";
