@@ -13,10 +13,10 @@ const getManager = () =>
 
 /**
  * Convert only the note body; the title stays in its own field. With
- * `keepStyles` (Raw Markdown mode and the conflict view), what Markdown has
- * no syntax for is kept so switching back restores it: aligned or indented lines and
- * lines with a text font or color are written as HTML, a code block's own
- * theme as `theme=…` after its language. Exports and copies leave it out.
+ * `keepStyles` (the conflict view, D58), what Markdown has no syntax for still
+ * shows up in the compare: aligned or indented lines and lines with a text
+ * font or color are written as HTML, a code block's own theme as `theme=…`
+ * after its language. Exports and copies leave it out.
  */
 export function contentToMarkdown(
   content: JSONContent,

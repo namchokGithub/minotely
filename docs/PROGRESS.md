@@ -12,7 +12,6 @@ Every item not `Done`. Keep in sync with the sections below.
 | ----- | ----------------------------------------------------------------------------------------- | ----------- |
 | M6.1  | Fewer Firestore writes, keep editing offline, conflict check on sync                      | In progress |
 | M6.2  | Fewer Firestore reads: one notes listener, persistent cache                               | In progress |
-| M6.3  | Raw Markdown editor toggle                                                                | In progress |
 | M6.4  | Copy WYSIWYG selections as Markdown                                                       | In progress |
 | M6.5  | English spellcheck in WYSIWYG with custom suggestions                                     | In progress |
 | M6.6  | Thai dictionary and bilingual spellcheck in WYSIWYG                                       | In progress |
@@ -131,7 +130,7 @@ drop, block actions), (3) nested pages. Markdown shortcuts already exist (input 
 - M7.8 (approved, done in code, D59; owner to test): Ctrl/⌘+F opens a find bar over the note (all matches
   highlighted, n/total, Enter / Shift+Enter, Match case); ⌘⌥F or Ctrl+H, or the bar's arrow, adds Replace and
   Replace all (one undo step; hidden when locked). Also from a header button and the editor right-click menu.
-  Raw Markdown keeps the browser's find. New dependency `prosemirror-search`.
+  New dependency `prosemirror-search`.
 
 ### M6 — Sync cost and offline editing (2026-11-03)
 
@@ -154,7 +153,8 @@ drop, block actions), (3) nested pages. Markdown shortcuts already exist (input 
   followed in M6.2.
 - M6.2 (approved, done in code, D33; owner to test): `useNotes(bookId)` filters the all-notes listener instead of
   its own query; Firestore uses a persistent IndexedDB cache shared by tabs.
-- M6.3 (approved, done in code, D34; owner to test): switch a note body between WYSIWYG and editable Raw Markdown.
+- M6.3 (removed by D102, 2026-12-24): the Raw Markdown toggle is gone; the editor is rich text only. Original
+  entry: switch a note body between WYSIWYG and editable Raw Markdown.
   Viewing Raw without edits preserves the original rich formatting. Raw edits use the existing local draft and
   Auto Save flow; unsupported colors and custom highlights may be lost after a Raw edit.
 - M6.4 (approved, done in code, D35; owner to test): Ctrl/⌘+C puts selected WYSIWYG content on the clipboard as

@@ -11,7 +11,7 @@ const PAGE_LINE =
  * stores only the page's id (plus its book and a title snapshot for Markdown
  * and plain text); the line always shows the page's live title, and editing
  * the text renames the page. In Markdown it is a link to the page on its own
- * line, so Raw mode, copy, paste and export keep it.
+ * line, so copy, paste and export keep it.
  */
 export const PageLink = Node.create({
   name: "pageLink",

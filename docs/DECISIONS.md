@@ -2,7 +2,7 @@
 
 Non-obvious architectural choices. Newest last.
 
-## D1 — No Edit/Preview toggle (2026-11-01) — raw editing added by D34
+## D1 — No Edit/Preview toggle (2026-11-01) — raw editing added by D34, removed by D102
 
 The editor is inline WYSIWYG and always editable. The roadmap's "Edit/Preview" item is removed because it
 contradicts the editor requirement. Raw Markdown source editing was added later by D34.
@@ -266,7 +266,7 @@ is valid (about 30 minutes; after that the query is read again in full). Trade-o
 browser's IndexedDB after sign-out, like Dexie drafts (D12), so the app suits personal devices. The note count
 remains client-side; a stored `noteCount` is the next step only if libraries grow to thousands of notes.
 
-## D34 — Raw Markdown editing alongside WYSIWYG (2026-11-06)
+## D34 — Raw Markdown editing alongside WYSIWYG (2026-11-06) — removed by D102
 
 The note editor defaults to WYSIWYG and has a Raw Markdown toggle. Both modes edit the same note body; the
 title remains a separate field, and content remains a Tiptap JSON string (D10). Opening Raw and returning
@@ -895,7 +895,7 @@ Firestore, Google and anyone with the database see only ciphertext. Built with W
 - **Backup:** Export all leaves Secret pages out (not written empty) and says how many; their sub-pages import
   at the top level. Deferred: encrypted Secret pages and the vault in the backup, re-encrypted on import.
 
-## D73 — Raw Markdown mode keeps alignment, fonts and code themes (2026-12-03)
+## D73 — Raw Markdown mode keeps alignment, fonts and code themes (2026-12-03) — Raw mode removed by D102; `keepStyles` stays for the conflict view
 
 Switching to Raw Markdown and editing there used to drop what Markdown has no syntax for: text alignment (D67),
 fonts and colors of selected text (D69) and a code block's own theme (D70). The Raw Markdown mode and the
@@ -1389,3 +1389,20 @@ Upgrades the right-edge Table of Contents (D47) in `src/features/editor/document
 - **Three modes & responsive fallback**: `compact` (default minimap bars + hover/click popover), `floating` (pinnable, left-edge resizable card with independent scrolling), and `docked` (right flex sibling of `scrollArea` in `EditorPanel` with left-edge resize handle and collapse rail so opening/resizing never resets cursor or scroll position). Screens `< 1024px` fall back from `docked` to `floating` without overwriting the saved preference; phones (`< 768px`) show a compact progress pill that opens a floating overlay.
 - **Navigation, search & progress**: `useScrollSpy` measures both the active heading and reading progress (0–100%) on `scrollContainer` in one `requestAnimationFrame` pass with `ResizeObserver`. Active items auto-scroll into view inside the Outline list, groups with child headings support expand/collapse (plus Expand all / Collapse all), and notes with 4+ headings show an instant heading search input with parent context.
 - **Persistence**: `src/features/editor/outline-store.ts` persists `mode`, `width` (200–380 px), `pinned`, `collapsed`, and per-note collapsed heading groups in `localStorage` (`minotely:document-outline`).
+
+## D102 — Rich text first: Raw Markdown mode removed (2026-12-24)
+
+Minotely is a rich-text workspace, so the note body is edited only as rich text. Tiptap JSON (D10) stays the
+only stored form; nothing in the data changes and no migration runs.
+
+- The Markdown / Rich text toggle, its textarea and the Raw-mode page statistics are removed (D34 is undone).
+- Markdown stays as a way in and out: live shortcuts, Paste Markdown, Import `.md`, Export `.md`, Copy as
+  Markdown. Export and copy may be lossy (colors, fonts, alignment, image size, divider style); the stored note
+  is never changed by them. Full JSON backup stays lossless (D100).
+- A new node, mark or attribute needs no Markdown round trip. It gives a best-effort `renderMarkdown` (or none)
+  for export and copy, and parses Markdown only when typing or pasting it is useful.
+- `contentToMarkdown(…, { keepStyles: true })` from D73 now serves only the conflict compare (D58), so style
+  changes still show up there.
+- Find in note (D59) and the editor tools no longer need a Raw-mode exception.
+- Not done here: a per-note document schema version (added when the first change needs a migration), Export
+  HTML, and new block libraries (each is its own decision and dependency approval).

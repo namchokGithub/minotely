@@ -198,17 +198,17 @@ export const GUIDE: GuideSection[] = [
       {
         title: "Text font",
         detail:
-          "Font of the selected text; Default uses the note's font. Kept in Markdown mode; left out of exports.",
+          "Font of the selected text; Default uses the note's font. Left out of Markdown exports.",
       },
       {
         title: "Text alignment",
         detail:
-          "Left, center or right for paragraphs and headings. Kept in Markdown mode; left out of exports.",
+          "Left, center or right for paragraphs and headings. Left out of Markdown exports.",
       },
       {
         title: "Indent",
         detail:
-          "Tab indents the paragraph (up to 4 levels), Shift+Tab moves it back. In a list, Tab nests the item under the one above. Kept in Markdown mode; left out of exports.",
+          "Tab indents the paragraph (up to 4 levels), Shift+Tab moves it back. In a list, Tab nests the item under the one above. Left out of Markdown exports.",
         keys: ["Tab", "Shift+Tab"],
         desktop: true,
       },

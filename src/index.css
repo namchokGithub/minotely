@@ -1087,7 +1087,7 @@ body {
 /*
  * Lined paper: every block is a whole number of rows tall, so text sits on the
  * ruled lines (D40). Unlayered on purpose: these must win over the utility
- * classes on the title, tags and Raw Markdown textarea.
+ * classes on the title and tags.
  */
 .paper-lined > div {
   padding-top: var(--paper-row);
@@ -1188,14 +1188,6 @@ body {
 }
 .paper-lined .note-tags-divider {
   margin-block: calc((var(--paper-row) - 1px) / 2);
-}
-/* Raw Markdown mode: hint and textarea. */
-.paper-lined .note-content > p {
-  margin-bottom: 0;
-  line-height: var(--paper-row);
-}
-.paper-lined textarea[aria-label="Raw Markdown content"] {
-  line-height: var(--paper-row);
 }
 .paper-lined .minotely-editor {
   line-height: var(--paper-row);

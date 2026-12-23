@@ -1,7 +1,6 @@
 import {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -17,9 +16,7 @@ import {
   Check,
   ChevronLeft,
   CloudOff,
-  Code2,
   FilePlus,
-  FileText,
   HardDrive,
   History,
   Loader2,
@@ -170,12 +167,7 @@ import { useReferenceStore } from "@/features/reference/reference-store";
 import { ConflictDialog } from "./conflict-dialog";
 import { FindBar } from "./find-bar";
 import { FindReplace, INITIAL_FIND, type FindState } from "./find-replace";
-import {
-  contentToMarkdown,
-  markdownToContent,
-  noteToMarkdown,
-  plainTextOf,
-} from "@/features/data/markdown";
+import { noteToMarkdown } from "@/features/data/markdown";
 import { useBooks } from "@/features/books/api";
 import { bookPath } from "@/lib/routes";
 import { NoteFavicon } from "@/features/notes/note-favicon";
@@ -329,8 +321,6 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   useEffect(() => {
     document.title = `Minotely | ${title.trim() || "Untitled"}`;
   }, [title]);
-  const [mode, setMode] = useState<"wysiwyg" | "markdown">("wysiwyg");
-  const [rawMarkdown, setRawMarkdown] = useState("");
   const [spellcheck, setSpellcheck] = useState<NoteSpellcheckController | null>(
     null,
   );
@@ -340,7 +330,6 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   const [spellingTarget, setSpellingTarget] = useState<SpellingTarget | null>(
     null,
   );
-  const rawTextarea = useRef<HTMLTextAreaElement>(null);
   const pagePointerDown = useRef<{ x: number; y: number } | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const noteShare = useNoteShare(note.id);
@@ -808,36 +797,6 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     editor.setEditable(!note.isLocked && !previewHidden, false);
   }, [editor, note.isLocked, previewHidden]);
 
-  useEffect(() => {
-    if (mode === "markdown") rawTextarea.current?.focus();
-  }, [mode]);
-
-  useLayoutEffect(() => {
-    if (mode !== "markdown") return;
-    const textarea = rawTextarea.current;
-    if (!textarea) return;
-    // Collapsing to "auto" to measure would shrink the page for a moment and make
-    // the scroll area jump (the line being edited moved to the bottom): keep its position.
-    const scroller = scrollParentOf(textarea);
-    const resize = () => {
-      const top = scroller?.scrollTop ?? 0;
-      textarea.style.height = "auto";
-      textarea.style.height = `${textarea.scrollHeight}px`;
-      if (scroller) scroller.scrollTop = top;
-    };
-    resize();
-    const container = textarea.parentElement;
-    if (!container) return;
-    let width = container.clientWidth;
-    const observer = new ResizeObserver(() => {
-      if (container.clientWidth === width) return;
-      width = container.clientWidth;
-      resize();
-    });
-    observer.observe(container);
-    return () => observer.disconnect();
-  }, [mode, rawMarkdown]);
-
   const logError = (action: string) => (error: unknown) =>
     reportWriteError(action, error);
 
@@ -886,7 +845,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
 
   /**
    * Find in note (D59): opens the bar; a selection within one line becomes the
-   * search. Raw Markdown keeps the browser's own find.
+   * search.
    */
   const openFind = useCallback(
     (withReplace: boolean) => {
@@ -908,7 +867,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   );
 
   useEffect(() => {
-    if (mode !== "wysiwyg" || previewHidden) return;
+    if (previewHidden) return;
     const onKeyDown = (event: KeyboardEvent) => {
       const kind = findShortcut(event);
       if (!kind) return;
@@ -924,7 +883,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [mode, openFind, previewHidden]);
+  }, [openFind, previewHidden]);
 
   // A draft that survived a failed save or a closed tab: sync it now (checks for a newer version, D32).
   useEffect(() => {
@@ -1072,76 +1031,18 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     editor.commands.setContent(parseContent(remote.content), {
       emitUpdate: false,
     });
-    if (mode === "markdown") {
-      setRawMarkdown(
-        contentToMarkdown(parseContent(remote.content), { keepStyles: true }),
-      );
-    }
-  };
-
-  const toggleMode = () => {
-    if (mode === "wysiwyg") {
-      // Alignment, fonts and code themes survive the switch (D67, D69, D70).
-      setRawMarkdown(
-        contentToMarkdown(withoutUploads(editor.getJSON()), {
-          keepStyles: true,
-        }),
-      );
-      setMode("markdown");
-      return;
-    }
-    // When Raw was only viewed, latest still holds the original JSON, including
-    // formatting that Markdown cannot represent.
-    try {
-      editor.commands.setContent(parseContent(latest.current.content), {
-        emitUpdate: false,
-      });
-    } catch (error) {
-      console.error("Switching to rich text failed", error);
-      toast.error(
-        "This Markdown could not be shown as rich text. Check the last edit and try again.",
-      );
-      return;
-    }
-    setMode("wysiwyg");
-  };
-
-  const editMarkdown = (markdown: string) => {
-    setRawMarkdown(markdown);
-    const content = markdownToContent(markdown);
-    latest.current = {
-      ...latest.current,
-      content: JSON.stringify(content),
-      plainText: plainTextOf(content),
-    };
-    change(latest.current);
   };
 
   return (
     <div className="motion-fade flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 items-center gap-2 border-b px-2 py-1.5 sm:px-3">
         <div className="min-w-0 flex-1 overflow-x-auto">
-          {mode === "wysiwyg" && !previewHidden && (
+          {!previewHidden && (
             <EditorToolbar editor={editor} disabled={note.isLocked} />
           )}
         </div>
         <SaveIndicator status={status} />
-        <Button
-          variant={mode === "markdown" ? "secondary" : "ghost"}
-          size="sm"
-          className="shrink-0 gap-1.5"
-          aria-pressed={mode === "markdown"}
-          aria-label={
-            mode === "markdown" ? "Switch to rich text" : "Edit raw Markdown"
-          }
-          onClick={toggleMode}
-        >
-          {mode === "markdown" ? <FileText /> : <Code2 />}
-          <span className="hidden sm:inline">
-            {mode === "markdown" ? "Rich text" : "Markdown"}
-          </span>
-        </Button>
-        {mode === "wysiwyg" && !previewHidden && (
+        {!previewHidden && (
           <Button
             variant="ghost"
             size="icon-sm"
@@ -1324,8 +1225,9 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
             onDragOver={(event) => {
               if (!hasFiles(event.dataTransfer)) return;
               event.preventDefault();
-              event.dataTransfer.dropEffect =
-                mode === "wysiwyg" && editor.isEditable ? "copy" : "none";
+              event.dataTransfer.dropEffect = editor.isEditable
+                ? "copy"
+                : "none";
             }}
             onDrop={(event) => {
               // Dropped on the text itself: the editor already handled it.
@@ -1336,7 +1238,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                 return;
               }
               event.preventDefault();
-              if (mode !== "wysiwyg" || !editor.isEditable) return;
+              if (!editor.isEditable) return;
               insertImageFiles(
                 editor.view,
                 uploadStorage(editor),
@@ -1404,17 +1306,6 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                 }
                 const selection = window.getSelection();
                 if (selection && !selection.isCollapsed) return;
-
-                if (mode === "markdown") {
-                  const area = rawTextarea.current;
-                  if (!area) return;
-                  if (event.clientY <= area.getBoundingClientRect().bottom + 4)
-                    return;
-                  area.focus();
-                  const end = area.value.length;
-                  area.setSelectionRange(end, end);
-                  return;
-                }
 
                 if (!editor.isEditable) return;
                 const view = editor.view;
@@ -1527,8 +1418,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                   onKeyDown={(event) => {
                     if (event.key === "Enter") {
                       event.preventDefault();
-                      if (mode === "markdown") rawTextarea.current?.focus();
-                      else editor.commands.focus("start");
+                      editor.commands.focus("start");
                     }
                   }}
                 />
@@ -1545,105 +1435,85 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
               >
                 <NoteProperties note={note} readOnly={note.isLocked} />
                 <div className="note-content flex-1 pb-[50dvh]">
-                  {mode === "markdown" ? (
-                    <>
-                      <p className="motion-fade mb-3 text-xs text-muted-foreground">
-                        Editing Markdown may remove text colors and custom
-                        highlights.
-                      </p>
-                      <textarea
-                        ref={rawTextarea}
-                        value={rawMarkdown}
-                        onChange={(event) => editMarkdown(event.target.value)}
-                        readOnly={note.isLocked}
-                        aria-label="Raw Markdown content"
-                        spellCheck={false}
-                        className="motion-fade min-h-[50vh] w-full resize-none overflow-hidden border-0 bg-transparent p-0 font-mono text-sm leading-6 shadow-none outline-none placeholder:text-muted-foreground/60 focus-visible:ring-0"
-                        placeholder="Write Markdown…"
-                      />
-                    </>
-                  ) : (
-                    <>
-                      <AppContextMenu
-                        label="Editor actions"
-                        onCloseAutoFocus={(event) => {
-                          if (!findAfterMenu.current) return;
-                          findAfterMenu.current = false;
-                          event.preventDefault();
-                          openFind(false);
-                        }}
-                        menu={
-                          <EditorContextItems
-                            editor={editor}
-                            spellingTarget={spellingTarget}
-                            spellcheck={spellcheck}
-                            spellcheckEnabled={spellcheckEnabled}
-                            onToggleSpellcheck={toggleSpellcheck}
-                            suggestionsEnabled={suggestionsEnabled}
-                            onToggleSuggestions={toggleSuggestions}
-                            onSpellingAction={() => setSpellingTarget(null)}
-                            onSave={saveNow}
-                            onExportMarkdown={exportMarkdown}
-                            onExportText={exportText}
-                            canSave={status === "local" || status === "error"}
-                            onFind={() => {
-                              findAfterMenu.current = true;
-                            }}
-                          />
-                        }
-                      >
-                        <div
-                          onContextMenuCapture={(event) => {
-                            if (event.clientX !== 0 || event.clientY !== 0) {
-                              moveSelectionToPoint(
-                                editor.view,
-                                event.clientX,
-                                event.clientY,
-                              );
-                            }
-                            if (!spellcheck || !spellcheckEnabled) {
-                              setSpellingTarget(null);
-                              return;
-                            }
-                            const position =
-                              event.clientX === 0 && event.clientY === 0
-                                ? editor.state.selection.from
-                                : editor.view.posAtCoords({
-                                    left: event.clientX,
-                                    top: event.clientY,
-                                  })?.pos;
-                            setSpellingTarget(
-                              position == null ? null : spellcheck.at(position),
-                            );
-                          }}
-                        >
-                          {/* Fades in on switching back from Markdown (D84). */}
-                          <EditorContent
-                            editor={editor}
-                            className="motion-fade"
-                          />
-                        </div>
-                      </AppContextMenu>
-                      <LinkBubble editor={editor} />
-                      <FloatingToolbar editor={editor} noteId={note.id} />
-                      <ImageToolbar editor={editor} />
-                      <DividerToolbar editor={editor} />
-                      <SuggestionBar editor={editor} />
-                      <SlashMenu store={slashStore} />
-                      <TableControls editor={editor} container={pageColumn} />
-                      {note.bookId && (
-                        <BlockControls
+                  <>
+                    <AppContextMenu
+                      label="Editor actions"
+                      onCloseAutoFocus={(event) => {
+                        if (!findAfterMenu.current) return;
+                        findAfterMenu.current = false;
+                        event.preventDefault();
+                        openFind(false);
+                      }}
+                      menu={
+                        <EditorContextItems
                           editor={editor}
-                          container={pageColumn}
-                          scrollContainer={scrollArea}
-                          uid={uid}
-                          noteId={note.id}
-                          bookId={note.bookId}
-                          persist={persistNow}
+                          spellingTarget={spellingTarget}
+                          spellcheck={spellcheck}
+                          spellcheckEnabled={spellcheckEnabled}
+                          onToggleSpellcheck={toggleSpellcheck}
+                          suggestionsEnabled={suggestionsEnabled}
+                          onToggleSuggestions={toggleSuggestions}
+                          onSpellingAction={() => setSpellingTarget(null)}
+                          onSave={saveNow}
+                          onExportMarkdown={exportMarkdown}
+                          onExportText={exportText}
+                          canSave={status === "local" || status === "error"}
+                          onFind={() => {
+                            findAfterMenu.current = true;
+                          }}
                         />
-                      )}
-                    </>
-                  )}
+                      }
+                    >
+                      <div
+                        onContextMenuCapture={(event) => {
+                          if (event.clientX !== 0 || event.clientY !== 0) {
+                            moveSelectionToPoint(
+                              editor.view,
+                              event.clientX,
+                              event.clientY,
+                            );
+                          }
+                          if (!spellcheck || !spellcheckEnabled) {
+                            setSpellingTarget(null);
+                            return;
+                          }
+                          const position =
+                            event.clientX === 0 && event.clientY === 0
+                              ? editor.state.selection.from
+                              : editor.view.posAtCoords({
+                                  left: event.clientX,
+                                  top: event.clientY,
+                                })?.pos;
+                          setSpellingTarget(
+                            position == null ? null : spellcheck.at(position),
+                          );
+                        }}
+                      >
+                        <EditorContent
+                          editor={editor}
+                          className="motion-fade"
+                        />
+                      </div>
+                    </AppContextMenu>
+                    <LinkBubble editor={editor} />
+                    <FloatingToolbar editor={editor} noteId={note.id} />
+                    <ImageToolbar editor={editor} />
+                    <DividerToolbar editor={editor} />
+                    <SuggestionBar editor={editor} />
+                    <SlashMenu store={slashStore} />
+                    <TableControls editor={editor} container={pageColumn} />
+                    {note.bookId && (
+                      <BlockControls
+                        editor={editor}
+                        container={pageColumn}
+                        scrollContainer={scrollArea}
+                        uid={uid}
+                        noteId={note.id}
+                        bookId={note.bookId}
+                        persist={persistNow}
+                      />
+                    )}
+                  </>
                 </div>
               </div>
             </div>
@@ -1661,7 +1531,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
           </div>
         )}
         {/* Document Outline (D47, D101): Compact minimap, Floating panel, or Docked right sidebar. */}
-        {mode === "wysiwyg" && !previewHidden && (
+        {!previewHidden && (
           <DocumentOutline
             key={note.id}
             editor={editor}
@@ -1669,7 +1539,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
             scrollContainer={scrollArea}
           />
         )}
-        {mode === "wysiwyg" && !previewHidden && find.open && (
+        {!previewHidden && find.open && (
           <FindBar
             editor={editor}
             state={find}
@@ -1685,8 +1555,6 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
         note={note}
         bookNotes={bookNotes}
         title={title}
-        mode={mode}
-        rawMarkdown={rawMarkdown}
         hidden={previewHidden}
       />
 
@@ -1819,13 +1687,4 @@ function PanelMessage({ children }: { children: ReactNode }) {
       {children}
     </div>
   );
-}
-
-/** The nearest ancestor that scrolls vertically. */
-function scrollParentOf(element: HTMLElement): HTMLElement | null {
-  for (let el = element.parentElement; el; el = el.parentElement) {
-    const { overflowY } = getComputedStyle(el);
-    if (overflowY === "auto" || overflowY === "scroll") return el;
-  }
-  return null;
 }

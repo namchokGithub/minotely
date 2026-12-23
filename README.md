@@ -20,7 +20,7 @@ Detailed features, settings and guide: `docs/FEATURES.md`. How to use each tool:
 - **Notes column views** — List (with last-updated time), Gallery and Grid (2 columns) cards with cover and
   sub-page count; Page details (created, last updated, size, character count); Hide preview per note or for all.
 - **Editor** — inline WYSIWYG (Tiptap) with live Markdown shortcuts, start-of-line formatting suggestions (`#`, `>`,
-  `!>`, `[!`, `<!--`, ` ``` `), and a Raw Markdown toggle; headings, lists, checklists, quotes, callouts, GitHub
+  `!>`, `[!`, `<!--`, ` ``` `); rich text only, Markdown is for paste, import, export and copy; headings, lists, checklists, quotes, callouts, GitHub
   alerts, hidden comments, contextual GFM tables (row/column drag-and-drop, duplicate, column alignment, multi-cell
   selection), styled dividers (nine styles including Decorative and Labeled, color, size, alignment, spacing; synced
   presets and a default style), strikethrough, inline code, keyboard keys, sub/superscript, text color, highlight, text

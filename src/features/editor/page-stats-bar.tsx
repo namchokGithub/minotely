@@ -35,7 +35,6 @@ import {
   buildImageMetaMap,
   computeSelectionStats,
   computeStatsFromJson,
-  computeStatsFromMarkdown,
   formatCompactReadingTime,
   formatReadingTime,
   type ImageInspectorItem,
@@ -55,8 +54,6 @@ type PageStatsBarProps = {
   note: Note;
   bookNotes: Note[];
   title: string;
-  mode: "wysiwyg" | "markdown";
-  rawMarkdown: string;
   hidden?: boolean;
 };
 
@@ -82,8 +79,6 @@ export function PageStatsBar({
   note,
   bookNotes,
   title,
-  mode,
-  rawMarkdown,
   hidden = false,
 }: PageStatsBarProps) {
   const uid = useUid();
@@ -110,7 +105,7 @@ export function PageStatsBar({
 
   // Debounce content updates from the WYSIWYG editor.
   useEffect(() => {
-    if (suppressed || mode !== "wysiwyg" || editor.isDestroyed) return;
+    if (suppressed || editor.isDestroyed) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const onUpdate = () => {
       clearTimeout(timer);
@@ -121,11 +116,11 @@ export function PageStatsBar({
       clearTimeout(timer);
       editor.off("update", onUpdate);
     };
-  }, [editor, mode, suppressed]);
+  }, [editor, suppressed]);
 
   // Debounce selection updates separately so selection stats feel responsive.
   useEffect(() => {
-    if (suppressed || mode !== "wysiwyg" || editor.isDestroyed) {
+    if (suppressed || editor.isDestroyed) {
       return;
     }
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -140,17 +135,17 @@ export function PageStatsBar({
       clearTimeout(timer);
       editor.off("selectionUpdate", onSelection);
     };
-  }, [editor, mode, suppressed]);
+  }, [editor, suppressed]);
 
-  // Debounce title & raw markdown changes.
-  const [debouncedMeta, setDebouncedMeta] = useState({ title, rawMarkdown });
+  // Debounce title changes.
+  const [debouncedMeta, setDebouncedMeta] = useState({ title });
   useEffect(() => {
     if (suppressed) return;
     const timer = setTimeout(() => {
-      setDebouncedMeta({ title, rawMarkdown });
+      setDebouncedMeta({ title });
     }, STATS_DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [title, rawMarkdown, suppressed]);
+  }, [title, suppressed]);
 
   const cachedImages =
     liveImages ?? queryClient.getQueryData<UploadedImage[]>(["images", uid]);
@@ -165,15 +160,6 @@ export function PageStatsBar({
     void docTick;
     const coverUrl = note.cover?.imageUrl ?? null;
     const pageTitle = debouncedMeta.title.trim() || "Untitled";
-    if (mode === "markdown") {
-      return computeStatsFromMarkdown({
-        title: debouncedMeta.title,
-        markdown: debouncedMeta.rawMarkdown,
-        coverUrl,
-        imageMeta,
-        pageTitle,
-      });
-    }
     if (editor.isDestroyed) return null;
     return computeStatsFromJson({
       title: debouncedMeta.title,
@@ -185,10 +171,8 @@ export function PageStatsBar({
   }, [
     suppressed,
     docTick,
-    mode,
     editor,
     debouncedMeta.title,
-    debouncedMeta.rawMarkdown,
     note.cover?.imageUrl,
     imageMeta,
   ]);
@@ -201,7 +185,7 @@ export function PageStatsBar({
 
   if (suppressed || !stats) return null;
 
-  const activeSelection = mode === "wysiwyg" ? selection : null;
+  const activeSelection = selection;
   const shouldSyncImages = open && stats.images.length > 0;
   const numberFmt = new Intl.NumberFormat();
 
