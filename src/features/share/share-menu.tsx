@@ -467,14 +467,22 @@ export function ShareMenu({ note, liveTitle, getLiveContent }: ShareMenuProps) {
         </PopoverContent>
       </Popover>
 
-      {/* In-app visitor preview before publishing */}
+      {/* Full-screen in-app visitor preview before publishing */}
       <Dialog
         open={Boolean(previewDoc)}
         onOpenChange={(next) => {
           if (!next) setPreviewDoc(null);
         }}
       >
-        <DialogContent className="h-[88dvh] max-w-4xl overflow-hidden p-0">
+        <DialogContent
+          showCloseButton={false}
+          onEscapeKeyDown={(event) => {
+            if (document.querySelector('[role="search"]')) {
+              event.preventDefault();
+            }
+          }}
+          className="flex h-[96dvh] w-[96vw] max-w-[96vw] flex-col gap-0 overflow-hidden p-0 sm:max-w-[96vw]"
+        >
           <DialogTitle className="sr-only">Visitor preview</DialogTitle>
           <DialogDescription className="sr-only">
             Preview of how this note appears to visitors with a share link.
@@ -487,9 +495,11 @@ export function ShareMenu({ note, liveTitle, getLiveContent }: ShareMenuProps) {
                 </div>
               }
             >
-              <div className="h-full overflow-y-auto">
-                <LazySharedNoteView shared={previewDoc} previewBanner />
-              </div>
+              <LazySharedNoteView
+                shared={previewDoc}
+                previewBanner
+                onClosePreview={() => setPreviewDoc(null)}
+              />
             </Suspense>
           )}
         </DialogContent>
