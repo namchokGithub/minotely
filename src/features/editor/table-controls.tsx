@@ -63,6 +63,7 @@ import {
   resetColumnWidths,
   setCellColor,
   setColumnAlign,
+  setColumnWidths,
   sortRowsByColumn,
   tableGridSize,
   toggleHeaderColumn,
@@ -72,6 +73,27 @@ import {
 import { CELL_COLORS, type CellColor } from "./table-cell-color";
 
 type OpenMenu = "row" | "col" | "color" | "options";
+
+/** Narrowest column, in CSS px; matches `cellMinWidth` in extensions.ts. */
+const MIN_COLUMN_WIDTH = 96;
+
+/**
+ * Column widths that fill `available` CSS px, keeping the columns' current
+ * proportions; no column narrower than MIN_COLUMN_WIDTH (the table then
+ * scrolls).
+ */
+function fitWidths(current: number[], available: number): number[] {
+  const total = current.reduce((sum, w) => sum + w, 0);
+  if (total <= 0 || current.length === 0) return current;
+  const widths = current.map((w) =>
+    Math.max(MIN_COLUMN_WIDTH, Math.floor((w / total) * available)),
+  );
+  // Rounding leftovers go to the widest column, so the sum is exact.
+  const rest = available - widths.reduce((sum, w) => sum + w, 0);
+  const widest = widths.indexOf(Math.max(...widths));
+  if (widths[widest] + rest >= MIN_COLUMN_WIDTH) widths[widest] += rest;
+  return widths;
+}
 
 /** Color swatches plus "No color", as menu items. */
 function CellColorItems({
@@ -729,6 +751,25 @@ export function TableControls({ editor, container }: TableControlsProps) {
               Header column
             </DropdownMenuCheckboxItem>
             <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onSelect={() => {
+                const zoomNow = cssZoom(container);
+                const current = columnRects(
+                  editor.view,
+                  cursor.tablePos,
+                  tableNode,
+                ).map((rect) => rect.width / zoomNow);
+                // 1px less than the page column, for the collapsed outer border.
+                const available = wrapperDom.clientWidth - 1;
+                setColumnWidths(
+                  editor.view,
+                  cursor.tablePos,
+                  fitWidths(current, available),
+                );
+              }}
+            >
+              Fit to page width
+            </DropdownMenuItem>
             <DropdownMenuItem
               disabled={!hasColumnWidths(tableNode)}
               onSelect={() => resetColumnWidths(editor.view, cursor.tablePos)}

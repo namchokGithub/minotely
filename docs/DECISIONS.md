@@ -1533,3 +1533,6 @@ Table templates were dropped.
   cells' CSS minimum. Columns never dragged still auto-fit; when every column has a width the table is exactly
   that wide and scrolls in `.tableWrapper`. Table options → Reset column widths clears them all (one Undo step).
   Mouse only (no handle on touch screens); shared pages and Export HTML keep the widths, Markdown does not.
+- Fit to page width (Table options): measures the columns as shown and sets every column's width so the table fills
+  the page column, keeping their proportions (none below 96 px; too many columns still scroll). The widths are
+  fixed px from that moment: a later page width or zoom change does not refit; choose it again.

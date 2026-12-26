@@ -157,6 +157,39 @@ export function hasColumnWidths(tableNode: PMNode): boolean {
   return found;
 }
 
+/**
+ * Sets every grid column's width (`widths[col]`, CSS px) on the cells, as a
+ * column-edge drag would. One Undo step.
+ */
+export function setColumnWidths(
+  view: EditorView,
+  tablePos: number,
+  widths: number[],
+): boolean {
+  const tableNode = tableAt(view.state.doc, tablePos);
+  if (!tableNode) return false;
+  const map = TableMap.get(tableNode);
+  if (widths.length !== map.width) return false;
+  const tr = view.state.tr;
+  const seen = new Set<number>();
+  for (const offset of map.map) {
+    if (seen.has(offset)) continue;
+    seen.add(offset);
+    const cell = tableNode.nodeAt(offset);
+    if (!cell) continue;
+    const { left, right } = map.findCell(offset);
+    const colwidth = widths.slice(left, right);
+    const old = cell.attrs.colwidth as number[] | null;
+    if (old && old.join() === colwidth.join()) continue;
+    tr.setNodeMarkup(tablePos + 1 + offset, undefined, {
+      ...cell.attrs,
+      colwidth,
+    });
+  }
+  if (tr.steps.length > 0) view.dispatch(tr);
+  return true;
+}
+
 /** Clears every dragged column width, so the table auto-fits again. One Undo step. */
 export function resetColumnWidths(view: EditorView, tablePos: number): boolean {
   const tableNode = tableAt(view.state.doc, tablePos);
