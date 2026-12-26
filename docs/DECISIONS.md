@@ -1537,6 +1537,12 @@ Table templates were dropped.
   found a column edge. `TableResizeHover` (`table-view.ts`, priority 1000) finds the edge from the cell element
   under the pointer and sets the same resize handle. When every column has a width the table is exactly that wide
   (`min-width` no longer forces it to the page), and the last column's handle stays inside the table.
+- Merge and split: the table bar's Merge cells (two or more selected cells forming a rectangle) and Split cell (a
+  merged cell) use prosemirror-tables `mergeCells` / `splitCell`, one Undo step each; merged text is kept, one block
+  after another, and a split leaves the other cells empty. Rows with a cell spanning rows cannot be dragged or
+  sorted; columns cannot be dragged while any cell is merged. Markdown has no merged cells: `FitTable`'s
+  `renderMarkdown` spreads each merged cell back over its grid (text in its first slot, empty cells for the rest),
+  so columns stay in place. Shared pages and Export HTML keep `colspan` / `rowspan`.
 - Fit to page width (Table options) is a switch stored on the table (`fit`, rendered `data-fit`). `FitTableView`
   (`table-view.ts`, a subclass of Tiptap's TableView) makes a fitted table 100% of the page column with fixed layout
   and each column a share of it in proportion to its stored width, so it follows page width and zoom. Turning it on

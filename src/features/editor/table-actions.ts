@@ -3,10 +3,13 @@ import { TextSelection, type Transaction } from "@tiptap/pm/state";
 import {
   CellSelection,
   TableMap,
+  mergeCells,
   removeColumn,
   removeRow,
+  splitCell,
   type Rect,
 } from "@tiptap/pm/tables";
+import type { EditorState } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 import type { CellColor } from "./table-cell-color";
 import { columnWeights } from "./table-view";
@@ -144,6 +147,33 @@ export function toggleHeaderColumn(
   }
   if (tr.steps.length > 0) view.dispatch(tr);
   return true;
+}
+
+/** True when the selection is two or more cells that form a rectangle. */
+export function canMergeCells(state: EditorState): boolean {
+  return mergeCells(state);
+}
+
+/** True when the selection is one merged cell (or the caret is in one). */
+export function canSplitCell(state: EditorState): boolean {
+  return splitCell(state);
+}
+
+/**
+ * Merges the selected cells into one; their text is kept, one block after
+ * another. One Undo step.
+ */
+export function mergeSelectedCells(view: EditorView): boolean {
+  const done = mergeCells(view.state, view.dispatch);
+  if (done) view.focus();
+  return done;
+}
+
+/** Splits the merged cell back into single empty cells. One Undo step. */
+export function splitSelectedCell(view: EditorView): boolean {
+  const done = splitCell(view.state, view.dispatch);
+  if (done) view.focus();
+  return done;
 }
 
 /** True when any column of the table has a width set by dragging its edge. */

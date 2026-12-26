@@ -1,5 +1,10 @@
 import { Extension } from "@tiptap/react";
-import { Table, TableView } from "@tiptap/extension-table";
+import {
+  Table,
+  TableView,
+  renderTableToMarkdown,
+} from "@tiptap/extension-table";
+import type { JSONContent } from "@tiptap/react";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { Plugin } from "@tiptap/pm/state";
 import { TableMap, columnResizingPluginKey } from "@tiptap/pm/tables";
@@ -55,11 +60,52 @@ class FitTableView extends TableView {
   }
 }
 
+/**
+ * The table with every merged cell spread back over its grid: the cell keeps
+ * its text in its first slot, the slots it covered become empty cells, so
+ * Markdown columns stay in place (GFM has no merged cells).
+ */
+function expandMergedCells(table: JSONContent): JSONContent {
+  const rows = table.content ?? [];
+  const taken: boolean[][] = rows.map(() => []);
+  const out: JSONContent[][] = rows.map(() => []);
+  rows.forEach((row, r) => {
+    let col = 0;
+    for (const cell of row.content ?? []) {
+      while (taken[r][col]) col += 1;
+      const colspan = Number(cell.attrs?.colspan) || 1;
+      const rowspan = Number(cell.attrs?.rowspan) || 1;
+      for (let dr = 0; dr < rowspan && r + dr < rows.length; dr += 1) {
+        for (let dc = 0; dc < colspan; dc += 1) {
+          taken[r + dr][col + dc] = true;
+          out[r + dr][col + dc] =
+            dr === 0 && dc === 0
+              ? { ...cell, attrs: { ...cell.attrs, colspan: 1, rowspan: 1 } }
+              : {
+                  type: cell.type,
+                  attrs: { align: cell.attrs?.align ?? null },
+                };
+        }
+      }
+      col += colspan;
+    }
+  });
+  return {
+    ...table,
+    content: rows.map((row, r) => ({
+      ...row,
+      content: out[r].filter(Boolean),
+    })),
+  };
+}
+
 /** Tables with a `fit` switch (Fit to page width), drawn by FitTableView. */
 export const FitTable = Table.extend({
   addOptions() {
     return { ...this.parent!(), View: FitTableView };
   },
+  renderMarkdown: (node, h) =>
+    renderTableToMarkdown(expandMergedCells(node), h),
   addAttributes() {
     return {
       ...this.parent?.(),

@@ -136,7 +136,7 @@ Backlinks, Internal Note Links, Block Links, Embedded Notes, Link Preview
 |                       | Block References         | 🟡 มี Copy link to block (D48) แต่ยังดึงเนื้อหา block มาแสดงไม่ได้       |
 |                       | Toggle Blocks            | ✅ D109                                                                  |
 | Advanced Tables       | Cell Styling             | ✅ สีพื้น cell, header row/column (D110)                                 |
-|                       | Merge Cells              | ❌ Tiptap มีคำสั่งแล้ว ขาดปุ่ม                                           |
+|                       | Merge Cells              | ✅ D110                                                                  |
 |                       | Column Resize            | ✅ D110                                                                  |
 |                       | Sorting                  | ✅ D110                                                                  |
 |                       | Table Templates          | ⛔ ตัดออก (D110)                                                         |

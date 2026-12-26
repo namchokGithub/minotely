@@ -178,7 +178,7 @@ export const GUIDE: GuideSection[] = [
       {
         title: "Table",
         detail:
-          "Hover or focus a table for column/row drag handles, menus (insert, duplicate, alignment, sort A → Z / Z → A in the column menu, row or column color, delete), quick + row/column bars, and multi-cell selection. Drag a column's right edge to set its width. The bar above the table: alignment, Cell color (selected cells), Table options (Header row, Header column, Fit to page width, Reset column widths) and Delete table.",
+          "Hover or focus a table for column/row drag handles, menus (insert, duplicate, alignment, sort A → Z / Z → A in the column menu, row or column color, delete), quick + row/column bars, and multi-cell selection. Drag a column's right edge to set its width. The bar above the table: alignment, Merge cells (drag across cells to select them first), Split cell, Cell color (selected cells), Table options (Header row, Header column, Fit to page width, Reset column widths) and Delete table.",
       },
       {
         title: "Divider style",

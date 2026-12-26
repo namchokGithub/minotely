@@ -76,7 +76,7 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
   click to insert, duplicate, align column `:---`/`:---:`/`---:`, sort rows by the column A → Z or Z → A
   (numbers as numbers), color the row or column, or delete), quick `+`
   row/column bars, multi-cell selection, and auto-fit content with horizontal scroll. The bar above the table:
-  alignment, Cell color for the selected cells (8 translucent colors), Table options (Header row, Header column on
+  alignment, Merge cells and Split cell, Cell color for the selected cells (8 translucent colors), Table options (Header row, Header column on
   or off, Fit to page width switch that follows page width and zoom, Reset column widths) and Delete table. Drag a column's right edge to set its width (desktop; saved and
   synced; other columns keep auto-fitting). Colors and header column show in shared pages and Export HTML, not in Markdown.
 - Columns: 2–4 side by side; they stack on phones.
@@ -287,7 +287,8 @@ pages, Shared notes, Suggestion data, Images, Trash, app version.
   style, for its toolbar: Style, symbol (Decorative) or Edit label (Labeled), Color, Size and spacing, alignment,
   Reset, and Presets (apply, save as preset, delete, use as default for new dividers, clear default).
 - Table: hover or focus a table for column/row drag handles, menus (insert, duplicate, alignment, sort A → Z /
-  Z → A from the column menu, row or column color, delete), quick `+` row/column bars, and multi-cell selection. Bar above the table: alignment, Cell color
+  Z → A from the column menu, row or column color, delete), quick `+` row/column bars, and multi-cell selection. Bar above the table: alignment, Merge
+  cells (select two or more cells first) and Split cell, Cell color
   (drag across cells to select them first), Table options → Header row / Header column / Fit to page width (on: fills
   the page and follows its width, keeping column proportions; off: back to the widths before) / Reset column widths,
   Delete table. Drag a column's right edge to resize it _(desktop)_.

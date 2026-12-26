@@ -19,6 +19,8 @@ import {
   PaintBucket,
   Plus,
   Settings2,
+  TableCellsMerge,
+  TableCellsSplit,
   Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -40,7 +42,9 @@ import { isMac, shortcut, shortcutKey } from "@/lib/shortcuts";
 import { cn } from "@/lib/utils";
 import { cssZoom } from "./page-zoom";
 import {
+  canMergeCells,
   canMoveColumns,
+  canSplitCell,
   canMoveRows,
   canSortRows,
   deleteColumnAt,
@@ -56,6 +60,7 @@ import {
   hasHeaderRow,
   insertColumnAt,
   insertRowAt,
+  mergeSelectedCells,
   moveColumn,
   moveRow,
   selectTableColumn,
@@ -64,6 +69,7 @@ import {
   setCellColor,
   setColumnAlign,
   sortRowsByColumn,
+  splitSelectedCell,
   tableGridSize,
   toggleFitToWidth,
   toggleHeaderColumn,
@@ -276,6 +282,8 @@ export function TableControls({ editor, container }: TableControlsProps) {
         colIndex: info.colIndex,
         rowCount: info.rowCount,
         colCount: info.colCount,
+        canMerge: canMergeCells(e.state),
+        canSplit: canSplitCell(e.state),
       };
     },
   });
@@ -431,6 +439,9 @@ export function TableControls({ editor, container }: TableControlsProps) {
   );
   const rowCenterY = (rowRect.top + rowRect.height / 2 - box.top) / zoom;
   const activeAlign = getColumnAlign(tableNode, colIndex);
+  // Merge and Split act on the selection, so only in the table that has it.
+  const selectionHere =
+    focusedState?.tablePos === cursor.tablePos ? focusedState : null;
   const headerRow = hasHeaderRow(tableNode);
   const headerColumn = hasHeaderColumn(tableNode);
   const firstRow = firstBodyRow(tableNode);
@@ -661,7 +672,7 @@ export function TableControls({ editor, container }: TableControlsProps) {
         className="absolute z-20 flex items-center gap-0.5 rounded-md border bg-popover/95 px-1 py-0.5 shadow-xs backdrop-blur-xs"
         style={{
           top: Math.max(2, tableTop - 32),
-          left: Math.max(visLeft, visRight - 172),
+          left: Math.max(visLeft, visRight - 224),
         }}
       >
         {ALIGN_OPTIONS.map(({ value, label, icon: Icon }) => (
@@ -685,6 +696,32 @@ export function TableControls({ editor, container }: TableControlsProps) {
           </HintTooltip>
         ))}
         <span aria-hidden="true" className="mx-0.5 h-3.5 w-px bg-border" />
+        <HintTooltip label="Merge cells (select cells first)" side="top">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Merge cells"
+            disabled={!selectionHere?.canMerge}
+            className="size-6 text-muted-foreground"
+            onClick={() => mergeSelectedCells(editor.view)}
+          >
+            <TableCellsMerge className="size-3.5" />
+          </Button>
+        </HintTooltip>
+        <HintTooltip label="Split cell" side="top">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Split cell"
+            disabled={!selectionHere?.canSplit}
+            className="size-6 text-muted-foreground"
+            onClick={() => splitSelectedCell(editor.view)}
+          >
+            <TableCellsSplit className="size-3.5" />
+          </Button>
+        </HintTooltip>
         <DropdownMenu
           open={openMenu === "color"}
           onOpenChange={(open) => setOpenMenu(open ? "color" : null)}
