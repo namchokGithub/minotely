@@ -1406,3 +1406,18 @@ only stored form; nothing in the data changes and no migration runs.
 - Find in note (D59) and the editor tools no longer need a Raw-mode exception.
 - Not done here: a per-note document schema version (added when the first change needs a migration), Export
   HTML, and new block libraries (each is its own decision and dependency approval).
+
+## D103 — Animated Guide mascot with Lottie (2026-12-27)
+
+The Guide button (D71) shows an animated mascot (`src/features/guide/guide-mascot.tsx`) instead of the still PNG
+with the CSS hop.
+
+- Player: `lottie-web`, imported only as `lottie-web/build/player/lottie_light` (SVG renderer, no expressions,
+  no `eval`) by dynamic `import()` after the app shows: its own chunk (about 47 kB gzip), not in the sign-in screen.
+- Animation: `public/guide-mascot.json`, made from the owner's `public/lottie.json` with its embedded PNG reduced
+  from 512 px to 160 px (488 kB → 80 kB), sharp at the 80 px button on 2× screens. Layers and timing are unchanged.
+- The still logo shows until the animation is ready and stays if the player or file fails to load. The 32 px logo
+  in the Guide panel header stays the PNG.
+- The animation loops; it pauses while the mascot is held or dragged and stops on its first frame with
+  `prefers-reduced-motion` (D84). The hover tilt stays; the CSS hop (`guide-idle`) is removed.
+- The button is 80 px, set only by `BUTTON_SIZE` in `guide-button.tsx`; the mascot fills it.
