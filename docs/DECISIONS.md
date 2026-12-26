@@ -1524,3 +1524,7 @@ Table templates were dropped.
   whatever the first row's cells are; with it off, the first row moves, deletes and gets rows inserted above like
   any other. The header column is the first column below the first row; inserting a column at the far left moves
   it to the new column. Markdown keeps a header line only when the first row has a header cell.
+- Sort: the column menu sorts the body rows A → Z or Z → A in one Undo step; the header row stays on top. Whole
+  numbers in a cell (1,200 · -5 · 10% · ฿30) sort as numbers, other text with `Intl.Collator(["th", "en"],
+{ numeric, sensitivity: "base" })` (Thai before English, case ignored); empty cells go last both ways; equal rows
+  keep their order. Off while a cell spans rows, or with fewer than two body rows.

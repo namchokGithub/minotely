@@ -605,6 +605,80 @@ export function moveRow(
   return true;
 }
 
+export type SortDirection = "asc" | "desc";
+
+const collator = new Intl.Collator(["th", "en"], {
+  numeric: true,
+  sensitivity: "base",
+});
+
+/** A number when the whole text reads as one (1,234 · -5 · 12.5% · ฿30), else null. */
+function sortNumber(text: string): number | null {
+  const clean = text.replace(/[,\s%฿$€£¥]/g, "");
+  if (!/^[-+]?(\d+\.?\d*|\.\d+)$/.test(clean)) return null;
+  return Number(clean);
+}
+
+/** True when the table's body rows can be sorted (2+ body rows, no cell spanning rows). */
+export function canSortRows(tableNode: PMNode): boolean {
+  const { rowCount } = tableGridSize(tableNode);
+  return rowCount - firstBodyRow(tableNode) > 1 && canMoveRows(tableNode);
+}
+
+/**
+ * Sorts the body rows by the text of grid column `colIndex`, in one Undo
+ * step; the header row stays on top. Numbers sort as numbers, text in Thai
+ * and English order, empty cells last either way; equal rows keep their order.
+ */
+export function sortRowsByColumn(
+  view: EditorView,
+  tablePos: number,
+  colIndex: number,
+  direction: SortDirection,
+): boolean {
+  const tableNode = tableAt(view.state.doc, tablePos);
+  if (!tableNode || !canSortRows(tableNode)) return false;
+  const map = TableMap.get(tableNode);
+  if (colIndex < 0 || colIndex >= map.width) return false;
+  const first = firstBodyRow(tableNode);
+  const sign = direction === "asc" ? 1 : -1;
+
+  const rows: PMNode[] = [];
+  tableNode.forEach((row) => rows.push(row));
+  const body = rows.slice(first).map((row, i) => {
+    const r = first + i;
+    const text = (
+      tableNode.nodeAt(map.map[r * map.width + colIndex])?.textContent ?? ""
+    ).trim();
+    return { row, text, num: sortNumber(text), i };
+  });
+  body.sort((a, b) => {
+    if (!a.text || !b.text) {
+      return a.text === b.text ? a.i - b.i : a.text ? -1 : 1;
+    }
+    const diff =
+      a.num !== null && b.num !== null
+        ? a.num - b.num
+        : collator.compare(a.text, b.text);
+    return diff !== 0 ? sign * diff : a.i - b.i;
+  });
+  if (body.every((entry, i) => entry.i === i)) return true;
+
+  const nextTable = tableNode.type.create(tableNode.attrs, [
+    ...rows.slice(0, first),
+    ...body.map((entry) => entry.row),
+  ]);
+  const tr = view.state.tr.replaceWith(
+    tablePos,
+    tablePos + tableNode.nodeSize,
+    nextTable,
+  );
+  caretInCell(tr, tablePos, first, colIndex);
+  view.dispatch(tr.scrollIntoView());
+  view.focus();
+  return true;
+}
+
 /** Inserts an empty column at grid column `index` (`0..colCount`) across all rows. */
 export function insertColumnAt(
   view: EditorView,

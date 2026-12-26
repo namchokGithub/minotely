@@ -73,7 +73,8 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
   or `Esc` from a multi-block text selection — drag the whole group, format text across all selected blocks
   (floating bar or top toolbar), Turn into, duplicate, move to another note, or delete in one Undo step.
 - Tables: hover or focus a table for contextual column/row handles (drag to reorder columns or body rows;
-  click to insert, duplicate, align column `:---`/`:---:`/`---:`, color the row or column, or delete), quick `+`
+  click to insert, duplicate, align column `:---`/`:---:`/`---:`, sort rows by the column A → Z or Z → A
+  (numbers as numbers), color the row or column, or delete), quick `+`
   row/column bars, multi-cell selection, and auto-fit content with horizontal scroll. The bar above the table:
   alignment, Cell color for the selected cells (8 translucent colors), Table options (Header row, Header column on
   or off) and Delete table. Colors and header column show in shared pages and Export HTML, not in Markdown.
@@ -284,8 +285,8 @@ pages, Shared notes, Suggestion data, Images, Trash, app version.
 - Divider: type `---` or `/` Divider (it gets your default style, if set). Click a divider, or `⠿` → Divider
   style, for its toolbar: Style, symbol (Decorative) or Edit label (Labeled), Color, Size and spacing, alignment,
   Reset, and Presets (apply, save as preset, delete, use as default for new dividers, clear default).
-- Table: hover or focus a table for column/row drag handles, menus (insert, duplicate, alignment, row or column
-  color, delete), quick `+` row/column bars, and multi-cell selection. Bar above the table: alignment, Cell color
+- Table: hover or focus a table for column/row drag handles, menus (insert, duplicate, alignment, sort A → Z /
+  Z → A from the column menu, row or column color, delete), quick `+` row/column bars, and multi-cell selection. Bar above the table: alignment, Cell color
   (drag across cells to select them first), Table options → Header row / Header column, Delete table.
 
 ### Formatting

@@ -7,7 +7,9 @@ import {
   AlignCenter,
   AlignLeft,
   AlignRight,
+  ArrowDownAZ,
   ArrowDownToLine,
+  ArrowDownZA,
   ArrowLeftToLine,
   ArrowRightToLine,
   ArrowUpToLine,
@@ -40,6 +42,7 @@ import { cssZoom } from "./page-zoom";
 import {
   canMoveColumns,
   canMoveRows,
+  canSortRows,
   deleteColumnAt,
   deleteRowAt,
   deleteTableAt,
@@ -58,6 +61,7 @@ import {
   selectTableRow,
   setCellColor,
   setColumnAlign,
+  sortRowsByColumn,
   tableGridSize,
   toggleHeaderColumn,
   toggleHeaderRow,
@@ -831,6 +835,23 @@ export function TableControls({ editor, container }: TableControlsProps) {
               {activeAlign === value && " ✓"}
             </DropdownMenuItem>
           ))}
+          <DropdownMenuItem
+            disabled={!canSortRows(tableNode)}
+            onSelect={() =>
+              sortRowsByColumn(editor.view, cursor.tablePos, colIndex, "asc")
+            }
+          >
+            <ArrowDownAZ /> Sort A → Z
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            disabled={!canSortRows(tableNode)}
+            onSelect={() =>
+              sortRowsByColumn(editor.view, cursor.tablePos, colIndex, "desc")
+            }
+          >
+            <ArrowDownZA /> Sort Z → A
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
           <DropdownMenuSub>
             <DropdownMenuSubTrigger>
               <PaintBucket /> Column color

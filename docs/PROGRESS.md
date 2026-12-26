@@ -52,7 +52,7 @@ Every item not `Done`. Keep in sync with the sections below.
 | M7.22 | Export HTML: one self-contained file per page, images embedded                            | In progress |
 | M7.23 | View Markdown source (read only, Copy all)                                                | In progress |
 | M7.24 | Equations (KaTeX), Mermaid diagrams, @ page links, Toggle blocks                          | In progress |
-| M7.25 | Advanced tables: grid actions, cell color, header row/column (next: sort, resize, merge)  | In progress |
+| M7.25 | Advanced tables: grid actions, cell color, header row/column, sort (next: resize, merge)  | In progress |
 
 ## Notes
 
@@ -65,9 +65,9 @@ Owner's list, split into three projects (not images for now): (1) note icon and 
 the editor (`/` menu, callout, code block color, floating toolbar, block `+` and `⠿` controls, block drag and
 drop, block actions), (3) nested pages. Markdown shortcuts already exist (input rules).
 
-- M7.25 (approved, D110; stages 0–1 done in code; owner to test): table actions on the TableMap grid (merged
-  cells safe), cell color for rows, columns and selected cells, Header row and Header column switches. Next stages:
-  sort, column resize, merge/split. Table templates dropped.
+- M7.25 (approved, D110; stages 0–2 done in code; owner to test): table actions on the TableMap grid (merged
+  cells safe), cell color for rows, columns and selected cells, Header row and Header column switches, Sort A → Z /
+  Z → A from the column menu. Next stages: column resize, merge/split. Table templates dropped.
 - M7.24 (approved, D106–D109; done in code; owner to test): `/` Equation and Inline equation (KaTeX, edit dialog),
   Mermaid diagrams under ```mermaid code blocks, `@` links to other pages, and `/` Toggle blocks (open state on
   this device). New dependencies: `@tiptap/extension-mathematics`, `katex`, `mermaid`, `@tiptap/extension-mention`,
