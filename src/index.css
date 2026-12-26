@@ -542,6 +542,14 @@ body {
   .minotely-editor .tableWrapper {
     @apply my-4 overflow-x-auto;
   }
+  /* Column resize (D110): a line on the column edge under the pointer. */
+  .minotely-editor .column-resize-handle {
+    @apply pointer-events-none absolute top-0 -right-0.5 -bottom-px z-10 w-1 bg-primary/60;
+  }
+  .minotely-editor.resize-cursor,
+  .minotely-editor .resize-cursor {
+    cursor: col-resize;
+  }
   .minotely-editor .selectedCell::after {
     content: "";
     position: absolute;

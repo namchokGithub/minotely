@@ -1528,3 +1528,8 @@ Table templates were dropped.
   numbers in a cell (1,200 · -5 · 10% · ฿30) sort as numbers, other text with `Intl.Collator(["th", "en"],
 { numeric, sensitivity: "base" })` (Thai before English, case ignored); empty cells go last both ways; equal rows
   keep their order. Off while a cell spans rows, or with fewer than two body rows.
+- Column resize: `Table.configure({ resizable: true, cellMinWidth: 96 })` (prosemirror-tables `columnResizing`).
+  Dragging a column's right edge stores `colwidth` on its cells, so widths are saved and synced; 96 px matches the
+  cells' CSS minimum. Columns never dragged still auto-fit; when every column has a width the table is exactly
+  that wide and scrolls in `.tableWrapper`. Table options → Reset column widths clears them all (one Undo step).
+  Mouse only (no handle on touch screens); shared pages and Export HTML keep the widths, Markdown does not.

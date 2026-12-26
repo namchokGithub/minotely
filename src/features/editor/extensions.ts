@@ -179,7 +179,8 @@ export const editorExtensions = [
   Color,
   // Font of selected text (D69).
   TextFont,
-  Table.configure({ resizable: false }),
+  // Drag a column's right edge to set its width (D110); 96px = the cells' CSS minimum.
+  Table.configure({ resizable: true, cellMinWidth: 96 }),
   TableRow,
   // Cells with a background color key (stage 1 of Advanced Tables).
   ColoredTableHeader,

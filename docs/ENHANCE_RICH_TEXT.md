@@ -137,7 +137,7 @@ Backlinks, Internal Note Links, Block Links, Embedded Notes, Link Preview
 |                       | Toggle Blocks            | ✅ D109                                                                  |
 | Advanced Tables       | Cell Styling             | ✅ สีพื้น cell, header row/column (D110)                                 |
 |                       | Merge Cells              | ❌ Tiptap มีคำสั่งแล้ว ขาดปุ่ม                                           |
-|                       | Column Resize            | ❌ `Table.configure({ resizable: false })`                               |
+|                       | Column Resize            | ✅ D110                                                                  |
 |                       | Sorting                  | ✅ D110                                                                  |
 |                       | Table Templates          | ⛔ ตัดออก (D110)                                                         |
 | Interactive Content   | Flowcharts               | ✅ Mermaid (D107)                                                        |

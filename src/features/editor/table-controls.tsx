@@ -51,6 +51,7 @@ import {
   firstBodyRow,
   getColumnAlign,
   getTableInfoAtPos,
+  hasColumnWidths,
   hasHeaderColumn,
   hasHeaderRow,
   insertColumnAt,
@@ -59,6 +60,7 @@ import {
   moveRow,
   selectTableColumn,
   selectTableRow,
+  resetColumnWidths,
   setCellColor,
   setColumnAlign,
   sortRowsByColumn,
@@ -726,6 +728,13 @@ export function TableControls({ editor, container }: TableControlsProps) {
             >
               Header column
             </DropdownMenuCheckboxItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              disabled={!hasColumnWidths(tableNode)}
+              onSelect={() => resetColumnWidths(editor.view, cursor.tablePos)}
+            >
+              Reset column widths
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
         <span aria-hidden="true" className="mx-0.5 h-3.5 w-px bg-border" />

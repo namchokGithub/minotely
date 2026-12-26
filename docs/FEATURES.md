@@ -77,7 +77,8 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
   (numbers as numbers), color the row or column, or delete), quick `+`
   row/column bars, multi-cell selection, and auto-fit content with horizontal scroll. The bar above the table:
   alignment, Cell color for the selected cells (8 translucent colors), Table options (Header row, Header column on
-  or off) and Delete table. Colors and header column show in shared pages and Export HTML, not in Markdown.
+  or off, Reset column widths) and Delete table. Drag a column's right edge to set its width (desktop; saved and
+  synced; other columns keep auto-fitting). Colors and header column show in shared pages and Export HTML, not in Markdown.
 - Columns: 2–4 side by side; they stack on phones.
 - Code blocks: syntax highlighting, language menu, Highlight.js theme per block or per device, Copy and
   Delete buttons.
@@ -287,7 +288,8 @@ pages, Shared notes, Suggestion data, Images, Trash, app version.
   Reset, and Presets (apply, save as preset, delete, use as default for new dividers, clear default).
 - Table: hover or focus a table for column/row drag handles, menus (insert, duplicate, alignment, sort A → Z /
   Z → A from the column menu, row or column color, delete), quick `+` row/column bars, and multi-cell selection. Bar above the table: alignment, Cell color
-  (drag across cells to select them first), Table options → Header row / Header column, Delete table.
+  (drag across cells to select them first), Table options → Header row / Header column / Reset column widths,
+  Delete table. Drag a column's right edge to resize it _(desktop)_.
 
 ### Formatting
 

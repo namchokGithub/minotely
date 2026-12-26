@@ -145,6 +145,37 @@ export function toggleHeaderColumn(
   return true;
 }
 
+/** True when any column of the table has a width set by dragging its edge. */
+export function hasColumnWidths(tableNode: PMNode): boolean {
+  let found = false;
+  tableNode.descendants((node) => {
+    if (found) return false;
+    const width = node.attrs.colwidth as number[] | null | undefined;
+    if (Array.isArray(width) && width.some((w) => w > 0)) found = true;
+    return node.type.name === "table" || node.type.name === "tableRow";
+  });
+  return found;
+}
+
+/** Clears every dragged column width, so the table auto-fits again. One Undo step. */
+export function resetColumnWidths(view: EditorView, tablePos: number): boolean {
+  const tableNode = tableAt(view.state.doc, tablePos);
+  if (!tableNode) return false;
+  const tr = view.state.tr;
+  tableNode.forEach((row, rowOffset) => {
+    row.forEach((cell, cellOffset) => {
+      if (cell.attrs.colwidth != null) {
+        tr.setNodeMarkup(tablePos + 1 + rowOffset + 1 + cellOffset, undefined, {
+          ...cell.attrs,
+          colwidth: null,
+        });
+      }
+    });
+  });
+  if (tr.steps.length > 0) view.dispatch(tr);
+  return true;
+}
+
 /**
  * Sets the background color (or clears it with null) of the cells in `rect`
  * of the table at `tablePos`, or, without a rect, of the selected cells or
