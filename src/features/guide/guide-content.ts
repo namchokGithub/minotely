@@ -533,9 +533,86 @@ export const GUIDE: GuideSection[] = [
 
 /** Greetings in the speech bubble by the Guide button; one at random per app open (D71). */
 export const GREETINGS: { en: string; th: string }[] = [
+  // Original
   { en: "Stuck again?", th: "ติดปัญหาอีกแล้วเหรอ?" },
   { en: "Skill issue?", th: "ฝีมือไม่ถึงเหรอ?" },
   { en: "Ctrl+Z your life?", th: "อยาก Undo ชีวิตไหม?" },
   { en: "Lost, aren't we?", th: "หลงทางแล้วสินะ?" },
   { en: "Work smarter, not harder.", th: "ใช้สมองหน่อย อย่าใช้แต่แรง" },
+
+  // English
+  {
+    en: "Another note you'll never read?",
+    th: "โน้ตอีกอันที่จดแล้วไม่กลับมาอ่านสินะ?",
+  },
+  { en: "Brain.exe has stopped working.", th: "สมอง.exe หยุดทำงานแล้ว" },
+  { en: "Great plan. Now do it.", th: "แผนดีมาก ทีนี้ก็ลงมือทำสักที" },
+  {
+    en: "Productive procrastination?",
+    th: "กำลังอู้งานอย่างมีประสิทธิภาพเหรอ?",
+  },
+  {
+    en: "Your to-do list needs a to-do list.",
+    th: "รายการสิ่งที่ต้องทำของคุณต้องมีรายการสิ่งที่ต้องทำอีกที",
+  },
+  {
+    en: "Writing notes or writing excuses?",
+    th: "กำลังเขียนโน้ตหรือเขียนข้ออ้าง?",
+  },
+  {
+    en: "Still planning the planning phase?",
+    th: "ยังวางแผนว่าจะวางแผนอยู่เหรอ?",
+  },
+  { en: "Even I have better memory.", th: "ขนาดฉันยังจำได้ดีกว่าคุณเลย" },
+  { en: "404: Motivation not found.", th: "404: ไม่พบแรงจูงใจ" },
+  { en: "Coffee won't fix everything.", th: "กาแฟไม่ได้แก้ได้ทุกปัญหานะ" },
+  { en: "Have you tried thinking?", th: "ลองใช้ความคิดดูหรือยัง?" },
+  {
+    en: "Another brilliant unfinished idea.",
+    th: "อีกหนึ่งไอเดียอัจฉริยะที่ทำไม่เสร็จ",
+  },
+  {
+    en: "Ah yes, organized chaos.",
+    th: "อ่า... ความวุ่นวายที่จัดหมวดหมู่แล้ว",
+  },
+  { en: "Less typing, more doing.", th: "พิมพ์ให้น้อยลง ทำให้มากขึ้น" },
+  {
+    en: "Future you is already disappointed.",
+    th: "ตัวคุณในอนาคตผิดหวังแล้วนะ",
+  },
+  {
+    en: "Is this a notebook or a graveyard of ideas?",
+    th: "นี่สมุดโน้ตหรือสุสานไอเดีย?",
+  },
+  { en: "Your deadline says hi.", th: "เดดไลน์ฝากมาทักทาย" },
+  {
+    en: "All these notes and still no clue?",
+    th: "จดตั้งเยอะ ยังไม่รู้อีกเหรอ?",
+  },
+  {
+    en: "One more feature won't save you.",
+    th: "เพิ่มอีกฟีเจอร์ก็ช่วยคุณไม่ได้หรอก",
+  },
+  {
+    en: "I'm a slime, not your therapist.",
+    th: "ฉันเป็นสไลม์ ไม่ใช่นักบำบัดของคุณ",
+  },
+
+  // Chinese
+  { en: "又在假装努力？", th: "แกล้งทำเป็นขยันอีกแล้วเหรอ?" },
+  { en: "脑子还没开机吗？", th: "สมองยังไม่ได้เปิดเครื่องเหรอ?" },
+  { en: "计划很完美，行动呢？", th: "แผนสมบูรณ์แบบ แล้วการลงมือทำล่ะ?" },
+
+  // Korean
+  { en: "또 미루는 거예요?", th: "ผัดวันประกันพรุ่งอีกแล้วเหรอ?" },
+  { en: "뇌도 업데이트가 필요해요.", th: "สมองก็ต้องอัปเดตเหมือนกันนะ" },
+  {
+    en: "계획만 보면 이미 성공했네요.",
+    th: "ถ้าดูแค่แผน คุณประสบความสำเร็จไปแล้วนะ",
+  },
+
+  // Japanese
+  { en: "また現実逃避ですか？", th: "หนีความจริงอีกแล้วเหรอ?" },
+  { en: "やる気はまだロード中？", th: "แรงจูงใจยังโหลดไม่เสร็จเหรอ?" },
+  { en: "メモより行動ですよ。", th: "ลงมือทำบ้าง ไม่ใช่เอาแต่จดนะ" },
 ];
