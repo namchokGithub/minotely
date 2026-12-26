@@ -66,6 +66,7 @@ import { ZoomControl } from "./zoom-control";
 import { toZoom } from "./page-zoom";
 import { BackgroundDialog } from "./background-dialog";
 import { ImageUrlDialog } from "./image-url-dialog";
+import { MarkdownSourceDialog } from "./markdown-source-dialog";
 import {
   dropPosition,
   hasFiles,
@@ -332,6 +333,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   );
   const pagePointerDown = useRef<{ x: number; y: number } | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [markdownSourceOpen, setMarkdownSourceOpen] = useState(false);
   const noteShare = useNoteShare(note.id);
   const refNoteId = useReferenceStore((s) => s.noteId);
   const openReference = useReferenceStore((s) => s.openReference);
@@ -1200,6 +1202,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
           note={note}
           onBackground={requestBackground}
           onCover={requestCover}
+          onViewMarkdown={() => setMarkdownSourceOpen(true)}
           onExportMarkdown={exportMarkdown}
           onExportHtml={exportHtml}
           onExportText={exportText}
@@ -1225,6 +1228,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
               note={note}
               onBackground={requestBackground}
               onCover={requestCover}
+              onViewMarkdown={() => setMarkdownSourceOpen(true)}
               onExportMarkdown={exportMarkdown}
               onExportHtml={exportHtml}
               onExportText={exportText}
@@ -1469,6 +1473,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                           onToggleSuggestions={toggleSuggestions}
                           onSpellingAction={() => setSpellingTarget(null)}
                           onSave={saveNow}
+                          onViewMarkdown={() => setMarkdownSourceOpen(true)}
                           onExportMarkdown={exportMarkdown}
                           onExportHtml={exportHtml}
                           onExportText={exportText}
@@ -1574,6 +1579,12 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
       />
 
       <ImageUrlDialog />
+
+      <MarkdownSourceDialog
+        open={markdownSourceOpen}
+        onOpenChange={setMarkdownSourceOpen}
+        note={getMine}
+      />
 
       <BackgroundDialog
         uid={uid}

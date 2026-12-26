@@ -1443,3 +1443,11 @@ Export HTML (T menu, editor right-click menu, note row ⋯ / right-click menu) d
   Google Fonts.
 - Not in v1: code syntax colors (code blocks are plain monospace), page cover, icon, properties, background and
   paper style.
+
+## D105 — View Markdown source, read only (2026-12-27)
+
+"View Markdown source" (T menu and editor right-click menu) opens a dialog
+(`src/features/editor/markdown-source-dialog.tsx`) with the page as Export Markdown writes it (`noteToMarkdown`,
+clean Markdown without the `keepStyles` HTML of D73), its line count and Copy all. It is read only: there is no
+way back from Markdown into the note, so the editor stays rich text only (D102). It shows the page as it is on
+screen when opened, unsynced edits included; it does not update while open.

@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { FileCode, FileDown, FileText, Type } from "lucide-react";
+import { Code, FileCode, FileDown, FileText, Type } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -53,6 +53,7 @@ type AppearanceItemsProps = {
   /** "Add cover…" or "Change cover…" was chosen (D83); asked once the menu has closed. */
   onCover: () => void;
   /** Downloads this page as Markdown, without its sub-pages. */
+  onViewMarkdown: () => void;
   onExportMarkdown: () => void;
   onExportHtml: () => void;
   /** Downloads this page as plain text (.txt), without formatting. */
@@ -69,6 +70,7 @@ export function AppearanceItems({
   note,
   onBackground,
   onCover,
+  onViewMarkdown,
   onExportMarkdown,
   onExportHtml,
   onExportText,
@@ -240,6 +242,9 @@ export function AppearanceItems({
         </k.Item>
       )}
       <k.Separator />
+      <k.Item onSelect={onViewMarkdown}>
+        <Code /> View Markdown source
+      </k.Item>
       <k.Item onSelect={onExportMarkdown}>
         <FileDown /> Export Markdown
       </k.Item>
@@ -263,6 +268,7 @@ export function AppearanceMenu({
   note,
   onBackground,
   onCover,
+  onViewMarkdown,
   onExportMarkdown,
   onExportHtml,
   onExportText,
@@ -291,6 +297,7 @@ export function AppearanceMenu({
           note={note}
           onBackground={onBackground}
           onCover={onCover}
+          onViewMarkdown={onViewMarkdown}
           onExportMarkdown={onExportMarkdown}
           onExportHtml={onExportHtml}
           onExportText={onExportText}

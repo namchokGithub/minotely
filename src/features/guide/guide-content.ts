@@ -215,7 +215,7 @@ export const GUIDE: GuideSection[] = [
       {
         title: "Right-click in the editor",
         detail:
-          "Moves the cursor to the clicked block. Format, Turn into and Columns submenus, Find in note, Save, copy as Markdown or plain text, spell check, suggestions, export.",
+          "Moves the cursor to the clicked block. Format, Turn into and Columns submenus, Find in note, Save, copy as Markdown or plain text, View Markdown source, spell check, suggestions, export.",
         desktop: true,
       },
       {
@@ -477,7 +477,7 @@ export const GUIDE: GuideSection[] = [
       {
         title: "Export this page",
         detail:
-          "T menu or right-click: Export Markdown (.md), Export HTML (.html, images inside the file) or Export plain text (.txt).",
+          "T menu or right-click: View Markdown source (read only, Copy all), Export Markdown (.md), Export HTML (.html, images inside the file) or Export plain text (.txt).",
       },
       {
         title: "Backup and selective restore",

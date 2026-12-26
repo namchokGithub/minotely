@@ -50,6 +50,7 @@ Every item not `Done`. Keep in sync with the sections below.
 | M7.20 | Starred notes: star before the title, Starred shortcut above the books; publish rules     | In progress |
 | M7.19 | Note icons: emoji with skin tones, colored Lucide icons, random first icon; publish rules | In progress |
 | M7.22 | Export HTML: one self-contained file per page, images embedded                            | In progress |
+| M7.23 | View Markdown source (read only, Copy all)                                                | In progress |
 
 ## Notes
 
@@ -62,6 +63,8 @@ Owner's list, split into three projects (not images for now): (1) note icon and 
 the editor (`/` menu, callout, code block color, floating toolbar, block `+` and `⠿` controls, block drag and
 drop, block actions), (3) nested pages. Markdown shortcuts already exist (input rules).
 
+- M7.23 (approved, D105; done in code; owner to test): View Markdown source in the T menu and the editor
+  right-click menu: a read-only dialog with the page as Export Markdown writes it, line count and Copy all.
 - M7.22 (approved, D104; done in code; owner to test): Export HTML from the T menu, the editor right-click menu
   and the note row menu: one `.html` file with its own styles, images embedded as data URLs, hidden comments
   left out, sub-page lines linking back to Minotely.

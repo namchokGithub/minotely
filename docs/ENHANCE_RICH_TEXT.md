@@ -100,6 +100,7 @@ Backlinks, Internal Note Links, Block Links, Embedded Notes, Link Preview
 | นโยบาย Markdown แบบ Lossy         | บันทึกเป็น D102: Node ใหม่ไม่ต้องรองรับ Round-trip, Export/Copy อาจไม่ครบแต่ไม่แตะข้อมูลต้นฉบับ                       |
 | เอกสาร                            | อัปเดต `AGENTS.md`, `REQUIREMENT-V1.md`, `README.md`, `PROGRESS.md` (M6.3 ปิด), D1/D34/D73 ชี้ไป D102                 |
 | Export HTML                       | D104: ไฟล์ `.html` เดียว มี CSS ในตัว ฝังรูปเป็น base64 (ไม่โหลด Cloudinary ซ้ำ), จาก T menu, คลิกขวา และเมนูแถว note |
+| View Markdown Source              | D105: dialog อ่านอย่างเดียวจาก T menu และคลิกขวา แสดงแบบเดียวกับ Export `.md` มีปุ่ม Copy all                         |
 
 ## ✅ มีอยู่แล้ว (Keep ไม่ต้องทำเพิ่ม)
 
@@ -115,6 +116,5 @@ Backlinks, Internal Note Links, Block Links, Embedded Notes, Link Preview
 | รายการ                            | เหตุผล                                                                                                                                                            |
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Document Schema Version           | ยังไม่มีการเปลี่ยน Schema แบบ Breaking; เพิ่มเมื่อมี Migration จริงครั้งแรก (ต้องแก้ types, rules, backup, REQUIREMENT)                                           |
-| View Markdown Source (Optional)   | ข้าม: Copy as Markdown ใช้แทนได้                                                                                                                                  |
 | Libraries ใหม่ในตาราง             | ต้องขออนุมัติ Dependency ทีละตัว และ lazy-load; `excalidraw`, `mermaid`, `@xyflow/react`, `recharts` หนักมาก; `extension-details` ทับกับ List/Code Fold ที่มีแล้ว |
 | Features หลังยกเลิก Markdown Mode | ทำทีละฟีเจอร์ตามลำดับความสำคัญ                                                                                                                                    |
