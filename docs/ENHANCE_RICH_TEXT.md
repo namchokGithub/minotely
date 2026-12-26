@@ -87,7 +87,9 @@ Backlinks, Internal Note Links, Block Links, Embedded Notes, Link Preview
 
 ---
 
-# สถานะการทำ (อัปเดต 2026-12-27)
+# สถานะการทำ: ปิดแล้ว (2026-12-27)
+
+งาน Rich Text First ปิดที่ D102–D109 รายการที่ยังไม่ทำอยู่ใน Backlog ท้ายไฟล์ จะเปิดเป็นงานใหม่ทีละเรื่อง
 
 ## ✅ ทำแล้ว
 
@@ -117,8 +119,41 @@ Backlinks, Internal Note Links, Block Links, Embedded Notes, Link Preview
 
 ## ⏸ ยังไม่ทำ (ตัดสินใจแยกทีละเรื่อง)
 
-| รายการ                            | เหตุผล                                                                                                                                                                                  |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Document Schema Version           | ยังไม่มีการเปลี่ยน Schema แบบ Breaking; เพิ่มเมื่อมี Migration จริงครั้งแรก (ต้องแก้ types, rules, backup, REQUIREMENT)                                                                 |
-| Libraries ที่เหลือ                | `recharts`, `@xyflow/react`, `@excalidraw/excalidraw`: หนักและต้องออกแบบที่เก็บข้อมูลแยกจาก note (Firestore 1 MB ต่อ document); `extension-drag-handle-react`: ข้าม มี ⠿ อยู่แล้ว (D48) |
-| Features หลังยกเลิก Markdown Mode | ทำทีละฟีเจอร์ตามลำดับความสำคัญ                                                                                                                                                          |
+| รายการ                  | เหตุผล                                                                                                                                                                                  |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Document Schema Version | ยังไม่มีการเปลี่ยน Schema แบบ Breaking; เพิ่มเมื่อมี Migration จริงครั้งแรก (ต้องแก้ types, rules, backup, REQUIREMENT)                                                                 |
+| Libraries ที่เหลือ      | `recharts`, `@xyflow/react`, `@excalidraw/excalidraw`: หนักและต้องออกแบบที่เก็บข้อมูลแยกจาก note (Firestore 1 MB ต่อ document); `extension-drag-handle-react`: ข้าม มี ⠿ อยู่แล้ว (D48) |
+
+## Backlog: Features หลังยกเลิก Markdown Mode (สำรวจ 2026-12-27)
+
+✅ มีแล้ว · 🟡 บางส่วน · ❌ ยังไม่มี
+
+| กลุ่ม                 | ฟีเจอร์                  | สถานะ                                                                    |
+| --------------------- | ------------------------ | ------------------------------------------------------------------------ |
+| Advanced Block System | Custom Blocks            | ✅ callout, columns, divider, page link, สมการ, toggle                   |
+|                       | Nested Blocks            | ✅ ใน callout, columns, toggle                                           |
+|                       | Drag & Drop              | ✅ ⠿ (D48)                                                               |
+|                       | Block References         | 🟡 มี Copy link to block (D48) แต่ยังดึงเนื้อหา block มาแสดงไม่ได้       |
+|                       | Toggle Blocks            | ✅ D109                                                                  |
+| Advanced Tables       | Cell Styling             | ❌                                                                       |
+|                       | Merge Cells              | ❌ Tiptap มีคำสั่งแล้ว ขาดปุ่ม                                           |
+|                       | Column Resize            | ❌ `Table.configure({ resizable: false })`                               |
+|                       | Sorting                  | ❌                                                                       |
+|                       | Table Templates          | ❌                                                                       |
+| Interactive Content   | Flowcharts               | ✅ Mermaid (D107)                                                        |
+|                       | Diagrams                 | ✅ Mermaid                                                               |
+|                       | Mind Maps                | ✅ Mermaid `mindmap`                                                     |
+|                       | Charts                   | 🟡 Mermaid `pie` / `xychart`; ยังไม่มี chart block ที่กรอกข้อมูลแบบตาราง |
+|                       | Mathematical Expressions | ✅ D106                                                                  |
+| Rich Document Styling | Custom Dividers          | ✅ D94                                                                   |
+|                       | Flexible Columns         | 🟡 2–4 คอลัมน์กว้างเท่ากัน ปรับความกว้างไม่ได้                           |
+|                       | Image Layouts            | ✅ block / inline, align, resize, side by side                           |
+|                       | Callouts                 | ✅ รวม GitHub alert                                                      |
+|                       | Text Effects             | ✅ สี, highlight, font, sub/sup, kbd                                     |
+| Connected Knowledge   | Backlinks                | ❌                                                                       |
+|                       | Internal Note Links      | ✅ `@` (D108), sub-page (D50)                                            |
+|                       | Block Links              | ✅ D48                                                                   |
+|                       | Embedded Notes           | ❌ ต้องคิดเรื่อง Secret, ลิงก์วน, หน้าแชร์                               |
+|                       | Link Preview             | 🟡 มี favicon (D87); การ์ด preview ติด CORS ต้องมี server                |
+
+ลำดับที่แนะนำเมื่อกลับมาทำ: (1) Table: Merge Cells, สีพื้น cell, Column Resize (2) Backlinks (3) Flexible Columns

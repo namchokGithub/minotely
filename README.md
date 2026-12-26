@@ -33,7 +33,9 @@ Detailed features, settings and guide: `docs/FEATURES.md`. How to use each tool:
   columns side by side, floating toolbar on selections, `Format`, `Turn into` and `Columns` right-click submenus,
   copy and cut of selected blocks.
 - **Code blocks** — syntax highlighting, language menu, Highlight.js themes per block or device, fold long blocks
-  (> 3 lines) to a 3-line preview (this device only).
+  (> 3 lines) to a 3-line preview (this device only); Mermaid code draws its diagram below.
+- **Equations, toggles and page links** — KaTeX equations (inline and block, edit dialog with preview), toggle
+  blocks (open state on this device), and `@` links to other pages with live titles.
 - **Images** — block images and flowing inline images (`/ Inline image`, Block ↔ Inline toggle) by https link or
   upload (compressed to WebP, uploaded to Cloudinary, retry on failure, finishes after the note is closed);
   independent aspect-ratio-locked resize, drag-and-drop reorder, align, side by side, edit URL, replace a file
@@ -61,7 +63,7 @@ Detailed features, settings and guide: `docs/FEATURES.md`. How to use each tool:
   background around the page (color or image, per note or device, page opacity), page zoom 50–200%,
   light/dark theme.
 - **Copy, export & manual backup** — copy as Markdown (Ctrl/⌘+Alt+Shift+C), paste as text or Markdown; export a
-  note as Markdown or plain text; Markdown import; **Manual Backup (JSON Schema v2) & Selective Restore** with
+  note as Markdown, a self-contained HTML file (images embedded) or plain text; read-only View Markdown source; Markdown import; **Manual Backup (JSON Schema v2) & Selective Restore** with
   optional Trash, local Version History, encrypted Secret pages (never decrypted), Custom Statuses, offline
   export/restore, Tree View preview, Destination Book selection, and Copy/Skip/Overwrite conflict resolution.
 - **Responsive** — 3 resizable columns on desktop and tablet, each side column collapsible to a rail, one

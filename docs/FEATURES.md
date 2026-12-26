@@ -40,9 +40,19 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
 ### Editor
 
 - Inline WYSIWYG (Tiptap) with live Markdown shortcuts, start-of-line formatting suggestions (`#`, `>`, `!>`, `[!`,
-  `<!--`, ` ``` ` + language), and an editable Raw Markdown toggle.
+  `<!--`, ` ``` ` + language). Rich text only (D102): Markdown is for paste, import, export, copy and a read-only
+  View Markdown source.
 - Headings, bulleted / numbered lists, checklists, quotes, callouts, GitHub alerts, hidden comments, tables,
-  dividers, line breaks.
+  dividers, line breaks, toggle blocks, equations, Mermaid diagrams, `@` links to other pages.
+- Equations (KaTeX): inline or block, from `/` Equation, `/` Inline equation, or typing `$$x$$` / `$$$x$$$`;
+  click or Enter to edit in a dialog with a live preview; the LaTeX is searchable.
+- Mermaid diagrams: a code block in Mermaid draws its diagram under the code as you type (light or dark); the
+  code can be hidden on this device.
+- `@` links: type `@` to link another page; the link shows its live title and opens it (Ctrl/⌘+click: new tab).
+  Deleted pages show faded with "Deleted"; closed Secret pages show "🔒 Secret page" and their titles are never
+  stored in other notes.
+- Toggle blocks: `/` Toggle; a summary line with content that opens and closes. Open or closed is kept on this
+  device only (never saved or synced) and opens by itself when the caret or Find goes inside.
 - Dividers: select one for a style toolbar. Solid, Dashed, Dotted, Double, Fade, Wavy, Zigzag, Decorative (an emoji or
   symbol in the middle) and Labeled (short text in the middle); color, thickness, width, alignment, spacing and
   Reset. Save up to 12 presets and set a default style for new dividers (both synced). Markdown keeps `---`
@@ -70,7 +80,7 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
   Delete buttons.
 - Pasted Markdown becomes rich text; Ctrl/⌘+Shift+V pastes plain text.
 - Right-click menu: acts on the block under the pointer; `Format`, `Turn into` and `Columns` (1–4) submenus, copy as Markdown (Ctrl/⌘+Alt+Shift+C), paste as text or as
-  Markdown, find in note, save, spell check, suggestions, export.
+  Markdown, find in note, save, View Markdown source, spell check, suggestions, export.
 - Find and replace in the note; **Document Outline** for H1–H6 headings in **Compact** (centered minimap),
   **Floating** (pinnable, resizable), or **Docked Sidebar** mode with multi-line titles, expand/collapse heading
   groups, heading search, active scroll spy, reading progress, independent scrolling, responsive mobile overlay,
@@ -131,7 +141,7 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
 - Actions: Copy link, Preview as visitor, Regenerate link (replaces old token immediately), Stop sharing, and
   **Shared notes…** management in the Data menu and mobile Settings.
 - Privacy: stored in a separate `sharedNotes` collection with hidden comments, sub-page lines, internal links, block
-  IDs, and private metadata stripped. Trashing, deleting, or making a note secret stops sharing automatically.
+  IDs, and private metadata stripped; `@` links become plain text. Trashing, deleting, or making a note secret stops sharing automatically.
 
 ### Appearance
 
@@ -148,7 +158,11 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
 
 ### Data
 
-- Export a note as Markdown (`.md`) or plain text (`.txt`); import Markdown.
+- Export a note as Markdown (`.md`), HTML (`.html`) or plain text (`.txt`); import Markdown.
+- Export HTML: one self-contained file with its own styles (light/dark, print), images embedded (opens offline and
+  never loads from Cloudinary again), equations as MathML, Mermaid diagrams as SVG, folds and toggles open, hidden
+  comments left out.
+- View Markdown source: the page as Export Markdown writes it, read only, with Copy all (T menu or right-click).
 - **Manual Backup (JSON Schema v2)**: export books, notes, sub-pages, formatting, metadata, custom statuses, and
   image URLs as `minotely-backup-YYYY-MM-DD.json`, with optional Trash, local Version History (this device), and
   encrypted Secret pages (kept as ciphertext, never decrypted); works offline from local cache with a partial-data
@@ -168,7 +182,8 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
   menu `⠿`, or text selection toolbar; closes immediately when a Secret note locks.
 - Mobile: one screen at a time with a bottom menu.
 - App right-click menus (a second right-click opens the browser menu), keyboard shortcuts with hints,
-  reduced-motion support, in-app Guide.
+  reduced-motion support, in-app Guide (an animated mascot at a corner; drag to move; a greeting on open and on
+  mouse hover).
 
 ---
 
@@ -243,11 +258,15 @@ pages, Shared notes, Suggestion data, Images, Trash, app version.
 | `**b**` `*i*` `==h==` `` `c` ``                                                    | Bold, italic, highlight, inline code     |
 | `<br>`                                                                             | Line break inside a paragraph            |
 | `---`                                                                              | Divider                                  |
+| `$$x^2$$` in a line / `$$$x^2$$$` on its own line                                  | Inline / block equation                  |
+| `@` + part of a page title                                                         | Link to that page                        |
 
 ### Blocks
 
 - `/` menu: text, headings, lists, quote, callout, alerts, hidden comment, code, table, image, inline image, 2–4
-  columns, divider, sub-page.
+  columns, divider, toggle, equation, inline equation, Mermaid diagram, sub-page.
+- Equation: click it, or select it and press Enter, to edit or remove it.
+- Toggle: `/` Toggle wraps the line; ▸ opens and closes it (this device only).
 - `+` beside a block _(desktop)_: adds a block below (Alt/⌥ + click: above) and opens the `/` menu.
 - `⠿` beside a block _(desktop)_: drag to move; click for the block menu; `Shift+Click` selects a range,
   `Mod+Click` toggles individual blocks. Dragging from the background or page gutter draws a marquee box to select
@@ -273,7 +292,7 @@ pages, Shared notes, Suggestion data, Images, Trash, app version.
 - Select text for the floating toolbar (includes a `⋯` More formatting menu at the end for underline,
   strikethrough, inline code, keyboard key, sub/superscript).
 - Right-click in the editor _(desktop)_: moves the cursor to the clicked block; `Format`, `Turn into` and `Columns`
-  submenus, find in note, save, copy as Markdown,
+  submenus, find in note, save, copy as Markdown, View Markdown source,
   paste as text or Markdown, spell check, suggestions, export.
 - Links: site favicon before the link (globe fallback); click for the edit bar (color, copy, open, remove); Mod+K
   adds or edits; Ctrl/⌘+Click or Alt/⌥+Enter opens in a new tab.
@@ -293,6 +312,8 @@ pages, Shared notes, Suggestion data, Images, Trash, app version.
 - Language: menu at the block's top right on hover; no language = plain text.
 - Theme: same menu for this block, or T menu → Code theme for this device.
 - Copy and Delete: buttons beside the language menu; Copy also in locked notes, Ctrl/⌘+Z undoes Delete.
+- Mermaid: `/` Mermaid diagram or language Mermaid; the diagram draws under the code; `</>` hides the code on this
+  device.
 
 ### Search and suggestions
 
@@ -305,6 +326,9 @@ pages, Shared notes, Suggestion data, Images, Trash, app version.
 ### Notes and pages
 
 - Sub-page: `/` Sub-page, or Add sub-page in the Notes column.
+- `@` link: type `@`, pick a page with ↑/↓ and Enter; click the link to open, Ctrl/⌘+click for a new tab.
+- Export: T menu or right-click → View Markdown source, Export Markdown, Export HTML, Export plain text; also Export
+  Markdown / HTML in the note ⋯ menu.
 - Note ⋯ or right-click: Details, Make secret, pin, lock, move, delete, and more.
 - Editor bottom status bar: live Page Statistics (words, reading time, task progress, selection stats); click for
   the detailed popover (Overview, Links, Images, and `+ Sub-pages`).

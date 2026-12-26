@@ -124,6 +124,17 @@ export const GUIDE: GuideSection[] = [
         preview: "divider",
       },
       {
+        title: "Equation",
+        detail:
+          "Inline: two dollars on each side, in a line. Block: three on each side, on its own line.",
+        type: "$$x^2$$  $$$x^2$$$",
+      },
+      {
+        title: "Link to a page",
+        detail: "Type @ and part of a page's title, then Enter.",
+        type: "@",
+      },
+      {
         title: "Paste Markdown",
         detail:
           "Pasted Markdown becomes rich text; Ctrl/⌘+Shift+V pastes plain text.",
@@ -138,7 +149,7 @@ export const GUIDE: GuideSection[] = [
       {
         title: "/ menu",
         detail:
-          "Text, headings, lists, quote, callout, alerts, hidden comment, code, table, image, inline image, 2–4 columns, divider, sub-page.",
+          "Text, headings, lists, quote, callout, alerts, hidden comment, code, table, image, inline image, 2–4 columns, divider, toggle, equation, inline equation, Mermaid diagram, sub-page.",
         type: "/",
       },
       {
