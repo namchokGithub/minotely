@@ -1,7 +1,7 @@
 import StarterKit from "@tiptap/starter-kit";
 import Highlight from "@tiptap/extension-highlight";
 import { Color, TextStyle } from "@tiptap/extension-text-style";
-import { Table, TableRow } from "@tiptap/extension-table";
+import { TableRow } from "@tiptap/extension-table";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
 import { Placeholder } from "@tiptap/extensions";
 import UniqueID from "@tiptap/extension-unique-id";
@@ -21,6 +21,7 @@ import { MathBlock, MathInline } from "./math";
 import { NoteMention } from "./note-mention";
 import { ToggleBlockParts } from "./toggle-block";
 import { ColoredTableCell, ColoredTableHeader } from "./table-cell-color";
+import { FitTable } from "./table-view";
 import { NoteImage } from "./image";
 import { InlineImage } from "./inline-image";
 import { TextAlignment } from "./text-align";
@@ -180,7 +181,8 @@ export const editorExtensions = [
   // Font of selected text (D69).
   TextFont,
   // Drag a column's right edge to set its width (D110); 96px = the cells' CSS minimum.
-  Table.configure({ resizable: true, cellMinWidth: 96 }),
+  // FitTable adds Fit to page width.
+  FitTable.configure({ resizable: true, cellMinWidth: 96 }),
   TableRow,
   // Cells with a background color key (stage 1 of Advanced Tables).
   ColoredTableHeader,

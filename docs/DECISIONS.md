@@ -1533,6 +1533,9 @@ Table templates were dropped.
   cells' CSS minimum. Columns never dragged still auto-fit; when every column has a width the table is exactly
   that wide and scrolls in `.tableWrapper`. Table options → Reset column widths clears them all (one Undo step).
   Mouse only (no handle on touch screens); shared pages and Export HTML keep the widths, Markdown does not.
-- Fit to page width (Table options): measures the columns as shown and sets every column's width so the table fills
-  the page column, keeping their proportions (none below 96 px; too many columns still scroll). The widths are
-  fixed px from that moment: a later page width or zoom change does not refit; choose it again.
+- Fit to page width (Table options) is a switch stored on the table (`fit`, rendered `data-fit`). `FitTableView`
+  (`table-view.ts`, a subclass of Tiptap's TableView) makes a fitted table 100% of the page column with fixed layout
+  and each column a share of it in proportion to its stored width, so it follows page width and zoom. Turning it on
+  stores the shown width of any column with none, so proportions stay as seen; turning it off leaves widths alone,
+  so the table returns to them. Dragging a column edge while fitted changes the proportions. Shared pages render
+  it the same; Export HTML rewrites the columns to percentages.

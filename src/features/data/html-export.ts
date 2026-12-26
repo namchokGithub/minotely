@@ -190,6 +190,23 @@ function cleanUp(body: HTMLElement) {
     box.setAttribute("disabled", "");
   }
 
+  // Fit to page width (D110): full width, columns as shares of it.
+  for (const table of body.querySelectorAll<HTMLElement>("table[data-fit]")) {
+    const cols = Array.from(table.querySelectorAll<HTMLElement>("col"));
+    const weights = cols.map(
+      (col) =>
+        parseFloat(col.style.width) || parseFloat(col.style.minWidth) || 1,
+    );
+    const total = weights.reduce((sum, w) => sum + w, 0);
+    cols.forEach((col, i) => {
+      col.style.minWidth = "";
+      col.style.width = `${(weights[i] / total) * 100}%`;
+    });
+    table.style.width = "100%";
+    table.style.minWidth = "";
+    table.style.tableLayout = "fixed";
+  }
+
   // Wide tables scroll inside the page.
   for (const table of body.querySelectorAll("table")) {
     const wrap = body.ownerDocument.createElement("div");

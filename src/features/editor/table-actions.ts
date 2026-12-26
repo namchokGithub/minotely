@@ -9,6 +9,7 @@ import {
 } from "@tiptap/pm/tables";
 import type { EditorView } from "@tiptap/pm/view";
 import type { CellColor } from "./table-cell-color";
+import { columnWeights } from "./table-view";
 
 /*
  * Table actions work on the table's grid (TableMap), not on row and cell
@@ -157,6 +158,31 @@ export function hasColumnWidths(tableNode: PMNode): boolean {
   return found;
 }
 
+/** Writes `widths[col]` (CSS px) onto every cell of the table into `tr`. */
+function writeColumnWidths(
+  tr: Transaction,
+  tableNode: PMNode,
+  tablePos: number,
+  widths: number[],
+) {
+  const map = TableMap.get(tableNode);
+  const seen = new Set<number>();
+  for (const offset of map.map) {
+    if (seen.has(offset)) continue;
+    seen.add(offset);
+    const cell = tableNode.nodeAt(offset);
+    if (!cell) continue;
+    const { left, right } = map.findCell(offset);
+    const colwidth = widths.slice(left, right).map((w) => Math.round(w));
+    const old = cell.attrs.colwidth as number[] | null;
+    if (old && old.join() === colwidth.join()) continue;
+    tr.setNodeMarkup(tablePos + 1 + offset, undefined, {
+      ...cell.attrs,
+      colwidth,
+    });
+  }
+}
+
 /**
  * Sets every grid column's width (`widths[col]`, CSS px) on the cells, as a
  * column-edge drag would. One Undo step.
@@ -168,25 +194,43 @@ export function setColumnWidths(
 ): boolean {
   const tableNode = tableAt(view.state.doc, tablePos);
   if (!tableNode) return false;
-  const map = TableMap.get(tableNode);
-  if (widths.length !== map.width) return false;
+  if (widths.length !== TableMap.get(tableNode).width) return false;
   const tr = view.state.tr;
-  const seen = new Set<number>();
-  for (const offset of map.map) {
-    if (seen.has(offset)) continue;
-    seen.add(offset);
-    const cell = tableNode.nodeAt(offset);
-    if (!cell) continue;
-    const { left, right } = map.findCell(offset);
-    const colwidth = widths.slice(left, right);
-    const old = cell.attrs.colwidth as number[] | null;
-    if (old && old.join() === colwidth.join()) continue;
-    tr.setNodeMarkup(tablePos + 1 + offset, undefined, {
-      ...cell.attrs,
-      colwidth,
-    });
-  }
+  writeColumnWidths(tr, tableNode, tablePos, widths);
   if (tr.steps.length > 0) view.dispatch(tr);
+  return true;
+}
+
+/**
+ * Turns Fit to page width on or off (D110). Turning it on first stores
+ * `measured` (the columns as shown) for columns with no stored width, so the
+ * fitted table keeps their proportions; turning it off leaves widths as they are.
+ * One Undo step.
+ */
+export function toggleFitToWidth(
+  view: EditorView,
+  tablePos: number,
+  measured: number[] | null,
+): boolean {
+  const tableNode = tableAt(view.state.doc, tablePos);
+  if (!tableNode) return false;
+  const fit = !tableNode.attrs.fit;
+  const tr = view.state.tr;
+  const width = TableMap.get(tableNode).width;
+  if (fit && measured && measured.length === width) {
+    // Columns nobody sized take their measured width; sized ones keep theirs.
+    const stored = columnWeights(tableNode, 0);
+    if (stored.some((w) => w === 0)) {
+      writeColumnWidths(
+        tr,
+        tableNode,
+        tablePos,
+        stored.map((w, i) => (w > 0 ? w : Math.max(1, measured[i]))),
+      );
+    }
+  }
+  tr.setNodeAttribute(tablePos, "fit", fit);
+  view.dispatch(tr);
   return true;
 }
 

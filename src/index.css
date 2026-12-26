@@ -542,6 +542,13 @@ body {
   .minotely-editor .tableWrapper {
     @apply my-4 overflow-x-auto;
   }
+  /* Fit to page width (D110): FitTableView sets width 100% and % columns. */
+  .minotely-editor table[data-fit] {
+    @apply table-fixed;
+  }
+  .minotely-editor table[data-fit] :is(th, td) {
+    @apply min-w-0 wrap-anywhere;
+  }
   /* Column resize (D110): a line on the column edge under the pointer. */
   .minotely-editor .column-resize-handle {
     @apply pointer-events-none absolute top-0 -right-0.5 -bottom-px z-10 w-1 bg-primary/60;
