@@ -974,6 +974,18 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     }
   };
 
+  /** Export HTML (D104): this page as it is on screen now, images embedded. */
+  const exportHtml = () => {
+    void import("@/features/data/html-export")
+      .then(({ downloadNoteHtml }) =>
+        downloadNoteHtml({ ...latest.current, fontFamily: note.fontFamily }),
+      )
+      .catch((error: unknown) => {
+        logError("Export HTML")(error);
+        toast.error("Could not export this page");
+      });
+  };
+
   /**
    * Export plain text: the title, a blank line, then the text without any
    * formatting (the same text search uses; hidden comments left out, D64).
@@ -1189,6 +1201,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
           onBackground={requestBackground}
           onCover={requestCover}
           onExportMarkdown={exportMarkdown}
+          onExportHtml={exportHtml}
           onExportText={exportText}
           onCloseAutoFocus={openRequestedBackground}
         />
@@ -1213,6 +1226,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
               onBackground={requestBackground}
               onCover={requestCover}
               onExportMarkdown={exportMarkdown}
+              onExportHtml={exportHtml}
               onExportText={exportText}
             />
           }
@@ -1456,6 +1470,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                           onSpellingAction={() => setSpellingTarget(null)}
                           onSave={saveNow}
                           onExportMarkdown={exportMarkdown}
+                          onExportHtml={exportHtml}
                           onExportText={exportText}
                           canSave={status === "local" || status === "error"}
                           onFind={() => {

@@ -477,7 +477,7 @@ export const GUIDE: GuideSection[] = [
       {
         title: "Export this page",
         detail:
-          "T menu or right-click: Export Markdown (.md) or Export plain text (.txt).",
+          "T menu or right-click: Export Markdown (.md), Export HTML (.html, images inside the file) or Export plain text (.txt).",
       },
       {
         title: "Backup and selective restore",

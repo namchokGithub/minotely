@@ -49,6 +49,7 @@ Every item not `Done`. Keep in sync with the sections below.
 | M7.21 | Page properties: status (11, in 3 groups) and priority; list chip, filter; publish rules  | In progress |
 | M7.20 | Starred notes: star before the title, Starred shortcut above the books; publish rules     | In progress |
 | M7.19 | Note icons: emoji with skin tones, colored Lucide icons, random first icon; publish rules | In progress |
+| M7.22 | Export HTML: one self-contained file per page, images embedded                            | In progress |
 
 ## Notes
 
@@ -61,6 +62,9 @@ Owner's list, split into three projects (not images for now): (1) note icon and 
 the editor (`/` menu, callout, code block color, floating toolbar, block `+` and `⠿` controls, block drag and
 drop, block actions), (3) nested pages. Markdown shortcuts already exist (input rules).
 
+- M7.22 (approved, D104; done in code; owner to test): Export HTML from the T menu, the editor right-click menu
+  and the note row menu: one `.html` file with its own styles, images embedded as data URLs, hidden comments
+  left out, sub-page lines linking back to Minotely.
 - M7.21 (approved, D89; done in code; owner to test; publish Security Rules first): Properties under the title
   (Status, Priority, Tags; folds, this device), status chip and High/Urgent flag in the Notes list, Filter by
   status in Notes options.

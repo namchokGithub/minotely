@@ -87,18 +87,19 @@ Backlinks, Internal Note Links, Block Links, Embedded Notes, Link Preview
 
 ---
 
-# สถานะการทำ (อัปเดต 2026-12-24)
+# สถานะการทำ (อัปเดต 2026-12-27)
 
 ## ✅ ทำแล้ว
 
-| รายการ                            | ผล                                                                                                                   |
-| --------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Tiptap JSON เป็น Canonical Format | เป็นอยู่แล้วตั้งแต่ D10 ไม่ต้องแก้ ไม่มี Data Migration                                                              |
-| Raw Markdown Editor Mode          | Removed: ปุ่ม Markdown / Rich text, textarea และ Page Statistics ของ Raw mode (`editor-panel.tsx`, `page-stats*.ts`) |
-| Toggle Markdown / Rich Text       | Removed พร้อมข้างบน                                                                                                  |
-| Bidirectional Conversion          | Removed ฝั่ง Editor; `keepStyles` เก็บไว้ให้ Conflict Dialog (D58) ใช้เทียบสไตล์                                     |
-| นโยบาย Markdown แบบ Lossy         | บันทึกเป็น D102: Node ใหม่ไม่ต้องรองรับ Round-trip, Export/Copy อาจไม่ครบแต่ไม่แตะข้อมูลต้นฉบับ                      |
-| เอกสาร                            | อัปเดต `AGENTS.md`, `REQUIREMENT-V1.md`, `README.md`, `PROGRESS.md` (M6.3 ปิด), D1/D34/D73 ชี้ไป D102                |
+| รายการ                            | ผล                                                                                                                    |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Tiptap JSON เป็น Canonical Format | เป็นอยู่แล้วตั้งแต่ D10 ไม่ต้องแก้ ไม่มี Data Migration                                                               |
+| Raw Markdown Editor Mode          | Removed: ปุ่ม Markdown / Rich text, textarea และ Page Statistics ของ Raw mode (`editor-panel.tsx`, `page-stats*.ts`)  |
+| Toggle Markdown / Rich Text       | Removed พร้อมข้างบน                                                                                                   |
+| Bidirectional Conversion          | Removed ฝั่ง Editor; `keepStyles` เก็บไว้ให้ Conflict Dialog (D58) ใช้เทียบสไตล์                                      |
+| นโยบาย Markdown แบบ Lossy         | บันทึกเป็น D102: Node ใหม่ไม่ต้องรองรับ Round-trip, Export/Copy อาจไม่ครบแต่ไม่แตะข้อมูลต้นฉบับ                       |
+| เอกสาร                            | อัปเดต `AGENTS.md`, `REQUIREMENT-V1.md`, `README.md`, `PROGRESS.md` (M6.3 ปิด), D1/D34/D73 ชี้ไป D102                 |
+| Export HTML                       | D104: ไฟล์ `.html` เดียว มี CSS ในตัว ฝังรูปเป็น base64 (ไม่โหลด Cloudinary ซ้ำ), จาก T menu, คลิกขวา และเมนูแถว note |
 
 ## ✅ มีอยู่แล้ว (Keep ไม่ต้องทำเพิ่ม)
 
@@ -114,7 +115,6 @@ Backlinks, Internal Note Links, Block Links, Embedded Notes, Link Preview
 | รายการ                            | เหตุผล                                                                                                                                                            |
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Document Schema Version           | ยังไม่มีการเปลี่ยน Schema แบบ Breaking; เพิ่มเมื่อมี Migration จริงครั้งแรก (ต้องแก้ types, rules, backup, REQUIREMENT)                                           |
-| Export HTML                       | ฟีเจอร์ใหม่ แยกงาน                                                                                                                                                |
 | View Markdown Source (Optional)   | ข้าม: Copy as Markdown ใช้แทนได้                                                                                                                                  |
 | Libraries ใหม่ในตาราง             | ต้องขออนุมัติ Dependency ทีละตัว และ lazy-load; `excalidraw`, `mermaid`, `@xyflow/react`, `recharts` หนักมาก; `extension-details` ทับกับ List/Code Fold ที่มีแล้ว |
 | Features หลังยกเลิก Markdown Mode | ทำทีละฟีเจอร์ตามลำดับความสำคัญ                                                                                                                                    |

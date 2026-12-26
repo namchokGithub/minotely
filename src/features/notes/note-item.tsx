@@ -18,6 +18,7 @@ import {
   ChevronRight,
   CornerDownRight,
   CornerLeftUp,
+  FileCode,
   FileDown,
   FilePlus,
   FolderInput,
@@ -498,6 +499,16 @@ export function NoteItem({
       </k.Sub>
       <k.Item disabled={secretClosed} onSelect={() => void exportMarkdown()}>
         <FileDown /> Export Markdown
+      </k.Item>
+      <k.Item
+        disabled={secretClosed}
+        onSelect={() =>
+          void import("@/features/data/html-export")
+            .then(({ downloadNoteHtml }) => downloadNoteHtml(note))
+            .catch(logError("Export HTML"))
+        }
+      >
+        <FileCode /> Export HTML
       </k.Item>
       <k.Item onSelect={() => setDetailsOpen(true)}>
         <Info /> Details

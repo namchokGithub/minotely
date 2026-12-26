@@ -1421,3 +1421,25 @@ with the CSS hop.
 - The animation loops; it pauses while the mascot is held or dragged and stops on its first frame with
   `prefers-reduced-motion` (D84). The hover tilt stays; the CSS hop (`guide-idle`) is removed.
 - The button is 80 px, set only by `BUTTON_SIZE` in `guide-button.tsx`; the mascot fills it.
+
+## D104 — Export HTML: one self-contained file (2026-12-27)
+
+Export HTML (T menu, editor right-click menu, note row ⋯ / right-click menu) downloads `<title>.html`
+(`src/features/data/html-export.ts`), loaded on demand.
+
+- Built from the note's Tiptap JSON with `generateHTML` and the editor's extensions, so no new dependency. The
+  same page as the editor, without editing tools: list and code folds show in full (D97), hidden comments are
+  left out (D64), Decorative and Labeled dividers are drawn as the editor draws them, checkboxes are disabled,
+  block ids are dropped, and a sub-page line links to that page in Minotely.
+- Styles: `src/features/data/html-export.css`, inlined into the file. Plain CSS that mirrors the editor content
+  rules in `src/index.css` (no Tailwind), light or dark from the reader's setting, and a print layout. A change to
+  how the editor draws a block should be mirrored there.
+- Images are embedded as data URLs (fetched once at export, 4 at a time) so opening the file never loads from
+  Cloudinary again and works offline. An image that cannot be fetched (CORS, offline) stays an https link; the
+  toast says how many.
+- Fonts: the note's font and fonts of selected text link their Google Fonts stylesheet; without a connection
+  the file falls back to system fonts.
+- A Content-Security-Policy meta allows no scripts, images only from the file or https, styles inline or from
+  Google Fonts.
+- Not in v1: code syntax colors (code blocks are plain monospace), page cover, icon, properties, background and
+  paper style.

@@ -12,6 +12,7 @@ import {
   Copy,
   EyeOff,
   FileCode2,
+  FileCode,
   FileDown,
   FileText,
   Highlighter,
@@ -78,6 +79,7 @@ export function EditorContextItems({
   onSave,
   canSave,
   onExportMarkdown,
+  onExportHtml,
   onExportText,
 }: {
   editor: Editor;
@@ -97,6 +99,7 @@ export function EditorContextItems({
   canSave: boolean;
   /** Downloads this page as Markdown, without its sub-pages. */
   onExportMarkdown: () => void;
+  onExportHtml: () => void;
   /** Downloads this page as plain text (.txt). */
   onExportText: () => void;
 }) {
@@ -196,6 +199,9 @@ export function EditorContextItems({
       </ContextMenuItem>
       <ContextMenuItem onSelect={onExportMarkdown}>
         <FileDown /> Export Markdown
+      </ContextMenuItem>
+      <ContextMenuItem onSelect={onExportHtml}>
+        <FileCode /> Export HTML
       </ContextMenuItem>
       <ContextMenuItem onSelect={onExportText}>
         <FileText /> Export plain text

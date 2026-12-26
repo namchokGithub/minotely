@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { FileDown, FileText, Type } from "lucide-react";
+import { FileCode, FileDown, FileText, Type } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -54,6 +54,7 @@ type AppearanceItemsProps = {
   onCover: () => void;
   /** Downloads this page as Markdown, without its sub-pages. */
   onExportMarkdown: () => void;
+  onExportHtml: () => void;
   /** Downloads this page as plain text (.txt), without formatting. */
   onExportText: () => void;
 };
@@ -69,6 +70,7 @@ export function AppearanceItems({
   onBackground,
   onCover,
   onExportMarkdown,
+  onExportHtml,
   onExportText,
 }: AppearanceItemsProps) {
   const uid = useUid();
@@ -241,6 +243,9 @@ export function AppearanceItems({
       <k.Item onSelect={onExportMarkdown}>
         <FileDown /> Export Markdown
       </k.Item>
+      <k.Item onSelect={onExportHtml}>
+        <FileCode /> Export HTML
+      </k.Item>
       <k.Item onSelect={onExportText}>
         <FileText /> Export plain text
       </k.Item>
@@ -259,6 +264,7 @@ export function AppearanceMenu({
   onBackground,
   onCover,
   onExportMarkdown,
+  onExportHtml,
   onExportText,
   onCloseAutoFocus,
 }: AppearanceMenuProps) {
@@ -286,6 +292,7 @@ export function AppearanceMenu({
           onBackground={onBackground}
           onCover={onCover}
           onExportMarkdown={onExportMarkdown}
+          onExportHtml={onExportHtml}
           onExportText={onExportText}
         />
       </DropdownMenuContent>
