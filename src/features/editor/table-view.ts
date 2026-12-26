@@ -1,5 +1,9 @@
+import { Extension } from "@tiptap/react";
 import { Table, TableView } from "@tiptap/extension-table";
 import type { Node as PMNode } from "@tiptap/pm/model";
+import { Plugin } from "@tiptap/pm/state";
+import { TableMap, columnResizingPluginKey } from "@tiptap/pm/tables";
+import type { EditorView } from "@tiptap/pm/view";
 
 /**
  * Each grid column's weight for Fit to page width: its stored width, or
@@ -68,3 +72,79 @@ export const FitTable = Table.extend({
     };
   },
 });
+
+const EDGE_WIDTH = 5; // px from a cell edge that grabs it (Tiptap's handleWidth)
+
+/**
+ * Finds the column edge under the pointer from the cell element itself.
+ * prosemirror-tables uses `view.posAtCoords`, which misses cells inside a
+ * page with CSS `zoom` (page zoom ≠ 100%), so column resize never started.
+ * Runs before it and sets the same resize handle.
+ */
+export const TableResizeHover = Extension.create({
+  name: "tableResizeHover",
+  priority: 1000,
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        props: {
+          handleDOMEvents: {
+            mousemove: (view, event) => {
+              const state = columnResizingPluginKey.getState(view.state);
+              if (!state || state.dragging || !view.editable) return false;
+              const cellEl =
+                event.target instanceof Element
+                  ? event.target.closest("td, th")
+                  : null;
+              let handle = -1;
+              if (cellEl instanceof HTMLElement && view.dom.contains(cellEl)) {
+                const { left, right } = cellEl.getBoundingClientRect();
+                const side =
+                  event.clientX - left <= EDGE_WIDTH
+                    ? "left"
+                    : right - event.clientX <= EDGE_WIDTH
+                      ? "right"
+                      : null;
+                if (side) handle = edgeCellPos(view, cellEl, side);
+              }
+              if (handle !== state.activeHandle) {
+                view.dispatch(
+                  view.state.tr.setMeta(columnResizingPluginKey, {
+                    setHandle: handle,
+                  }),
+                );
+              }
+              return true;
+            },
+          },
+        },
+      }),
+    ];
+  },
+});
+
+/** Position of the cell whose right edge is at `side` of `cellEl`, or -1. */
+function edgeCellPos(
+  view: EditorView,
+  cellEl: HTMLElement,
+  side: "left" | "right",
+): number {
+  let $pos;
+  try {
+    $pos = view.state.doc.resolve(view.posAtDOM(cellEl, 0));
+  } catch {
+    return -1;
+  }
+  for (let d = $pos.depth; d > 0; d -= 1) {
+    const name = $pos.node(d).type.name;
+    if (name !== "tableCell" && name !== "tableHeader") continue;
+    const cellPos = $pos.before(d);
+    if (side === "right") return cellPos;
+    const table = $pos.node(d - 2);
+    const start = $pos.start(d - 2);
+    const map = TableMap.get(table);
+    const index = map.map.indexOf(cellPos - start);
+    return index % map.width === 0 ? -1 : start + map.map[index - 1];
+  }
+  return -1;
+}

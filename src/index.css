@@ -553,6 +553,15 @@ body {
   .minotely-editor .column-resize-handle {
     @apply pointer-events-none absolute top-0 -right-0.5 -bottom-px z-10 w-1 bg-primary/60;
   }
+  /* The last column's line stays inside the table, so it never adds a scrollbar. */
+  .minotely-editor :is(td, th):last-child > .column-resize-handle {
+    @apply right-0;
+  }
+  /* Every column sized (TableView sets an inline width): the table is that wide,
+     not stretched to the page, so a drag changes what you see. */
+  .minotely-editor table[style^="width"]:not([data-fit]) {
+    @apply min-w-0;
+  }
   .minotely-editor.resize-cursor,
   .minotely-editor .resize-cursor {
     cursor: col-resize;

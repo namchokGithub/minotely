@@ -21,7 +21,7 @@ import { MathBlock, MathInline } from "./math";
 import { NoteMention } from "./note-mention";
 import { ToggleBlockParts } from "./toggle-block";
 import { ColoredTableCell, ColoredTableHeader } from "./table-cell-color";
-import { FitTable } from "./table-view";
+import { FitTable, TableResizeHover } from "./table-view";
 import { NoteImage } from "./image";
 import { InlineImage } from "./inline-image";
 import { TextAlignment } from "./text-align";
@@ -183,6 +183,8 @@ export const editorExtensions = [
   // Drag a column's right edge to set its width (D110); 96px = the cells' CSS minimum.
   // FitTable adds Fit to page width.
   FitTable.configure({ resizable: true, cellMinWidth: 96 }),
+  // Finds column edges under page zoom, where posAtCoords misses cells.
+  TableResizeHover,
   TableRow,
   // Cells with a background color key (stage 1 of Advanced Tables).
   ColoredTableHeader,

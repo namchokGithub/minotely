@@ -1533,6 +1533,10 @@ Table templates were dropped.
   cells' CSS minimum. Columns never dragged still auto-fit; when every column has a width the table is exactly
   that wide and scrolls in `.tableWrapper`. Table options → Reset column widths clears them all (one Undo step).
   Mouse only (no handle on touch screens); shared pages and Export HTML keep the widths, Markdown does not.
+- Page zoom: ProseMirror's `posAtCoords` misses cells inside the page's CSS `zoom`, so prosemirror-tables never
+  found a column edge. `TableResizeHover` (`table-view.ts`, priority 1000) finds the edge from the cell element
+  under the pointer and sets the same resize handle. When every column has a width the table is exactly that wide
+  (`min-width` no longer forces it to the page), and the last column's handle stays inside the table.
 - Fit to page width (Table options) is a switch stored on the table (`fit`, rendered `data-fit`). `FitTableView`
   (`table-view.ts`, a subclass of Tiptap's TableView) makes a fitted table 100% of the page column with fixed layout
   and each column a share of it in proportion to its stored width, so it follows page width and zoom. Turning it on

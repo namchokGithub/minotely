@@ -210,6 +210,24 @@ export function TableControls({ editor, container }: TableControlsProps) {
     openMenuRef.current = openMenu;
   }, [openMenu]);
 
+  // A menu kept open (Table options switches) shows the table as it is now:
+  // redraw on every document change while one is open.
+  const [, setDocVersion] = useState(0);
+  useEffect(() => {
+    if (!openMenu) return;
+    const onChange = ({
+      transaction,
+    }: {
+      transaction: { docChanged: boolean };
+    }) => {
+      if (transaction.docChanged) setDocVersion((n) => n + 1);
+    };
+    editor.on("transaction", onChange);
+    return () => {
+      editor.off("transaction", onChange);
+    };
+  }, [editor, openMenu]);
+
   useEffect(() => {
     dragRef.current = drag;
   }, [drag]);
