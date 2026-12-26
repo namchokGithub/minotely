@@ -22,6 +22,9 @@ import {
   Superscript,
 } from "./inline-marks";
 import { PageLink } from "./page-link";
+import { MathBlock, MathInline } from "./math";
+import { NoteMention } from "./note-mention";
+import { ToggleBlockParts } from "./toggle-block";
 import { NoteImage } from "./image";
 import { InlineImage } from "./inline-image";
 import { TextAlignment } from "./text-align";
@@ -137,6 +140,8 @@ export const BLOCK_TYPES = [
   "image",
   "htmlComment",
   "columns",
+  "blockMath",
+  "details",
 ];
 
 /**
@@ -187,6 +192,10 @@ export const editorExtensions = [
   Callout,
   CalloutAlertMarkdown,
   HtmlComment,
+  MathBlock,
+  MathInline,
+  NoteMention,
+  ...ToggleBlockParts,
   // Columns side by side (D66).
   Columns,
   Column,

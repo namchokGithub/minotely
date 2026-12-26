@@ -677,6 +677,27 @@ body {
     @apply text-red-600 content-['Caution'] dark:text-red-400;
   }
 
+  /* Equations (D106): KaTeX; a block is centered and scrolls when wider than the page. */
+  .minotely-editor [data-type="block-math"] {
+    @apply overflow-x-auto overflow-y-hidden rounded-md px-2 py-1 text-center;
+  }
+  .minotely-editor [data-type="inline-math"] {
+    @apply rounded-sm px-0.5;
+  }
+  .minotely-editor .math-editable {
+    @apply cursor-pointer transition-colors duration-(--motion-fast) hover:bg-muted;
+  }
+  .minotely-editor
+    .ProseMirror-selectednode:is(
+      [data-type="block-math"],
+      [data-type="inline-math"]
+    ) {
+    @apply bg-muted ring-2 ring-primary/40;
+  }
+  .minotely-editor :is(.block-math-error, .inline-math-error) {
+    @apply font-mono text-sm text-destructive;
+  }
+
   /* Hidden comment (D64): faint, dashed, monospace; the <!-- --> marks show only in Markdown. */
   .minotely-editor .html-comment {
     @apply rounded-md border border-dashed border-muted-foreground/40 px-3 font-mono text-sm text-muted-foreground;
@@ -1053,6 +1074,81 @@ body {
     height: 1lh;
     line-height: inherit;
     color: inherit;
+  }
+
+  /* Toggle blocks (D109): a chevron, the summary line, then content that opens and closes. */
+  .minotely-editor [data-type="details"] {
+    @apply relative flex items-start gap-1;
+  }
+  .minotely-editor .toggle-block-button {
+    @apply mt-1.5 flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-sm text-muted-foreground transition-colors duration-(--motion-fast) hover:bg-muted hover:text-foreground;
+  }
+  .minotely-editor .toggle-block-button::before {
+    @apply size-0 border-y-[5px] border-l-[7px] border-y-transparent border-l-current transition-transform duration-(--motion-base) ease-(--ease-calm) content-[''] motion-reduce:transition-none;
+  }
+  .minotely-editor
+    [data-type="details"].is-open
+    > .toggle-block-button::before {
+    @apply rotate-90;
+  }
+  .minotely-editor .toggle-block-body {
+    @apply min-w-0 flex-1;
+  }
+  .minotely-editor .toggle-block-body > summary {
+    @apply block font-medium;
+  }
+  .minotely-editor .toggle-block-body > summary::-webkit-details-marker {
+    display: none;
+  }
+  .minotely-editor [data-type="detailsContent"] > * + * {
+    @apply mt-3;
+  }
+  /* Opening fades the content in (D84); editor text itself never animates. */
+  .minotely-editor [data-type="detailsContent"]:not([hidden]) {
+    @apply mt-1;
+    animation: motion-fade-in var(--motion-base) var(--ease-calm) backwards;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .minotely-editor [data-type="detailsContent"]:not([hidden]) {
+      animation: none;
+    }
+  }
+
+  /* `@` page mentions (D108): a soft chip; a deleted page is faded with a badge. */
+  .minotely-editor .note-mention-link {
+    @apply cursor-pointer rounded-sm bg-muted px-1 font-medium no-underline transition-colors duration-(--motion-fast) hover:bg-muted-foreground/15;
+  }
+  .minotely-editor .note-mention[data-missing] .note-mention-link {
+    @apply cursor-default text-muted-foreground line-through opacity-70 hover:bg-muted;
+  }
+  .minotely-editor .note-mention-link[aria-disabled="true"] {
+    @apply cursor-default;
+  }
+  .minotely-editor .note-mention-badge {
+    @apply ml-1 rounded-full bg-muted px-1.5 align-[0.1em] text-[0.7em] text-muted-foreground;
+  }
+  .minotely-editor .note-mention-link::before {
+    content: none;
+  }
+
+  /* Mermaid diagrams (D107): drawn under the code; the code can be hidden on this device. */
+  .minotely-editor .mermaid-preview {
+    @apply mt-3 flex justify-center overflow-x-auto rounded-md bg-background/60 p-3 font-sans text-sm whitespace-normal;
+  }
+  .minotely-editor .mermaid-preview svg {
+    @apply h-auto max-w-full;
+  }
+  .minotely-editor .mermaid-message {
+    @apply text-xs opacity-70;
+  }
+  .minotely-editor .mermaid-preview[data-status="error"] .mermaid-message {
+    @apply font-mono text-destructive opacity-100;
+  }
+  .minotely-editor pre.code-block[data-code-hidden] > code {
+    display: none;
+  }
+  .minotely-editor pre.code-block[data-code-hidden] > .mermaid-preview {
+    @apply mt-0;
   }
 
   /* Locked notes: Copy only. */

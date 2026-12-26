@@ -91,16 +91,20 @@ Backlinks, Internal Note Links, Block Links, Embedded Notes, Link Preview
 
 ## ✅ ทำแล้ว
 
-| รายการ                            | ผล                                                                                                                    |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Tiptap JSON เป็น Canonical Format | เป็นอยู่แล้วตั้งแต่ D10 ไม่ต้องแก้ ไม่มี Data Migration                                                               |
-| Raw Markdown Editor Mode          | Removed: ปุ่ม Markdown / Rich text, textarea และ Page Statistics ของ Raw mode (`editor-panel.tsx`, `page-stats*.ts`)  |
-| Toggle Markdown / Rich Text       | Removed พร้อมข้างบน                                                                                                   |
-| Bidirectional Conversion          | Removed ฝั่ง Editor; `keepStyles` เก็บไว้ให้ Conflict Dialog (D58) ใช้เทียบสไตล์                                      |
-| นโยบาย Markdown แบบ Lossy         | บันทึกเป็น D102: Node ใหม่ไม่ต้องรองรับ Round-trip, Export/Copy อาจไม่ครบแต่ไม่แตะข้อมูลต้นฉบับ                       |
-| เอกสาร                            | อัปเดต `AGENTS.md`, `REQUIREMENT-V1.md`, `README.md`, `PROGRESS.md` (M6.3 ปิด), D1/D34/D73 ชี้ไป D102                 |
-| Export HTML                       | D104: ไฟล์ `.html` เดียว มี CSS ในตัว ฝังรูปเป็น base64 (ไม่โหลด Cloudinary ซ้ำ), จาก T menu, คลิกขวา และเมนูแถว note |
-| View Markdown Source              | D105: dialog อ่านอย่างเดียวจาก T menu และคลิกขวา แสดงแบบเดียวกับ Export `.md` มีปุ่ม Copy all                         |
+| รายการ                                           | ผล                                                                                                                    |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| Tiptap JSON เป็น Canonical Format                | เป็นอยู่แล้วตั้งแต่ D10 ไม่ต้องแก้ ไม่มี Data Migration                                                               |
+| Raw Markdown Editor Mode                         | Removed: ปุ่ม Markdown / Rich text, textarea และ Page Statistics ของ Raw mode (`editor-panel.tsx`, `page-stats*.ts`)  |
+| Toggle Markdown / Rich Text                      | Removed พร้อมข้างบน                                                                                                   |
+| Bidirectional Conversion                         | Removed ฝั่ง Editor; `keepStyles` เก็บไว้ให้ Conflict Dialog (D58) ใช้เทียบสไตล์                                      |
+| นโยบาย Markdown แบบ Lossy                        | บันทึกเป็น D102: Node ใหม่ไม่ต้องรองรับ Round-trip, Export/Copy อาจไม่ครบแต่ไม่แตะข้อมูลต้นฉบับ                       |
+| เอกสาร                                           | อัปเดต `AGENTS.md`, `REQUIREMENT-V1.md`, `README.md`, `PROGRESS.md` (M6.3 ปิด), D1/D34/D73 ชี้ไป D102                 |
+| Export HTML                                      | D104: ไฟล์ `.html` เดียว มี CSS ในตัว ฝังรูปเป็น base64 (ไม่โหลด Cloudinary ซ้ำ), จาก T menu, คลิกขวา และเมนูแถว note |
+| View Markdown Source                             | D105: dialog อ่านอย่างเดียวจาก T menu และคลิกขวา แสดงแบบเดียวกับ Export `.md` มีปุ่ม Copy all                         |
+| Math (`@tiptap/extension-mathematics` + `katex`) | D106: สมการ inline / block, dialog แก้พร้อม preview, `/` Equation                                                     |
+| Mermaid (`mermaid`)                              | D107: code block ภาษา mermaid แสดงภาพใต้ code, ซ่อน code ได้ (เก็บในเครื่อง), Export HTML มีภาพ                       |
+| Mention (`@tiptap/extension-mention`)            | D108: `@` ลิงก์ไปยัง note อื่น ชื่อสด, Deleted / Secret page, หน้าแชร์เป็นข้อความ                                     |
+| Toggle (`@tiptap/extension-details`)             | D109: Toggle block, สถานะเปิด/ปิดเก็บในเครื่อง ไม่ save/sync                                                          |
 
 ## ✅ มีอยู่แล้ว (Keep ไม่ต้องทำเพิ่ม)
 
@@ -113,8 +117,8 @@ Backlinks, Internal Note Links, Block Links, Embedded Notes, Link Preview
 
 ## ⏸ ยังไม่ทำ (ตัดสินใจแยกทีละเรื่อง)
 
-| รายการ                            | เหตุผล                                                                                                                                                            |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Document Schema Version           | ยังไม่มีการเปลี่ยน Schema แบบ Breaking; เพิ่มเมื่อมี Migration จริงครั้งแรก (ต้องแก้ types, rules, backup, REQUIREMENT)                                           |
-| Libraries ใหม่ในตาราง             | ต้องขออนุมัติ Dependency ทีละตัว และ lazy-load; `excalidraw`, `mermaid`, `@xyflow/react`, `recharts` หนักมาก; `extension-details` ทับกับ List/Code Fold ที่มีแล้ว |
-| Features หลังยกเลิก Markdown Mode | ทำทีละฟีเจอร์ตามลำดับความสำคัญ                                                                                                                                    |
+| รายการ                            | เหตุผล                                                                                                                                                                                  |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Document Schema Version           | ยังไม่มีการเปลี่ยน Schema แบบ Breaking; เพิ่มเมื่อมี Migration จริงครั้งแรก (ต้องแก้ types, rules, backup, REQUIREMENT)                                                                 |
+| Libraries ที่เหลือ                | `recharts`, `@xyflow/react`, `@excalidraw/excalidraw`: หนักและต้องออกแบบที่เก็บข้อมูลแยกจาก note (Firestore 1 MB ต่อ document); `extension-drag-handle-react`: ข้าม มี ⠿ อยู่แล้ว (D48) |
+| Features หลังยกเลิก Markdown Mode | ทำทีละฟีเจอร์ตามลำดับความสำคัญ                                                                                                                                                          |

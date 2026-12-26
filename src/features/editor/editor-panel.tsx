@@ -32,6 +32,7 @@ import {
   Eye,
   EyeOff,
   Image as ImageIcon,
+  AtSign,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getDraft, type NoteDraft } from "@/lib/db";
@@ -67,6 +68,7 @@ import { toZoom } from "./page-zoom";
 import { BackgroundDialog } from "./background-dialog";
 import { ImageUrlDialog } from "./image-url-dialog";
 import { MarkdownSourceDialog } from "./markdown-source-dialog";
+import { MathDialog } from "./math-dialog";
 import {
   dropPosition,
   hasFiles,
@@ -151,6 +153,11 @@ import { setDividerDefault } from "./divider";
 import { DividerToolbar } from "./divider-toolbar";
 import { SuggestionBar } from "./suggestion-bar";
 import { SlashCommand, SlashMenuStore, type SlashItem } from "./slash-command";
+import {
+  NoteMentionSuggestion,
+  SECRET_MENTION_LABEL,
+  mentionContent,
+} from "./note-mention";
 import { SlashMenu } from "./slash-menu";
 import { NoteProperties } from "./note-properties";
 import { editorExtensions, parseContent } from "./extensions";
@@ -551,6 +558,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     extensions: [
       ...spellingExtensions,
       SlashCommand.configure({ store: slashStore }),
+      NoteMentionSuggestion.configure({ store: slashStore }),
       BlockSelection,
       BlockDragDrop,
       GhostSuggest,
@@ -743,6 +751,39 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   // Suggestions from every note on this device (D62): this note's book ranks
   // higher; the first time, every loaded note is counted while the browser is idle.
   const allNotes = useAllNotes();
+  // `@` menu (D108): the newest matching pages of every book.
+  useEffect(() => {
+    const notes = allNotes.data ?? [];
+    slashStore.setMentions((query): SlashItem[] => {
+      const q = query.trim().toLowerCase();
+      return notes
+        .filter((other) => other.id !== note.id)
+        .map((other) => ({
+          other,
+          label:
+            other.secret !== null
+              ? SECRET_MENTION_LABEL
+              : other.title.trim() || "Untitled",
+        }))
+        .filter(({ label }) => !q || label.toLowerCase().includes(q))
+        .sort(
+          (a, b) => b.other.updatedAt.getTime() - a.other.updatedAt.getTime(),
+        )
+        .slice(0, 8)
+        .map(({ other, label }) => ({
+          id: other.id,
+          label,
+          keywords: [],
+          icon: AtSign,
+          run: (e, range) =>
+            e
+              .chain()
+              .focus()
+              .insertContentAt(range, mentionContent(other.id, label))
+              .run(),
+        }));
+    });
+  }, [slashStore, allNotes.data, note.id]);
   // Secret pages (D72): their words are never counted.
   const isSecret = note.secret !== null;
   useEffect(() => {
@@ -1579,6 +1620,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
       />
 
       <ImageUrlDialog />
+      <MathDialog />
 
       <MarkdownSourceDialog
         open={markdownSourceOpen}

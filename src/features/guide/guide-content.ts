@@ -175,6 +175,16 @@ export const GUIDE: GuideSection[] = [
           "Click a divider, or ⠿ → Divider style: Solid, Dashed, Dotted, Double, Fade, Wavy, Zigzag, Decorative (an emoji or symbol in the middle) or Labeled (short text in the middle); color, size and spacing, alignment, Reset. Markdown keeps only ---.",
       },
       {
+        title: "Equations",
+        detail:
+          "/ Equation or / Inline equation, or type $$x^2$$ in a line (inline) or $$$x^2$$$ on its own line (block). LaTeX drawn with KaTeX. Click one, or select it and press Enter, to edit or remove it.",
+      },
+      {
+        title: "Toggle",
+        detail:
+          "/ Toggle wraps the line in a toggle: a summary line and content that opens with ▸. Open or closed is kept on this device only, so it never saves or syncs. It opens by itself when the cursor or Find goes inside.",
+      },
+      {
         title: "Divider presets and default",
         detail:
           "Divider toolbar → Presets: save up to 12 styles, apply or delete them, and Use as default for new dividers (--- and / Divider). Synced; old dividers do not change.",
@@ -290,6 +300,11 @@ export const GUIDE: GuideSection[] = [
         detail:
           "Buttons at the block's top right (hover): copy the code, or delete the block (Ctrl/⌘+Z brings it back). Copy also works in locked notes.",
       },
+      {
+        title: "Mermaid diagrams",
+        detail:
+          "/ Mermaid diagram, or a code block in Mermaid: the diagram draws under the code as you type. The </> button hides the code on this device. Export HTML includes the picture.",
+      },
     ],
   },
   {
@@ -335,6 +350,11 @@ export const GUIDE: GuideSection[] = [
     id: "pages",
     title: "Notes and pages",
     items: [
+      {
+        title: "@ link to a page",
+        detail:
+          "Type @ and part of a page's title, then Enter. The link shows the page's current title; click to open, Ctrl/⌘+click for a new tab. A deleted page shows faded with Deleted; a closed Secret page shows as 🔒 Secret page. Shared pages show it as plain text.",
+      },
       {
         title: "Sub-pages",
         detail:

@@ -1,5 +1,6 @@
 import { generateHTML } from "@tiptap/react";
 import { toast } from "sonner";
+import katex from "katex";
 import { editorExtensions, parseContent } from "@/features/editor/extensions";
 import { cleanDivider, ornamentOf } from "@/features/editor/divider-model";
 import {
@@ -47,6 +48,7 @@ export async function noteToHtml(
   ).body;
 
   cleanUp(body);
+  await drawDiagrams(body);
   const linkedImages = await embedImages(body);
 
   const title = note.title.trim() || "Untitled";
@@ -163,6 +165,24 @@ function cleanUp(body: HTMLElement) {
     hr.replaceWith(box);
   }
 
+  // Equations (D106) as MathML: browsers draw it without KaTeX's CSS and fonts.
+  for (const math of body.querySelectorAll<HTMLElement>(
+    '[data-type="block-math"], [data-type="inline-math"]',
+  )) {
+    const latex = math.getAttribute("data-latex") ?? "";
+    math.innerHTML = katex.renderToString(latex, {
+      displayMode: math.dataset.type === "block-math",
+      output: "mathml",
+      throwOnError: false,
+      strict: false,
+    });
+  }
+
+  // Toggle blocks (D109) open, like folds: the file shows everything.
+  for (const details of body.querySelectorAll("details")) {
+    details.setAttribute("open", "");
+  }
+
   // Checklists are a record here, not something to tick.
   for (const box of body.querySelectorAll<HTMLInputElement>(
     'input[type="checkbox"]',
@@ -187,6 +207,39 @@ function cleanUp(body: HTMLElement) {
     image.setAttribute("loading", "lazy");
     if (!image.hasAttribute("data-inline-image")) {
       image.classList.add("block-image");
+    }
+  }
+}
+
+/**
+ * ```mermaid code blocks (D107): the diagram as SVG under the code, drawn now
+ * with the strict security level; one that fails stays code only.
+ */
+async function drawDiagrams(body: HTMLElement) {
+  const blocks = Array.from(
+    body.querySelectorAll<HTMLElement>("pre > code.language-mermaid"),
+  );
+  if (blocks.length === 0) return;
+  const { default: mermaid } = await import("mermaid");
+  mermaid.initialize({
+    startOnLoad: false,
+    securityLevel: "strict",
+    theme: "default",
+  });
+  let n = 0;
+  for (const code of blocks) {
+    const id = `export-mermaid-${n++}`;
+    try {
+      const { svg } = await mermaid.render(id, code.textContent ?? "");
+      const figure = body.ownerDocument.createElement("figure");
+      figure.className = "diagram";
+      figure.innerHTML = svg;
+      code.parentElement?.after(figure);
+    } catch {
+      // Not drawable: the code alone.
+    } finally {
+      document.getElementById(`d${id}`)?.remove();
+      document.getElementById(id)?.remove();
     }
   }
 }

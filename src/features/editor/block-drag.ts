@@ -259,6 +259,10 @@ function dragItemLabel(node: PMNode): string {
       return "Sub-page";
     case "htmlComment":
       return "Comment";
+    case "blockMath":
+      return "Equation";
+    case "details":
+      return "Toggle";
     default:
       return "Empty block";
   }

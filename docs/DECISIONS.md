@@ -1451,3 +1451,56 @@ Export HTML (T menu, editor right-click menu, note row ⋯ / right-click menu) d
 clean Markdown without the `keepStyles` HTML of D73), its line count and Copy all. It is read only: there is no
 way back from Markdown into the note, so the editor stays rich text only (D102). It shows the page as it is on
 screen when opened, unsynced edits included; it does not update while open.
+
+## D106 — Equations with KaTeX (2026-12-27)
+
+`@tiptap/extension-mathematics` with `katex` (^0.18, the extension's supported range), in
+`src/features/editor/math.ts`: inline and block equations, stored as LaTeX in the node (`latex`).
+
+- Insert: `/` Equation, `/` Inline equation, or the package's typing rules (`$$x$$` inline, `$$$x$$$` on its own
+  line for a block). Markdown: `$x$` and `$$ … $$`. The Markdown reader for `$…$` is stricter than the package's
+  (no space just inside the dollars, no digit after the closing one) so pasted text like "$5 and $10" stays text.
+- Edit: click an equation, or select it and press Enter: a dialog (`math-dialog.tsx`) with the LaTeX, a live
+  preview and Remove. KaTeX runs with `throwOnError: false` and `trust` off.
+- The LaTeX is part of the search text (`leafText`). Export HTML writes equations as MathML, which browsers draw
+  without KaTeX's CSS or fonts.
+- KaTeX is in the editor's `extensions` chunk (about 75 kB gzip more), not the sign-in screen;
+  `vite.config.ts` keeps `@tiptap/extension-mathematics` out of `vendor-editor` to avoid a chunk cycle.
+- Not done: Lined paper does not round equation heights to whole rows.
+
+## D107 — Mermaid diagrams under code blocks (2026-12-27)
+
+A code block whose language is `mermaid` draws its diagram under the code (`mermaid-preview.tsx`), 400 ms after
+typing stops, in the app's light or dark theme. The diagram is not stored: the note keeps the code only, so
+Markdown, copy, sync and history are unchanged.
+
+- `mermaid` (^13) loads only when a note shows a diagram (its own chunks). It runs with `securityLevel: "strict"`
+  (no scripts or click handlers; labels sanitized). An error shows its first line under the code.
+- The code-block toolbar's </> button hides the code under a diagram. Hidden is a view state on this device by
+  block id (`diagram-code-hidden.ts`, like folds, D97): it saves and syncs nothing.
+- `/` Mermaid diagram inserts a code block with a starter diagram. Export HTML adds the diagram as SVG under the
+  code.
+
+## D108 — `@` links to other pages (2026-12-27)
+
+Typing `@` opens a menu of the newest matching pages of every book (`note-mention.ts`, same menu as `/`); Enter
+inserts an inline `mention` node (`@tiptap/extension-mention`) with the page id and a title snapshot.
+
+- The chip shows the page's live title and opens it (Ctrl/⌘+click: new tab). A page not found (deleted) shows the
+  stored title faded with "Deleted"; a closed Secret page shows "🔒 Secret page".
+- A Secret page is stored as "Secret page", never its title, so the title does not reach other notes, their search
+  text or exports.
+- Markdown and plain text write `@Title`. Shared pages turn mentions into plain text (`sanitize.ts`): visitors
+  cannot open private pages. The title snapshot is set when inserted; a later rename shows live in the app but not
+  in exports.
+
+## D109 — Toggle blocks (2026-12-27)
+
+`@tiptap/extension-details` (`toggle-block.ts`): `/` Toggle wraps the current block in a summary line and content
+that opens and closes. Markdown: `:::details`.
+
+- Open or closed is a view state on this device, by block id, like list folds (D97): the package's `persist`
+  option stays off, so toggling saves nothing, syncs nothing and adds no undo step. Notes open with toggles as
+  they were left on this device; on another device they start closed.
+- A closed toggle opens by itself when the selection moves inside (arrow keys, Find, a block link).
+- Export HTML writes `<details open>`, so the file shows everything, like folds.
