@@ -178,7 +178,7 @@ export const GUIDE: GuideSection[] = [
       {
         title: "Table",
         detail:
-          "Hover or focus a table for column/row drag handles, menus (insert, duplicate, GFM column alignment, delete), quick + row/column bars, and multi-cell selection.",
+          "Hover or focus a table for column/row drag handles, menus (insert, duplicate, alignment, row or column color, delete), quick + row/column bars, and multi-cell selection. The bar above the table: alignment, Cell color (selected cells), Table options (Header row, Header column) and Delete table.",
       },
       {
         title: "Divider style",

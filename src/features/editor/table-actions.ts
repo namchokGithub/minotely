@@ -5,8 +5,10 @@ import {
   TableMap,
   removeColumn,
   removeRow,
+  type Rect,
 } from "@tiptap/pm/tables";
 import type { EditorView } from "@tiptap/pm/view";
+import type { CellColor } from "./table-cell-color";
 
 /*
  * Table actions work on the table's grid (TableMap), not on row and cell
@@ -50,6 +52,141 @@ export function gridCellPos(
   const map = TableMap.get(tableNode);
   if (row < 0 || row >= map.height || col < 0 || col >= map.width) return null;
   return tablePos + 1 + map.map[row * map.width + col];
+}
+
+const isHeaderCell = (cell: PMNode | null | undefined) =>
+  cell?.type.name === "tableHeader";
+
+/** True when every cell of the first row is a header cell. */
+export function hasHeaderRow(tableNode: PMNode): boolean {
+  const map = TableMap.get(tableNode);
+  for (let c = 0; c < map.width; c += 1) {
+    if (!isHeaderCell(tableNode.nodeAt(map.map[c]))) return false;
+  }
+  return map.width > 0;
+}
+
+/** True when every cell of the first column below the first row is a header cell. */
+export function hasHeaderColumn(tableNode: PMNode): boolean {
+  const map = TableMap.get(tableNode);
+  if (map.height < 2) return false;
+  for (let r = 1; r < map.height; r += 1) {
+    if (!isHeaderCell(tableNode.nodeAt(map.map[r * map.width]))) return false;
+  }
+  return true;
+}
+
+/** First grid row that may move, be deleted or have rows inserted above it. */
+export function firstBodyRow(tableNode: PMNode): number {
+  return hasHeaderRow(tableNode) ? 1 : 0;
+}
+
+/**
+ * Turns the header row on or off: the first row's cells become header or
+ * body cells. A cell that is also in an on header column stays a header.
+ */
+export function toggleHeaderRow(view: EditorView, tablePos: number): boolean {
+  const tableNode = tableAt(view.state.doc, tablePos);
+  if (!tableNode) return false;
+  const map = TableMap.get(tableNode);
+  const on = hasHeaderRow(tableNode);
+  const keepFirst = on && hasHeaderColumn(tableNode);
+  const { tableCell, tableHeader } = view.state.schema.nodes;
+  const tr = view.state.tr;
+  for (const offset of map.cellsInRect({
+    left: 0,
+    right: map.width,
+    top: 0,
+    bottom: 1,
+  })) {
+    const cell = tableNode.nodeAt(offset);
+    if (!cell) continue;
+    const header = on ? keepFirst && map.colCount(offset) === 0 : true;
+    tr.setNodeMarkup(
+      tablePos + 1 + offset,
+      header ? tableHeader : tableCell,
+      cell.attrs,
+    );
+  }
+  if (tr.steps.length > 0) view.dispatch(tr);
+  return true;
+}
+
+/**
+ * Turns the header column on or off: the first column's cells become header
+ * or body cells. The first row's cell follows the header row instead.
+ */
+export function toggleHeaderColumn(
+  view: EditorView,
+  tablePos: number,
+): boolean {
+  const tableNode = tableAt(view.state.doc, tablePos);
+  if (!tableNode) return false;
+  const map = TableMap.get(tableNode);
+  if (map.height < 2) return false;
+  const on = hasHeaderColumn(tableNode);
+  const { tableCell, tableHeader } = view.state.schema.nodes;
+  const tr = view.state.tr;
+  for (const offset of map.cellsInRect({
+    left: 0,
+    right: 1,
+    top: 1,
+    bottom: map.height,
+  })) {
+    const cell = tableNode.nodeAt(offset);
+    if (!cell || map.findCell(offset).top === 0) continue;
+    tr.setNodeMarkup(
+      tablePos + 1 + offset,
+      on ? tableCell : tableHeader,
+      cell.attrs,
+    );
+  }
+  if (tr.steps.length > 0) view.dispatch(tr);
+  return true;
+}
+
+/**
+ * Sets the background color (or clears it with null) of the cells in `rect`
+ * of the table at `tablePos`, or, without a rect, of the selected cells or
+ * the cell with the caret. One Undo step.
+ */
+export function setCellColor(
+  view: EditorView,
+  tablePos: number,
+  rect: Rect | null,
+  color: CellColor | null,
+): boolean {
+  const { state } = view;
+  const tableNode = tableAt(state.doc, tablePos);
+  if (!tableNode) return false;
+  const positions: number[] = [];
+  if (rect) {
+    const map = TableMap.get(tableNode);
+    for (const offset of map.cellsInRect(rect)) {
+      positions.push(tablePos + 1 + offset);
+    }
+  } else if (state.selection instanceof CellSelection) {
+    const inTable = getTableInfoAtPos(
+      state.doc,
+      state.selection.$anchorCell.pos + 1,
+    );
+    if (inTable?.tablePos !== tablePos) return false;
+    state.selection.forEachCell((_cell, pos) => positions.push(pos));
+  } else {
+    const info = getTableInfoAtPos(state.doc, state.selection.from);
+    if (!info || info.tablePos !== tablePos) return false;
+    const pos = gridCellPos(tableNode, tablePos, info.rowIndex, info.colIndex);
+    if (pos !== null) positions.push(pos);
+  }
+  const tr = state.tr;
+  for (const pos of positions) {
+    const cell = tr.doc.nodeAt(pos);
+    if (cell && (cell.attrs.background ?? null) !== color) {
+      tr.setNodeMarkup(pos, undefined, { ...cell.attrs, background: color });
+    }
+  }
+  if (tr.steps.length > 0) view.dispatch(tr);
+  return true;
 }
 
 /**
@@ -220,7 +357,7 @@ function caretInCell(
   }
 }
 
-/** Builds a new empty cell matching the column's alignment. */
+/** Builds a new empty cell (header or body) with the column's alignment. */
 function emptyCell(
   view: EditorView,
   isHeader: boolean,
@@ -314,7 +451,7 @@ function insertColumnWith(
   return tr;
 }
 
-/** Inserts an empty body row at grid row `index` (clamped >= 1 to keep header row 0). */
+/** Inserts an empty body row at grid row `index` (never above the header row). */
 export function insertRowAt(
   view: EditorView,
   tablePos: number,
@@ -324,9 +461,14 @@ export function insertRowAt(
   if (!tableNode) return false;
   const { rowCount, colCount } = tableGridSize(tableNode);
   if (colCount === 0) return false;
-  const at = Math.max(1, Math.min(index, rowCount));
+  const at = Math.max(firstBodyRow(tableNode), Math.min(index, rowCount));
+  const headerColumn = hasHeaderColumn(tableNode);
   const tr = insertRowWith(view, tablePos, tableNode, at, (col) => ({
-    cell: emptyCell(view, false, getColumnAlign(tableNode, col)),
+    cell: emptyCell(
+      view,
+      headerColumn && col === 0,
+      getColumnAlign(tableNode, col),
+    ),
     span: 1,
   }));
   caretInCell(tr, tablePos, at, 0);
@@ -337,7 +479,8 @@ export function insertRowAt(
 
 /**
  * Duplicates grid row `rowIndex` right below it. Duplicating the header row
- * turns its cells into `tableCell` so the table keeps a single header row. A
+ * makes body cells (header column cells stay headers), so the table keeps a
+ * single header row. A
  * merged cell that reaches below the row grows instead of being copied.
  */
 export function duplicateRowAt(
@@ -349,10 +492,16 @@ export function duplicateRowAt(
   if (!tableNode) return false;
   const map = TableMap.get(tableNode);
   if (rowIndex < 0 || rowIndex >= map.height) return false;
-  const { tableCell } = view.state.schema.nodes;
+  const { tableCell, tableHeader } = view.state.schema.nodes;
+  const fromHeaderRow = rowIndex === 0 && hasHeaderRow(tableNode);
+  const headerColumn = hasHeaderColumn(tableNode);
   const tr = insertRowWith(view, tablePos, tableNode, rowIndex + 1, (col) => {
     const source = tableNode.nodeAt(map.map[rowIndex * map.width + col])!;
-    const type = rowIndex === 0 ? tableCell : source.type;
+    const type = !fromHeaderRow
+      ? source.type
+      : headerColumn && col === 0
+        ? tableHeader
+        : tableCell;
     const attrs = { ...source.attrs, rowspan: 1 };
     return {
       cell: type.create(attrs, source.content),
@@ -365,7 +514,7 @@ export function duplicateRowAt(
   return true;
 }
 
-/** Deletes body grid row `rowIndex` (>= 1). Header row 0 stays. */
+/** Deletes body grid row `rowIndex`. The header row and the last row stay. */
 export function deleteRowAt(
   view: EditorView,
   tablePos: number,
@@ -374,7 +523,10 @@ export function deleteRowAt(
   const tableNode = tableAt(view.state.doc, tablePos);
   if (!tableNode) return false;
   const map = TableMap.get(tableNode);
-  if (rowIndex <= 0 || rowIndex >= map.height) return false;
+  if (rowIndex < firstBodyRow(tableNode) || rowIndex >= map.height) {
+    return false;
+  }
+  if (map.height <= 1) return false;
   const tr = view.state.tr;
   removeRow(
     tr,
@@ -422,7 +574,7 @@ export function canMoveColumns(tableNode: PMNode): boolean {
   return ok;
 }
 
-/** Moves body row `fromIndex` (>= 1) to `toIndex` (>= 1) in one Undo step. */
+/** Moves body row `fromIndex` to `toIndex` (both below any header row) in one Undo step. */
 export function moveRow(
   view: EditorView,
   tablePos: number,
@@ -432,8 +584,9 @@ export function moveRow(
   const tableNode = tableAt(view.state.doc, tablePos);
   if (!tableNode || !canMoveRows(tableNode)) return false;
   const rowCount = tableNode.childCount;
-  if (fromIndex < 1 || fromIndex >= rowCount) return false;
-  const clampedTo = Math.max(1, Math.min(toIndex, rowCount - 1));
+  const first = firstBodyRow(tableNode);
+  if (fromIndex < first || fromIndex >= rowCount) return false;
+  const clampedTo = Math.max(first, Math.min(toIndex, rowCount - 1));
   if (fromIndex === clampedTo) return false;
 
   const rows: PMNode[] = [];
@@ -462,10 +615,36 @@ export function insertColumnAt(
   if (!tableNode) return false;
   const { colCount } = tableGridSize(tableNode);
   const at = Math.max(0, Math.min(index, colCount));
+  const headerRow = hasHeaderRow(tableNode);
+  const headerColumn = at === 0 && hasHeaderColumn(tableNode);
   const tr = insertColumnWith(view, tablePos, tableNode, at, (row) => ({
-    cell: emptyCell(view, row === 0, "left"),
+    cell: emptyCell(
+      view,
+      (headerRow && row === 0) || (headerColumn && row > 0),
+      "left",
+    ),
     span: 1,
   }));
+  if (headerColumn) {
+    // The header column stays the first column only: the old first column
+    // becomes body cells (its first-row cell follows the header row).
+    const map = TableMap.get(tableNode);
+    const { tableCell } = view.state.schema.nodes;
+    for (const offset of map.cellsInRect({
+      left: 0,
+      right: 1,
+      top: 1,
+      bottom: map.height,
+    })) {
+      const cell = tableNode.nodeAt(offset);
+      if (!cell || map.findCell(offset).top === 0) continue;
+      tr.setNodeMarkup(
+        tr.mapping.map(tablePos + 1 + offset),
+        tableCell,
+        cell.attrs,
+      );
+    }
+  }
   caretInCell(tr, tablePos, 0, at);
   view.dispatch(tr.scrollIntoView());
   view.focus();

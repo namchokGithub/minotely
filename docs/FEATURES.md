@@ -72,9 +72,11 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
 - Multi-block selection: marquee drag from the background or page gutter, `Shift+Click` / `Cmd/Ctrl+Click` on `⠿`,
   or `Esc` from a multi-block text selection — drag the whole group, format text across all selected blocks
   (floating bar or top toolbar), Turn into, duplicate, move to another note, or delete in one Undo step.
-- Tables (GFM): hover or focus a table for contextual column/row handles (drag to reorder columns or body rows;
-  click to insert, duplicate, align column `:---`/`:---:`/`---:`, or delete), quick `+` row/column bars, multi-cell
-  selection, and auto-fit content with horizontal scroll.
+- Tables: hover or focus a table for contextual column/row handles (drag to reorder columns or body rows;
+  click to insert, duplicate, align column `:---`/`:---:`/`---:`, color the row or column, or delete), quick `+`
+  row/column bars, multi-cell selection, and auto-fit content with horizontal scroll. The bar above the table:
+  alignment, Cell color for the selected cells (8 translucent colors), Table options (Header row, Header column on
+  or off) and Delete table. Colors and header column show in shared pages and Export HTML, not in Markdown.
 - Columns: 2–4 side by side; they stack on phones.
 - Code blocks: syntax highlighting, language menu, Highlight.js theme per block or per device, Copy and
   Delete buttons.
@@ -282,8 +284,9 @@ pages, Shared notes, Suggestion data, Images, Trash, app version.
 - Divider: type `---` or `/` Divider (it gets your default style, if set). Click a divider, or `⠿` → Divider
   style, for its toolbar: Style, symbol (Decorative) or Edit label (Labeled), Color, Size and spacing, alignment,
   Reset, and Presets (apply, save as preset, delete, use as default for new dividers, clear default).
-- Table: hover or focus a table for column/row drag handles, menus (insert, duplicate, GFM column alignment,
-  delete), quick `+` row/column bars, and multi-cell selection.
+- Table: hover or focus a table for column/row drag handles, menus (insert, duplicate, alignment, row or column
+  color, delete), quick `+` row/column bars, and multi-cell selection. Bar above the table: alignment, Cell color
+  (drag across cells to select them first), Table options → Header row / Header column, Delete table.
 
 ### Formatting
 

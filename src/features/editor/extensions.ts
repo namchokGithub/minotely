@@ -1,12 +1,7 @@
 import StarterKit from "@tiptap/starter-kit";
 import Highlight from "@tiptap/extension-highlight";
 import { Color, TextStyle } from "@tiptap/extension-text-style";
-import {
-  Table,
-  TableCell,
-  TableHeader,
-  TableRow,
-} from "@tiptap/extension-table";
+import { Table, TableRow } from "@tiptap/extension-table";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
 import { Placeholder } from "@tiptap/extensions";
 import UniqueID from "@tiptap/extension-unique-id";
@@ -25,6 +20,7 @@ import { PageLink } from "./page-link";
 import { MathBlock, MathInline } from "./math";
 import { NoteMention } from "./note-mention";
 import { ToggleBlockParts } from "./toggle-block";
+import { ColoredTableCell, ColoredTableHeader } from "./table-cell-color";
 import { NoteImage } from "./image";
 import { InlineImage } from "./inline-image";
 import { TextAlignment } from "./text-align";
@@ -185,8 +181,9 @@ export const editorExtensions = [
   TextFont,
   Table.configure({ resizable: false }),
   TableRow,
-  TableHeader,
-  TableCell,
+  // Cells with a background color key (stage 1 of Advanced Tables).
+  ColoredTableHeader,
+  ColoredTableCell,
   // Divider styles on horizontalRule (D94).
   DividerAttributes,
   Callout,

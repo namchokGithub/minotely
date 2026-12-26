@@ -1137,7 +1137,7 @@ within standard GFM pipe-table Markdown so Raw Markdown and Export Markdown neve
   alignment (`left` / `center` / `right`), and auto-fit content (`table-auto`, horizontal scroll inside
   `.tableWrapper`).
 - Excluded non-GFM features (column/row resize, merge/split cells, header column, toggling header row off, vertical
-  alignment, table caption) because standard GFM pipe tables cannot represent them without data loss.
+  alignment, table caption; reopened by D110 now that Markdown is lossy export only, D102) because standard GFM pipe tables cannot represent them without data loss.
 - Serialize & parse: column alignment is stored on `cell.attrs.align` (`@tiptap/extension-table` v3) so
   `:---` / `:---:` / `---:` round-trips cleanly in both Raw Markdown and Export Markdown. Text alignment from the
   top/floating toolbar also updates column alignment when the cursor is inside a table.
@@ -1505,3 +1505,22 @@ that opens and closes. Markdown: `:::details`.
   they were left on this device; on another device they start closed.
 - A closed toggle opens by itself when the selection moves inside (arrow keys, Find, a block link).
 - Export HTML writes `<details open>`, so the file shows everything, like folds.
+
+## D110 — Advanced tables: grid actions, cell color, header row and column (2026-12-27)
+
+With Markdown an export only (D102), tables may hold what GFM cannot. Delivered in stages, each tested before the
+next: (0) grid actions, (1) cell color and header row/column, (2) sort, (3) column resize, (4) merge and split.
+Table templates were dropped.
+
+- Grid actions: `table-actions.ts` works on the TableMap grid, not row and cell child indexes, so a merged cell
+  never shifts a column or row index. Inserting through a merged cell grows it; deleting shrinks it
+  (`removeRow` / `removeColumn` from prosemirror-tables). Row drag needs no cell spanning rows, column drag needs no
+  merged cells (`canMoveRows`, `canMoveColumns`); the handles still open their menus.
+- Cell color: cells store a color key (`background`: gray, red, orange, yellow, green, blue, purple, pink) and
+  render a translucent `background-color` inline, so the app, shared pages and Export HTML show it with no extra
+  CSS, in light and dark. Set it for a row or column from its menu, or for the selected cells (or the caret's
+  cell) from the table bar. Markdown leaves it out.
+- Header row and header column are table-wide switches in the table bar (Table options). The header row is
+  whatever the first row's cells are; with it off, the first row moves, deletes and gets rows inserted above like
+  any other. The header column is the first column below the first row; inserting a column at the far left moves
+  it to the new column. Markdown keeps a header line only when the first row has a header cell.
