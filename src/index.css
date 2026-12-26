@@ -1152,7 +1152,10 @@ body {
   .minotely-editor .mermaid-preview[data-status="error"] .mermaid-message {
     @apply font-mono text-destructive opacity-100;
   }
-  .minotely-editor pre.code-block[data-code-hidden] > code {
+  /* Hidden code: nothing to fold, so the fold chevron and "+N lines" go too. */
+  .minotely-editor pre.code-block[data-code-hidden] > code,
+  .minotely-editor pre.code-block[data-code-hidden] > .code-fold-more,
+  .minotely-editor pre.code-block[data-code-hidden] .code-fold {
     display: none;
   }
   .minotely-editor pre.code-block[data-code-hidden] > .mermaid-preview {
