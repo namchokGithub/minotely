@@ -1028,7 +1028,8 @@ body {
     @apply relative;
   }
   .minotely-editor .code-tools {
-    @apply absolute top-1.5 right-1.5 flex items-center gap-0.5 font-sans text-xs leading-none;
+    /* Above the code and a diagram's SVG, so nothing under it takes the click. */
+    @apply absolute top-1.5 right-1.5 z-10 flex items-center gap-0.5 font-sans text-xs leading-none;
   }
   .minotely-editor .code-tool {
     @apply flex h-6 min-w-6 cursor-pointer items-center justify-center gap-1 rounded-md px-1.5 opacity-0 transition-opacity duration-150 outline-none hover:bg-current/10 focus-visible:opacity-100 data-[state=open]:opacity-100;
@@ -1131,9 +1132,16 @@ body {
     content: none;
   }
 
-  /* Mermaid diagrams (D107): drawn under the code; the code can be hidden on this device. */
+  /* Mermaid diagrams (D107): drawn under the code on an eggshell card in Mermaid's light
+     theme; the code can be hidden on this device. The tools get a row of their own on
+     top, so the code or the diagram never sits under them. */
+  .minotely-editor pre.code-block[data-diagram] {
+    @apply pt-10;
+  }
   .minotely-editor .mermaid-preview {
-    @apply mt-3 flex justify-center overflow-x-auto rounded-md bg-background/60 p-3 font-sans text-sm whitespace-normal;
+    @apply mt-3 flex justify-center overflow-x-auto rounded-md p-3 font-sans text-sm whitespace-normal;
+    background-color: #fbf8f1;
+    color: #3f3a33;
   }
   .minotely-editor .mermaid-preview svg {
     @apply h-auto max-w-full;

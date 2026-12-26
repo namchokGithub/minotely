@@ -46,7 +46,7 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
   dividers, line breaks, toggle blocks, equations, Mermaid diagrams, `@` links to other pages.
 - Equations (KaTeX): inline or block, from `/` Equation, `/` Inline equation, or typing `$$x$$` / `$$$x$$$`;
   click or Enter to edit in a dialog with a live preview; the LaTeX is searchable.
-- Mermaid diagrams: a code block in Mermaid draws its diagram under the code as you type (light or dark); the
+- Mermaid diagrams: a code block in Mermaid draws its diagram under the code as you type, on an eggshell card; the
   code can be hidden on this device.
 - `@` links: type `@` to link another page; the link shows its live title and opens it (Ctrl/⌘+click: new tab).
   Deleted pages show faded with "Deleted"; closed Secret pages show "🔒 Secret page" and their titles are never

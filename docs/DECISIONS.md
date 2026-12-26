@@ -1471,7 +1471,8 @@ screen when opened, unsynced edits included; it does not update while open.
 ## D107 — Mermaid diagrams under code blocks (2026-12-27)
 
 A code block whose language is `mermaid` draws its diagram under the code (`mermaid-preview.tsx`), 400 ms after
-typing stops, in the app's light or dark theme. The diagram is not stored: the note keeps the code only, so
+typing stops, on an eggshell card (`#fbf8f1`) in Mermaid's light theme in both app themes. Code blocks in
+Mermaid keep a row at the top for their tools, which sit above the code and the diagram. The diagram is not stored: the note keeps the code only, so
 Markdown, copy, sync and history are unchanged.
 
 - `mermaid` (^13) loads only when a note shows a diagram (its own chunks). It runs with `securityLevel: "strict"`

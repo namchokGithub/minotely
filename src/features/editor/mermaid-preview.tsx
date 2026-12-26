@@ -1,10 +1,4 @@
-import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 /** Waits this long after the last keystroke before drawing again. */
 const RENDER_DELAY_MS = 400;
@@ -23,17 +17,6 @@ function loadMermaid(): Promise<Mermaid> {
   return mermaidPromise;
 }
 
-/** Follows the app's `.dark` class (use-apply-theme.ts). */
-function subscribeDark(listener: () => void) {
-  const observer = new MutationObserver(listener);
-  observer.observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ["class"],
-  });
-  return () => observer.disconnect();
-}
-const isDark = () => document.documentElement.classList.contains("dark");
-
 type State =
   | { status: "loading" }
   | { status: "ready"; svg: string }
@@ -44,7 +27,6 @@ type State =
  * `securityLevel: "strict"`: no scripts, no click handlers, labels sanitized.
  */
 export function MermaidPreview({ code }: { code: string }) {
-  const dark = useSyncExternalStore(subscribeDark, isDark);
   const [state, setState] = useState<State>({ status: "loading" });
   const baseId = `mermaid-${useId().replace(/[^\w-]/g, "")}`;
   const run = useRef(0);
@@ -66,7 +48,8 @@ export function MermaidPreview({ code }: { code: string }) {
           mermaid.initialize({
             startOnLoad: false,
             securityLevel: "strict",
-            theme: dark ? "dark" : "default",
+            // Light theme: the card is eggshell in light and dark mode.
+            theme: "default",
             fontFamily: "inherit",
           });
           const id = `${baseId}-${current}`;
@@ -89,7 +72,7 @@ export function MermaidPreview({ code }: { code: string }) {
         });
     }, RENDER_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [code, dark, baseId]);
+  }, [code, baseId]);
 
   return (
     <div
