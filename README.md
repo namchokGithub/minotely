@@ -21,8 +21,9 @@ Detailed features, settings and guide: `docs/FEATURES.md`. How to use each tool:
   sub-page count; Page details (created, last updated, size, character count); Hide preview per note or for all.
 - **Editor** — inline WYSIWYG (Tiptap) with live Markdown shortcuts, start-of-line formatting suggestions (`#`, `>`,
   `!>`, `[!`, `<!--`, ` ``` `); rich text only, Markdown is for paste, import, export and copy; headings, lists, checklists, quotes, callouts, GitHub
-  alerts, hidden comments, contextual GFM tables (row/column drag-and-drop, duplicate, column alignment, multi-cell
-  selection), styled dividers (nine styles including Decorative and Labeled, color, size, alignment, spacing; synced
+  alerts, hidden comments, contextual tables (row/column drag-and-drop, duplicate, column alignment, multi-cell
+  selection, cell colors, header row/column, sort by column, column resize, Fit to page width, merge and split
+  cells), styled dividers (nine styles including Decorative and Labeled, color, size, alignment, spacing; synced
   presets and a default style), strikethrough, inline code, keyboard keys, sub/superscript, text color, highlight, text
   font and alignment, links with site favicons and an edit bar (alias, URL, color, copy, open), hover tooltips; pasted
   Markdown becomes rich text; local **Page Statistics** status bar and detailed popover (multilingual word/character
