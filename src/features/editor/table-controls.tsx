@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import type { Node as PMNode } from "@tiptap/pm/model";
+import { TableMap } from "@tiptap/pm/tables";
+import type { EditorView } from "@tiptap/pm/view";
 import { useEditorState, type Editor } from "@tiptap/react";
 import {
   AlignCenter,
@@ -29,6 +32,8 @@ import { isMac, shortcut, shortcutKey } from "@/lib/shortcuts";
 import { cn } from "@/lib/utils";
 import { cssZoom } from "./page-zoom";
 import {
+  canMoveColumns,
+  canMoveRows,
   deleteColumnAt,
   deleteRowAt,
   deleteTableAt,
@@ -43,8 +48,50 @@ import {
   selectTableColumn,
   selectTableRow,
   setColumnAlign,
+  tableGridSize,
   type TableAlign,
 } from "./table-actions";
+
+type ColumnRect = { left: number; right: number; width: number };
+
+/**
+ * Screen position of each grid column of the table at `tablePos`: taken from
+ * a cell that covers only that column, or an even share of a merged cell when
+ * every row merges it.
+ */
+function columnRects(
+  view: EditorView,
+  tablePos: number,
+  tableNode: PMNode,
+): ColumnRect[] {
+  const map = TableMap.get(tableNode);
+  const rectOf = (offset: number) => {
+    const dom = view.nodeDOM(tablePos + 1 + offset);
+    return dom instanceof HTMLElement ? dom.getBoundingClientRect() : null;
+  };
+  const rects: ColumnRect[] = [];
+  for (let c = 0; c < map.width; c += 1) {
+    let rect: ColumnRect | null = null;
+    for (let r = 0; r < map.height && !rect; r += 1) {
+      const offset = map.map[r * map.width + c];
+      if (tableNode.nodeAt(offset)?.attrs.colspan !== 1) continue;
+      const box = rectOf(offset);
+      if (box) rect = { left: box.left, right: box.right, width: box.width };
+    }
+    if (!rect) {
+      const offset = map.map[c];
+      const box = rectOf(offset);
+      const span = (tableNode.nodeAt(offset)?.attrs.colspan as number) || 1;
+      if (box) {
+        const width = box.width / span;
+        const left = box.left + (c - map.colCount(offset)) * width;
+        rect = { left, right: left + width, width };
+      }
+    }
+    rects.push(rect ?? { left: 0, right: 0, width: 0 });
+  }
+  return rects;
+}
 
 type TableCursor = {
   tablePos: number;
@@ -243,8 +290,7 @@ export function TableControls({ editor, container }: TableControlsProps) {
             ? doc.nodeAt(prev.tablePos)
             : null;
         if (!node || node.type.name !== "table") return null;
-        const rowCount = node.childCount;
-        const colCount = node.firstChild?.childCount ?? 0;
+        const { rowCount, colCount } = tableGridSize(node);
         if (rowCount === 0 || colCount === 0) return null;
         return {
           tablePos: prev.tablePos,
@@ -270,8 +316,7 @@ export function TableControls({ editor, container }: TableControlsProps) {
       ? doc.nodeAt(cursor.tablePos)
       : null;
   if (!tableNode || tableNode.type.name !== "table") return null;
-  const rowCount = tableNode.childCount;
-  const colCount = tableNode.firstChild?.childCount ?? 0;
+  const { rowCount, colCount } = tableGridSize(tableNode);
   if (rowCount === 0 || colCount === 0) return null;
 
   const rowIndex = Math.min(cursor.rowIndex, rowCount - 1);
@@ -286,15 +331,16 @@ export function TableControls({ editor, container }: TableControlsProps) {
   if (!(tableEl instanceof HTMLTableElement)) return null;
 
   const rowEl = tableEl.rows[rowIndex];
-  const headerCellEl = tableEl.rows[0]?.cells[colIndex];
-  if (!rowEl || !headerCellEl) return null;
+  const colRect = columnRects(editor.view, cursor.tablePos, tableNode)[
+    colIndex
+  ];
+  if (!rowEl || !colRect || colRect.width === 0) return null;
 
   const box = container.getBoundingClientRect();
   const zoom = cssZoom(container);
   const wrapperRect = wrapperDom.getBoundingClientRect();
   const tableRect = tableEl.getBoundingClientRect();
   const rowRect = rowEl.getBoundingClientRect();
-  const colRect = headerCellEl.getBoundingClientRect();
 
   // Visible horizontal bounds of the table (clamped to .tableWrapper when scrolled).
   const visLeft =
@@ -324,20 +370,23 @@ export function TableControls({ editor, container }: TableControlsProps) {
     const startY = event.clientY;
     const tablePos = cursor.tablePos;
     const fromIndex = colIndex;
+    // Merged cells pin columns in place; the handle still opens the menu.
+    const canDragCol = canMoveColumns(tableNode);
     let dragging = false;
     let latestTo = fromIndex;
 
     const onMove = (e: PointerEvent) => {
+      if (!canDragCol) return;
       if (!dragging && Math.hypot(e.clientX - startX, e.clientY - startY) < 4) {
         return;
       }
       dragging = true;
-      const cells = Array.from(tableEl.rows[0]?.cells ?? []);
+      const cells = columnRects(editor.view, tablePos, tableNode);
       if (cells.length === 0) return;
       let targetIdx = cells.length;
-      let lineViewportX = cells[cells.length - 1].getBoundingClientRect().right;
+      let lineViewportX = cells[cells.length - 1].right;
       for (let i = 0; i < cells.length; i += 1) {
-        const r = cells[i].getBoundingClientRect();
+        const r = cells[i];
         if (e.clientX < r.left + r.width / 2) {
           targetIdx = i;
           lineViewportX = r.left;
@@ -408,7 +457,7 @@ export function TableControls({ editor, container }: TableControlsProps) {
     const startY = event.clientY;
     const tablePos = cursor.tablePos;
     const fromIndex = rowIndex;
-    const canDragRow = fromIndex >= 1 && rowCount > 2;
+    const canDragRow = fromIndex >= 1 && rowCount > 2 && canMoveRows(tableNode);
     let dragging = false;
     let latestTo = fromIndex;
 
@@ -578,7 +627,12 @@ export function TableControls({ editor, container }: TableControlsProps) {
           type="button"
           aria-label={`Column ${colIndex + 1} actions (drag to reorder)`}
           title="Drag to reorder column · Click for actions"
-          className="absolute z-20 flex h-4 w-7 -translate-x-1/2 -translate-y-1/2 cursor-grab items-center justify-center rounded-full border bg-background text-muted-foreground shadow-xs transition-colors duration-150 hover:border-primary/40 hover:bg-muted hover:text-foreground active:cursor-grabbing"
+          className={cn(
+            "absolute z-20 flex h-4 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border bg-background text-muted-foreground shadow-xs transition-colors duration-150 hover:border-primary/40 hover:bg-muted hover:text-foreground",
+            canMoveColumns(tableNode)
+              ? "cursor-grab active:cursor-grabbing"
+              : "cursor-pointer",
+          )}
           style={{ top: tableTop, left: colCenterX }}
           onPointerDown={startColPointer}
         >
@@ -688,7 +742,7 @@ export function TableControls({ editor, container }: TableControlsProps) {
           }
           className={cn(
             "absolute z-20 flex h-7 w-4 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border bg-background text-muted-foreground shadow-xs transition-colors duration-150 hover:border-primary/40 hover:bg-muted hover:text-foreground",
-            rowIndex >= 1 && rowCount > 2
+            rowIndex >= 1 && rowCount > 2 && canMoveRows(tableNode)
               ? "cursor-grab active:cursor-grabbing"
               : "cursor-pointer",
           )}

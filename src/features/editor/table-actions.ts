@@ -1,7 +1,18 @@
 import type { Node as PMNode } from "@tiptap/pm/model";
-import { TextSelection } from "@tiptap/pm/state";
-import { CellSelection } from "@tiptap/pm/tables";
+import { TextSelection, type Transaction } from "@tiptap/pm/state";
+import {
+  CellSelection,
+  TableMap,
+  removeColumn,
+  removeRow,
+} from "@tiptap/pm/tables";
 import type { EditorView } from "@tiptap/pm/view";
+
+/*
+ * Table actions work on the table's grid (TableMap), not on row and cell
+ * child indexes, so a merged cell (colspan / rowspan) never shifts a column
+ * or row index. A row index is a grid row; a column index is a grid column.
+ */
 
 export type TableAlign = "left" | "center" | "right";
 
@@ -14,9 +25,37 @@ export type ActiveTableInfo = {
   colIndex: number;
 };
 
+/** The table node at `tablePos`, or null. */
+function tableAt(doc: PMNode, tablePos: number): PMNode | null {
+  const node = doc.nodeAt(tablePos);
+  return node && node.type.name === "table" ? node : null;
+}
+
+/** Grid size of a table: rows and columns, counting merged cells by span. */
+export function tableGridSize(tableNode: PMNode): {
+  rowCount: number;
+  colCount: number;
+} {
+  const map = TableMap.get(tableNode);
+  return { rowCount: map.height, colCount: map.width };
+}
+
+/** Document position of the cell covering grid slot `(row, col)`. */
+export function gridCellPos(
+  tableNode: PMNode,
+  tablePos: number,
+  row: number,
+  col: number,
+): number | null {
+  const map = TableMap.get(tableNode);
+  if (row < 0 || row >= map.height || col < 0 || col >= map.width) return null;
+  return tablePos + 1 + map.map[row * map.width + col];
+}
+
 /**
- * Finds the table containing `pos` (or starting at `pos`) and the row/column
- * index of the cell at `pos`. Null when `pos` is not inside a table.
+ * Finds the table containing `pos` (or starting at `pos`) and the grid
+ * row/column of the cell at `pos` (its top-left slot when merged). Null when
+ * `pos` is not inside a table.
  */
 export function getTableInfoAtPos(
   doc: PMNode,
@@ -25,14 +64,11 @@ export function getTableInfoAtPos(
   if (pos < 0 || pos > doc.content.size) return null;
   const $pos = doc.resolve(pos);
   let tableDepth = -1;
-  let rowDepth = -1;
   let cellDepth = -1;
   for (let d = $pos.depth; d >= 1; d -= 1) {
     const name = $pos.node(d).type.name;
     if (cellDepth === -1 && (name === "tableCell" || name === "tableHeader")) {
       cellDepth = d;
-    } else if (rowDepth === -1 && name === "tableRow") {
-      rowDepth = d;
     } else if (name === "table") {
       tableDepth = d;
       break;
@@ -41,19 +77,23 @@ export function getTableInfoAtPos(
   if (tableDepth === -1) return null;
   const tablePos = $pos.before(tableDepth);
   const tableNode = $pos.node(tableDepth);
-  const rowCount = tableNode.childCount;
-  const colCount = tableNode.firstChild?.childCount ?? 0;
-  if (rowCount === 0 || colCount === 0) return null;
-  const rowIndex = rowDepth !== -1 ? $pos.index(tableDepth) : 0;
-  const colIndex =
-    cellDepth !== -1 && rowDepth !== -1 ? $pos.index(rowDepth) : 0;
+  const map = TableMap.get(tableNode);
+  if (map.height === 0 || map.width === 0) return null;
+  let rowIndex = 0;
+  let colIndex = 0;
+  // A cell directly inside this table's rows (not one in a nested table).
+  if (cellDepth === tableDepth + 2) {
+    const rect = map.findCell($pos.before(cellDepth) - (tablePos + 1));
+    rowIndex = rect.top;
+    colIndex = rect.left;
+  }
   return {
     tablePos,
     tableNode,
-    rowCount,
-    colCount,
-    rowIndex: Math.min(rowIndex, rowCount - 1),
-    colIndex: Math.min(colIndex, colCount - 1),
+    rowCount: map.height,
+    colCount: map.width,
+    rowIndex,
+    colIndex,
   };
 }
 
@@ -62,10 +102,11 @@ export function getColumnAlign(
   tableNode: PMNode,
   colIndex: number,
 ): TableAlign {
-  for (let r = 0; r < tableNode.childCount; r += 1) {
-    const row = tableNode.child(r);
-    if (colIndex >= row.childCount) continue;
-    const align = row.child(colIndex).attrs.align as string | null | undefined;
+  const map = TableMap.get(tableNode);
+  if (colIndex < 0 || colIndex >= map.width) return "left";
+  for (let r = 0; r < map.height; r += 1) {
+    const cell = tableNode.nodeAt(map.map[r * map.width + colIndex]);
+    const align = cell?.attrs.align as string | null | undefined;
     if (align === "left" || align === "center" || align === "right") {
       return align;
     }
@@ -73,31 +114,11 @@ export function getColumnAlign(
   return "left";
 }
 
-/** Returns the document position of the cell at `(rowIndex, colIndex)`. */
-function cellPosAt(
-  tableNode: PMNode,
-  tablePos: number,
-  rowIndex: number,
-  colIndex: number,
-): number | null {
-  if (rowIndex < 0 || rowIndex >= tableNode.childCount) return null;
-  let rowPos = tablePos + 1;
-  for (let r = 0; r < rowIndex; r += 1) {
-    rowPos += tableNode.child(r).nodeSize;
-  }
-  const row = tableNode.child(rowIndex);
-  if (colIndex < 0 || colIndex >= row.childCount) return null;
-  let cellPos = rowPos + 1;
-  for (let c = 0; c < colIndex; c += 1) {
-    cellPos += row.child(c).nodeSize;
-  }
-  return cellPos;
-}
-
 /**
- * Sets GFM column alignment on every cell in `colIndex` in one transaction.
- * Stored on `cell.attrs.align` so `@tiptap/extension-table` serializes and
- * parses `:---` / `:---:` / `---:` natively in Raw & Export Markdown.
+ * Sets column alignment on every cell in `colIndex` in one transaction.
+ * Stored on `cell.attrs.align` so `@tiptap/extension-table` writes
+ * `:---` / `:---:` / `---:` in Export Markdown. A merged cell that starts in
+ * an earlier column keeps its own alignment.
  */
 export function setColumnAlign(
   view: EditorView,
@@ -105,81 +126,98 @@ export function setColumnAlign(
   colIndex: number,
   align: TableAlign,
 ): boolean {
-  const tableNode = view.state.doc.nodeAt(tablePos);
-  if (!tableNode || tableNode.type.name !== "table") return false;
+  const tableNode = tableAt(view.state.doc, tablePos);
+  if (!tableNode) return false;
+  const map = TableMap.get(tableNode);
+  if (colIndex < 0 || colIndex >= map.width) return false;
   const value = align === "left" ? null : align;
   const tr = view.state.tr;
-
-  let rowPos = tablePos + 1;
-  for (let r = 0; r < tableNode.childCount; r += 1) {
-    const row = tableNode.child(r);
-    let cellPos = rowPos + 1;
-    for (let c = 0; c < row.childCount; c += 1) {
-      const cell = row.child(c);
-      if (c === colIndex) {
-        if ((cell.attrs.align ?? null) !== value) {
-          tr.setNodeMarkup(cellPos, undefined, { ...cell.attrs, align: value });
-        }
-        // Clear any inner paragraph/heading textAlign so column align wins cleanly.
-        cell.descendants((child, offset) => {
-          if (
-            (child.type.name === "paragraph" ||
-              child.type.name === "heading") &&
-            child.attrs.textAlign
-          ) {
-            tr.setNodeMarkup(cellPos + 1 + offset, undefined, {
-              ...child.attrs,
-              textAlign: null,
-            });
-          }
+  const cells = map.cellsInRect({
+    left: colIndex,
+    right: colIndex + 1,
+    top: 0,
+    bottom: map.height,
+  });
+  for (const offset of cells) {
+    const cell = tableNode.nodeAt(offset);
+    if (!cell) continue;
+    const cellPos = tablePos + 1 + offset;
+    if ((cell.attrs.align ?? null) !== value) {
+      tr.setNodeMarkup(cellPos, undefined, { ...cell.attrs, align: value });
+    }
+    // Clear any inner paragraph/heading textAlign so column align wins cleanly.
+    cell.descendants((child, childOffset) => {
+      if (
+        (child.type.name === "paragraph" || child.type.name === "heading") &&
+        child.attrs.textAlign
+      ) {
+        tr.setNodeMarkup(cellPos + 1 + childOffset, undefined, {
+          ...child.attrs,
+          textAlign: null,
         });
       }
-      cellPos += cell.nodeSize;
-    }
-    rowPos += row.nodeSize;
+    });
   }
 
   if (tr.steps.length > 0) view.dispatch(tr);
   return true;
 }
 
-/** Selects all cells in `rowIndex` using ProseMirror's `CellSelection`. */
+/** Selects all cells in grid row `rowIndex` using ProseMirror's `CellSelection`. */
 export function selectTableRow(
   view: EditorView,
   tablePos: number,
   rowIndex: number,
 ): boolean {
-  const tableNode = view.state.doc.nodeAt(tablePos);
-  if (!tableNode || tableNode.type.name !== "table") return false;
-  const row = tableNode.child(rowIndex);
-  if (!row || row.childCount === 0) return false;
-  const firstPos = cellPosAt(tableNode, tablePos, rowIndex, 0);
-  const lastPos = cellPosAt(tableNode, tablePos, rowIndex, row.childCount - 1);
-  if (firstPos === null || lastPos === null) return false;
-  const selection = CellSelection.create(view.state.doc, firstPos, lastPos);
+  const tableNode = tableAt(view.state.doc, tablePos);
+  if (!tableNode) return false;
+  const { colCount } = tableGridSize(tableNode);
+  const first = gridCellPos(tableNode, tablePos, rowIndex, 0);
+  const last = gridCellPos(tableNode, tablePos, rowIndex, colCount - 1);
+  if (first === null || last === null) return false;
+  const { doc } = view.state;
+  const selection = CellSelection.rowSelection(
+    doc.resolve(first),
+    doc.resolve(last),
+  );
   view.dispatch(view.state.tr.setSelection(selection));
   return true;
 }
 
-/** Selects all cells in `colIndex` using ProseMirror's `CellSelection`. */
+/** Selects all cells in grid column `colIndex` using ProseMirror's `CellSelection`. */
 export function selectTableColumn(
   view: EditorView,
   tablePos: number,
   colIndex: number,
 ): boolean {
-  const tableNode = view.state.doc.nodeAt(tablePos);
-  if (!tableNode || tableNode.type.name !== "table") return false;
-  const firstPos = cellPosAt(tableNode, tablePos, 0, colIndex);
-  const lastPos = cellPosAt(
-    tableNode,
-    tablePos,
-    tableNode.childCount - 1,
-    colIndex,
+  const tableNode = tableAt(view.state.doc, tablePos);
+  if (!tableNode) return false;
+  const { rowCount } = tableGridSize(tableNode);
+  const first = gridCellPos(tableNode, tablePos, 0, colIndex);
+  const last = gridCellPos(tableNode, tablePos, rowCount - 1, colIndex);
+  if (first === null || last === null) return false;
+  const { doc } = view.state;
+  const selection = CellSelection.colSelection(
+    doc.resolve(first),
+    doc.resolve(last),
   );
-  if (firstPos === null || lastPos === null) return false;
-  const selection = CellSelection.create(view.state.doc, firstPos, lastPos);
   view.dispatch(view.state.tr.setSelection(selection));
   return true;
+}
+
+/** Puts the caret in the cell at grid `(row, col)` of the table at `tablePos` in `tr`. */
+function caretInCell(
+  tr: Transaction,
+  tablePos: number,
+  row: number,
+  col: number,
+) {
+  const table = tableAt(tr.doc, tablePos);
+  if (!table) return;
+  const pos = gridCellPos(table, tablePos, row, col);
+  if (pos !== null) {
+    tr.setSelection(TextSelection.near(tr.doc.resolve(pos + 1)));
+  }
 }
 
 /** Builds a new empty cell matching the column's alignment. */
@@ -194,93 +232,194 @@ function emptyCell(
   return type.create(attrs, schema.nodes.paragraph.create());
 }
 
-/** Inserts an empty body row at `index` (clamped >= 1 to keep GFM header row 0). */
+/**
+ * Inserts a row at grid row `at`. A merged cell that crosses the new row
+ * grows by one row; every other column gets the cell `make(col)` returns
+ * (with the number of columns it covers).
+ */
+function insertRowWith(
+  view: EditorView,
+  tablePos: number,
+  tableNode: PMNode,
+  at: number,
+  make: (col: number) => { cell: PMNode; span: number },
+): Transaction {
+  const map = TableMap.get(tableNode);
+  const tableStart = tablePos + 1;
+  const tr = view.state.tr;
+  const cells: PMNode[] = [];
+  for (let col = 0; col < map.width; col += 1) {
+    const index = at * map.width + col;
+    if (
+      at > 0 &&
+      at < map.height &&
+      map.map[index] === map.map[index - map.width]
+    ) {
+      const offset = map.map[index];
+      const attrs = tableNode.nodeAt(offset)!.attrs;
+      tr.setNodeMarkup(tableStart + offset, null, {
+        ...attrs,
+        rowspan: attrs.rowspan + 1,
+      });
+      col += attrs.colspan - 1;
+    } else {
+      const { cell, span } = make(col);
+      cells.push(cell);
+      col += span - 1;
+    }
+  }
+  let rowPos = tableStart;
+  for (let r = 0; r < at; r += 1) rowPos += tableNode.child(r).nodeSize;
+  tr.insert(rowPos, view.state.schema.nodes.tableRow.create(null, cells));
+  return tr;
+}
+
+/**
+ * Inserts a column at grid column `at`. A merged cell that crosses the new
+ * column grows by one column; every other row gets the cell `make(row)`
+ * returns (with the number of rows it covers).
+ */
+function insertColumnWith(
+  view: EditorView,
+  tablePos: number,
+  tableNode: PMNode,
+  at: number,
+  make: (row: number) => { cell: PMNode; span: number },
+): Transaction {
+  const map = TableMap.get(tableNode);
+  const tableStart = tablePos + 1;
+  const tr = view.state.tr;
+  for (let row = 0; row < map.height; row += 1) {
+    const index = row * map.width + at;
+    if (at > 0 && at < map.width && map.map[index] === map.map[index - 1]) {
+      const offset = map.map[index];
+      const attrs = tableNode.nodeAt(offset)!.attrs;
+      const colwidth = Array.isArray(attrs.colwidth)
+        ? [...(attrs.colwidth as number[])]
+        : null;
+      colwidth?.splice(at - map.colCount(offset), 0, 0);
+      tr.setNodeMarkup(tr.mapping.map(tableStart + offset), null, {
+        ...attrs,
+        colspan: attrs.colspan + 1,
+        colwidth,
+      });
+      row += attrs.rowspan - 1;
+    } else {
+      const { cell, span } = make(row);
+      const pos = map.positionAt(row, at, tableNode);
+      tr.insert(tr.mapping.map(tableStart + pos), cell);
+      row += span - 1;
+    }
+  }
+  return tr;
+}
+
+/** Inserts an empty body row at grid row `index` (clamped >= 1 to keep header row 0). */
 export function insertRowAt(
   view: EditorView,
   tablePos: number,
   index: number,
 ): boolean {
-  const tableNode = view.state.doc.nodeAt(tablePos);
-  if (!tableNode || tableNode.type.name !== "table") return false;
-  const colCount = tableNode.firstChild?.childCount ?? 0;
+  const tableNode = tableAt(view.state.doc, tablePos);
+  if (!tableNode) return false;
+  const { rowCount, colCount } = tableGridSize(tableNode);
   if (colCount === 0) return false;
-  const targetIndex = Math.max(1, Math.min(index, tableNode.childCount));
-
-  const cells: PMNode[] = [];
-  for (let c = 0; c < colCount; c += 1) {
-    cells.push(emptyCell(view, false, getColumnAlign(tableNode, c)));
-  }
-  const newRow = view.state.schema.nodes.tableRow.create(null, cells);
-
-  let insertPos = tablePos + 1;
-  for (let r = 0; r < targetIndex; r += 1) {
-    insertPos += tableNode.child(r).nodeSize;
-  }
-
-  const tr = view.state.tr.insert(insertPos, newRow);
-  tr.setSelection(TextSelection.near(tr.doc.resolve(insertPos + 2)));
+  const at = Math.max(1, Math.min(index, rowCount));
+  const tr = insertRowWith(view, tablePos, tableNode, at, (col) => ({
+    cell: emptyCell(view, false, getColumnAlign(tableNode, col)),
+    span: 1,
+  }));
+  caretInCell(tr, tablePos, at, 0);
   view.dispatch(tr.scrollIntoView());
   view.focus();
   return true;
 }
 
 /**
- * Duplicates `rowIndex` right below it. Duplicating the header row converts
- * its cells to `tableCell` so the table keeps a single GFM header row.
+ * Duplicates grid row `rowIndex` right below it. Duplicating the header row
+ * turns its cells into `tableCell` so the table keeps a single header row. A
+ * merged cell that reaches below the row grows instead of being copied.
  */
 export function duplicateRowAt(
   view: EditorView,
   tablePos: number,
   rowIndex: number,
 ): boolean {
-  const tableNode = view.state.doc.nodeAt(tablePos);
-  if (!tableNode || tableNode.type.name !== "table") return false;
-  if (rowIndex < 0 || rowIndex >= tableNode.childCount) return false;
-  const sourceRow = tableNode.child(rowIndex);
-  const { tableCell, tableRow } = view.state.schema.nodes;
-
-  let copyRow = sourceRow;
-  if (rowIndex === 0) {
-    const bodyCells: PMNode[] = [];
-    sourceRow.forEach((cell) => {
-      bodyCells.push(tableCell.create(cell.attrs, cell.content));
-    });
-    copyRow = tableRow.create(sourceRow.attrs, bodyCells);
-  }
-
-  let insertPos = tablePos + 1;
-  for (let r = 0; r <= rowIndex; r += 1) {
-    insertPos += tableNode.child(r).nodeSize;
-  }
-
-  const tr = view.state.tr.insert(insertPos, copyRow);
-  tr.setSelection(TextSelection.near(tr.doc.resolve(insertPos + 2)));
+  const tableNode = tableAt(view.state.doc, tablePos);
+  if (!tableNode) return false;
+  const map = TableMap.get(tableNode);
+  if (rowIndex < 0 || rowIndex >= map.height) return false;
+  const { tableCell } = view.state.schema.nodes;
+  const tr = insertRowWith(view, tablePos, tableNode, rowIndex + 1, (col) => {
+    const source = tableNode.nodeAt(map.map[rowIndex * map.width + col])!;
+    const type = rowIndex === 0 ? tableCell : source.type;
+    const attrs = { ...source.attrs, rowspan: 1 };
+    return {
+      cell: type.create(attrs, source.content),
+      span: source.attrs.colspan as number,
+    };
+  });
+  caretInCell(tr, tablePos, rowIndex + 1, 0);
   view.dispatch(tr.scrollIntoView());
   view.focus();
   return true;
 }
 
-/** Deletes body row `rowIndex` (>= 1). Header row 0 stays to keep valid GFM. */
+/** Deletes body grid row `rowIndex` (>= 1). Header row 0 stays. */
 export function deleteRowAt(
   view: EditorView,
   tablePos: number,
   rowIndex: number,
 ): boolean {
-  const tableNode = view.state.doc.nodeAt(tablePos);
-  if (!tableNode || tableNode.type.name !== "table") return false;
-  if (rowIndex <= 0 || rowIndex >= tableNode.childCount) return false;
-
-  let rowPos = tablePos + 1;
-  for (let r = 0; r < rowIndex; r += 1) {
-    rowPos += tableNode.child(r).nodeSize;
-  }
-  const rowSize = tableNode.child(rowIndex).nodeSize;
-  const tr = view.state.tr.delete(rowPos, rowPos + rowSize);
-  const nextPos = Math.min(rowPos, tr.doc.content.size - 1);
-  tr.setSelection(TextSelection.near(tr.doc.resolve(Math.max(1, nextPos))));
+  const tableNode = tableAt(view.state.doc, tablePos);
+  if (!tableNode) return false;
+  const map = TableMap.get(tableNode);
+  if (rowIndex <= 0 || rowIndex >= map.height) return false;
+  const tr = view.state.tr;
+  removeRow(
+    tr,
+    {
+      map,
+      table: tableNode,
+      tableStart: tablePos + 1,
+      left: 0,
+      right: map.width,
+      top: rowIndex,
+      bottom: rowIndex + 1,
+    },
+    rowIndex,
+  );
+  caretInCell(tr, tablePos, Math.min(rowIndex, map.height - 2), 0);
   view.dispatch(tr);
   view.focus();
   return true;
+}
+
+/** True when no merged cell spans more than one row, so whole rows can move. */
+export function canMoveRows(tableNode: PMNode): boolean {
+  let ok = true;
+  tableNode.forEach((row) =>
+    row.forEach((cell) => {
+      if ((cell.attrs.rowspan as number) > 1) ok = false;
+    }),
+  );
+  return ok;
+}
+
+/** True when the table has no merged cells, so columns can move. */
+export function canMoveColumns(tableNode: PMNode): boolean {
+  let ok = true;
+  tableNode.forEach((row) =>
+    row.forEach((cell) => {
+      if (
+        (cell.attrs.rowspan as number) > 1 ||
+        (cell.attrs.colspan as number) > 1
+      ) {
+        ok = false;
+      }
+    }),
+  );
+  return ok;
 }
 
 /** Moves body row `fromIndex` (>= 1) to `toIndex` (>= 1) in one Undo step. */
@@ -290,8 +429,8 @@ export function moveRow(
   fromIndex: number,
   toIndex: number,
 ): boolean {
-  const tableNode = view.state.doc.nodeAt(tablePos);
-  if (!tableNode || tableNode.type.name !== "table") return false;
+  const tableNode = tableAt(view.state.doc, tablePos);
+  if (!tableNode || !canMoveRows(tableNode)) return false;
   const rowCount = tableNode.childCount;
   if (fromIndex < 1 || fromIndex >= rowCount) return false;
   const clampedTo = Math.max(1, Math.min(toIndex, rowCount - 1));
@@ -308,118 +447,100 @@ export function moveRow(
     tablePos + tableNode.nodeSize,
     nextTable,
   );
-  const movedCellPos = cellPosAt(nextTable, tablePos, clampedTo, 0);
-  if (movedCellPos !== null) {
-    tr.setSelection(TextSelection.near(tr.doc.resolve(movedCellPos + 1)));
-  }
+  caretInCell(tr, tablePos, clampedTo, 0);
   view.dispatch(tr.scrollIntoView());
   return true;
 }
 
-/** Inserts an empty column at `index` (`0..colCount`) across all rows. */
+/** Inserts an empty column at grid column `index` (`0..colCount`) across all rows. */
 export function insertColumnAt(
   view: EditorView,
   tablePos: number,
   index: number,
 ): boolean {
-  const tableNode = view.state.doc.nodeAt(tablePos);
-  if (!tableNode || tableNode.type.name !== "table") return false;
-  const colCount = tableNode.firstChild?.childCount ?? 0;
-  const targetIndex = Math.max(0, Math.min(index, colCount));
-
-  const rows: PMNode[] = [];
-  for (let r = 0; r < tableNode.childCount; r += 1) {
-    const row = tableNode.child(r);
-    const cells: PMNode[] = [];
-    row.forEach((cell) => cells.push(cell));
-    cells.splice(targetIndex, 0, emptyCell(view, r === 0, "left"));
-    rows.push(row.type.create(row.attrs, cells));
-  }
-
-  const nextTable = tableNode.type.create(tableNode.attrs, rows);
-  const tr = view.state.tr.replaceWith(
-    tablePos,
-    tablePos + tableNode.nodeSize,
-    nextTable,
-  );
-  const focusPos = cellPosAt(nextTable, tablePos, 0, targetIndex);
-  if (focusPos !== null) {
-    tr.setSelection(TextSelection.near(tr.doc.resolve(focusPos + 1)));
-  }
+  const tableNode = tableAt(view.state.doc, tablePos);
+  if (!tableNode) return false;
+  const { colCount } = tableGridSize(tableNode);
+  const at = Math.max(0, Math.min(index, colCount));
+  const tr = insertColumnWith(view, tablePos, tableNode, at, (row) => ({
+    cell: emptyCell(view, row === 0, "left"),
+    span: 1,
+  }));
+  caretInCell(tr, tablePos, 0, at);
   view.dispatch(tr.scrollIntoView());
   view.focus();
   return true;
 }
 
-/** Duplicates column `colIndex` right after it, preserving alignment and content. */
+/**
+ * Duplicates grid column `colIndex` right after it, keeping alignment and
+ * content. A merged cell that reaches right of the column grows instead of
+ * being copied.
+ */
 export function duplicateColumnAt(
   view: EditorView,
   tablePos: number,
   colIndex: number,
 ): boolean {
-  const tableNode = view.state.doc.nodeAt(tablePos);
-  if (!tableNode || tableNode.type.name !== "table") return false;
-  const colCount = tableNode.firstChild?.childCount ?? 0;
-  if (colIndex < 0 || colIndex >= colCount) return false;
-
-  const rows: PMNode[] = [];
-  for (let r = 0; r < tableNode.childCount; r += 1) {
-    const row = tableNode.child(r);
-    const cells: PMNode[] = [];
-    row.forEach((cell) => cells.push(cell));
-    const source = cells[colIndex];
-    if (source) cells.splice(colIndex + 1, 0, source);
-    rows.push(row.type.create(row.attrs, cells));
-  }
-
-  const nextTable = tableNode.type.create(tableNode.attrs, rows);
-  const tr = view.state.tr.replaceWith(
+  const tableNode = tableAt(view.state.doc, tablePos);
+  if (!tableNode) return false;
+  const map = TableMap.get(tableNode);
+  if (colIndex < 0 || colIndex >= map.width) return false;
+  const tr = insertColumnWith(
+    view,
     tablePos,
-    tablePos + tableNode.nodeSize,
-    nextTable,
+    tableNode,
+    colIndex + 1,
+    (row) => {
+      const source = tableNode.nodeAt(map.map[row * map.width + colIndex])!;
+      const colwidth = Array.isArray(source.attrs.colwidth)
+        ? [
+            (source.attrs.colwidth as number[])[
+              colIndex - map.colCount(map.map[row * map.width + colIndex])
+            ] ?? 0,
+          ]
+        : null;
+      return {
+        cell: source.type.create(
+          { ...source.attrs, colspan: 1, colwidth },
+          source.content,
+        ),
+        span: source.attrs.rowspan as number,
+      };
+    },
   );
-  const focusPos = cellPosAt(nextTable, tablePos, 0, colIndex + 1);
-  if (focusPos !== null) {
-    tr.setSelection(TextSelection.near(tr.doc.resolve(focusPos + 1)));
-  }
+  caretInCell(tr, tablePos, 0, colIndex + 1);
   view.dispatch(tr.scrollIntoView());
   view.focus();
   return true;
 }
 
-/** Deletes column `colIndex` (or the whole table if it is the last column). */
+/** Deletes grid column `colIndex` (or the whole table if it is the last column). */
 export function deleteColumnAt(
   view: EditorView,
   tablePos: number,
   colIndex: number,
 ): boolean {
-  const tableNode = view.state.doc.nodeAt(tablePos);
-  if (!tableNode || tableNode.type.name !== "table") return false;
-  const colCount = tableNode.firstChild?.childCount ?? 0;
-  if (colIndex < 0 || colIndex >= colCount) return false;
-  if (colCount <= 1) return deleteTableAt(view, tablePos);
-
-  const rows: PMNode[] = [];
-  for (let r = 0; r < tableNode.childCount; r += 1) {
-    const row = tableNode.child(r);
-    const cells: PMNode[] = [];
-    row.forEach((cell, _offset, idx) => {
-      if (idx !== colIndex) cells.push(cell);
-    });
-    rows.push(row.type.create(row.attrs, cells));
-  }
-
-  const nextTable = tableNode.type.create(tableNode.attrs, rows);
-  const tr = view.state.tr.replaceWith(
-    tablePos,
-    tablePos + tableNode.nodeSize,
-    nextTable,
+  const tableNode = tableAt(view.state.doc, tablePos);
+  if (!tableNode) return false;
+  const map = TableMap.get(tableNode);
+  if (colIndex < 0 || colIndex >= map.width) return false;
+  if (map.width <= 1) return deleteTableAt(view, tablePos);
+  const tr = view.state.tr;
+  removeColumn(
+    tr,
+    {
+      map,
+      table: tableNode,
+      tableStart: tablePos + 1,
+      left: colIndex,
+      right: colIndex + 1,
+      top: 0,
+      bottom: map.height,
+    },
+    colIndex,
   );
-  const focusCol = Math.min(colIndex, colCount - 2);
-  const focusPos = cellPosAt(nextTable, tablePos, 0, focusCol);
-  if (focusPos !== null) {
-    tr.setSelection(TextSelection.near(tr.doc.resolve(focusPos + 1)));
-  }
+  caretInCell(tr, tablePos, 0, Math.min(colIndex, map.width - 2));
   view.dispatch(tr);
   view.focus();
   return true;
@@ -432,8 +553,8 @@ export function moveColumn(
   fromIndex: number,
   toIndex: number,
 ): boolean {
-  const tableNode = view.state.doc.nodeAt(tablePos);
-  if (!tableNode || tableNode.type.name !== "table") return false;
+  const tableNode = tableAt(view.state.doc, tablePos);
+  if (!tableNode || !canMoveColumns(tableNode)) return false;
   const colCount = tableNode.firstChild?.childCount ?? 0;
   if (fromIndex < 0 || fromIndex >= colCount) return false;
   const clampedTo = Math.max(0, Math.min(toIndex, colCount - 1));
@@ -455,18 +576,15 @@ export function moveColumn(
     tablePos + tableNode.nodeSize,
     nextTable,
   );
-  const focusPos = cellPosAt(nextTable, tablePos, 0, clampedTo);
-  if (focusPos !== null) {
-    tr.setSelection(TextSelection.near(tr.doc.resolve(focusPos + 1)));
-  }
+  caretInCell(tr, tablePos, 0, clampedTo);
   view.dispatch(tr.scrollIntoView());
   return true;
 }
 
 /** Deletes the entire table at `tablePos`. */
 export function deleteTableAt(view: EditorView, tablePos: number): boolean {
-  const tableNode = view.state.doc.nodeAt(tablePos);
-  if (!tableNode || tableNode.type.name !== "table") return false;
+  const tableNode = tableAt(view.state.doc, tablePos);
+  if (!tableNode) return false;
   const tr = view.state.tr.delete(tablePos, tablePos + tableNode.nodeSize);
   const target = Math.min(tablePos, tr.doc.content.size);
   tr.setSelection(TextSelection.near(tr.doc.resolve(target)));
