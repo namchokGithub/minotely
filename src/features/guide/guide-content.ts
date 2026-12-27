@@ -207,6 +207,11 @@ export const GUIDE: GuideSection[] = [
           "/ Toggle wraps the line in a toggle: a summary line and content that opens with ▸. Open or closed is kept on this device only, so it never saves or syncs. It opens by itself when the cursor or Find goes inside.",
       },
       {
+        title: "Toggle heading",
+        detail:
+          "/ Toggle heading 1, 2 or 3 turns the line into a heading that opens and closes, with its content inside. In a toggle's summary, type # , ## or ### at the start to make it a heading; Backspace at the start makes it a plain toggle again. Toggle headings show in the Outline.",
+      },
+      {
         title: "Divider presets and default",
         detail:
           "Divider toolbar → Presets: save up to 12 styles, apply or delete them, and Use as default for new dividers (--- and / Divider). Synced; old dividers do not change.",

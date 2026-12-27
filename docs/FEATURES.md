@@ -291,6 +291,8 @@ saved or copied).
   columns, divider, toggle, equation, inline equation, Mermaid diagram, sub-page.
 - Equation: click it, or select it and press Enter, to edit or remove it.
 - Toggle: `/` Toggle wraps the line; ▸ opens and closes it (this device only).
+- Toggle heading: `/` Toggle heading 1–3 turns the line into an H1–H3 that opens and closes; or type `# `, `## `,
+  `### ` at the start of a toggle's summary. Backspace at its start makes it a plain toggle. Listed in the Outline.
 - `+` beside a block _(desktop)_: adds a block below (Alt/⌥ + click: above) and opens the `/` menu.
 - `⠿` beside a block _(desktop)_: drag to move; click for the block menu; `Shift+Click` selects a range,
   `Mod+Click` toggles individual blocks. Dragging from the background or page gutter draws a marquee box to select

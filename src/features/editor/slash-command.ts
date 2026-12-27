@@ -2,6 +2,9 @@ import { Extension, type Editor, type Range } from "@tiptap/react";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import Suggestion from "@tiptap/suggestion";
 import {
+  Heading1,
+  Heading2,
+  Heading3,
   SquareChevronRight,
   Code2,
   Radical,
@@ -17,6 +20,7 @@ import {
 } from "./block-types";
 import { CODE_LANGUAGES } from "./code-languages";
 import { insertMath } from "./math";
+import { insertToggleHeading } from "./toggle-block";
 
 /** One entry of the `/` or Markdown trigger menu: a block type, or an action such as Sub-page (D48, D49). */
 export type SlashItem = {
@@ -49,6 +53,15 @@ const STATIC_ITEMS: SlashItem[] = [
     run: (editor, range) =>
       editor.chain().focus().deleteRange(range).setDetails().run(),
   },
+  ...([1, 2, 3] as const).map((level) => ({
+    id: `toggle-heading-${level}`,
+    label: `Toggle heading ${level}`,
+    keywords: ["toggle", "heading", `h${level}`, "collapse", "fold", "section"],
+    icon: [Heading1, Heading2, Heading3][level - 1],
+    // The line becomes a heading that opens and closes (D119).
+    run: (editor: Editor, range: Range) =>
+      insertToggleHeading(editor, range, level),
+  })),
   {
     id: "math-block",
     label: "Equation",

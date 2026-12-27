@@ -1681,3 +1681,19 @@ the page stats bar (`view-mode-switch.tsx`).
 - Disabled for Secret pages (their decrypted text would be stored plain, as D72 forbids) and when the book is
   full. The copy is made from the synced note: edits of an open page from the last moment before Auto Save are
   not in it.
+
+## D119 — Toggle headings (2026-12-27)
+
+- A toggle heading is a toggle block (D109) with a `heading` attribute (1–3, default none) on the `details` node,
+  rendered `data-heading`; CSS draws its summary line like H1–H3. Open or closed stays a view state on this device
+  (D109). No new node: content, Firestore and backups only gain the attribute inside the note JSON.
+- `/` Toggle heading 1–3 (`insertToggleHeading`): in a toggle's summary it sets the level; on a text line the line
+  becomes the summary and an empty line goes inside; a line with more than text (mention, equation) or where a
+  toggle cannot go is wrapped as `/` Toggle does, then given the level.
+- `# `, `## `, `### ` at the start of a summary set the level; Backspace at the start of a toggle heading first
+  removes the level, then (as before) unwraps the toggle.
+- Document Outline (D101) lists toggle headings at their summary line, with the same hierarchy as headings;
+  headings inside a toggle are listed too, and going to one opens the toggle.
+- Markdown writes `:::details {heading="2"}` and reads it back (the level comes back as text "2", which every
+  reader treats the same). Export HTML and shared pages style it from `data-heading`. A tab on an older build
+  drops the attribute when it saves the note (the text stays).

@@ -362,6 +362,30 @@ details > summary {
   cursor: pointer;
   font-weight: 500;
 }
+/* Toggle headings (D119). */
+details[data-heading] > summary {
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.015em;
+}
+details[data-heading="1"] {
+  margin-top: 2rem;
+}
+details[data-heading="1"] > summary {
+  font-size: 1.5rem;
+}
+details[data-heading="2"] {
+  margin-top: 1.5rem;
+}
+details[data-heading="2"] > summary {
+  font-size: 1.25rem;
+}
+details[data-heading="3"] {
+  margin-top: 1.25rem;
+}
+details[data-heading="3"] > summary {
+  font-size: 1.125rem;
+}
 details > [data-type="detailsContent"] {
   padding-left: 1.25rem;
 }

@@ -157,6 +157,25 @@ export function DocumentOutline({
       const found: OutlineHeading[] = [];
       let index = 0;
       e.state.doc.descendants((node, pos) => {
+        // A toggle heading (D119) is listed at its summary line; its content is walked too.
+        const toggleLevel =
+          node.type.name === "details" ? Number(node.attrs.heading) || 0 : 0;
+        if (toggleLevel && node.firstChild) {
+          const text = node.firstChild.textContent.trim();
+          if (text) {
+            found.push({
+              key:
+                typeof node.attrs.id === "string" && node.attrs.id
+                  ? node.attrs.id
+                  : `h-${index}`,
+              level: toggleLevel,
+              text,
+              pos: pos + 1,
+            });
+            index += 1;
+          }
+          return true;
+        }
         if (node.type.name !== "heading") return true;
         const text = node.textContent.trim();
         if (text) {

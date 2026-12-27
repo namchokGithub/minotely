@@ -1138,6 +1138,44 @@ body {
   .minotely-editor .toggle-block-body > summary {
     @apply block font-medium;
   }
+  /* Toggle headings (D119): the summary line looks like H1–H3. */
+  .minotely-editor [data-type="details"][data-heading="1"] {
+    @apply mt-8;
+  }
+  .minotely-editor [data-type="details"][data-heading="2"] {
+    @apply mt-6;
+  }
+  .minotely-editor [data-type="details"][data-heading="3"] {
+    @apply mt-5;
+  }
+  .minotely-editor
+    [data-type="details"][data-heading="1"]
+    > .toggle-block-body
+    > summary {
+    @apply text-2xl font-semibold tracking-tight;
+  }
+  .minotely-editor
+    [data-type="details"][data-heading="2"]
+    > .toggle-block-body
+    > summary {
+    @apply text-xl font-semibold tracking-tight;
+  }
+  .minotely-editor
+    [data-type="details"][data-heading="3"]
+    > .toggle-block-body
+    > summary {
+    @apply text-lg font-semibold;
+  }
+  .minotely-editor
+    [data-type="details"][data-heading="1"]
+    > .toggle-block-button {
+    @apply mt-[0.375rem];
+  }
+  .minotely-editor
+    [data-type="details"]:is([data-heading="2"], [data-heading="3"])
+    > .toggle-block-button {
+    @apply mt-1;
+  }
   .minotely-editor .toggle-block-body > summary::-webkit-details-marker {
     display: none;
   }
