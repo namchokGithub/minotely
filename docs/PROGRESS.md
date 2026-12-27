@@ -1,5 +1,3 @@
-lu
-
 # Progress
 
 Plan: `docs/PLAN.md`. Statuses: `Todo`, `In progress`, `Blocked`, `Done`.
@@ -77,7 +75,6 @@ drop, block actions), (3) nested pages. Markdown shortcuts already exist (input 
   phone header. New optional note field `icon` in types, rules, backup and the requirement schema.
 - M7.2 (approved, done in code, D47; Done, owner-tested 2026-12-27): headings (H1–H3) as short bars at the right edge of the
   editor on 768px and up; hover or focus shows the list, click on the bars pins it, a heading scrolls to it.
-
 - M7.3 (approved, done in code, D48; Done, owner-tested 2026-12-27): `/` block menu (Text, H1–H3, lists, checklist, quote,
   callout, code block, table, divider); Callout block (`:::callout` in Markdown, `!> ` shortcut); floating
   toolbar on a text selection; `+` and `⠿` beside the block under the pointer (768px+, mouse): add below or
@@ -87,18 +84,14 @@ drop, block actions), (3) nested pages. Markdown shortcuts already exist (input 
   Notes column; Add sub-page, Move into…, Move to top level; branch-aware move, delete and restore; breadcrumb
   and Sub-pages list in the note; paths in search and Trash; backup keeps the structure. Spec and plan in
   `docs/superpowers/`.
-
 - M7.5 (approved, done in code, D50; Done, owner-tested 2026-12-27): sub-pages are Page lines in the parent's content; editing
   the line renames the page; `/` Sub-page inserts one; Notes-column Add sub-page / Move into… add one; deleting
   a line keeps the page. The Sub-pages section below the note is gone.
-
 - M7.6 (approved, done in code, D53; Done, owner-tested 2026-12-27): faint completion of words and two-word phrases already in
   the page; Tab accepts, Esc hides; Suggestions toggle in the editor right-click menu; off on touch devices.
-
 - M7.7 (approved, done in code, D55; Done, owner-tested 2026-12-27): pasting an image URL makes an image block; `/` Image by URL;
   resize by handles; "Image unavailable" frame; Lined rows kept. New dependency `@tiptap/extension-image`.
   Uploading image files (Firebase Storage, Blaze plan) is deferred.
-
 - M7.8 (approved, done in code, D59; Done, owner-tested 2026-12-27): Ctrl/⌘+F opens a find bar over the note (all matches
   highlighted, n/total, Enter / Shift+Enter, Match case); ⌘⌥F or Ctrl+H, or the bar's arrow, adds Replace and
   Replace all (one undo step; hidden when locked). Also from a header button and the editor right-click menu.
@@ -145,7 +138,6 @@ drop, block actions), (3) nested pages. Markdown shortcuts already exist (input 
 - M6.8 (approved, done in code, D39; Done, owner-tested 2026-12-27): a checked Spell check item in the editor's right-click
   menu turns English and Thai checking on or off for all notes of that account on this device. Off removes
   underlines and suggestions immediately and pauses checking; on rechecks the open note.
-
 - M6.9 (approved, done in code, D13/D40; Done, owner-tested, rules published 2026-12-27): Margin paper = plain page with
   the red margin line; on Lined paper every block is a whole number of 2rem rows so text sits on the lines.
 - M6.10 (approved, done in code, D41; Done, owner-tested 2026-12-27): plain text that looks like Markdown is converted on paste
@@ -154,16 +146,13 @@ drop, block actions), (3) nested pages. Markdown shortcuts already exist (input 
   versions kept in IndexedDB only: Auto (content before the first edit, then at most one per 10 min after a
   successful sync) and Manual (Save version: syncs first, refuses when offline, on a sync error or a conflict);
   read-only preview; 10 Auto + 10 Manual per note. Not in Firestore, Security Rules or JSON backup.
-
 - M6.12 (approved, done in code, D13/D43; Done, owner-tested 2026-12-27): paper lines are drawn on the page column only; the
   area around the page can get a color, an https image, an opacity and a darker/lighter level from Page
   appearance → Background…, saved in localStorage per account on this device.
-
 - M6.13 (approved, done in code, D44; Done, owner-tested 2026-12-27): on 768px and up, clicking the Library title ("Minotely")
   or the Notes/Trash title collapses that column to a 48px rail with one icon button that expands it again;
   state saved per device. The tablet-only Library toggle button in the Notes header is removed. The Library
   rail lists each book's icon (hover shows the name; click opens the book) and Trash.
-
 - M6.14 (approved, done in code, D45; Done, owner-tested 2026-12-27): Page appearance → Page width (this device) sets the page
   column's maximum width: Default 768px, A5, A4, Letter, A3, Full (90% of the editor). Length unlimited;
   per device, not synced.

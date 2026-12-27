@@ -32,7 +32,8 @@ import { CodeBlock } from "./code-block";
 import { LayoutShortcuts } from "./layout-shortcuts";
 import { DividerAttributes } from "./divider";
 import { HomeKey } from "./home-key";
-import { Extension, type JSONContent } from "@tiptap/react";
+import { Extension, getSchema, type JSONContent } from "@tiptap/react";
+import type { Schema } from "@tiptap/pm/model";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import {
   ensureLinkFavicon,
@@ -238,6 +239,25 @@ export const HIGHLIGHT_COLORS = [
   { label: "Blue", value: "rgb(59 130 246 / 0.3)" },
   { label: "Pink", value: "rgb(236 72 153 / 0.3)" },
 ];
+
+let contentSchema: Schema | null = null;
+
+/**
+ * True when stored note content (a Tiptap JSON string) can be opened by this
+ * build. Tiptap replaces content with an unknown node or mark type (from a
+ * newer build) by an empty document, and the first edit would then save that
+ * empty document over the note; such a note must not open in the editor.
+ * Content that is not JSON at all keeps parseContent's empty-doc fallback.
+ */
+export function contentFitsSchema(content: string): boolean {
+  contentSchema ??= getSchema(editorExtensions);
+  try {
+    contentSchema.nodeFromJSON(parseContent(content));
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export function parseContent(content: string): JSONContent {
   try {

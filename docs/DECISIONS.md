@@ -1549,3 +1549,18 @@ Table templates were dropped.
   stores the shown width of any column with none, so proportions stay as seen; turning it off leaves widths alone,
   so the table returns to them. Dragging a column edge while fitted changes the proportions. Shared pages render
   it the same; Export HTML rewrites the columns to percentages.
+
+## D111 — A note from a newer build never opens in an older one (2026-12-27)
+
+Tiptap does not drop a node or mark type it does not know: it replaces the whole document with an empty one,
+and the first edit then saves that empty page over the note (the conflict check passes, because nothing else
+changed in Firestore). Earlier decisions that say an older build "may drop these nodes" understate it.
+
+- Before the editor mounts, `contentFitsSchema` (`extensions.ts`) builds the note (or its local draft) with
+  the editor schema. If that fails, the editor is not created and the panel shows "Reload to update the app";
+  nothing can be typed or saved for that note.
+- The same check runs on "Use other version" in a conflict: the other version is kept, and the note closes
+  with the same message instead of being put in the editor.
+- Content that is not JSON at all keeps the old empty-document fallback; a newer build cannot cause it.
+- This protects builds from this one on. Tabs still running an earlier build are not protected, so reload
+  every device after deploying.

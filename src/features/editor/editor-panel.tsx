@@ -160,7 +160,11 @@ import {
 } from "./note-mention";
 import { SlashMenu } from "./slash-menu";
 import { NoteProperties } from "./note-properties";
-import { editorExtensions, parseContent } from "./extensions";
+import {
+  contentFitsSchema,
+  editorExtensions,
+  parseContent,
+} from "./extensions";
 import { foldStorageKey, ListFold, revealBlock } from "./list-fold";
 import { hideMenusOnBlur } from "./bubble-focus";
 import {
@@ -304,7 +308,30 @@ function DraftLoader({ note }: { note: Note }) {
   }, [note.id, uid]);
 
   if (draft === undefined) return <LoadingMessage />;
+  // Never open what this build would show (and then save) as an empty page.
+  if (!contentFitsSchema((draft ?? note).content)) return <OutdatedNote />;
   return <NoteEditor note={note} draft={draft} />;
+}
+
+/**
+ * A note saved by a newer Minotely (a block type this build does not know).
+ * Opening it would show an empty page that the first edit saves over the
+ * note, so it stays closed until the app reloads to the new version.
+ */
+function OutdatedNote() {
+  return (
+    <PanelMessage>
+      <div className="flex max-w-sm flex-col items-center gap-3">
+        <p>
+          This note uses something this version of Minotely can&rsquo;t show
+          yet. Reload to update the app; the note is unchanged.
+        </p>
+        <Button size="sm" onClick={() => window.location.reload()}>
+          Reload
+        </Button>
+      </div>
+    </PanelMessage>
+  );
 }
 
 /** Pause after the last background change before it is written (D65). */
@@ -1079,14 +1106,22 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   // This device's unsynced version, for the conflict compare (D58).
   const getMine = useCallback(() => latest.current, []);
 
+  // The other version from a newer build: kept, but not put in this editor.
+  const [outdated, setOutdated] = useState(false);
   const applyOtherVersion = (remote: NoteContentFields) => {
     takeTheirs(remote);
     latest.current = remote;
     setTitle(remote.title);
+    if (!contentFitsSchema(remote.content)) {
+      setOutdated(true);
+      return;
+    }
     editor.commands.setContent(parseContent(remote.content), {
       emitUpdate: false,
     });
   };
+
+  if (outdated) return <OutdatedNote />;
 
   return (
     <div className="motion-fade flex min-h-0 flex-1 flex-col">
