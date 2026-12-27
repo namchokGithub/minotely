@@ -1250,6 +1250,10 @@ body {
     :is(.link-preview-card, .link-preview-embed) {
     @apply ring-2 ring-ring/50;
   }
+  /* The card shows its own site icon: no link favicon before it (a[href]::before). */
+  .minotely-editor a[href].link-preview-card::before {
+    content: none;
+  }
   .minotely-editor .link-preview-card img {
     @apply m-0;
   }
