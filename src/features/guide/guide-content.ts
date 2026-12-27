@@ -138,7 +138,7 @@ export const GUIDE: GuideSection[] = [
       {
         title: "Banner or embed a link",
         detail:
-          "Paste a link alone on an empty line, then pick Link, Banner (title, description and picture of the page) or Embed (YouTube, X, Vimeo, Loom, Spotify, SoundCloud, Google Maps, Figma, CodePen). Change it later from the buttons on the card or the link bar.",
+          "Paste a link alone on an empty line, then pick Link, Banner (title, description and picture of the page) or Embed (YouTube, X, Vimeo, Loom, Spotify, SoundCloud, Google Maps, Figma, CodePen). Change it later from the buttons on the card or the link bar; drag its right edge to resize, and use ⠿ → Side by side with next for two in a row.",
       },
       {
         title: "Footnotes",

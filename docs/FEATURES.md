@@ -343,7 +343,8 @@ saved or copied).
   Esc keeps the link). A Banner card shows the page's title, description, picture and site (looked up once through
   Microlink and stored in the note). Embeds: YouTube, X, Vimeo, Loom, Spotify, SoundCloud, Google Maps, Figma,
   CodePen. Switch between link, banner and embed from the card's buttons or the link edit bar (a link alone on its
-  line). Markdown and exports keep the link.
+  line). Drag the right edge to resize (double-click: full width), align left / center / right from the card's
+  buttons, and put two side by side with ⠿ → Side by side with next. Markdown and exports keep the link.
 
 ### Images
 

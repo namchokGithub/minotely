@@ -27,7 +27,11 @@ export type LinkPreviewAttrs = {
   description: string;
   image: string;
   site: string;
+  width: number | null;
+  align: LinkAlign;
 };
+
+export type LinkAlign = "left" | "center" | "right";
 
 /** A pasted link waiting for Link / Banner / Embed: its line and choice. */
 export type PasteOffer = {
@@ -232,6 +236,17 @@ export const LinkPreview = Node.create({
       description: attr("description"),
       image: attr("image"),
       site: attr("site"),
+      /** Width in px chosen by dragging the edge; null fills the line. */
+      width: {
+        default: null,
+        parseHTML: (element: HTMLElement) => {
+          const width = Number(element.getAttribute("data-width"));
+          return Number.isFinite(width) && width > 0 ? Math.round(width) : null;
+        },
+        renderHTML: (attrs: Record<string, unknown>) =>
+          attrs.width ? { "data-width": attrs.width } : {},
+      },
+      align: attr("align", "left"),
     };
   },
 

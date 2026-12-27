@@ -1783,5 +1783,10 @@ the page stats bar (`view-mode-switch.tsx`).
   Shorts upright), X (`platform.twitter.com/embed`, height from its resize message, dark theme), Vimeo (dnt), Loom,
   Spotify, SoundCloud, Google Maps (no key: `output=embed`; short `maps.app.goo.gl` links cannot embed), Figma and
   CodePen. Iframes are lazy and sandboxed (scripts, same origin, popups, presentation).
+- Size and place: drag the right edge to set a width (`width` in px; dragged to full width or double-clicked, it
+  fills the line again); ratio players scale their height, fixed-height ones (X, Spotify, SoundCloud, CodePen) only
+  their width. `align` left | center | right from the card's buttons. A cover over the player during the drag keeps
+  the iframe from taking the pointer. Side by side uses Columns (⠿ → Side by side with next, D66), not an inline
+  node: an iframe inside a line of text breaks the caret, selection and IME, and would need a second node type.
 - Fix found on the way: `extendNodeSchema` runs for every node, so the mention's and equations' `leafText` reached
   all nodes (equations' won). Each now applies only to its own node, so imported plain text keeps `@Title`.
