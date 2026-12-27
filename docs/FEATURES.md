@@ -282,6 +282,9 @@ pages, Shared notes, Suggestion data, Images, Trash, app version.
 | `$$x^2$$` in a line / `$$$x^2$$$` on its own line                                  | Inline / block equation                  |
 | `@` or `[[` + part of a page title; `[[Exact title]]`                              | Link to that page                        |
 
+With the cursor in inline code, bold, italic, strike or highlight, its markers show around it, muted (shown only, never
+saved or copied).
+
 ### Blocks
 
 - `/` menu: text, headings, lists, quote, callout, alerts, hidden comment, code, table, image, inline image, 2–4

@@ -1172,6 +1172,10 @@ body {
   .minotely-editor a[href].note-mention-link::before {
     content: none;
   }
+  /* Markdown markers around the mark under the caret (D117): drawn, not text. */
+  .minotely-editor .mark-reveal {
+    @apply pointer-events-none font-normal text-muted-foreground/70 not-italic no-underline select-none;
+  }
   .minotely-editor .note-mention-icon {
     @apply mr-[0.25em] inline-block size-[1em] align-[-0.125em];
   }

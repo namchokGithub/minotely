@@ -1654,3 +1654,14 @@ the page stats bar (`view-mode-switch.tsx`).
 - Source has no parser: there is no way back into the note, so storage (Tiptap JSON, D10), Auto Save and sync
   are unchanged. Editing in Source would be its own decision.
 - In Source the editor stays mounted but hidden (its unsaved state stays); Document Outline and Find are hidden.
+
+## D117 — Markdown markers shown around the mark under the caret (2026-12-27)
+
+- With the caret inside or at the edge of inline code, bold, italic, strike or highlight, `mark-reveal.ts` draws
+  its Markdown markers (`` ` `` `**` `*` `~~` `==`) muted at both ends of that run of the mark, joined across text
+  nodes; nested marks nest their markers (`**ab *cd***`).
+- Widget decorations only: never in the note, so nothing is saved, synced, copied or exported, and the editor stays
+  rich text (D102). The markers cannot be edited; formatting is removed the usual way.
+- Not shown for a range selection, in code blocks, or when the editor is read only (Lock, Reading, Source, D116).
+  Links (the link bubble shows the URL), underline, colors, fonts, sub/superscript and equations have none.
+  Always on; no setting. The line shifts by the markers' width while the caret is in the mark.

@@ -136,6 +136,11 @@ export const GUIDE: GuideSection[] = [
         type: "@  [[",
       },
       {
+        title: "See the Markdown of a mark",
+        detail:
+          "Put the cursor in inline code, bold, italic, strike or highlight: its markers (` ** * ~~ ==) show around it, muted. They are only shown, never saved or copied.",
+      },
+      {
         title: "Paste Markdown",
         detail:
           "Pasted Markdown becomes rich text; Ctrl/⌘+Shift+V pastes plain text.",

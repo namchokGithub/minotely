@@ -115,6 +115,7 @@ import { LinkBubble } from "./link-bubble";
 import { PageStatsBar } from "./page-stats-bar";
 import { Backlinks } from "./backlinks";
 import { useScrollMemory } from "./scroll-memory";
+import { MarkReveal } from "./mark-reveal";
 import { SourceView } from "./source-view";
 import { useViewMode } from "./view-mode";
 import { NoteIconPicker } from "./note-icon-picker";
@@ -594,6 +595,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
       ...spellingExtensions,
       SlashCommand.configure({ store: slashStore }),
       NoteMentionSuggestion.configure({ store: slashStore }),
+      MarkReveal,
       BlockSelection,
       BlockDragDrop,
       GhostSuggest,
