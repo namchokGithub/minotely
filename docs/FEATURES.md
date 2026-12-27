@@ -379,7 +379,8 @@ saved or copied).
   Markdown / HTML in the note ⋯ menu.
 - Note ⋯ or right-click: Details, Make secret, pin, lock, move, delete, and more.
 - Editor bottom status bar: live Page Statistics (words, reading time, task progress, selection stats); click for
-  the detailed popover (Overview, Links, Images, and `+ Sub-pages`).
+  the detailed popover (Overview, Links, Images, and `+ Sub-pages`). The Images tab shows a small preview of each
+  image (the shared 240px Cloudinary thumbnail for uploads, never the full image; loaded only when the tab is open).
 - Notes column ⋯ → View: List, Gallery, Grid.
 - Clock button next to Trash: recent pages on this device.
 - History button in the note header: version history.

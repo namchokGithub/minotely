@@ -27,6 +27,7 @@ import type { UploadedImage } from "@/features/images/types";
 import { isSecretClosed } from "@/features/notes/api";
 import { descendantsOf } from "@/features/notes/tree";
 import type { Note } from "@/features/notes/types";
+import { thumbnail } from "@/lib/cloudinary";
 import { formatSize } from "@/lib/format-size";
 import { cn } from "@/lib/utils";
 import { googleFaviconUrl, openLink, parseWebUrl } from "./links";
@@ -856,9 +857,7 @@ function ImageInspectorTab({
             key={`${item.pageTitle ?? ""}:${item.src}:${idx}`}
             className="flex items-center gap-2 px-3 py-2 text-xs hover:bg-muted/40"
           >
-            <div className="flex size-7 shrink-0 items-center justify-center rounded border bg-muted/50 text-muted-foreground">
-              <ImageIcon className="size-3.5" aria-hidden />
-            </div>
+            <ImagePreview src={item.src} source={item.source} />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
                 <span className="truncate font-medium">{label}</span>
@@ -900,6 +899,38 @@ function ImageInspectorTab({
           </div>
         );
       })}
+    </div>
+  );
+}
+
+/**
+ * A small preview: the shared Cloudinary thumbnail for uploads (never the full
+ * image), the image itself for embedded or outside images (already loaded by
+ * the page). Loaded only when the Images tab shows it; an icon if it fails.
+ */
+function ImagePreview({
+  src,
+  source,
+}: {
+  src: string;
+  source: ImageInspectorItem["source"];
+}) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded border bg-muted/50 text-muted-foreground">
+      {failed ? (
+        <ImageIcon className="size-3.5" aria-hidden />
+      ) : (
+        <img
+          src={source === "uploaded" ? thumbnail(src) : src}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          className="size-full object-cover"
+          onError={() => setFailed(true)}
+        />
+      )}
     </div>
   );
 }

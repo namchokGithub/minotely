@@ -23,7 +23,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { cloudinaryIdsIn } from "@/lib/cloudinary";
+import { cloudinaryIdsIn, thumbnail } from "@/lib/cloudinary";
 import { formatSize } from "@/lib/format-size";
 import { cn } from "@/lib/utils";
 import { useUid } from "@/features/auth/auth-context";
@@ -54,14 +54,6 @@ const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 
 type Filter = "all" | "used" | "unused";
 type Sort = "newest" | "largest";
-
-/** Cloudinary thumbnail: a small cropped copy, made once per image. */
-function thumbnail(url: string) {
-  return url.replace(
-    "/image/upload/",
-    "/image/upload/c_fill,w_240,h_240/f_auto,q_auto/",
-  );
-}
 
 /** Grid cards or a list with small thumbnails; kept on this device. */
 type ImagesView = "grid" | "list";
