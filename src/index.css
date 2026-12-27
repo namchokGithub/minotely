@@ -542,6 +542,22 @@ body {
   .minotely-editor .tableWrapper {
     @apply my-4 overflow-x-auto;
   }
+  /* A table under an empty list line sits on that line, beside the bullet,
+     number or checkbox (D110). The line stays in the note with no height, so
+     the caret can still reach it (↑ from the table); typing shows it again. */
+  .minotely-editor
+    :is(li, li > div)
+    > p:first-child:has(> br.ProseMirror-trailingBreak:only-child):has(
+      + .tableWrapper
+    ) {
+    @apply my-0 h-0;
+  }
+  .minotely-editor
+    :is(li, li > div)
+    > p:first-child:has(> br.ProseMirror-trailingBreak:only-child)
+    + .tableWrapper {
+    @apply mt-0;
+  }
   /* Fit to page width (D110): FitTableView sets width 100% and % columns. */
   .minotely-editor table[data-fit] {
     @apply table-fixed;

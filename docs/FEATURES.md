@@ -86,7 +86,8 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
   or off, Fit to page width switch that follows page width and zoom, Reset column widths) and Delete table. Drag a column's right edge to set its width (desktop; saved and
   synced; other columns keep auto-fitting). Colors and header column show in shared pages and Export HTML, not in Markdown.
   On a list line, `/` Table or the toolbar puts the table under that line inside the same item, so the list goes on
-  after it (Markdown writes it indented under the item).
+  after it (Markdown writes it indented under the item). On an empty list line the table sits right beside the
+  bullet, number or checkbox.
 - Columns: 2–4 side by side; they stack on phones.
 - Code blocks: syntax highlighting, language menu, Highlight.js theme per block or per device, Copy and
   Delete buttons.

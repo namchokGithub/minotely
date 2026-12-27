@@ -1560,6 +1560,10 @@ Table templates were dropped.
   or checklist line, `/` Table and the toolbar's Insert table (`insertTableHere`) add the table under that line in
   the same item, like an image, instead of ProseMirror's default, which split the list around it. Markdown writes
   it indented under the item and reads it back the same.
+- A list item must start with a line (`paragraph block*`), so a table cannot be its first child. When that line is
+  empty and the table follows it, CSS gives the line no height and the table sits beside the bullet, number or
+  checkbox (also on shared pages and in Export HTML). The line stays in the note: ↑ from the table reaches it,
+  and typing shows it again. No schema change, so older builds and Markdown are unaffected.
 
 ## D111 — A note from a newer build never opens in an older one (2026-12-27)
 

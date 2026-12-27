@@ -247,6 +247,13 @@ mark {
   overflow-x: auto;
   margin: 1rem 0;
 }
+/* A table under an empty list line sits beside the bullet (D110). */
+:is(li, li > div) > p:first-child:empty:has(+ .table-wrap) {
+  display: none;
+}
+:is(li, li > div) > p:first-child:empty + .table-wrap {
+  margin-top: 0;
+}
 table {
   min-width: 100%;
   border-collapse: collapse;
