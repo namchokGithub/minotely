@@ -339,6 +339,11 @@ saved or copied).
   paste as text or Markdown, spell check, suggestions, export.
 - Links: site favicon before the link (globe fallback); click for the edit bar (color, copy, open, remove); Mod+K
   adds or edits; Ctrl/⌘+Click or Alt/⌥+Enter opens in a new tab.
+- Link Banner and Media Embed: paste a link alone on an empty line and pick Link, Banner or Embed (arrows + Enter,
+  Esc keeps the link). A Banner card shows the page's title, description, picture and site (looked up once through
+  Microlink and stored in the note). Embeds: YouTube, X, Vimeo, Loom, Spotify, SoundCloud, Google Maps, Figma,
+  CodePen. Switch between link, banner and embed from the card's buttons or the link edit bar (a link alone on its
+  line). Markdown and exports keep the link.
 
 ### Images
 

@@ -24,8 +24,11 @@ const labelOf = (node: PMNode) => String(node.attrs.label ?? "") || "Untitled";
  * `NoteMentionSuggestion`, added only by the note editor.
  */
 export const NoteMention = Mention.extend({
-  extendNodeSchema() {
-    return { leafText: (node: PMNode) => `@${labelOf(node)}` };
+  // Tiptap asks every extension about every node: only mentions get this.
+  extendNodeSchema(extension) {
+    return extension.name === "mention"
+      ? { leafText: (node: PMNode) => `@${labelOf(node)}` }
+      : {};
   },
   renderText({ node }) {
     return `@${labelOf(node)}`;

@@ -1765,3 +1765,23 @@ the page stats bar (`view-mode-switch.tsx`).
 - Markdown writes GitHub footnotes, `word[^1]` and `[^1]: source` at the end (`[title](url)` or `<url>`, `@Title`
   for a page, text as is), and reads them back; a page comes back as text (its id is not in Markdown). HTML export
   numbers them with a CSS counter; Source view (D116) shows `<footnote kind=… >`.
+
+## D124 — Link Banner and Media Embed (2026-12-27)
+
+- A link can show as a **Banner** card or an **embedded player**: a block node `linkPreview` (`href`, `view` banner
+  | embed, `title`, `description`, `image`, `site`) stored in the note content; no new field, rule or backup change.
+  Markdown, HTML export and copies write the link (`[title](url)` or `<url>`), so Markdown brings back a link.
+- Paste: a lone http(s) link pasted on an empty top-level line becomes a link plus a small menu (Link · Banner ·
+  Embed when the site can embed); arrows and Enter pick, Esc, typing or clicking away keep the link. Elsewhere
+  paste is unchanged. Later: the card's buttons (link · banner · embed · open) and, for a link alone on its line,
+  the link edit bar.
+- Banner details come from Microlink's public API (owner's choice over a Cloud Function or no lookup): the browser
+  cannot read another site's page (CORS). Only the pasted URL is sent to `api.microlink.io`, once, when a Banner
+  without details shows in an editable note; the answer is stored in the node, so it is not asked again (failures
+  retry later; the free tier has a daily limit). Pictures are hotlinked from the site.
+- Embeds are worked out on this device from the URL (`embeds.ts`): YouTube (`youtube-nocookie.com`, start time,
+  Shorts upright), X (`platform.twitter.com/embed`, height from its resize message, dark theme), Vimeo (dnt), Loom,
+  Spotify, SoundCloud, Google Maps (no key: `output=embed`; short `maps.app.goo.gl` links cannot embed), Figma and
+  CodePen. Iframes are lazy and sandboxed (scripts, same origin, popups, presentation).
+- Fix found on the way: `extendNodeSchema` runs for every node, so the mention's and equations' `leafText` reached
+  all nodes (equations' won). Each now applies only to its own node, so imported plain text keeps `@Title`.

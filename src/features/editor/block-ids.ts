@@ -16,6 +16,7 @@ export const BLOCK_TYPES = [
   "columns",
   "blockMath",
   "details",
+  "linkPreview",
 ];
 
 const BLOCK_TYPE_SET = new Set(BLOCK_TYPES);

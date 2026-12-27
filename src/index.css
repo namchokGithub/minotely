@@ -1244,6 +1244,16 @@ body {
   .minotely-editor .hashtag {
     @apply rounded-sm bg-primary/10 px-0.5 text-primary;
   }
+  /* A link as a Banner card or an embed (D124). */
+  .minotely-editor
+    .link-preview.is-selected
+    :is(.link-preview-card, .link-preview-embed) {
+    @apply ring-2 ring-ring/50;
+  }
+  .minotely-editor .link-preview-card img {
+    @apply m-0;
+  }
+
   /* Footnote number after a word (D123); the number is drawn, not stored. */
   .minotely-editor .footnote-ref {
     @apply mx-px cursor-pointer rounded-sm px-0.5 text-[0.7em] font-semibold text-primary transition-colors duration-150 select-none hover:bg-primary/10;

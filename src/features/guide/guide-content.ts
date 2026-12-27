@@ -136,6 +136,11 @@ export const GUIDE: GuideSection[] = [
         type: "@  [[",
       },
       {
+        title: "Banner or embed a link",
+        detail:
+          "Paste a link alone on an empty line, then pick Link, Banner (title, description and picture of the page) or Embed (YouTube, X, Vimeo, Loom, Spotify, SoundCloud, Google Maps, Figma, CodePen). Change it later from the buttons on the card or the link bar.",
+      },
+      {
         title: "Footnotes",
         detail:
           "Select a word, then ⋯ or right-click → Add footnote, and paste a link, pick a page or type a source. The word gets a number; click it to change the source. Footnotes in the bottom bar lists them all.",

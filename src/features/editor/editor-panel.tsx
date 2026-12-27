@@ -119,6 +119,7 @@ import { useScrollMemory } from "./scroll-memory";
 import { MarkReveal } from "./mark-reveal";
 import { BlockFocus } from "./block-focus";
 import { FootnoteDialog } from "./footnote-dialog";
+import { LinkPasteMenu } from "./link-paste-menu";
 import { SourceView } from "./source-view";
 import { useViewMode } from "./view-mode";
 import { tagCounts } from "@/features/search/search";
@@ -1718,6 +1719,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
       <ImageUrlDialog />
       <MathDialog />
       <FootnoteDialog editor={editor} noteId={note.id} />
+      <LinkPasteMenu editor={editor} />
 
       <MarkdownSourceDialog
         open={markdownSourceOpen}
