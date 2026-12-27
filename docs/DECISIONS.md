@@ -1494,6 +1494,9 @@ inserts an inline `mention` node (`@tiptap/extension-mention`) with the page id 
   stored title faded with "Deleted"; a closed Secret page shows "🔒 Secret page".
 - A Secret page is stored as "Secret page", never its title, so the title does not reach other notes, their search
   text or exports.
+- A mention made before its page became secret keeps the old title until its note is opened: then
+  `NoteMentionView` replaces it with "Secret page", saved with that note's next edit (2026-12-27). Copies already
+  saved elsewhere (backups, local versions, snapshot shares) keep the old title.
 - Markdown and plain text write `@Title`. Shared pages turn mentions into plain text (`sanitize.ts`): visitors
   cannot open private pages. The title snapshot is set when inserted; a later rename shows live in the app but not
   in exports.
