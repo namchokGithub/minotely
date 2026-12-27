@@ -42,6 +42,7 @@ import {
   openLink,
 } from "./links";
 import { BLOCK_TYPES } from "./block-ids";
+import { Hashtag } from "./hashtag";
 
 /**
  * ⌥Enter / Alt+Enter opens the link under the cursor in a new tab (M5.7).
@@ -203,6 +204,8 @@ export const editorExtensions = [
   ParagraphIndent,
   // Stable block ids for "Copy link to block" (D48); rendered as data-id.
   UniqueID.configure({ types: BLOCK_TYPES }),
+  // `#tag` in the text drawn as a tag (D121); nothing stored.
+  Hashtag,
   Placeholder.configure({ placeholder: "Start writing…  Type / for blocks" }),
 ];
 

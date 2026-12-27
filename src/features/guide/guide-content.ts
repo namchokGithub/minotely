@@ -347,8 +347,13 @@ export const GUIDE: GuideSection[] = [
       {
         title: "Search all notes",
         detail:
-          "Titles (including edits not yet synced), text and #tags of every book. Locked Secret pages match by tags only.",
+          "Titles (including edits not yet synced), text and #tags of every book. Locked Secret pages match by tags only. #bug finds that tag exactly; typing # lists tags with how many pages have them.",
         keys: ["Mod+K"],
+      },
+      {
+        title: "#tags in the text",
+        detail:
+          "Write #bug, #feature or #pending anywhere in a page to group pages across books. Typing # and a letter suggests existing tags; Ctrl/⌘+click a tag (or click it in Reading mode) to see every page with it.",
       },
       {
         title: "Find and replace in the note",

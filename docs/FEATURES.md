@@ -350,7 +350,10 @@ saved or copied).
 ### Search and suggestions
 
 - Mod+K: search titles (including unsynced edits on this device), text and `#tags` of every book; locked Secret
-  pages match by tags only.
+  pages match by tags only. A `#term` matches a tag exactly (Tags property or `#tag` written in the page); typing
+  `#` lists matching tags with their page counts.
+- `#tag` in the text (`#bug`, `#งานค้าง`, `#v2`): drawn as a tag; typing `#` and a letter suggests existing tags;
+  Ctrl/⌘+click (or a click in Reading mode or a locked page) searches for it across every book.
 - Mod+F: find and replace in the note; move between matches with `↑`/`↓` (or Enter) and close with `Esc` from
   anywhere.
 - Tab takes the gray suggestion; ↑ enters the bar of three, ←/→ move, Enter or Tab take, ↓ or Esc leave.

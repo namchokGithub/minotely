@@ -19,6 +19,7 @@ import { BooksPanel } from "@/features/books/books-panel";
 import { NotesPanel } from "@/features/notes/notes-panel";
 import { SearchDialog } from "@/features/search/search-dialog";
 import { useUiStore } from "@/stores/ui-store";
+import { TAG_SEARCH_EVENT } from "@/features/notes/tags";
 import { VaultDialogHost } from "@/features/vault/vault-dialog";
 import { ImagesDialogHost } from "@/features/images/images-host";
 import { SharedNotesDialogHost } from "@/features/share/shared-notes-host";
@@ -183,6 +184,16 @@ export function AppLayout() {
 
   const booksSidebarOpen = useUiStore((state) => state.booksSidebarOpen);
   const setSearchOpen = useUiStore((state) => state.setSearchOpen);
+  const openSearch = useUiStore((state) => state.openSearch);
+  // A clicked `#tag` in a page opens search for it (D121).
+  useEffect(() => {
+    const onTag = (event: Event) => {
+      const tag = (event as CustomEvent<unknown>).detail;
+      if (typeof tag === "string" && tag) openSearch(`#${tag} `);
+    };
+    window.addEventListener(TAG_SEARCH_EVENT, onTag);
+    return () => window.removeEventListener(TAG_SEARCH_EVENT, onTag);
+  }, [openSearch]);
   const isTablet = useMediaQuery(
     "(min-width: 768px) and (max-width: 1023.98px)",
   );

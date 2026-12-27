@@ -1240,6 +1240,10 @@ body {
   .minotely-editor a[href].note-mention-link::before {
     content: none;
   }
+  /* `#tag` in the text (D121): drawn as a tag; the text is unchanged. */
+  .minotely-editor .hashtag {
+    @apply rounded-sm bg-primary/10 px-0.5 text-primary;
+  }
   /* Markdown markers around the mark under the caret (D117): drawn, not text. */
   .minotely-editor .mark-reveal {
     @apply pointer-events-none font-normal text-muted-foreground/70 not-italic no-underline select-none;

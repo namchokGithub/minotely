@@ -95,18 +95,23 @@ export const NoteMentionSuggestion = Extension.create<SuggestionOptions>({
     return [
       mentionMenu(this.editor, store, "@", "noteMention"),
       mentionMenu(this.editor, store, "[[", "noteLink"),
+      mentionMenu(this.editor, store, "#", "tagSuggest"),
     ];
   },
 });
 
-/** One trigger of the mention menu: `@` (no spaces) or `[[` (titles with spaces, until `]]`). */
+/**
+ * One inline menu: `@` (no spaces) or `[[` (titles with spaces, until `]]`)
+ * for page links, or `#` for existing tags (D121).
+ */
 function mentionMenu(
   editor: Editor,
   store: SlashMenuStore,
-  char: "@" | "[[",
+  char: "@" | "[[" | "#",
   key: string,
 ) {
   const brackets = char === "[[";
+  const source = char === "#" ? "tag" : "mention";
   let range: Range | null = null;
 
   const pick = (item: SlashItem) => {
@@ -120,20 +125,21 @@ function mentionMenu(
   }) => {
     range = props.range;
     const previous = store.get();
-    store.set(
-      props.items.length === 0
-        ? null
-        : {
-            source: "mention",
-            items: props.items,
-            selected: Math.min(
-              previous?.source === "mention" ? previous.selected : 0,
-              props.items.length - 1,
-            ),
-            rect: props.clientRect?.() ?? null,
-            pick,
-          },
-    );
+    // Nothing to show: close only this menu (`#` at a line start keeps the heading menu).
+    if (props.items.length === 0) {
+      if (previous?.source === source) store.set(null);
+      return;
+    }
+    store.set({
+      source,
+      items: props.items,
+      selected: Math.min(
+        previous?.source === source ? previous.selected : 0,
+        props.items.length - 1,
+      ),
+      rect: props.clientRect?.() ?? null,
+      pick,
+    });
   };
 
   return Suggestion<SlashItem, SlashItem>({
@@ -143,29 +149,34 @@ function mentionMenu(
     allowSpaces: brackets,
     // `[[` may follow any character, as in `([[Page]])`.
     allowedPrefixes: brackets ? null : [" "],
-    // Not in code, and only where an inline node fits.
+    // Not in code; a link only where an inline node fits, a tag in any text.
     allow: ({ state, range: r }) => {
       const $from = state.doc.resolve(r.from);
+      if ($from.parent.type.spec.code) return false;
+      if (source === "tag") return $from.parent.inlineContent;
       const type = state.schema.nodes.mention;
-      return (
-        !$from.parent.type.spec.code &&
-        Boolean(type && $from.parent.type.contentMatch.matchType(type))
-      );
+      return Boolean(type && $from.parent.type.contentMatch.matchType(type));
     },
-    // A `]` ends the `[[` menu: `]]` is the input rule's.
+    // A `]` ends the `[[` menu: `]]` is the input rule's. `#` needs a letter first.
     items: ({ query }) =>
-      brackets && query.includes("]") ? [] : store.getMentions(query),
+      source === "tag"
+        ? query
+          ? store.getTags(query)
+          : []
+        : brackets && query.includes("]")
+          ? []
+          : store.getMentions(query),
     command: ({ editor: e, range: r, props: item }) => item.run(e, r),
     render: () => ({
       onStart: show,
       onUpdate: show,
       onExit: () => {
         range = null;
-        if (store.get()?.source === "mention") store.set(null);
+        if (store.get()?.source === source) store.set(null);
       },
       onKeyDown: ({ event }) => {
         const current = store.get();
-        if (!current || current.source !== "mention") return false;
+        if (!current || current.source !== source) return false;
         const count = current.items.length;
         if (event.key === "ArrowDown" || event.key === "ArrowUp") {
           const step = event.key === "ArrowDown" ? 1 : -1;

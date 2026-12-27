@@ -1711,3 +1711,21 @@ the page stats bar (`view-mode-switch.tsx`).
   closer on phones so it stays on screen), the hidden-block count after a folded heading, and `display: none` on
   the section's blocks. Block controls move left of the chevron, as for list lines.
 - Toggle headings keep their own ▸ and are not folded this way; they only end sections.
+
+## D121 — `#tags` in the text (2026-12-27)
+
+- A `#tag` written in a page is plain text: no new node, field, rule or backup change. It is found by
+  `findInlineTags` (`notes/tags.ts`): `#` at a line start or after a space or punctuation (not inside a word, URL
+  or `&#…;`), then letters of any script (Thai marks included), digits, `_`, `-`, `/`, with at least one letter;
+  normalized like the Tags property (`normalizeTag`, lower case, 32 characters). Not in code or links.
+- A note's tags are its Tags property (D89) plus the `#tags` of its `plainText` (`tagsOfNote`), read from the
+  notes already loaded, so grouping across books and levels costs no extra reads. Content tags are not copied into
+  the Tags property; the book tag filter still uses the property only. Locked Secret pages have no text on the
+  device: only their property tags count.
+- Search (D4): a `#term` must equal one of the note's tags (no `#bugfix` for `#bug`); a plain term still matches
+  title, text and property tags as before. Typing `#…` in search lists matching tags with page counts
+  (`tagCounts`), picked with the arrows and Enter.
+- Editor: `Hashtag` (in `editorExtensions`, so shared pages and previews too) draws tags as inline decorations.
+  Ctrl/⌘+click, or any click when the editor is read only, sends `minotely:tag-search`; the signed-in layout opens
+  search with `#tag ` (`openSearch`). Shared pages have no listener. The `#` menu (`note-mention.ts`, same menu as
+  `@`) suggests existing tags after `#` and a letter, most used first; `# ` at a line start still makes a heading.

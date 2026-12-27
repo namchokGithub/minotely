@@ -33,6 +33,7 @@ import {
   EyeOff,
   Image as ImageIcon,
   AtSign,
+  Hash,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getDraft, type NoteDraft } from "@/lib/db";
@@ -118,6 +119,8 @@ import { useScrollMemory } from "./scroll-memory";
 import { MarkReveal } from "./mark-reveal";
 import { SourceView } from "./source-view";
 import { useViewMode } from "./view-mode";
+import { tagCounts } from "@/features/search/search";
+import { normalizeTag } from "@/features/notes/tags";
 import { NoteIconPicker } from "./note-icon-picker";
 import { PageBreadcrumb } from "./page-trail";
 import { focusPageLinkOnMount } from "./page-link-focus";
@@ -834,6 +837,27 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
         }));
     }, exact);
   }, [slashStore, allNotes.data, note.id]);
+  // `#` menu (D121): existing tags of every note, most used first.
+  useEffect(() => {
+    const tags = tagCounts(allNotes.data ?? []);
+    slashStore.setTags((query): SlashItem[] => {
+      const typed = normalizeTag(query);
+      if (!typed) return [];
+      const starts = tags.filter(({ tag }) => tag.startsWith(typed));
+      const within = tags.filter(
+        ({ tag }) => !tag.startsWith(typed) && tag.includes(typed),
+      );
+      return [...starts, ...within].slice(0, 8).map(({ tag, count }) => ({
+        id: `tag-${tag}`,
+        label: `#${tag}`,
+        keywords: [],
+        icon: Hash,
+        hint: String(count),
+        run: (e, range) =>
+          e.chain().focus().insertContentAt(range, `#${tag} `).run(),
+      }));
+    });
+  }, [slashStore, allNotes.data]);
   // Secret pages (D72): their words are never counted.
   const isSecret = note.secret !== null;
   useEffect(() => {

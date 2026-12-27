@@ -64,6 +64,8 @@ type UiState = {
   /** Notes whose sub-pages are hidden in the Notes column, this device (D49). */
   collapsedNotes: string[];
   searchOpen: boolean;
+  /** Text the search opens with (a clicked #tag, D121); not persisted. */
+  searchQuery: string;
   /** Saved column widths in px, per device (M5.4). */
   libraryWidth: number;
   notesWidth: number;
@@ -88,6 +90,8 @@ type UiState = {
   setLinkColor: (linkColor: LinkColor) => void;
   toggleNoteCollapsed: (noteId: string) => void;
   setSearchOpen: (searchOpen: boolean) => void;
+  /** Opens search with `query` typed in (D121). */
+  openSearch: (query: string) => void;
   setLibraryWidth: (width: number) => void;
   setNotesWidth: (width: number) => void;
   setLastBookId: (bookId: string | null) => void;
@@ -115,6 +119,7 @@ export const useUiStore = create<UiState>()(
       linkColor: DEFAULT_LINK_COLOR,
       collapsedNotes: [],
       searchOpen: false,
+      searchQuery: "",
       libraryWidth: LIBRARY_WIDTH.default,
       notesWidth: NOTES_WIDTH.default,
       lastBookId: null,
@@ -160,7 +165,9 @@ export const useUiStore = create<UiState>()(
       setCodeTheme: (codeTheme) => set({ codeTheme: toCodeTheme(codeTheme) }),
       setLinkColor: (linkColor) => set({ linkColor: toLinkColor(linkColor) }),
       setBooksSidebarOpen: (booksSidebarOpen) => set({ booksSidebarOpen }),
-      setSearchOpen: (searchOpen) => set({ searchOpen }),
+      setSearchOpen: (searchOpen) =>
+        set(searchOpen ? { searchOpen } : { searchOpen, searchQuery: "" }),
+      openSearch: (searchQuery) => set({ searchOpen: true, searchQuery }),
       setLastBookId: (lastBookId) => set({ lastBookId }),
       setLastOpened: (lastOpened) => set({ lastOpened }),
       setLibraryWidth: (width) =>

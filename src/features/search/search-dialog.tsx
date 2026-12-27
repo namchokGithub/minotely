@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Spinner } from "@/components/spinner";
 import { useNavigate } from "react-router";
-import { Search } from "lucide-react";
+import { Hash, Search } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { notePath } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -12,7 +12,8 @@ import { useAllNotes } from "@/features/notes/api";
 import { useLocalEdits, withLocalEdits } from "@/features/notes/local-edits";
 import { pathOf } from "@/features/notes/tree";
 import { useUiStore } from "@/stores/ui-store";
-import { searchNotes } from "./search";
+import { normalizeTag } from "@/features/notes/tags";
+import { searchNotes, tagCounts } from "./search";
 import { NoteIconView } from "@/features/notes/note-icon-view";
 
 export function SearchDialog() {
@@ -35,7 +36,8 @@ export function SearchDialog() {
 function SearchBody({ onDone }: { onDone: () => void }) {
   const uid = useUid();
   const navigate = useNavigate();
-  const [input, setInput] = useState("");
+  // A clicked #tag opens search with it typed in (D121).
+  const [input, setInput] = useState(() => useUiStore.getState().searchQuery);
   const [active, setActive] = useState(0);
   const notes = useAllNotes();
   const localEdits = useLocalEdits(uid);
@@ -51,31 +53,49 @@ function SearchBody({ onDone }: { onDone: () => void }) {
     [liveNotes, input],
   );
 
-  const safeActive =
-    results.length === 0
-      ? 0
-      : Math.min(Math.max(active, 0), results.length - 1);
-  const activeResult = results[safeActive];
+  // Typing a `#…` term lists matching tags with their page counts (D121).
+  const allTags = useMemo(() => tagCounts(liveNotes), [liveNotes]);
+  const lastTerm = /\s$/.test(input) ? "" : (input.split(/\s+/).pop() ?? "");
+  const tagOptions = useMemo(() => {
+    if (!lastTerm.startsWith("#")) return [];
+    const typed = normalizeTag(lastTerm);
+    return allTags.filter(({ tag }) => tag.startsWith(typed)).slice(0, 6);
+  }, [allTags, lastTerm]);
+
+  const total = tagOptions.length + results.length;
+  const safeActive = total === 0 ? 0 : Math.min(Math.max(active, 0), total - 1);
+  const activeId =
+    safeActive < tagOptions.length
+      ? `search-tag-${tagOptions[safeActive]?.tag}`
+      : results[safeActive - tagOptions.length]
+        ? `search-result-${results[safeActive - tagOptions.length].note.id}`
+        : undefined;
 
   useEffect(() => {
-    if (!activeResult) return;
-    document
-      .getElementById(`search-result-${activeResult.note.id}`)
-      ?.scrollIntoView({ block: "nearest" });
-  }, [activeResult]);
+    if (!activeId) return;
+    document.getElementById(activeId)?.scrollIntoView({ block: "nearest" });
+  }, [activeId]);
+
+  const pickTag = (tag: string) => {
+    setInput(`${input.slice(0, input.length - lastTerm.length)}#${tag} `);
+    setActive(0);
+  };
 
   const openResult = (index: number) => {
-    const result = results[index];
+    if (index < tagOptions.length) {
+      pickTag(tagOptions[index].tag);
+      return;
+    }
+    const result = results[index - tagOptions.length];
     if (!result) return;
     const book = books?.find((b) => b.id === result.note.bookId);
     navigate(notePath(book, result.note));
     onDone();
   };
 
-  const showEmpty =
-    input.trim() !== "" && results.length === 0 && !notes.isPending;
+  const showEmpty = input.trim() !== "" && total === 0 && !notes.isPending;
   // Empty search: the input alone, without a divider over an empty list.
-  const showList = results.length > 0 || showEmpty;
+  const showList = total > 0 || showEmpty;
 
   return (
     <div className="flex max-h-[70dvh] flex-col">
@@ -89,12 +109,10 @@ function SearchBody({ onDone }: { onDone: () => void }) {
           placeholder="Search titles, content, #tags…"
           aria-label="Search notes"
           role="combobox"
-          aria-expanded={results.length > 0}
+          aria-expanded={total > 0}
           aria-controls="search-results"
           aria-autocomplete="list"
-          aria-activedescendant={
-            activeResult ? `search-result-${activeResult.note.id}` : undefined
-          }
+          aria-activedescendant={activeId}
           className="h-12 flex-1 bg-transparent text-base outline-none sm:text-sm"
           onChange={(event) => {
             setInput(event.target.value);
@@ -103,10 +121,8 @@ function SearchBody({ onDone }: { onDone: () => void }) {
           onKeyDown={(event) => {
             if (event.key === "ArrowDown") {
               event.preventDefault();
-              if (results.length > 0) {
-                setActive((i) =>
-                  Math.min(Math.max(i, 0) + 1, results.length - 1),
-                );
+              if (total > 0) {
+                setActive((i) => Math.min(Math.max(i, 0) + 1, total - 1));
               }
             } else if (event.key === "ArrowUp") {
               event.preventDefault();
@@ -133,7 +149,33 @@ function SearchBody({ onDone }: { onDone: () => void }) {
             No notes found.
           </li>
         )}
-        {results.map(({ note, snippet }, index) => {
+        {tagOptions.map(({ tag, count }, index) => (
+          <li
+            key={tag}
+            id={`search-tag-${tag}`}
+            role="option"
+            aria-selected={index === safeActive}
+          >
+            <button
+              type="button"
+              tabIndex={-1}
+              className={cn(
+                "flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm transition-colors duration-150",
+                index === safeActive && "bg-muted",
+              )}
+              onMouseMove={() => setActive(index)}
+              onClick={() => pickTag(tag)}
+            >
+              <Hash className="size-3.5 shrink-0 text-muted-foreground" />
+              <span className="min-w-0 flex-1 truncate font-medium">{tag}</span>
+              <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                {count} {count === 1 ? "page" : "pages"}
+              </span>
+            </button>
+          </li>
+        ))}
+        {results.map(({ note, snippet }, resultIndex) => {
+          const index = resultIndex + tagOptions.length;
           const book = books?.find((b) => b.id === note.bookId);
           return (
             <li

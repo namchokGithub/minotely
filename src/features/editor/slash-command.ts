@@ -255,8 +255,8 @@ function matchMarkdownTrigger(text: string): SlashItem[] | null {
 
 /** What the `/` or Markdown trigger menu shows; null when it is closed (D48). */
 export type SlashMenuState = {
-  /** `/` menu, start-of-line Markdown trigger, or `@` note mention (D108). */
-  source: "slash" | "markdown" | "mention";
+  /** `/` menu, start-of-line Markdown trigger, `@` note mention (D108) or `#` tag (D121). */
+  source: "slash" | "markdown" | "mention" | "tag";
   items: SlashItem[];
   selected: number;
   /** Where the typed trigger text is, in viewport coordinates. */
@@ -296,6 +296,15 @@ export class SlashMenuStore {
   }
 
   getMentions = (query: string) => this.mentions(query);
+
+  /** `#` menu entries: existing tags for the typed text (D121), set by the note editor. */
+  private tags: (query: string) => SlashItem[] = () => [];
+
+  setTags(tags: (query: string) => SlashItem[]) {
+    this.tags = tags;
+  }
+
+  getTags = (query: string) => this.tags(query);
   findMention = (title: string) => this.exactMention(title);
   private listeners = new Set<() => void>();
 
