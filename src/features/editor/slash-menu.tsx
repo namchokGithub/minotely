@@ -30,7 +30,7 @@ export function SlashMenu({ store }: { store: SlashMenuStore }) {
     <div
       ref={listRef}
       role="listbox"
-      aria-label="Blocks"
+      aria-label={state.source === "mention" ? "Pages" : "Blocks"}
       // Keep focus in the editor so typing keeps filtering.
       onMouseDown={(event) => event.preventDefault()}
       className="motion-pop fixed z-50 overflow-y-auto rounded-lg border bg-popover p-1 text-sm text-popover-foreground shadow-md"

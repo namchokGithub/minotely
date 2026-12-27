@@ -45,6 +45,28 @@ const ownerSharesCol = (uid: string) => collection(db, "users", uid, "shares");
 const sharedNoteRef = (token: string) => doc(db, "sharedNotes", token);
 const ownerShareRef = (uid: string, token: string) =>
   doc(db, "users", uid, "shares", token);
+/** Empty marker that a token was used, so it can never be claimed again (D112). */
+const shareTokenRef = (token: string) => doc(db, "shareTokens", token);
+
+/** Stops one share in `batch`: public doc and owner index go, the tombstone stays. */
+function revokeShare(
+  batch: ReturnType<typeof writeBatch>,
+  uid: string,
+  token: string,
+) {
+  batch.set(shareTokenRef(token), {});
+  batch.delete(sharedNoteRef(token));
+  batch.delete(ownerShareRef(uid, token));
+}
+
+/** One small batch per share: Security Rules allow few document checks per batch. */
+async function revokeShares(uid: string, tokens: string[]) {
+  for (const token of tokens) {
+    const batch = writeBatch(db);
+    revokeShare(batch, uid, token);
+    await batch.commit();
+  }
+}
 
 function toShareMode(value: unknown): ShareMode {
   return value === "snapshot" ? "snapshot" : "live";
@@ -160,9 +182,9 @@ export async function publishNoteShare(
 
   const batch = writeBatch(db);
   if (options.replaceToken && isValidShareToken(options.replaceToken)) {
-    batch.delete(sharedNoteRef(options.replaceToken));
-    batch.delete(ownerShareRef(uid, options.replaceToken));
+    revokeShare(batch, uid, options.replaceToken);
   }
+  batch.set(shareTokenRef(token), {});
   batch.set(ownerShareRef(uid, token), {
     noteId: note.id,
     mode: options.mode,
@@ -276,10 +298,7 @@ export async function syncLiveShare(
 /** Stops sharing a single token immediately (deletes public doc + owner index). */
 export async function stopSharing(uid: string, token: string): Promise<void> {
   if (!isValidShareToken(token)) return;
-  const batch = writeBatch(db);
-  batch.delete(sharedNoteRef(token));
-  batch.delete(ownerShareRef(uid, token));
-  await batch.commit();
+  await revokeShares(uid, [token]);
 }
 
 /**
@@ -302,16 +321,7 @@ export async function stopSharingForNotes(
     );
     for (const d of snap.docs) tokens.push(d.id);
   }
-  if (tokens.length === 0) return;
-
-  for (let i = 0; i < tokens.length; i += 200) {
-    const batch = writeBatch(db);
-    for (const token of tokens.slice(i, i + 200)) {
-      batch.delete(sharedNoteRef(token));
-      batch.delete(ownerShareRef(uid, token));
-    }
-    await batch.commit();
-  }
+  await revokeShares(uid, tokens);
 }
 
 /** Removes all expired owner share records (and any leftover public docs). */
@@ -321,14 +331,10 @@ export async function cleanupExpiredShares(
 ): Promise<number> {
   const expired = shares.filter((s) => isShareExpired(s));
   if (expired.length === 0) return 0;
-  for (let i = 0; i < expired.length; i += 200) {
-    const batch = writeBatch(db);
-    for (const s of expired.slice(i, i + 200)) {
-      batch.delete(sharedNoteRef(s.token));
-      batch.delete(ownerShareRef(uid, s.token));
-    }
-    await batch.commit();
-  }
+  await revokeShares(
+    uid,
+    expired.map((s) => s.token),
+  );
   return expired.length;
 }
 

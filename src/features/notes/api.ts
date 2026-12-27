@@ -684,7 +684,7 @@ export async function emptyTrash(uid: string, noteIds: string[]) {
 export async function appendPageLink(
   uid: string,
   parent: Note,
-  child: Pick<Note, "id" | "bookId" | "title">,
+  child: Pick<Note, "id" | "bookId" | "title"> & { secret?: Note["secret"] },
 ) {
   if (isSecretClosed(parent)) throw new VaultLockedError();
   // Loaded on demand: the Tiptap schema and Markdown live with the editor.
@@ -697,7 +697,12 @@ export async function appendPageLink(
     ...(content.content ?? []),
     {
       type: "pageLink",
-      attrs: { pageId: child.id, bookId: child.bookId, title: child.title },
+      attrs: {
+        pageId: child.id,
+        bookId: child.bookId,
+        // A Secret page's real title never goes into another note (D72).
+        title: child.secret ? SECRET_TITLE : child.title,
+      },
     },
   ];
   await saveNoteContent(

@@ -542,6 +542,30 @@ body {
   .minotely-editor .tableWrapper {
     @apply my-4 overflow-x-auto;
   }
+  /* Fit to page width (D110): FitTableView sets width 100% and % columns. */
+  .minotely-editor table[data-fit] {
+    @apply table-fixed;
+  }
+  .minotely-editor table[data-fit] :is(th, td) {
+    @apply min-w-0 wrap-anywhere;
+  }
+  /* Column resize (D110): a line on the column edge under the pointer. */
+  .minotely-editor .column-resize-handle {
+    @apply pointer-events-none absolute top-0 -right-0.5 -bottom-px z-10 w-1 bg-primary/60;
+  }
+  /* The last column's line stays inside the table, so it never adds a scrollbar. */
+  .minotely-editor :is(td, th):last-child > .column-resize-handle {
+    @apply right-0;
+  }
+  /* Every column sized (TableView sets an inline width): the table is that wide,
+     not stretched to the page, so a drag changes what you see. */
+  .minotely-editor table[style^="width"]:not([data-fit]) {
+    @apply min-w-0;
+  }
+  .minotely-editor.resize-cursor,
+  .minotely-editor .resize-cursor {
+    cursor: col-resize;
+  }
   .minotely-editor .selectedCell::after {
     content: "";
     position: absolute;
@@ -675,6 +699,27 @@ body {
   }
   .minotely-editor .callout[data-kind="caution"]::before {
     @apply text-red-600 content-['Caution'] dark:text-red-400;
+  }
+
+  /* Equations (D106): KaTeX; a block is centered and scrolls when wider than the page. */
+  .minotely-editor [data-type="block-math"] {
+    @apply overflow-x-auto overflow-y-hidden rounded-md px-2 py-1 text-center;
+  }
+  .minotely-editor [data-type="inline-math"] {
+    @apply rounded-sm px-0.5;
+  }
+  .minotely-editor .math-editable {
+    @apply cursor-pointer transition-colors duration-(--motion-fast) hover:bg-muted;
+  }
+  .minotely-editor
+    .ProseMirror-selectednode:is(
+      [data-type="block-math"],
+      [data-type="inline-math"]
+    ) {
+    @apply bg-muted ring-2 ring-primary/40;
+  }
+  .minotely-editor :is(.block-math-error, .inline-math-error) {
+    @apply font-mono text-sm text-destructive;
   }
 
   /* Hidden comment (D64): faint, dashed, monospace; the <!-- --> marks show only in Markdown. */
@@ -1007,7 +1052,8 @@ body {
     @apply relative;
   }
   .minotely-editor .code-tools {
-    @apply absolute top-1.5 right-1.5 flex items-center gap-0.5 font-sans text-xs leading-none;
+    /* Above the code and a diagram's SVG, so nothing under it takes the click. */
+    @apply absolute top-1.5 right-1.5 z-10 flex items-center gap-0.5 font-sans text-xs leading-none;
   }
   .minotely-editor .code-tool {
     @apply flex h-6 min-w-6 cursor-pointer items-center justify-center gap-1 rounded-md px-1.5 opacity-0 transition-opacity duration-150 outline-none hover:bg-current/10 focus-visible:opacity-100 data-[state=open]:opacity-100;
@@ -1055,6 +1101,91 @@ body {
     color: inherit;
   }
 
+  /* Toggle blocks (D109): a chevron, the summary line, then content that opens and closes. */
+  .minotely-editor [data-type="details"] {
+    @apply relative flex items-start gap-1;
+  }
+  .minotely-editor .toggle-block-button {
+    @apply mt-1.5 flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-sm text-muted-foreground transition-colors duration-(--motion-fast) hover:bg-muted hover:text-foreground;
+  }
+  .minotely-editor .toggle-block-button::before {
+    @apply size-0 border-y-[5px] border-l-[7px] border-y-transparent border-l-current transition-transform duration-(--motion-base) ease-(--ease-calm) content-[''] motion-reduce:transition-none;
+  }
+  .minotely-editor
+    [data-type="details"].is-open
+    > .toggle-block-button::before {
+    @apply rotate-90;
+  }
+  .minotely-editor .toggle-block-body {
+    @apply min-w-0 flex-1;
+  }
+  .minotely-editor .toggle-block-body > summary {
+    @apply block font-medium;
+  }
+  .minotely-editor .toggle-block-body > summary::-webkit-details-marker {
+    display: none;
+  }
+  .minotely-editor [data-type="detailsContent"] > * + * {
+    @apply mt-3;
+  }
+  /* Opening fades the content in (D84); editor text itself never animates. */
+  .minotely-editor [data-type="detailsContent"]:not([hidden]) {
+    @apply mt-1;
+    animation: motion-fade-in var(--motion-base) var(--ease-calm) backwards;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .minotely-editor [data-type="detailsContent"]:not([hidden]) {
+      animation: none;
+    }
+  }
+
+  /* `@` page mentions (D108): a soft chip; a deleted page is faded with a badge. */
+  .minotely-editor .note-mention-link {
+    @apply cursor-pointer rounded-sm bg-muted px-1 font-medium no-underline transition-colors duration-(--motion-fast) hover:bg-muted-foreground/15;
+  }
+  .minotely-editor .note-mention[data-missing] .note-mention-link {
+    @apply cursor-default text-muted-foreground line-through opacity-70 hover:bg-muted;
+  }
+  .minotely-editor .note-mention-link[aria-disabled="true"] {
+    @apply cursor-default;
+  }
+  .minotely-editor .note-mention-badge {
+    @apply ml-1 rounded-full bg-muted px-1.5 align-[0.1em] text-[0.7em] text-muted-foreground;
+  }
+  .minotely-editor .note-mention-link::before {
+    content: none;
+  }
+
+  /* Mermaid diagrams (D107): drawn under the code on an eggshell card in Mermaid's light
+     theme; the code can be hidden on this device. The tools get a row of their own on
+     top, so the code or the diagram never sits under them. */
+  .minotely-editor pre.code-block[data-diagram] {
+    @apply pt-10;
+  }
+  .minotely-editor .mermaid-preview {
+    @apply mt-3 flex justify-center overflow-x-auto rounded-md p-3 font-sans text-sm whitespace-normal;
+    background-color: #fbf8f1;
+    color: #3f3a33;
+  }
+  .minotely-editor .mermaid-preview svg {
+    @apply h-auto max-w-full;
+  }
+  .minotely-editor .mermaid-message {
+    @apply text-xs opacity-70;
+  }
+  .minotely-editor .mermaid-preview[data-status="error"] .mermaid-message {
+    @apply font-mono text-destructive opacity-100;
+  }
+  /* Hidden code: nothing to fold, so the fold chevron and "+N lines" go too. */
+  .minotely-editor pre.code-block[data-code-hidden] > code,
+  .minotely-editor pre.code-block[data-code-hidden] > .code-fold-more,
+  .minotely-editor pre.code-block[data-code-hidden] .code-fold {
+    display: none;
+  }
+  .minotely-editor pre.code-block[data-code-hidden] > .mermaid-preview {
+    @apply mt-0;
+  }
+
   /* Locked notes: Copy only. */
   .minotely-editor[contenteditable="false"] .code-language,
   .minotely-editor[contenteditable="false"] .code-delete {
@@ -1087,7 +1218,7 @@ body {
 /*
  * Lined paper: every block is a whole number of rows tall, so text sits on the
  * ruled lines (D40). Unlayered on purpose: these must win over the utility
- * classes on the title, tags and Raw Markdown textarea.
+ * classes on the title and tags.
  */
 .paper-lined > div {
   padding-top: var(--paper-row);
@@ -1188,14 +1319,6 @@ body {
 }
 .paper-lined .note-tags-divider {
   margin-block: calc((var(--paper-row) - 1px) / 2);
-}
-/* Raw Markdown mode: hint and textarea. */
-.paper-lined .note-content > p {
-  margin-bottom: 0;
-  line-height: var(--paper-row);
-}
-.paper-lined textarea[aria-label="Raw Markdown content"] {
-  line-height: var(--paper-row);
 }
 .paper-lined .minotely-editor {
   line-height: var(--paper-row);

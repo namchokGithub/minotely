@@ -21,7 +21,7 @@ declare module "@tiptap/core" {
  * Font of selected text (D69), like text color: a `font` attribute on the
  * `textStyle` mark holding a font key (`inter`, `sarabun`, …), drawn with the
  * font's CSS stack. Only keys are kept, so `font-family` from pasted pages is
- * dropped. Markdown has no fonts, so Raw Markdown and Markdown export drop it.
+ * dropped. Markdown has no fonts, so Markdown export drops it.
  */
 export const TextFont = Extension.create({
   name: "textFont",

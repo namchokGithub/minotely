@@ -18,6 +18,7 @@ import {
   ChevronRight,
   CornerDownRight,
   CornerLeftUp,
+  FileCode,
   FileDown,
   FilePlus,
   FolderInput,
@@ -250,7 +251,7 @@ export function NoteItem({
   /** A Page line for `child` at the end of `parent` (D50); the open editor adds it if it is open. */
   const linkFromParent = (
     parent: Note,
-    child: Pick<Note, "id" | "bookId" | "title">,
+    child: Pick<Note, "id" | "bookId" | "title"> & { secret?: Note["secret"] },
   ) => {
     if (
       parent.isLocked ||
@@ -498,6 +499,16 @@ export function NoteItem({
       </k.Sub>
       <k.Item disabled={secretClosed} onSelect={() => void exportMarkdown()}>
         <FileDown /> Export Markdown
+      </k.Item>
+      <k.Item
+        disabled={secretClosed}
+        onSelect={() =>
+          void import("@/features/data/html-export")
+            .then(({ downloadNoteHtml }) => downloadNoteHtml(note))
+            .catch(logError("Export HTML"))
+        }
+      >
+        <FileCode /> Export HTML
       </k.Item>
       <k.Item onSelect={() => setDetailsOpen(true)}>
         <Info /> Details

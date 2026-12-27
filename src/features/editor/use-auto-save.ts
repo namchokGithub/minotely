@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { isPermissionDenied, reportWriteError } from "@/lib/firestore-error";
-import { deleteDraft, putDraft } from "@/lib/db";
+import { deleteDraftIfSynced, putDraft } from "@/lib/db";
 import { NoteConflictError, saveNoteContent } from "@/features/notes/api";
 import type { NoteContentFields } from "@/features/notes/types";
 import { AUTO_VERSION_GAP_MS, saveVersion } from "@/features/versions/api";
@@ -35,6 +35,37 @@ const pendingFlushes = new Map<string, Promise<void>>();
 /** Waits for any in-flight auto-save flush for `noteId` to settle. */
 export function waitForNoteFlush(noteId: string): Promise<void> {
   return pendingFlushes.get(noteId) ?? Promise.resolve();
+}
+
+/** True while an editor in this tab owns `noteId`'s draft or is still syncing it. */
+export function hasNoteSaver(noteId: string): boolean {
+  return activeSavers.has(noteId) || pendingFlushes.has(noteId);
+}
+
+const noteLock = (noteId: string) => `minotely-note-${noteId}`;
+
+/**
+ * Runs `fn` only if no tab has `noteId` open in an editor (Web Locks, across
+ * tabs); otherwise does nothing. Without Web Locks it just runs `fn`.
+ */
+export async function ifNoteClosed(
+  noteId: string,
+  fn: () => Promise<void>,
+): Promise<void> {
+  if (!navigator.locks) return fn();
+  await navigator.locks.request(
+    noteLock(noteId),
+    { ifAvailable: true },
+    (lock) => (lock ? fn() : undefined),
+  );
+}
+
+/** Marks a background sync of `noteId`, so opening the note waits for it. */
+export function trackNoteFlush(noteId: string, run: Promise<void>) {
+  pendingFlushes.set(noteId, run);
+  void run.finally(() => {
+    if (pendingFlushes.get(noteId) === run) pendingFlushes.delete(noteId);
+  });
 }
 
 /**
@@ -74,6 +105,34 @@ export function useAutoSave(
     let keptOriginal = false;
     let lastManualAt = 0;
     let manualTimer: ReturnType<typeof setTimeout> | undefined;
+    /** Held while this editor is open, so other tabs leave its draft alone. */
+    let lock: AbortController | null = null;
+    let releaseLock: (() => void) | undefined;
+
+    function holdLock() {
+      if (lock || !navigator.locks) return;
+      const controller = new AbortController();
+      lock = controller;
+      navigator.locks
+        .request(
+          noteLock(noteId),
+          { signal: controller.signal },
+          () =>
+            new Promise<void>((resolve) => {
+              releaseLock = resolve;
+            }),
+        )
+        .catch(() => {
+          // Aborted before it was granted.
+        });
+    }
+
+    function dropLock() {
+      lock?.abort();
+      lock = null;
+      releaseLock?.();
+      releaseLock = undefined;
+    }
 
     const isOwner = () => activeSavers.get(noteId) === gen;
     const setLiveStatus = (
@@ -143,7 +202,7 @@ export function useAutoSave(
         firstPendingAt = null;
         if (isOwner()) {
           clearLocalEdit(noteId);
-          deleteDraft(noteId).catch((error) =>
+          deleteDraftIfSynced(noteId, base).catch((error) =>
             console.error("Deleting local draft failed", error),
           );
         }
@@ -171,7 +230,7 @@ export function useAutoSave(
         );
         if (savedRevision === revision && isOwner()) {
           clearLocalEdit(noteId);
-          await deleteDraft(noteId);
+          await deleteDraftIfSynced(noteId, fields);
           if (savedRevision === revision && isOwner()) {
             setLiveStatus("synced");
           }
@@ -270,6 +329,7 @@ export function useAutoSave(
 
     /** Conflict: take the other version and drop the unsynced edits here. */
     function takeTheirs(remote: NoteContentFields) {
+      const dropped = pending;
       blocked = false;
       pending = null;
       firstPendingAt = null;
@@ -279,9 +339,11 @@ export function useAutoSave(
       setLiveConflict(null);
       setLiveStatus("synced");
       clearLocalEdit(noteId);
-      deleteDraft(noteId).catch((error) =>
-        console.error("Deleting local draft failed", error),
-      );
+      if (dropped) {
+        deleteDraftIfSynced(noteId, dropped).catch((error) =>
+          console.error("Deleting local draft failed", error),
+        );
+      }
     }
 
     function wentOffline() {
@@ -297,6 +359,7 @@ export function useAutoSave(
     function attach() {
       disposed = false;
       activeSavers.set(noteId, gen);
+      holdLock();
       scheduleSync();
     }
 
@@ -305,7 +368,13 @@ export function useAutoSave(
       clearTimeout(timer);
       clearTimeout(manualTimer);
       manualTimer = undefined;
-      void flush();
+      // Closed for good once its last sync settles: a draft it leaves (offline,
+      // error) is then synced in the background (draft-sync.ts).
+      void flush().finally(() => {
+        if (!disposed) return;
+        if (isOwner()) activeSavers.delete(noteId);
+        dropLock();
+      });
     }
 
     return {

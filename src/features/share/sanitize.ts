@@ -32,6 +32,15 @@ function sanitizeNode(node: JSONContent): JSONContent | null {
     return null;
   }
 
+  // `@` mentions (D108) point at private pages: plain text with the stored title.
+  if (type === "mention") {
+    const label =
+      typeof node.attrs?.label === "string" && node.attrs.label
+        ? node.attrs.label
+        : "Untitled";
+    return { type: "text", text: `@${label}`, marks: node.marks };
+  }
+
   // Skip images still uploading or without a safe https URL.
   if (type === "image" || type === "inlineImage") {
     const src = typeof node.attrs?.src === "string" ? node.attrs.src : "";
@@ -92,7 +101,7 @@ function sanitizeNode(node: JSONContent): JSONContent | null {
 
 /**
  * Strips private/internal data from a Tiptap JSON string before publishing to
- * `sharedNotes/{shareToken}`: hidden comments, sub-page `pageLink` nodes,
+ * `sharedNotes/{shareToken}`: hidden comments, sub-page `pageLink` nodes, `@` mentions (as text),
  * block `id`s, internal `/books/...` links, and in-flight upload placeholders.
  */
 export function sanitizeContentForShare(contentJson: string): string {

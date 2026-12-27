@@ -91,7 +91,7 @@ export default defineConfig({
             },
             {
               name: "vendor-editor",
-              test: /node_modules[\\/](@tiptap[\\/](?!markdown|extension-code-block-lowlight)[^\\/]+|prosemirror-[^\\/]+|linkifyjs|orderedmap|rope-sequence|w3c-keyname|fast-equals|uuid)[\\/]/,
+              test: /node_modules[\\/](@tiptap[\\/](?!markdown|extension-code-block-lowlight|extension-mathematics)[^\\/]+|prosemirror-[^\\/]+|linkifyjs|orderedmap|rope-sequence|w3c-keyname|fast-equals|uuid)[\\/]/,
               priority: 10,
             },
           ],

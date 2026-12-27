@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { isPageLinkFocusPending, takePageLinkFocus } from "./page-link-focus";
 import { ghostSuggestKey } from "./ghost-suggest";
 import { useUid } from "@/features/auth/auth-context";
+import { SECRET_TITLE } from "@/features/vault/secret-notes";
 import {
   NoteConflictError,
   isSecretClosed,
@@ -75,10 +76,12 @@ export function PageLinkView({ node, editor, getPos }: NodeViewProps) {
   useEffect(() => () => clearTimeout(timer.current), []);
 
   // Keep the stored snapshot in step with the live title (Markdown, search
-  // text). Not an edit of this note: saved with its next real change.
+  // text). Not an edit of this note: saved with its next real change. A Secret
+  // page's real title never goes into another note (D72), even while unlocked.
+  const storedTitle = page?.secret ? SECRET_TITLE : page?.title;
   useEffect(() => {
     if (!page || !editor.isEditable) return;
-    if (page.title === node.attrs.title && page.bookId === node.attrs.bookId) {
+    if (storedTitle === node.attrs.title && page.bookId === node.attrs.bookId) {
       return;
     }
     const pos = getPos();
@@ -87,13 +90,13 @@ export function PageLinkView({ node, editor, getPos }: NodeViewProps) {
       editor.state.tr
         .setNodeMarkup(pos, undefined, {
           ...node.attrs,
-          title: page.title,
+          title: storedTitle,
           bookId: page.bookId,
         })
         .setMeta("addToHistory", false)
         .setMeta(ghostSuggestKey, { dismiss: true }),
     );
-  }, [page, node.attrs, editor, getPos]);
+  }, [page, storedTitle, node.attrs, editor, getPos]);
 
   const save = (title: string) => {
     clearTimeout(timer.current);

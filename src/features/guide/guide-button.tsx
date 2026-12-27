@@ -17,15 +17,28 @@ import {
   type GuidePreview,
   type GuideSection,
 } from "./guide-content";
-
-const LOGO = "/Kawaii Gold Slime with Embossed N-64x64.png";
+import { GUIDE_LOGO, GuideMascot } from "./guide-mascot";
 
 /** The greeting shows this long after the app opens, and stays this long. */
 const GREETING_DELAY_MS = 800;
 const GREETING_SHOWN_MS = 7000;
+/** Mouse hover: the greeting shows after this pause and hides this long after leaving. */
+const HOVER_SHOW_MS = 250;
+const HOVER_HIDE_MS = 400;
 
-/** The logo button's size, and its gap from the window's sides, in px. */
-const BUTTON_SIZE = 64;
+type Greeting = (typeof GREETINGS)[number];
+
+/** A random greeting, other than `current` when there is a choice. */
+function randomGreeting(current?: Greeting): Greeting {
+  const pool = GREETINGS.filter((greeting) => greeting !== current);
+  return pool[Math.floor(Math.random() * pool.length)] ?? GREETINGS[0];
+}
+
+/**
+ * The logo button's size in px: the one place to change it (the mascot fills
+ * it), and its gap from the window's sides.
+ */
+const BUTTON_SIZE = 150;
 const SIDE_GAP = 16;
 /** Gap from the bottom; phones keep the bottom menu clear when it shows. */
 const BOTTOM_GAP = 20;
@@ -74,21 +87,22 @@ function useViewportSize() {
  */
 export function GuideButton({ aboveBottomNav }: { aboveBottomNav: boolean }) {
   const [open, setOpen] = useState(false);
-  // One random greeting each time the app opens (a new tab or a reload).
-  const [greeting] = useState(
-    () => GREETINGS[Math.floor(Math.random() * GREETINGS.length)],
-  );
+  // A random greeting when the app opens (a new tab or a reload), and a new
+  // one each time the mouse comes over the mascot.
+  const [greeting, setGreeting] = useState(() => randomGreeting());
   const [greetingShown, setGreetingShown] = useState(false);
+  const greetingTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
   useEffect(() => {
-    const show = setTimeout(() => setGreetingShown(true), GREETING_DELAY_MS);
-    const hide = setTimeout(
-      () => setGreetingShown(false),
-      GREETING_DELAY_MS + GREETING_SHOWN_MS,
-    );
-    return () => {
-      clearTimeout(show);
-      clearTimeout(hide);
-    };
+    greetingTimer.current = setTimeout(() => {
+      setGreetingShown(true);
+      greetingTimer.current = setTimeout(
+        () => setGreetingShown(false),
+        GREETING_SHOWN_MS,
+      );
+    }, GREETING_DELAY_MS);
+    return () => clearTimeout(greetingTimer.current);
   }, []);
 
   const isPhone = useMediaQuery("(max-width: 767.98px)");
@@ -122,11 +136,32 @@ export function GuideButton({ aboveBottomNav }: { aboveBottomNav: boolean }) {
   // The bubble opens toward the middle of the window.
   const onLeft = point.left + BUTTON_SIZE / 2 < viewport.width / 2;
 
+  // Mouse only: touch has no hover, and a drag hides the greeting.
+  const onHoverStart = (event: React.PointerEvent) => {
+    if (event.pointerType !== "mouse" || open || drag.current) return;
+    clearTimeout(greetingTimer.current);
+    // Moving between the mascot and its bubble keeps the same greeting.
+    if (greetingShown) return;
+    greetingTimer.current = setTimeout(() => {
+      setGreeting((current) => randomGreeting(current));
+      setGreetingShown(true);
+    }, HOVER_SHOW_MS);
+  };
+  const onHoverEnd = (event: React.PointerEvent) => {
+    if (event.pointerType !== "mouse") return;
+    clearTimeout(greetingTimer.current);
+    greetingTimer.current = setTimeout(
+      () => setGreetingShown(false),
+      HOVER_HIDE_MS,
+    );
+  };
+
   const openGuide = () => {
     if (suppressClick.current) {
       suppressClick.current = false;
       return;
     }
+    clearTimeout(greetingTimer.current);
     setGreetingShown(false);
     setOpen(true);
   };
@@ -173,6 +208,7 @@ export function GuideButton({ aboveBottomNav }: { aboveBottomNav: boolean }) {
     }
     if (!current.moved && Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return;
     current.moved = true;
+    clearTimeout(greetingTimer.current);
     setGreetingShown(false);
     setLive({
       left: Math.min(Math.max(current.left + dx, 0), maxLeft),
@@ -218,12 +254,19 @@ export function GuideButton({ aboveBottomNav }: { aboveBottomNav: boolean }) {
     <>
       <div
         className={cn(
-          "pointer-events-none fixed z-30 size-16",
+          "pointer-events-none fixed z-30",
           // Springs into its corner after a drag (D84); follows the pointer while dragging.
           !live &&
             "transition-[left,top] duration-(--motion-slow) ease-(--ease-spring) motion-reduce:transition-none",
         )}
-        style={{ left: point.left, top: point.top }}
+        onPointerEnter={onHoverStart}
+        onPointerLeave={onHoverEnd}
+        style={{
+          left: point.left,
+          top: point.top,
+          width: BUTTON_SIZE,
+          height: BUTTON_SIZE,
+        }}
       >
         {/* Speech bubble from the logo: a random greeting (D71). Click opens the Guide. */}
         <div
@@ -290,22 +333,14 @@ export function GuideButton({ aboveBottomNav }: { aboveBottomNav: boolean }) {
           className={cn(
             // No frame: the logo alone; the focus ring shows only for keyboard focus.
             // `touch-none`: the browser must not scroll while the logo is dragged.
-            "pointer-events-auto size-16 cursor-grab touch-none rounded-lg transition-transform duration-150 outline-none select-none hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing motion-reduce:transition-none [-webkit-touch-callout:none]",
+            "pointer-events-auto size-full cursor-grab touch-none rounded-lg transition-transform duration-150 outline-none select-none hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing motion-reduce:transition-none [-webkit-touch-callout:none]",
             (holding || live) && "scale-110",
           )}
         >
-          <img
-            src={LOGO}
-            alt=""
-            width={64}
-            height={64}
-            draggable={false}
-            // Bobs now and then, tilts on hover; still while held or dragged (D84).
-            className={cn(
-              "guide-mascot size-16",
-              !holding && !live && "guide-idle",
-            )}
-          />
+          {/* Animated (D103), tilts on hover; still while held or dragged (D84). */}
+          <span className="guide-mascot block size-full">
+            <GuideMascot paused={holding || Boolean(live)} />
+          </span>
         </button>
       </div>
       <Dialog open={open} onOpenChange={setOpen}>
@@ -339,7 +374,13 @@ function GuidePanel() {
   return (
     <>
       <div className="flex items-center gap-3 px-4 pt-4 pr-12">
-        <img src={LOGO} alt="" width={32} height={32} className="size-8" />
+        <img
+          src={GUIDE_LOGO}
+          alt=""
+          width={32}
+          height={32}
+          className="size-8"
+        />
         <div className="min-w-0">
           <DialogTitle>Guide</DialogTitle>
           <DialogDescription className="text-xs">

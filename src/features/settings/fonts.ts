@@ -147,6 +147,12 @@ function stylesheetUrl(web: WebFont) {
   return `https://fonts.googleapis.com/css2?${families}&display=swap`;
 }
 
+/** Google Fonts stylesheet URL for a web font; null for system stacks (Export HTML, D104). */
+export function webFontStylesheet(value: FontFamily): string | null {
+  const web = OPTIONS.get(value)?.web;
+  return web ? stylesheetUrl(web) : null;
+}
+
 /** CSS `font-family` for any font key, system stacks included (text fonts, D69). */
 export function fontStack(value: FontFamily): string {
   if (value === "serif") {

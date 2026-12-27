@@ -13,8 +13,8 @@ const LIST_ITEMS = new Set(["listItem", "taskItem"]);
 
 /**
  * Paragraph indent with Tab / Shift+Tab (D82): an `indent` attribute (1–4,
- * none at 0) drawn by CSS from `data-indent`. Raw Markdown mode keeps it by
- * writing the line as HTML (D73); copy as Markdown and export leave it out.
+ * none at 0) drawn by CSS from `data-indent`. Copy as Markdown and export
+ * leave it out.
  *
  * Runs after the list, table, `/` menu and suggestion keymaps, and takes Tab
  * in an editable note even when there is nothing to indent, so focus never

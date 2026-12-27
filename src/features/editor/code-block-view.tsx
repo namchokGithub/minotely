@@ -5,7 +5,14 @@ import {
   type NodeViewProps,
 } from "@tiptap/react";
 import { useEffect, useState, type MouseEvent } from "react";
-import { Check, ChevronDown, ChevronRight, Copy, Trash2 } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Code2,
+  Copy,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
 import {
   DropdownMenu,
@@ -32,6 +39,8 @@ import {
   type CodeTheme,
 } from "./code-theme";
 import { foldInfo, toggleFold } from "./list-fold";
+import { MermaidPreview } from "./mermaid-preview";
+import { useDiagramCodeHidden } from "./diagram-code-hidden";
 
 /** Mousedown on a fold control: focus and the caret stay in the editor. */
 const keepCaret = (event: MouseEvent) => event.preventDefault();
@@ -116,11 +125,19 @@ export function CodeBlockView({
     language !== "plaintext" &&
     !CODE_LANGUAGES.some((l) => l.value === language);
 
+  // ```mermaid draws its diagram under the code (D107).
+  const diagram = language === "mermaid";
+  const [codeHidden, toggleCode] = useDiagramCodeHidden(
+    typeof node.attrs.id === "string" ? node.attrs.id : null,
+  );
+
   return (
     <NodeViewWrapper
       as="pre"
       className="code-block"
       data-theme={blockTheme ?? undefined}
+      data-diagram={diagram ? "" : undefined}
+      data-code-hidden={diagram && codeHidden ? "" : undefined}
     >
       <div contentEditable={false} className="code-tools">
         {fold && (
@@ -208,6 +225,19 @@ export function CodeBlockView({
             </DropdownMenuRadioGroup>
           </DropdownMenuContent>
         </DropdownMenu>
+        {diagram && (
+          <button
+            type="button"
+            aria-pressed={!codeHidden}
+            aria-label={codeHidden ? "Show diagram code" : "Hide diagram code"}
+            title={codeHidden ? "Show code" : "Hide code"}
+            className="code-tool code-diagram-toggle"
+            onMouseDown={keepCaret}
+            onClick={toggleCode}
+          >
+            <Code2 aria-hidden className="size-3.5" />
+          </button>
+        )}
         <button
           type="button"
           aria-label={copied ? "Copied" : "Copy code"}
@@ -250,6 +280,7 @@ export function CodeBlockView({
           +{fold.hidden} {fold.hidden === 1 ? "line" : "lines"}
         </button>
       )}
+      {diagram && <MermaidPreview code={node.textContent} />}
     </NodeViewWrapper>
   );
 }

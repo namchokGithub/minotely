@@ -3,7 +3,7 @@
 - A private, modern notebook web app for organizing books and notes, customizable paper styles, and seamless cross-device access.
 - Private by Data Access — เว็บเปิด URL ได้ แต่บุคคลอื่นไม่มีสิทธิ์อ่านหรือเขียน Note จาก Firestore
 - Auto Save ที่เชื่อถือได้ — มีสถานะ Saved on this device / Syncing / Synced / Offline / Error, sync หลังหยุดพิมพ์ 30 วินาที (อย่างน้อยทุก 5 นาที) และ Draft ในเครื่อง เพื่อไม่ให้ข้อความหายระหว่างพิมพ์หรือสลับอุปกรณ์
-- Editor หลักเป็น WYSIWYG (What You See Is What You Get) ที่รองรับ Markdown Shortcuts แบบ Real-time และสลับไปแก้ Raw Markdown ได้
+- Editor หลักเป็น WYSIWYG (What You See Is What You Get) ที่รองรับ Markdown Shortcuts แบบ Real-time (Rich Text อย่างเดียว ไม่มี Raw Markdown Mode, D102)
 - UX/UI Modern สวย ทันสมัยและใช้งานง่าย
 
 ## Notebook Structure
@@ -31,7 +31,6 @@ My Library
 | NoteManagement    | Create,Edit,Delete,Move                    | P0       |
 | Markdown          | Heading,List,Table,CodeBlock               | P0       |
 | RichText          | Bold,Italic,Highlight,TextColor            | P0       |
-| EditorMode        | Edit WYSIWYG / Raw Markdown                | P0       |
 | AutoSave          | บันทึกอัตโนมัติ                            | P0       |
 | Search            | ค้นหาTitleและContent                       | P0       |
 | Responsive        | Desktop,Tablet,Mobile                      | P0       |
@@ -59,13 +58,12 @@ Layout ตามขนาดหน้าจอ
 
 ### Editor และ Paper Style
 
-- Editor Type: Inline WYSIWYG พร้อมปุ่มสลับ Raw Markdown
+- Editor Type: Inline WYSIWYG (Rich Text อย่างเดียว)
 - Editing: Always Editable
 - Markdown: Live Formatting Shortcuts
 - Storage: Tiptap JSON
 - No Edit / Preview Toggle
-- แก้ Raw Markdown แล้วแปลงกลับเป็น Tiptap JSON เพื่อ Auto Save; สีข้อความและสีไฮไลต์บางแบบอาจหายไปเมื่อแก้ Raw
-- เปิดดู Raw แล้วสลับกลับโดยไม่แก้ ต้องคง Tiptap JSON เดิม
+- Markdown ใช้แค่ Paste, Import, Export และ Copy as Markdown; Export/Copy อาจไม่ครบ (สี, font, alignment) แต่ไม่แก้ข้อมูลต้นฉบับ
 
 ![1793520550973](image/REQUIREMENT-V1/1793520550973.png)
 
@@ -162,6 +160,31 @@ users/
         createdAt
         unusedSince (optional; set and cleared only by the cleanup — D78)
         deleteRequestedAt (optional; Delete in Images, the only field the app may update — D79)
+    shares/
+      {shareToken}/ (the owner's record of a public link — D96; created once per token — D112)
+        noteId
+        mode (live | snapshot)
+        title (≤ 200, for the Shared notes list)
+        expiresAt (at most 30 days ahead)
+        createdAt
+        updatedAt
+
+sharedNotes/
+  {shareToken}/ (public, sanitized copy of a shared note — D96; get by exact token while unexpired, never listed)
+    title
+    icon (optional)
+    content (sanitized Tiptap JSON string: no hidden comments, sub-page lines, block ids or upload ids)
+    paperStyle
+    background (optional)
+    cover (optional)
+    fontFamily (optional)
+    mode (live | snapshot)
+    expiresAt
+    createdAt
+    updatedAt
+
+shareTokens/
+  {shareToken}/ (empty tombstone of every token ever published; never read or deleted — D112)
 ```
 
 ## Access & Routing
