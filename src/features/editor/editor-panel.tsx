@@ -114,6 +114,7 @@ import {
 import { LinkBubble } from "./link-bubble";
 import { PageStatsBar } from "./page-stats-bar";
 import { Backlinks } from "./backlinks";
+import { useScrollMemory } from "./scroll-memory";
 import { NoteIconPicker } from "./note-icon-picker";
 import { PageBreadcrumb } from "./page-trail";
 import { focusPageLinkOnMount } from "./page-link-focus";
@@ -1116,6 +1117,9 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     );
     return () => clearTimeout(timer);
   }, [editor]);
+
+  // Opens where this note was left on this device (D115).
+  useScrollMemory(editor, scrollArea, note.id, !previewHidden);
 
   // This device's unsynced version, for the conflict compare (D58).
   const getMine = useCallback(() => latest.current, []);

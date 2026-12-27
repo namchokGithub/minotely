@@ -1615,3 +1615,13 @@ anyone with a link could rewrite or delete the page, or publish again on it afte
   the breadcrumb already shows the parent.
 - Closed Secret pages have no content on the device, so their links are not listed; an open Secret page lists
   and is listed while it stays open. Backlinks are app-only: not in exports or shared pages.
+
+## D115 — Reading place per note, this device only (2026-12-27)
+
+- Each note opens where it was left on this device: after a link, Back, or reopening the tab
+  (`scroll-memory.ts`). Like folds (D97), it is a view state in localStorage (`minotely:scroll-positions`, the
+  200 latest notes by note id); never part of the note, so it never saves or syncs.
+- The place is the top block on screen (block id, D48) and how far into it, with the raw offset as a fallback,
+  so edits above it on another device do not move it. While the page settles (images, diagrams, node views)
+  it is placed again for up to 3 s, until the reader scrolls, taps or types.
+- A `#block-…` link (D48) wins over the saved place. Scrolls while the page is hidden are not saved.

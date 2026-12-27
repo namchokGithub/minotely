@@ -172,6 +172,11 @@ export const GUIDE: GuideSection[] = [
         keys: ["Mod+Alt+[", "Mod+Alt+]"],
       },
       {
+        title: "Back where you left off",
+        detail:
+          "A page opens where you last read it: after following a link and coming back, or after closing and reopening the tab. This device only: the note itself does not change.",
+      },
+      {
         title: "Columns",
         detail:
           "/ 2, 3 or 4 columns, right-click → Columns, or drag a block by ⠿ to the left or right edge of another. Blocks in a column have their own ⠿. Backspace at the start of a column joins it to the one before. Columns stack on phones.",

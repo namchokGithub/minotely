@@ -26,6 +26,8 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
   (read-only).
 - Sort: Updated, Created, A–Z, Custom (drag in List, Gallery or Grid, or Move up / Move down).
 - Recent pages: the clock button next to Trash lists the last 10 pages opened on this device.
+- Reading place: a page opens where it was left on this device (after a link, Back, or reopening the tab); a
+  `#block-…` link opens at its block instead.
 - Readable links: book and page addresses use the title plus a short id (`/books/my-book-a1b2c3/notes/…`);
   Secret pages show `secret-…` instead of the title; old links still open and move to the new address.
 - The browser tab icon follows the open page's icon.
