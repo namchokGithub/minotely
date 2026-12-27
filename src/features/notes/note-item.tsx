@@ -251,7 +251,7 @@ export function NoteItem({
   /** A Page line for `child` at the end of `parent` (D50); the open editor adds it if it is open. */
   const linkFromParent = (
     parent: Note,
-    child: Pick<Note, "id" | "bookId" | "title">,
+    child: Pick<Note, "id" | "bookId" | "title"> & { secret?: Note["secret"] },
   ) => {
     if (
       parent.isLocked ||

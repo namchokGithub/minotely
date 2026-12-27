@@ -882,6 +882,9 @@ Firestore, Google and anyone with the database see only ciphertext. Built with W
   of its first line; the editor shows the master password field instead of the note. Search, sub-page lines
   and Move to another note see the text only while unlocked; locked Secret pages are not offered as targets.
   While a newer version decrypts, the previous text stays, so an open editor is not remounted by its own saves.
+- **Other notes:** a Page line to a Secret page stores "Secret page" as its title snapshot, locked or not
+  (`page-link-view.tsx`, `appendPageLink`); the line still shows the real title while unlocked. Older lines
+  that hold a real title are rewritten when their note is next opened and edited (2026-12-27).
 - **Just made secret:** the page closes in this tab (shown as "Secret page", Locked, with the password field)
   even though Secret pages stay unlocked, so it is clear it is protected; the master password opens it again.
   Other Secret pages stay open. Until it is opened, this device's unsynced title (D60) is not shown for it.
