@@ -577,6 +577,12 @@ export const GUIDE: GuideSection[] = [
         keys: ["Mod+.", "Mod+,"],
       },
       { title: "Keyboard key", detail: "", keys: ["Mod+Shift+K"] },
+      {
+        title: "Clear formatting",
+        detail:
+          "Removes bold, italic, colors, fonts and other inline styles from the selected text; links stay.",
+        keys: ["Mod+\\"],
+      },
       { title: "Checklist", detail: "", keys: ["Mod+Shift+9"] },
       { title: "Code block", detail: "", keys: ["Mod+Alt+C"] },
       { title: "Link", detail: "", keys: ["Mod+K"] },

@@ -13,6 +13,7 @@ import {
   Link2,
   ListTodo,
   MoreHorizontal,
+  RemoveFormatting,
   Palette,
   Strikethrough,
   Subscript,
@@ -22,6 +23,7 @@ import {
   Type,
   Underline,
 } from "lucide-react";
+import { clearFormatting } from "./clear-formatting";
 import { Button } from "@/components/ui/button";
 import { HintTooltip } from "@/components/ui/tooltip";
 import {
@@ -256,6 +258,14 @@ export function EditorToolbar({
               onClick={toggleKbd}
             >
               <Keyboard />
+            </ToolButton>
+            <ToolButton
+              label="Clear formatting"
+              keys="Mod+\\"
+              active={false}
+              onClick={() => clearFormatting(editor)}
+            >
+              <RemoveFormatting />
             </ToolButton>
           </>
         )}
@@ -529,6 +539,13 @@ export function EditorToolbar({
                 <Subscript /> Subscript{state.subscript && " ✓"}
                 <DropdownMenuShortcut>
                   {shortcut("Mod+,").label}
+                </DropdownMenuShortcut>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => clearFormatting(editor)}>
+                <RemoveFormatting /> Clear formatting
+                <DropdownMenuShortcut>
+                  {shortcut("Mod+\\").label}
                 </DropdownMenuShortcut>
               </DropdownMenuItem>
             </DropdownMenuContent>

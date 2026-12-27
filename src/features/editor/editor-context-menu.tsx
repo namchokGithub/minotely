@@ -1,6 +1,7 @@
 import type { Editor } from "@tiptap/react";
 import { toast } from "sonner";
 import {
+  RemoveFormatting,
   Bold,
   BookPlus,
   Check,
@@ -32,6 +33,7 @@ import {
   Type,
   Underline,
 } from "lucide-react";
+import { clearFormatting } from "./clear-formatting";
 import {
   ContextMenuCheckboxItem,
   ContextMenuItem,
@@ -330,6 +332,9 @@ export function EditorContextItems({
                 }
               >
                 <Subscript /> Subscript {hint("Mod+,")}
+              </ContextMenuItem>
+              <ContextMenuItem onSelect={() => clearFormatting(editor)}>
+                <RemoveFormatting /> Clear formatting {hint("Mod+\\")}
               </ContextMenuItem>
               <ContextMenuSeparator />
               <ContextMenuItem

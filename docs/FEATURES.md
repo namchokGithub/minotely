@@ -63,6 +63,8 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
   symbol in the middle) and Labeled (short text in the middle); color, thickness, width, alignment, spacing and
   Reset. Save up to 12 presets and set a default style for new dividers (both synced). Markdown keeps `---`
   only.
+- Clear formatting (Mod+\\, toolbar, floating ⋯, right-click): removes every inline style from the selected text or
+  blocks; links, headings and lists stay.
 - Bold, italic, underline, strikethrough, inline code, highlight, keyboard key, sub/superscript, text color, text
   font, alignment, paragraph indent (Tab / Shift+Tab), links with site favicons (globe fallback) and an edit bar
   (alias, URL, color, copy, open, remove; Ctrl/⌘+Click opens in a new tab); hover tooltips on toolbar and floating
@@ -387,6 +389,7 @@ saved or copied).
 | Highlight                   | Mod+Shift+H                       |
 | Keyboard key                | Mod+Shift+K                       |
 | Superscript / Subscript     | Mod+. / Mod+,                     |
+| Clear formatting            | Mod+\\                            |
 | Checklist                   | Mod+Shift+9                       |
 | Code block                  | Mod+Alt+C                         |
 | Link                        | Mod+K (in the editor)             |

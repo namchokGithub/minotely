@@ -43,6 +43,7 @@ import {
 } from "./links";
 import { BLOCK_TYPES } from "./block-ids";
 import { Hashtag } from "./hashtag";
+import { ClearFormatting } from "./clear-formatting";
 
 /**
  * ⌥Enter / Alt+Enter opens the link under the cursor in a new tab (M5.7).
@@ -206,6 +207,8 @@ export const editorExtensions = [
   UniqueID.configure({ types: BLOCK_TYPES }),
   // `#tag` in the text drawn as a tag (D121); nothing stored.
   Hashtag,
+  // Ctrl/⌘+\\ clears inline formatting.
+  ClearFormatting,
   Placeholder.configure({ placeholder: "Start writing…  Type / for blocks" }),
 ];
 
