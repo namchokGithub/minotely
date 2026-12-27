@@ -512,6 +512,36 @@ body {
   .minotely-editor ul[data-type="taskList"] > li.is-folded > div > :is(ul, ol) {
     display: none;
   }
+  /* Heading sections (D120): the same chevron left of the heading; a folded
+     heading hides the blocks of its section and shows how many. */
+  .minotely-editor .heading-foldable {
+    position: relative;
+  }
+  .minotely-editor .heading-foldable > .list-fold-toggle {
+    --fold-top: 0rem;
+    left: -1.375rem;
+  }
+  /* Phones: the page has 1rem of side space; keep the chevron on screen. */
+  @media (width < 40rem) {
+    .minotely-editor .heading-foldable > .list-fold-toggle {
+      left: -1rem;
+    }
+  }
+  .minotely-editor .heading-foldable:hover > .list-fold-toggle,
+  .minotely-editor .heading-foldable.is-folded > .list-fold-toggle {
+    opacity: 1;
+    transition-delay: 0s;
+  }
+  .minotely-editor .heading-foldable.is-folded > .list-fold-toggle svg {
+    rotate: 0deg;
+  }
+  .minotely-editor .section-folded {
+    display: none !important;
+  }
+  .minotely-editor .heading-foldable.is-folded[data-fold-count]::after {
+    @apply ml-2 inline-block rounded-full bg-muted px-1.5 align-[0.2em] text-xs leading-normal font-medium tracking-normal text-muted-foreground;
+    content: attr(data-fold-count);
+  }
   .minotely-editor li.is-folded p[data-fold-count]::after {
     @apply ml-2 inline-block rounded-full bg-muted px-1.5 align-[0.1em] text-[0.75em] leading-normal font-medium text-muted-foreground;
     content: attr(data-fold-count);

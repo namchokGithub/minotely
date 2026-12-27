@@ -74,6 +74,8 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
   or Mod+Alt+[ / Mod+Alt+]; a folded line shows how many lines it hides, and a folded code block shows its first
   three lines and "+N lines". Folding is a view only (this device, never saved or synced); hidden lines open when
   Find, the caret or a block link reaches them.
+- Fold heading sections: the same chevron left of an H1–H6 hides the blocks under it, up to the next heading of the
+  same or a higher level, and shows how many; same menus, shortcuts and rules as list folding.
 - Typing while scrolled away brings the caret back into view.
 - Multi-block selection: marquee drag from the background or page gutter, `Shift+Click` / `Cmd/Ctrl+Click` on `⠿`,
   or `Esc` from a multi-block text selection — drag the whole group, format text across all selected blocks

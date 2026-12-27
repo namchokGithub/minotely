@@ -90,7 +90,7 @@ import {
 import { parseContent } from "./extensions";
 import { IMAGE_ALIGNS } from "./image";
 import { withoutUploads } from "./image-upload";
-import { foldKeyOf, isFolded, toggleFold } from "./list-fold";
+import { foldableKey, isFolded, toggleFold } from "./list-fold";
 import { cssZoom } from "./page-zoom";
 import { NoteIconView } from "@/features/notes/note-icon-view";
 
@@ -301,7 +301,10 @@ export function BlockControls({
         const rect = hit.dom.getBoundingClientRect();
         const marker =
           (hit.node.type.name === "listItem" ? MARKER_WIDTH : 0) +
-          (isListItem(hit.node) && foldKeyOf(hit.node) ? FOLD_WIDTH : 0);
+          ((isListItem(hit.node) || hit.node.type.name === "heading") &&
+          foldableKey(view.state, hit.node)
+            ? FOLD_WIDTH
+            : 0);
         const inColumn = hit.column !== null;
         const width = inColumn ? HANDLE_WIDTH : CONTROLS_WIDTH;
         found = {
@@ -1174,7 +1177,7 @@ function BlockActionMenu({
 
   // A list line with nested lines, or a code block of more than three lines,
   // folds (D97); a view state, never saved.
-  const foldKey = foldKeyOf(node);
+  const foldKey = foldableKey(editor.state, node);
   const folded = foldKey !== null && isFolded(editor.state, foldKey);
 
   const copyLink = async () => {

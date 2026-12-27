@@ -182,6 +182,12 @@ export const GUIDE: GuideSection[] = [
           "A page opens where you last read it: after following a link and coming back, or after closing and reopening the tab. This device only: the note itself does not change.",
       },
       {
+        title: "Fold a heading's section",
+        detail:
+          "Hover a heading with something under it: the chevron on its left hides everything up to the next heading of the same or a higher level and shows how many blocks. Same shortcuts, ⠿ Collapse / Expand and Collapse all as lists. This device only.",
+        keys: ["Mod+Alt+[", "Mod+Alt+]"],
+      },
+      {
         title: "Columns",
         detail:
           "/ 2, 3 or 4 columns, right-click → Columns, or drag a block by ⠿ to the left or right edge of another. Blocks in a column have their own ⠿. Backspace at the start of a column joins it to the one before. Columns stack on phones.",

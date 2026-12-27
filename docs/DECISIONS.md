@@ -1697,3 +1697,17 @@ the page stats bar (`view-mode-switch.tsx`).
 - Markdown writes `:::details {heading="2"}` and reads it back (the level comes back as text "2", which every
   reader treats the same). Export HTML and shared pages style it from `data-heading`. A tab on an older build
   drops the attribute when it saves the note (the text stays).
+
+## D120 — Folding heading sections (2026-12-27)
+
+- A heading (H1–H6) folds its section: the blocks after it in the same parent, up to the next heading or toggle
+  heading (D119) of the same or a higher level. Built into the D97 fold plugin (`list-fold.ts`, kind `heading`), so
+  it shares its rules: a view state per note on this device (key: the heading's block id), never saved, synced,
+  versioned or undone; ⠿ Collapse / Expand, Collapse all / Expand all and Mod+Alt+[ / ] work on headings; the caret,
+  Find or a block link reaching a hidden block opens the section.
+- A heading can fold only when its section has a block. Sections are found in every container (the page, callouts,
+  columns, toggles, list items), not across them, and not in tables.
+- Drawing: the same chevron as list lines, left of the heading (shown on hover, when folded and on touch screens;
+  closer on phones so it stays on screen), the hidden-block count after a folded heading, and `display: none` on
+  the section's blocks. Block controls move left of the chevron, as for list lines.
+- Toggle headings keep their own ▸ and are not folded this way; they only end sections.
