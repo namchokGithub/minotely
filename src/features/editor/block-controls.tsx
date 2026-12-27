@@ -16,6 +16,8 @@ import {
   ArrowUpToLine,
   Check,
   ChevronsDownUp,
+  Focus,
+  ZoomIn,
   ChevronsUpDown,
   Columns2,
   Copy,
@@ -91,6 +93,12 @@ import { parseContent } from "./extensions";
 import { IMAGE_ALIGNS } from "./image";
 import { withoutUploads } from "./image-upload";
 import { foldableKey, isFolded, toggleFold } from "./list-fold";
+import {
+  blockFocusKey,
+  runFocus,
+  setFocus,
+  type FocusMode,
+} from "./block-focus";
 import { cssZoom } from "./page-zoom";
 import { NoteIconView } from "@/features/notes/note-icon-view";
 
@@ -1179,6 +1187,17 @@ function BlockActionMenu({
   // folds (D97); a view state, never saved.
   const foldKey = foldableKey(editor.state, node);
   const folded = foldKey !== null && isFolded(editor.state, foldKey);
+  // Focus / Zoom in on this block (D122); the same item again shows the page.
+  const focusTarget = blockFocusKey.getState(editor.state)?.target;
+  const focusedHere = focusTarget?.pos === pos ? focusTarget.mode : null;
+  const focusOn = (mode: FocusMode) => {
+    if (!stillThere()) return;
+    runFocus(editor, (state) => setFocus(state, mode, pos));
+    // After the menu hands focus back, so Esc and typing reach the page.
+    requestAnimationFrame(() => {
+      if (!editor.isDestroyed) editor.view.focus();
+    });
+  };
 
   const copyLink = async () => {
     // List lines have no id of their own; their first paragraph has one.
@@ -1434,6 +1453,18 @@ function BlockActionMenu({
           </DropdownMenuShortcut>
         </DropdownMenuItem>
       )}
+      <DropdownMenuItem onSelect={() => focusOn("focus")}>
+        <Focus /> {focusedHere === "focus" ? "Exit focus" : "Focus"}
+        <DropdownMenuShortcut>
+          {shortcut("Mod+Shift+.").label}
+        </DropdownMenuShortcut>
+      </DropdownMenuItem>
+      <DropdownMenuItem onSelect={() => focusOn("zoom")}>
+        <ZoomIn /> {focusedHere === "zoom" ? "Zoom out" : "Zoom in"}
+        <DropdownMenuShortcut>
+          {shortcut("Mod+Alt+Z").label}
+        </DropdownMenuShortcut>
+      </DropdownMenuItem>
       <DropdownMenuItem onSelect={() => void copyLink()}>
         <Link2 /> Copy link to block
       </DropdownMenuItem>

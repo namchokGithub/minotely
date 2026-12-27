@@ -1729,3 +1729,19 @@ the page stats bar (`view-mode-switch.tsx`).
   Ctrl/⌘+click, or any click when the editor is read only, sends `minotely:tag-search`; the signed-in layout opens
   search with `#tag ` (`openSearch`). Shared pages have no listener. The `#` menu (`note-mention.ts`, same menu as
   `@`) suggests existing tags after `#` and a letter, most used first; `# ` at a line start still makes a heading.
+
+## D122 — Focus and Zoom in on a block (2026-12-27)
+
+- Two view modes on one block, from the ⠿ menu or the keyboard: **Focus** (Mod+Shift+.) dims everything else to
+  25 % opacity (fades in with the motion tokens, D84; no blur: blur costs scrolling on long notes and still leaves
+  hidden text selectable); **Zoom in** (Mod+Alt+Z) hides everything else with `display: none`, like a folded section
+  (D120), and draws a path back at the top (← Whole page / parent list lines and toggles, each clickable). Not Mod+.
+  (Superscript), Mod+Alt+. (taken by common browser extensions) or Mod+Alt+F (Find and replace on macOS, D59).
+- The block is a list line with its sub-lines, a heading with its section (same rule as D120), or any other block;
+  from the keyboard: the innermost list line around the caret, else the caret's heading, else its top-level block.
+  Siblings of the block and of each block around it get the class; table cells are left alone.
+- `block-focus.ts` keeps it as plugin state only (target position mapped through edits): never saved, synced,
+  versioned or undone, and gone after reload or when the note changes. It ends on Esc (low priority, after the `/`,
+  `@` and `#` menus), the same item or shortcut again, the badge in the bottom bar (phones have no Esc), the block
+  being deleted, or the caret or selection leaving the block (a click elsewhere, arrow keys, Find, undo). Entering
+  moves the caret into the block. Reading place (D115) is not saved while zoomed in.

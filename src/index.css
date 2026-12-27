@@ -1244,6 +1244,32 @@ body {
   .minotely-editor .hashtag {
     @apply rounded-sm bg-primary/10 px-0.5 text-primary;
   }
+  /* Focus and Zoom in on one block (D122): a view state; the page is unchanged. */
+  .minotely-editor .focus-dimmed {
+    opacity: 0.25;
+    transition: opacity var(--motion-base) var(--ease-calm);
+  }
+  .minotely-editor .focus-dimmed:hover {
+    opacity: 0.45;
+  }
+  .minotely-editor .zoom-hidden {
+    display: none !important;
+  }
+  .minotely-editor .zoom-crumbs {
+    @apply mb-2 flex flex-wrap items-center gap-1 text-xs text-muted-foreground select-none;
+  }
+  .minotely-editor .zoom-crumb {
+    @apply max-w-60 truncate rounded px-1.5 py-0.5 transition-colors duration-150 hover:bg-muted hover:text-foreground;
+  }
+  .minotely-editor .zoom-crumbs-sep {
+    @apply text-muted-foreground/60;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .minotely-editor .focus-dimmed {
+      transition: none;
+    }
+  }
+
   /* Markdown markers around the mark under the caret (D117): drawn, not text. */
   .minotely-editor .mark-reveal {
     @apply pointer-events-none font-normal text-muted-foreground/70 not-italic no-underline select-none;

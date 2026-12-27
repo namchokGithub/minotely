@@ -182,6 +182,12 @@ export const GUIDE: GuideSection[] = [
           "A page opens where you last read it: after following a link and coming back, or after closing and reopening the tab. This device only: the note itself does not change.",
       },
       {
+        title: "Focus or zoom in on a block",
+        detail:
+          "⠿ → Focus dims everything but that block (a list line with its sub-lines, or a heading with its section); ⠿ → Zoom in hides the rest and shows a path back at the top. Esc, the badge in the bottom bar, or moving the caret out shows the whole page. Not saved.",
+        keys: ["Mod+Shift+.", "Mod+Alt+Z"],
+      },
+      {
         title: "Fold a heading's section",
         detail:
           "Hover a heading with something under it: the chevron on its left hides everything up to the next heading of the same or a higher level and shows how many blocks. Same shortcuts, ⠿ Collapse / Expand and Collapse all as lists. This device only.",
@@ -584,6 +590,8 @@ export const GUIDE: GuideSection[] = [
         detail: "",
         keys: ["Mod+Alt+[", "Mod+Alt+]"],
       },
+      { title: "Focus on block", detail: "", keys: ["Mod+Shift+."] },
+      { title: "Zoom in on block", detail: "", keys: ["Mod+Alt+Z"] },
       {
         title: "Collapse / expand all",
         detail: "",

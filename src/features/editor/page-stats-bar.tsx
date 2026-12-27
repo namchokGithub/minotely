@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import type { Editor } from "@tiptap/react";
+import { useEditorState, type Editor } from "@tiptap/react";
 import {
   BarChart3,
   Check,
@@ -32,6 +32,7 @@ import { cn } from "@/lib/utils";
 import { googleFaviconUrl, openLink, parseWebUrl } from "./links";
 import type { ViewMode } from "./view-mode";
 import { ViewModeSwitch } from "./view-mode-switch";
+import { exitFocus, focusMode, runFocus } from "./block-focus";
 import {
   aggregatePageStats,
   buildImageMetaMap,
@@ -267,10 +268,31 @@ export function PageStatsBar({
           />
         </PopoverContent>
       </Popover>
+      <FocusBadge editor={editor} />
       {viewMode && onViewModeChange && (
         <ViewModeSwitch value={viewMode} onChange={onViewModeChange} />
       )}
     </div>
+  );
+}
+
+/** Shown while Focus or Zoom in is on (D122); a tap shows the whole page (no Esc on phones). */
+function FocusBadge({ editor }: { editor: Editor }) {
+  const mode = useEditorState({
+    editor,
+    selector: ({ editor: e }) =>
+      e && !e.isDestroyed ? focusMode(e.state) : null,
+  });
+  if (!mode) return null;
+  return (
+    <button
+      type="button"
+      className="motion-fade ml-auto inline-flex h-5 shrink-0 items-center gap-1 rounded bg-primary/10 px-1.5 text-[11px] text-primary transition-colors duration-150 hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+      onClick={() => runFocus(editor, exitFocus)}
+    >
+      {mode === "zoom" ? "Zoomed in" : "Focus"}
+      <span className="text-primary/70">· Esc</span>
+    </button>
   );
 }
 

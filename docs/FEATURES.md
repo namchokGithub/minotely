@@ -76,6 +76,10 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
   Find, the caret or a block link reaches them.
 - Fold heading sections: the same chevron left of an H1–H6 hides the blocks under it, up to the next heading of the
   same or a higher level, and shows how many; same menus, shortcuts and rules as list folding.
+- Focus and Zoom in on one block (⠿ menu, Mod+Shift+. / Mod+Alt+Z): a list line with its sub-lines, a heading with
+  its section, or any block. Focus dims the rest of the page; Zoom in hides it and shows a path back
+  (← Whole page / parent lines). The bottom bar shows the mode; Esc, a tap on it, or moving the caret out of the
+  block shows the whole page. View only: not saved, synced or kept after reload.
 - Typing while scrolled away brings the caret back into view.
 - Multi-block selection: marquee drag from the background or page gutter, `Shift+Click` / `Cmd/Ctrl+Click` on `⠿`,
   or `Esc` from a multi-block text selection — drag the whole group, format text across all selected blocks
@@ -394,6 +398,8 @@ saved or copied).
 | Indent / outdent            | Tab / Shift+Tab                   |
 | Fold / unfold line or block | Mod+Alt+[ / Mod+Alt+]             |
 | Collapse / expand all       | Mod+Alt+Shift+[ / Mod+Alt+Shift+] |
+| Focus on block              | Mod+Shift+.                       |
+| Zoom in on block            | Mod+Alt+Z                         |
 | Accept suggestion           | Tab                               |
 
 ---

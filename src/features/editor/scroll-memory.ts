@@ -80,6 +80,8 @@ export function useScrollMemory(
       if (restoring || editor.isDestroyed) return;
       // Hidden (preview off) clamps the offset to 0: not a real place.
       if (editor.view.dom.closest("[hidden]")) return;
+      // Zoom in (D122) hides most of the page: not the page's place.
+      if (editor.view.dom.dataset.focusMode === "zoom") return;
       pending = {
         ...(topBlock(editor, area) ?? { into: 0 }),
         top: area.scrollTop,
