@@ -12,6 +12,42 @@ const getManager = () =>
   (manager ??= new MarkdownManager({ extensions: editorExtensions }));
 
 /**
+ * Tiptap's Markdown writer turns every `&`, `<` and `>` in text into `&amp;`,
+ * `&lt;` and `&gt;`, so copied text reads `R&amp;D`. Only the ones Markdown
+ * would misread stay encoded: `&` before an entity name (`&copy;`), `<` before
+ * a tag, and `>` at the start of a text (a quote). The others pass through the
+ * writer as stand-ins and come back as themselves.
+ */
+const LITERAL = { "&": "\uE000", "<": "\uE001", ">": "\uE002" } as const;
+const STAND_INS = /[\uE000-\uE002]/g;
+const FROM_STAND_IN: Record<string, string> = {
+  "\uE000": "&",
+  "\uE001": "<",
+  "\uE002": ">",
+};
+
+function literalText(node: JSONContent): JSONContent {
+  if (node.type === "text" && node.text) {
+    const text = node.text
+      .replace(
+        /&(?![a-zA-Z][a-zA-Z0-9]*;|#[0-9]+;|#[xX][0-9a-fA-F]+;)/g,
+        LITERAL["&"],
+      )
+      .replace(/<(?![a-zA-Z/!?])/g, LITERAL["<"])
+      .replace(/(?<!^)>/g, LITERAL[">"]);
+    return { ...node, text };
+  }
+  return node.content
+    ? { ...node, content: node.content.map(literalText) }
+    : node;
+}
+
+const serialize = (content: JSONContent) =>
+  getManager()
+    .serialize(literalText(content))
+    .replace(STAND_INS, (char) => FROM_STAND_IN[char]);
+
+/**
  * Convert only the note body; the title stays in its own field. With
  * `keepStyles` (the conflict view, D58), what Markdown has no syntax for still
  * shows up in the compare: aligned or indented lines and lines with a text
@@ -22,9 +58,9 @@ export function contentToMarkdown(
   content: JSONContent,
   { keepStyles = false }: { keepStyles?: boolean } = {},
 ): string {
-  if (!keepStyles) return getManager().serialize(content);
+  if (!keepStyles) return serialize(content);
   const html: string[] = [];
-  const markdown = getManager().serialize(withStyles(content, html, false));
+  const markdown = serialize(withStyles(content, html, false));
   return markdown.replace(
     RAW_PLACEHOLDER,
     (_match, index: string) => html[Number(index)],
@@ -233,7 +269,7 @@ function fixColumns(node: JSONContent): JSONContent {
 
 /** Note → Markdown file text. Text colors are not representable and are dropped. */
 export function noteToMarkdown(note: Pick<Note, "title" | "content">): string {
-  const body = getManager().serialize(parseContent(note.content)).trim();
+  const body = serialize(parseContent(note.content)).trim();
   const title = note.title.trim();
   return `${title ? `# ${title}\n\n` : ""}${body}\n`;
 }
