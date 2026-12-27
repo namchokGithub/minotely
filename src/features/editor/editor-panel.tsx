@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -120,6 +121,8 @@ import { MarkReveal } from "./mark-reveal";
 import { BlockFocus } from "./block-focus";
 import { FootnoteDialog } from "./footnote-dialog";
 import { LinkPasteMenu } from "./link-paste-menu";
+import { NoteEmbedDialog } from "./note-embed-dialog";
+import { EmbedChainProvider } from "./note-embed-view";
 import { SourceView } from "./source-view";
 import { useViewMode } from "./view-mode";
 import { tagCounts } from "@/features/search/search";
@@ -842,6 +845,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
         }));
     }, exact);
   }, [slashStore, allNotes.data, note.id]);
+  const embedChain = useMemo(() => [note.id], [note.id]);
   // `#` menu (D121): existing tags of every note, most used first.
   useEffect(() => {
     const tags = tagCounts(allNotes.data ?? []);
@@ -1644,10 +1648,14 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                           );
                         }}
                       >
-                        <EditorContent
-                          editor={editor}
-                          className="motion-fade"
-                        />
+                        {/* Embedded pages (D125) know this page, so it is
+                            never embedded inside itself. */}
+                        <EmbedChainProvider value={embedChain}>
+                          <EditorContent
+                            editor={editor}
+                            className="motion-fade"
+                          />
+                        </EmbedChainProvider>
                       </div>
                     </AppContextMenu>
                     <LinkBubble editor={editor} />
@@ -1720,6 +1728,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
       <MathDialog />
       <FootnoteDialog editor={editor} noteId={note.id} />
       <LinkPasteMenu editor={editor} />
+      <NoteEmbedDialog editor={editor} noteId={note.id} />
 
       <MarkdownSourceDialog
         open={markdownSourceOpen}

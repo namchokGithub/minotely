@@ -81,6 +81,26 @@ export const NoteMentionSuggestion = Extension.create<SuggestionOptions>({
           const target = store.findMention(match[1] ?? "");
           if (!type || !target) return null;
           const $from = state.doc.resolve(range.from);
+          // `![[Title]]` alone on a top-level line embeds the page (D125).
+          const embed = state.schema.nodes.noteEmbed;
+          const before = $from.parent.textBetween(0, $from.parentOffset);
+          if (
+            embed &&
+            before === "!" &&
+            $from.depth === 1 &&
+            range.to === $from.end()
+          ) {
+            state.tr.replaceWith(
+              $from.before(),
+              $from.after(),
+              embed.create({
+                noteId: target.id,
+                blockId: null,
+                title: target.label,
+              }),
+            );
+            return;
+          }
           if (!$from.parent.type.contentMatch.matchType(type)) return null;
           state.tr.replaceWith(
             range.from,

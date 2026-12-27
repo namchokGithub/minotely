@@ -60,8 +60,14 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
   the source, a click edits it (read only: opens a link or page; Ctrl/⌘+click opens a link). "Footnotes N" in the
   bottom bar lists them with the word each is for: jump, edit, remove. Markdown writes GitHub footnotes (`[^1]` and
   `[^1]: source`) and reads them back; a page source comes back as text.
-- Backlinks: under each page, "Linked from N pages" lists the pages that link to it with `@`, `[[ ]]` or a
-  footnote, with the linking line; worked out on this device with no extra reads. Closed Secret pages are not listed.
+- Embedded pages: `/embed page` (or `![[Title]]` alone on a line) shows another page read only and live; paste a
+  block link (⠿ → Copy link to block) on an empty line and pick Embed page for just that block (a list line with its
+  sub-lines, a heading with its section). Header with the page's icon and title, Open and Reference View; long ones
+  show more on request. Secret pages show a lock, missing ones "Page not found"; embeds go two deep and never loop.
+  Not part of this page's search, statistics or Markdown (`![[Title]]`); shared pages show only "Embedded private
+  page".
+- Backlinks: under each page, "Linked from N pages" lists the pages that link to it with `@`, `[[ ]]`, a footnote
+  or an embed, with the linking line; worked out on this device with no extra reads. Closed Secret pages are not listed.
 - Toggle blocks: `/` Toggle; a summary line with content that opens and closes. Open or closed is kept on this
   device only (never saved or synced) and opens by itself when the caret or Find goes inside.
 - Dividers: select one for a style toolbar. Solid, Dashed, Dotted, Double, Fade, Wavy, Zigzag, Decorative (an emoji or

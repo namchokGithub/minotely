@@ -141,6 +141,12 @@ export const GUIDE: GuideSection[] = [
           "Paste a link alone on an empty line, then pick Link, Banner (title, description and picture of the page) or Embed (YouTube, X, Vimeo, Loom, Spotify, SoundCloud, Google Maps, Figma, CodePen). Change it later from the buttons on the card or the link bar; drag its right edge to resize, and use ⠿ → Side by side with next for two in a row.",
       },
       {
+        title: "Embed another page",
+        detail:
+          "Type /embed page (or ![[Title]] on its own line) to show another page here, read only and up to date. For one block, ⠿ → Copy link to block, then paste the link on an empty line and pick Embed page. Edit it in the page itself or Reference View.",
+        type: "/embed page  ![[",
+      },
+      {
         title: "Footnotes",
         detail:
           "Select a word, then ⋯ or right-click → Add footnote, and paste a link, pick a page or type a source. The word gets a number; click it to change the source. Footnotes in the bottom bar lists them all.",

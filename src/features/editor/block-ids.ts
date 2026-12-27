@@ -17,6 +17,7 @@ export const BLOCK_TYPES = [
   "blockMath",
   "details",
   "linkPreview",
+  "noteEmbed",
 ];
 
 const BLOCK_TYPE_SET = new Set(BLOCK_TYPES);

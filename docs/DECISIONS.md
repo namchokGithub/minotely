@@ -1790,3 +1790,25 @@ the page stats bar (`view-mode-switch.tsx`).
   node: an iframe inside a line of text breaks the caret, selection and IME, and would need a second node type.
 - Fix found on the way: `extendNodeSchema` runs for every node, so the mention's and equations' `leafText` reached
   all nodes (equations' won). Each now applies only to its own node, so imported plain text keeps `@Title`.
+
+## D125 — Embedded pages, read only (2026-12-27)
+
+- Another note, or one block of it, shows inside a note: a block node `noteEmbed` (`noteId`, `blockId`, `title`
+  snapshot) in the content; no new field, rule or backup change. The content is never copied: it is read live from
+  the notes already loaded (`useAllNotes`), so no extra reads, offline works, and it follows the other note's
+  edits. It is not this note's search text, statistics or Markdown (`![[Title]]`, Obsidian's syntax, comes back as
+  text).
+- Read only on purpose: editing in place would put two editors on one note (Auto Save, drafts and conflicts,
+  D58) and risk lost text. Open or Reference View edits it.
+- Adding: `/embed page` (a page picker; this page and Secret pages are not offered), `![[Title]]` typed alone on a
+  top-level line (exact title, like `[[ ]]`, D114), or a link to a page of this app pasted alone on an empty line
+  (Link · Embed page in the paste menu, D124). A `#block-id` in the link embeds that block: a list line with its
+  sub-lines in its own list, a heading with its section (D120), else the block. A pasted link's note id is set to
+  the note's own id once it loads, for Backlinks (embeds count as links there).
+- Drawing: a frame with the page's icon and title (open, Ctrl/⌘+click in a new tab, Reference View) and a read-only
+  editor drawn only near the screen; over about 420 px it is cut with "Show more". Secret pages (locked or open)
+  show a lock, deleted or missing ones "Page not found", a deleted block "no longer in the page". Embeds go two
+  deep, and a page already shown above (including the page itself) is not embedded again.
+- Shared pages (D96) keep only an empty `noteEmbed` ("Embedded private page"). Found on the way: a footnote to a
+  note (D123) put the note id in the shared payload; it is now shared as a text footnote with the title. Events
+  from an embedded editor (footnote clicks) are handled only by the editor they came from.

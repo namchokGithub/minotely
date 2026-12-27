@@ -46,6 +46,7 @@ import { Hashtag } from "./hashtag";
 import { ClearFormatting } from "./clear-formatting";
 import { Footnote } from "./footnote";
 import { LinkPreview } from "./link-preview";
+import { NoteEmbed } from "./note-embed";
 
 /**
  * ⌥Enter / Alt+Enter opens the link under the cursor in a new tab (M5.7).
@@ -215,6 +216,8 @@ export const editorExtensions = [
   Footnote,
   // A link as a Banner card or an embed (D124).
   LinkPreview,
+  // Another note or one block of it, read only (D125).
+  NoteEmbed,
   Placeholder.configure({ placeholder: "Start writing…  Type / for blocks" }),
 ];
 

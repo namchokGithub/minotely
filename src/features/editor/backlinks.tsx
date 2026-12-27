@@ -110,7 +110,8 @@ const isMentionOf = (node: JSONContent, noteId: string) =>
   (node.type === "mention" && node.attrs?.id === noteId) ||
   (node.type === "footnote" &&
     node.attrs?.kind === "note" &&
-    node.attrs.noteId === noteId);
+    node.attrs.noteId === noteId) ||
+  (node.type === "noteEmbed" && node.attrs?.noteId === noteId);
 
 /** Text of the first block that mentions `noteId`, or null when none does. */
 function linkingText(

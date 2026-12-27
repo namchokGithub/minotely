@@ -10,6 +10,7 @@ import {
   Radical,
   Sigma,
   Superscript,
+  SquareStack,
   Workflow,
   type LucideIcon,
 } from "lucide-react";
@@ -22,6 +23,7 @@ import {
 import { CODE_LANGUAGES } from "./code-languages";
 import { insertMath } from "./math";
 import { requestFootnote } from "./footnote";
+import { requestNoteEmbed } from "./note-embed";
 import { insertToggleHeading } from "./toggle-block";
 
 /** One entry of the `/` or Markdown trigger menu: a block type, or an action such as Sub-page (D48, D49). */
@@ -90,6 +92,18 @@ const STATIC_ITEMS: SlashItem[] = [
     run: (editor, range) => {
       editor.chain().focus().deleteRange(range).run();
       requestFootnote(editor);
+    },
+  },
+  {
+    id: "embed-page",
+    label: "Embed page",
+    keywords: ["embed", "page", "note", "transclude", "include", "![["],
+    icon: SquareStack,
+    hint: "![[",
+    // Another page shown read only here (D125); the dialog picks it.
+    run: (editor, range) => {
+      editor.chain().focus().deleteRange(range).run();
+      requestNoteEmbed(editor);
     },
   },
   {

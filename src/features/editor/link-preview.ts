@@ -9,6 +9,7 @@ import {
 } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 import { embedFor } from "./embeds";
+import { noteLinkParts } from "./note-embed";
 import { LinkPreviewView } from "./link-preview-view";
 
 /**
@@ -42,7 +43,7 @@ export type PasteOffer = {
   selected: number;
 };
 
-export type OfferChoice = "link" | "banner" | "embed";
+export type OfferChoice = "link" | "banner" | "embed" | "page";
 
 export const linkPasteKey = new PluginKey<PasteOffer | null>("linkPaste");
 
@@ -58,6 +59,8 @@ const isWebUrl = (text: string) => {
 
 /** The choices for a pasted link: Embed only for sites that can embed. */
 export function offerChoices(href: string): OfferChoice[] {
+  // A link to a page of this app embeds that page or block (D125).
+  if (noteLinkParts(href)) return ["link", "page"];
   return embedFor(href) ? ["link", "banner", "embed"] : ["link", "banner"];
 }
 
@@ -71,9 +74,20 @@ export function choosePasted(view: EditorView, choice: OfferChoice) {
   if (!offer) return false;
   const tr = view.state.tr.setMeta(linkPasteKey, null);
   const line = view.state.doc.nodeAt(offer.pos);
-  const type = view.state.schema.nodes.linkPreview;
+  const parts = choice === "page" ? noteLinkParts(offer.href) : null;
+  const type =
+    choice === "page"
+      ? view.state.schema.nodes.noteEmbed
+      : view.state.schema.nodes.linkPreview;
   if (choice !== "link" && line && type) {
-    const node = type.create({ href: offer.href, view: choice });
+    const node =
+      choice === "page"
+        ? type.create({
+            noteId: parts?.note ?? null,
+            blockId: parts?.blockId ?? null,
+            title: "",
+          })
+        : type.create({ href: offer.href, view: choice });
     tr.replaceWith(offer.pos, offer.pos + line.nodeSize, node);
     // The caret goes to a new line after it, so writing goes on.
     const after = offer.pos + node.nodeSize;

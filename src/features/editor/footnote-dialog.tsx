@@ -113,10 +113,9 @@ export function FootnoteDialog({
   useEffect(() => {
     const onFootnote = (event: Event) => {
       if (editor.isDestroyed) return;
-      const target = event.target;
-      if (!(target instanceof Node) || !editor.view.dom.contains(target)) {
-        return;
-      }
+      // Only this editor's own footnotes: one inside an embedded page (D125)
+      // is sent on that page's editor and positions belong to it.
+      if (event.target !== editor.view.dom) return;
       const { pos, attrs } = (event as CustomEvent<FootnoteEventDetail>).detail;
       // Read only: a note source opens; others show the source.
       if (!editor.isEditable && attrs.kind === "note" && openNote(attrs.noteId))

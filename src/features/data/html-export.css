@@ -636,3 +636,12 @@ hr[data-divider-style="zigzag"]::after {
   border: 1px solid var(--border);
   border-radius: 0.5rem;
 }
+
+/* An embedded page (D125): exported as its title only. */
+[data-note-embed] {
+  margin: 0.75rem 0;
+  padding: 0.75rem 1rem;
+  border: 1px dashed var(--border);
+  border-radius: 0.5rem;
+  color: var(--muted-foreground, #737373);
+}

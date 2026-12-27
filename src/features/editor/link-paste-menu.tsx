@@ -1,6 +1,6 @@
 import { useEditorState, type Editor } from "@tiptap/react";
 import { createPortal } from "react-dom";
-import { Link2, PanelTop, Play } from "lucide-react";
+import { Link2, PanelTop, Play, SquareStack } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { embedFor } from "./embeds";
 import {
@@ -14,9 +14,10 @@ const LABELS: Record<OfferChoice, string> = {
   link: "Link",
   banner: "Banner",
   embed: "Embed",
+  page: "Embed page",
 };
 
-const ICONS = { link: Link2, banner: PanelTop, embed: Play };
+const ICONS = { link: Link2, banner: PanelTop, embed: Play, page: SquareStack };
 
 /**
  * After a link is pasted alone on a line (D124): Link, Banner or Embed, under
