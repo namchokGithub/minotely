@@ -46,6 +46,7 @@ import { Hashtag } from "./hashtag";
 import { ClearFormatting } from "./clear-formatting";
 import { Footnote } from "./footnote";
 import { LinkPreview } from "./link-preview";
+import { DateChip } from "./date-chip";
 import { NoteEmbed } from "./note-embed";
 
 /**
@@ -214,6 +215,8 @@ export const editorExtensions = [
   ClearFormatting,
   // Footnotes: where a word came from (D123).
   Footnote,
+  // A day or a range in the text, for the Timeline view (D128).
+  DateChip,
   // A link as a Banner card or an embed (D124).
   LinkPreview,
   // Another note or one block of it, read only (D125).

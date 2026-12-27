@@ -1258,6 +1258,35 @@ body {
     @apply m-0;
   }
 
+  /* Date chip (D128): a day or a range; red while an open task is late. */
+  .minotely-editor .date-chip {
+    @apply mx-px inline-flex items-center rounded-md bg-blue-500/10 px-1.5 align-baseline text-[0.85em] font-medium whitespace-nowrap text-blue-700 dark:text-blue-300;
+    line-height: 1.5;
+  }
+  .minotely-editor[contenteditable="true"] .date-chip {
+    @apply cursor-pointer hover:bg-blue-500/20;
+  }
+  .minotely-editor .date-chip.is-past {
+    @apply bg-muted text-muted-foreground;
+  }
+  .minotely-editor li[data-checked="false"] > div > p > .date-chip.is-past {
+    @apply bg-red-500/12 text-red-700 dark:text-red-300;
+  }
+  .minotely-editor li[data-checked="true"] > div > p > .date-chip {
+    @apply bg-muted text-muted-foreground;
+  }
+  .minotely-editor .date-chip.ProseMirror-selectednode {
+    @apply ring-2 ring-ring/50;
+  }
+  .timeline-view {
+    --timeline-label: 8.5rem;
+  }
+  @media (min-width: 640px) {
+    .timeline-view {
+      --timeline-label: 14rem;
+    }
+  }
+
   /* Embedded page (D125): read only, inside a frame. */
   .minotely-editor .note-embed.is-selected .note-embed-frame {
     @apply ring-2 ring-ring/50;

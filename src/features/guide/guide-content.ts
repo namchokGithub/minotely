@@ -563,7 +563,13 @@ export const GUIDE: GuideSection[] = [
       {
         title: "Reading, Editor and Source",
         detail:
-          "The switch at the right of the bottom bar: Reading shows the page without editing, Editor is the usual page, Source shows the page as tags (every color, font, merged cell and column), read only, with Copy all. Remembered per page on this device.",
+          "The switch at the right of the bottom bar: Reading shows the page without editing, Editor is the usual page, Source shows the page as tags (every color, font, merged cell and column), read only, with Copy all, and Timeline shows dated lines on a time scale. Remembered per page on this device.",
+      },
+      {
+        title: "Dates and Timeline",
+        detail:
+          "Put a date on a line with /date, @today or @tomorrow, or type 2026-12-27 (or 2026-12-27..2027-01-05) and a space; click the chip to change it. Timeline view shows every dated bullet or task as a bar: drag it to move, drag its ends to change start or end, click a line to jump to it.",
+        type: "/date  @today",
       },
       {
         title: "Export this page",

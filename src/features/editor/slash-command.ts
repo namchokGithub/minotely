@@ -11,6 +11,7 @@ import {
   Sigma,
   Superscript,
   SquareStack,
+  CalendarDays,
   Workflow,
   type LucideIcon,
 } from "lucide-react";
@@ -23,6 +24,7 @@ import {
 import { CODE_LANGUAGES } from "./code-languages";
 import { insertMath } from "./math";
 import { requestFootnote } from "./footnote";
+import { insertDateChip } from "./date-chip";
 import { requestNoteEmbed } from "./note-embed";
 import { insertToggleHeading } from "./toggle-block";
 
@@ -92,6 +94,18 @@ const STATIC_ITEMS: SlashItem[] = [
     run: (editor, range) => {
       editor.chain().focus().deleteRange(range).run();
       requestFootnote(editor);
+    },
+  },
+  {
+    id: "date",
+    label: "Date",
+    keywords: ["date", "day", "due", "deadline", "when", "timeline", "@today"],
+    icon: CalendarDays,
+    hint: "@today",
+    // A day or a range for the Timeline view (D128); its editor opens.
+    run: (editor, range) => {
+      editor.chain().focus().deleteRange(range).run();
+      insertDateChip(editor);
     },
   },
   {

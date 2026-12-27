@@ -645,3 +645,12 @@ hr[data-divider-style="zigzag"]::after {
   border-radius: 0.5rem;
   color: var(--muted-foreground, #737373);
 }
+
+/* A date chip (D128). */
+time[data-date-chip] {
+  padding: 0 0.35em;
+  border-radius: 0.375rem;
+  background: rgb(59 130 246 / 0.1);
+  font-size: 0.85em;
+  white-space: nowrap;
+}

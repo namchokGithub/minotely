@@ -1849,3 +1849,28 @@ the page stats bar (`view-mode-switch.tsx`).
   Reference View, Add sub-page); the full row menu stays in the Notes column.
 - Motion: the active line slides between tabs (`layoutId`, `SPRING_CALM`); neighbours make room while dragging
   (200 ms calm curve).
+
+## D128 — Date chips and the Timeline view (2026-12-27)
+
+- **Data:** a date is an inline atom `dateChip` in the content (D10), `start` and `end` as `YYYY-MM-DD` days with no
+  time zone; `end` is null for one day and always after `start` (`toDateRange` cleans anything else). No stored
+  field, rule or backup change. Search, plain text and copy read it as `2026-12-27 → 2027-01-05`; Markdown writes the
+  same and import turns such days back into chips (not in code). Shared pages show the chip like any text.
+- **Adding:** `/date` (today, then its editor), `@today` / `@tomorrow` + space, `2026-12-27` + space, or
+  `2026-12-27..2027-01-05` + space; never in code. A click opens a small popover (start, add/remove end, remove);
+  moving the start keeps the range's length. Native date inputs, no new dependency.
+- **Colors** are drawn, not stored: today (range includes today) blue, past gray, past on an unchecked task red,
+  checked task gray. They are worked out when the chip is drawn, so a page open over midnight updates on its next
+  change.
+- **Timeline** is a fourth view after Reading / Editor / Source (D116), per page on this device. It reads the open
+  editor's document (`readTimeline` in `editor/timeline.ts`), so it is live and works offline; the editor stays
+  mounted. Rows: each list or task line with a chip in its own line, its parents (a parent without its own chip
+  shows the span of its dated lines, not draggable), and the top-level headings above them as groups; lists inside
+  callouts, toggles and columns count. Lines with no date anywhere go to "Undated (N)". Scales: Week, Month,
+  Quarter; today line, weekends shaded.
+- **Editing in Timeline:** dragging a bar moves its chip's days, its ends change start or end (arrow keys and
+  Shift+arrows do the same); one `setNodeMarkup` on the chip at drop, so Auto Save, Undo (in the Editor) and other
+  devices work as for any edit. Only the date chip changes; Timeline edits nothing else. Lock (M5.6) makes the bars
+  read only. Clicking a line opens it in the Editor view at that line.
+- Not done: a timeline across pages (would need dates on pages and reading every page's content), times of day,
+  reminders.

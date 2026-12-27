@@ -1,7 +1,7 @@
 import { useCallback, useSyncExternalStore } from "react";
 
-/** How a note is shown (D116): read only, the rich-text editor, or its source tags. */
-export type ViewMode = "reading" | "editor" | "source";
+/** How a note is shown (D116, D128): read only, the rich-text editor, its source tags, or its timeline. */
+export type ViewMode = "reading" | "editor" | "source" | "timeline";
 
 const KEY = "minotely:view-modes";
 const MAX = 200;
@@ -22,7 +22,9 @@ let cache = readModes();
 
 function modeOf(noteId: string): ViewMode {
   const mode = cache[noteId];
-  return mode === "reading" || mode === "source" ? mode : "editor";
+  return mode === "reading" || mode === "source" || mode === "timeline"
+    ? mode
+    : "editor";
 }
 
 function setModeOf(noteId: string, mode: ViewMode) {

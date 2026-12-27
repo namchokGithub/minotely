@@ -130,6 +130,8 @@ import { normalizeTag } from "@/features/notes/tags";
 import { NoteIconPicker } from "./note-icon-picker";
 import { PageBreadcrumb } from "./page-trail";
 import { PageTabs } from "./page-tabs";
+import { DateChipPopover } from "./date-chip-popover";
+import { TimelineView } from "./timeline-view";
 import { focusPageLinkOnMount } from "./page-link-focus";
 import {
   PAGE_LINK_EVENT,
@@ -493,6 +495,18 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   const [viewMode, setViewMode] = useViewMode(note.id);
   const readOnly = note.isLocked || viewMode !== "editor";
   const sourceShown = viewMode === "source" && !previewHidden;
+  const timelineShown = viewMode === "timeline" && !previewHidden;
+  // Source and Timeline (D128) take the content's place; the editor stays mounted.
+  const paneShown = sourceShown || timelineShown;
+  // A Timeline row opens its line in the Editor view (D128).
+  const openFromTimeline = (pos: number) => {
+    setViewMode("editor");
+    requestAnimationFrame(() => {
+      if (editor.isDestroyed) return;
+      const inside = Math.min(pos + 2, editor.state.doc.content.size);
+      editor.chain().focus().setTextSelection(inside).scrollIntoView().run();
+    });
+  };
   const allPreviewsHidden = useUiStore((state) => state.previewHidden);
   const toggleNotePreview = useUiStore((state) => state.toggleNotePreview);
   const pageOpacity = useUiStore((state) => state.pageOpacity);
@@ -1591,9 +1605,16 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
               >
                 <NoteProperties note={note} readOnly={readOnly} />
                 {sourceShown && <SourceView editor={editor} />}
+                {timelineShown && (
+                  <TimelineView
+                    editor={editor}
+                    canEdit={!note.isLocked}
+                    onOpen={openFromTimeline}
+                  />
+                )}
                 <div
                   className="note-content flex-1 pb-[50dvh]"
-                  hidden={sourceShown}
+                  hidden={paneShown}
                 >
                   <>
                     <AppContextMenu
@@ -1698,7 +1719,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
           </div>
         )}
         {/* Document Outline (D47, D101): Compact minimap, Floating panel, or Docked right sidebar. */}
-        {!previewHidden && !sourceShown && (
+        {!previewHidden && !paneShown && (
           <DocumentOutline
             key={note.id}
             editor={editor}
@@ -1706,7 +1727,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
             scrollContainer={scrollArea}
           />
         )}
-        {!previewHidden && !sourceShown && find.open && (
+        {!previewHidden && !paneShown && find.open && (
           <FindBar
             editor={editor}
             state={find}
@@ -1730,6 +1751,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
       <ImageUrlDialog />
       <MathDialog />
       <FootnoteDialog editor={editor} noteId={note.id} />
+      <DateChipPopover editor={editor} />
       <LinkPasteMenu editor={editor} />
       <NoteEmbedDialog editor={editor} noteId={note.id} />
 

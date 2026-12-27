@@ -208,6 +208,15 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
   page without editing (like Lock, but not synced); Source shows the page as our own tags (`<p>`, `<h2>`, `<b>`,
   `<callout>`, `<mention />`, …) with every attribute that differs from its default, live and read only, with
   Copy all.
+- Date chips: `/date`, `@today` / `@tomorrow` + space, or `2026-12-27` (or `2026-12-27..2027-01-05`) + space puts a
+  day or a range in the text; click it to change the start, add or remove an end, or remove it. Today is blue, past
+  is gray, and red on an unchecked task. In Markdown they are `2026-12-27 → 2027-01-05` and come back as chips.
+- Timeline (fourth view in the switch): every bullet, numbered or task line with a date chip as a bar on a Week,
+  Month or Quarter scale, nested under its parents (a parent without a date shows the span of its lines) and the
+  headings above; a red line for today, weekends shaded, late open tasks red, done tasks gray. Drag a bar to move
+  it, drag its ends to change start or end (arrow keys, Shift+arrows for the end); the chip in the text changes and
+  Auto Save saves it. Click a line to open it in the Editor; Undated (N) lists lines without a date. Lock makes the
+  bars read only.
 - **Manual Backup (JSON Schema v2)**: export books, notes, sub-pages, formatting, metadata, custom statuses, and
   image URLs as `minotely-backup-YYYY-MM-DD.json`, with optional Trash, local Version History (this device), and
   encrypted Secret pages (kept as ciphertext, never decrypted); works offline from local cache with a partial-data

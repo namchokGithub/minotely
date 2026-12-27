@@ -41,8 +41,10 @@ Detailed features, settings and guide: `docs/FEATURES.md`. How to use each tool:
   backlinks, footnotes, `#tags` in the text, and embedded pages or blocks (read only, live).
 - **Links and media** — pasted links as a plain link, a banner card (page details from Microlink) or an embed
   (YouTube, X, Vimeo, Loom, Spotify, SoundCloud, Google Maps, Figma, CodePen), resizable and aligned.
-- **Reading** — Reading, Editor and Source views, Focus and Zoom in on a block, reading place kept per note on this
-  device.
+- **Reading** — Reading, Editor, Source and Timeline views, Focus and Zoom in on a block, reading place kept per note
+  on this device.
+- **Dates and Timeline** — date chips (a day or a range) on any line, and a Timeline view of the page's dated bullets
+  and tasks (Week, Month, Quarter) where bars drag to change the dates.
 - **Images** — block images and flowing inline images (`/ Inline image`, Block ↔ Inline toggle) by https link or
   upload (compressed to WebP, uploaded to Cloudinary, retry on failure, finishes after the note is closed);
   independent aspect-ratio-locked resize, drag-and-drop reorder, align, side by side, edit URL, replace a file

@@ -5,6 +5,7 @@ import { editorExtensions, parseContent } from "@/features/editor/extensions";
 import { isCodeTheme } from "@/features/editor/code-theme";
 import { DEFAULT_INLINE_IMAGE_WIDTH } from "@/features/editor/inline-image";
 import { isLinkColor } from "@/features/editor/links";
+import { placeDateChips } from "@/features/editor/date-chip";
 import type { Note, NoteContentFields } from "@/features/notes/types";
 
 let manager: MarkdownManager | null = null;
@@ -252,7 +253,9 @@ export function markdownToContent(text: string): JSONContent {
   const parsed = getManager().parse(markdown);
   const content = fixColumns(
     liftBlockNodes(
-      readCodeThemes(sources.size ? placeFootnotes(parsed, sources) : parsed),
+      readCodeThemes(
+        placeDateChips(sources.size ? placeFootnotes(parsed, sources) : parsed),
+      ),
     ),
   );
   try {

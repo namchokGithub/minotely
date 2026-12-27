@@ -1,4 +1,10 @@
-import { BookOpen, Code2, PenLine, type LucideIcon } from "lucide-react";
+import {
+  BookOpen,
+  CalendarRange,
+  Code2,
+  PenLine,
+  type LucideIcon,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ViewMode } from "./view-mode";
 
@@ -6,9 +12,10 @@ const MODES: { mode: ViewMode; label: string; icon: LucideIcon }[] = [
   { mode: "reading", label: "Reading", icon: BookOpen },
   { mode: "editor", label: "Editor", icon: PenLine },
   { mode: "source", label: "Source", icon: Code2 },
+  { mode: "timeline", label: "Timeline", icon: CalendarRange },
 ];
 
-/** Reading / Editor / Source (D116), in the page stats bar. */
+/** Reading / Editor / Source / Timeline (D116, D128), in the page stats bar. */
 export function ViewModeSwitch({
   value,
   onChange,
