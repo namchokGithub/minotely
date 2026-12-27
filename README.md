@@ -16,7 +16,8 @@ Detailed features, settings and guide: `docs/FEATURES.md`. How to use each tool:
   (emoji or icon, also shown as the browser tab icon), page properties (built-in and synced custom statuses,
   priority), starred notes, tags with filter, pin, lock (read-only), sort (updated, created, A–Z, custom drag in
   every view), recent pages, readable links (title + short id; Secret pages hidden), up to 300 pages per book, move
-  notes by drag and drop, Trash with restore.
+  notes by drag and drop, page tabs for sub-pages (same order as the tree, drag to reorder), Trash with restore and
+  delete protection (Undo, a 30-day copy on this device, server deletes only Trash notes).
 - **Notes column views** — List (with last-updated time), Gallery and Grid (2 columns) cards with cover and
   sub-page count; Page details (created, last updated, size, character count); Hide preview per note or for all.
 - **Editor** — inline WYSIWYG (Tiptap) with live Markdown shortcuts, start-of-line formatting suggestions (`#`, `>`,
@@ -36,7 +37,12 @@ Detailed features, settings and guide: `docs/FEATURES.md`. How to use each tool:
 - **Code blocks** — syntax highlighting, language menu, Highlight.js themes per block or device, fold long blocks
   (> 3 lines) to a 3-line preview (this device only); Mermaid code draws its diagram below.
 - **Equations, toggles and page links** — KaTeX equations (inline and block, edit dialog with preview), toggle
-  blocks (open state on this device), and `@` / `[[ ]]` links to other pages with live titles and backlinks.
+  blocks and foldable headings (open state on this device), `@` / `[[ ]]` links to other pages with live titles and
+  backlinks, footnotes, `#tags` in the text, and embedded pages or blocks (read only, live).
+- **Links and media** — pasted links as a plain link, a banner card (page details from Microlink) or an embed
+  (YouTube, X, Vimeo, Loom, Spotify, SoundCloud, Google Maps, Figma, CodePen), resizable and aligned.
+- **Reading** — Reading, Editor and Source views, Focus and Zoom in on a block, reading place kept per note on this
+  device.
 - **Images** — block images and flowing inline images (`/ Inline image`, Block ↔ Inline toggle) by https link or
   upload (compressed to WebP, uploaded to Cloudinary, retry on failure, finishes after the note is closed);
   independent aspect-ratio-locked resize, drag-and-drop reorder, align, side by side, edit URL, replace a file
