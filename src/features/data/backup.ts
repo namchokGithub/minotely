@@ -45,6 +45,12 @@ import {
   type TreeLink,
 } from "@/features/notes/tree";
 import { toSealed, type Sealed } from "@/features/vault/crypto";
+import { getVaultKey } from "@/features/vault/vault-session";
+import {
+  decryptNoteFields,
+  encryptNoteFields,
+} from "@/features/vault/secret-notes";
+import type { NoteContentFields } from "@/features/notes/types";
 import { updateSettings } from "@/features/settings/api";
 
 // Limits match firestore.rules (D17).
@@ -524,7 +530,7 @@ export function parseBackup(text: string): ParsedBackup {
   }
   if (secretNotes > 0) {
     warnings.push(
-      `${secretNotes} encrypted Secret page${secretNotes === 1 ? "" : "s"} included — can only be unlocked with the original account's Vault key.`,
+      `${secretNotes} encrypted Secret page${secretNotes === 1 ? "" : "s"} included — they open only with the Secret pages password of the account that exported them. Unlock Secret pages before restoring, so pages restored under a new id can be re-encrypted.`,
     );
   }
   if (orphanNotes > 0) {
@@ -584,6 +590,9 @@ function backgroundField(value: unknown) {
   const background = toNoteBackground(value);
   return background ? { background } : {};
 }
+
+/** A Firestore document id that a backup may reuse (no path separators). */
+const FIRESTORE_ID = /^[A-Za-z0-9_-]{1,128}$/;
 
 function validSealedField(value: unknown): Sealed | null {
   const sealed = toSealed(value);
@@ -865,11 +874,15 @@ export async function restoreBackup(
     targetBookId: string;
     action: "create" | "overwrite";
     existing?: Note;
+    /** A Secret page restored under a new id: its text, re-encrypted for that id. */
+    secretFields?: NoteContentFields;
   };
 
   const plannedNotes: PlannedNote[] = [];
   const noteIdMap = new Map<string, string>();
   let notesSkipped = 0;
+  // Ids taken by restored notes that keep their backup id (Secret pages).
+  const keptIds = new Set<string>();
 
   for (const { note, key } of selectedNotes) {
     const oldBookId = str(note.bookId);
@@ -923,6 +936,37 @@ export async function restoreBackup(
     }
 
     // Create as a new document (copy mode, or skip/overwrite when note doesn't exist yet).
+    // A Secret page's ciphertext is bound to its note id (D72): it keeps its
+    // backup id when that id is free here, or is decrypted now (Secret pages
+    // unlocked) and re-encrypted for its new id below.
+    const sealed = validSealedField(note.secret);
+    const keepId =
+      sealed !== null &&
+      !existingNotesRes.fromCache &&
+      FIRESTORE_ID.test(oldId) &&
+      !existingNotes.has(oldId) &&
+      !keptIds.has(oldId);
+    let secretFields: NoteContentFields | undefined;
+    if (sealed && !keepId) {
+      const key = getVaultKey(uid);
+      if (!key) {
+        notesSkipped += 1;
+        errors.push(
+          `Skipped Secret page: unlock Secret pages first, then restore again to bring it back as a copy.`,
+        );
+        continue;
+      }
+      try {
+        secretFields = await decryptNoteFields(key, oldId, sealed);
+      } catch {
+        notesSkipped += 1;
+        errors.push(
+          `Skipped Secret page: it does not open with this account's Secret pages password.`,
+        );
+        continue;
+      }
+    }
+
     if (!isTrashed) {
       const currentCount = activeCountByBook.get(targetBookId) ?? 0;
       if (currentCount >= MAX_PAGES_PER_BOOK) {
@@ -935,7 +979,8 @@ export async function restoreBackup(
       activeCountByBook.set(targetBookId, currentCount + 1);
     }
 
-    const targetId = doc(notesCol(uid)).id;
+    const targetId = keepId ? oldId : doc(notesCol(uid)).id;
+    if (keepId) keptIds.add(oldId);
     noteIdMap.set(key, targetId);
     plannedNotes.push({
       note,
@@ -943,6 +988,7 @@ export async function restoreBackup(
       targetId,
       targetBookId,
       action: "create",
+      secretFields,
     });
   }
 
@@ -975,15 +1021,41 @@ export async function restoreBackup(
   let notesOverwritten = 0;
 
   for (const item of plannedNotes) {
-    const { note, key, targetId, targetBookId, action, existing } = item;
+    const {
+      note,
+      key,
+      targetId,
+      targetBookId,
+      action,
+      existing,
+      secretFields,
+    } = item;
     const ref = doc(notesCol(uid), targetId);
     const oldParent = effectiveParentId(key, links);
     const parentId = oldParent ? noteIdMap.get(oldParent) : undefined;
     const validParent =
       parentId && parentId !== targetId ? parentId : undefined;
 
-    const sealed = validSealedField(note.secret);
+    let sealed = validSealedField(note.secret);
     const isSecret = sealed !== null;
+    if (secretFields) {
+      const key = getVaultKey(uid);
+      if (!key) {
+        notesSkipped += 1;
+        errors.push(
+          `Skipped Secret page: Secret pages were locked during the restore.`,
+        );
+        continue;
+      }
+      sealed = await encryptNoteFields(key, targetId, {
+        ...secretFields,
+        content: remapNoteContent(
+          secretFields.content || EMPTY_DOC,
+          bookIdMap,
+          noteIdMap,
+        ),
+      });
+    }
 
     // Preserve createdAt & publicId on overwrite (required by firestore.rules).
     const createdAt =
