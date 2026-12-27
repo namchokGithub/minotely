@@ -512,6 +512,11 @@ export const GUIDE: GuideSection[] = [
     title: "Data",
     items: [
       {
+        title: "Reading, Editor and Source",
+        detail:
+          "The switch at the right of the bottom bar: Reading shows the page without editing, Editor is the usual page, Source shows the page as tags (every color, font, merged cell and column), read only, with Copy all. Remembered per page on this device.",
+      },
+      {
         title: "Export this page",
         detail:
           "T menu or right-click: View Markdown source (read only, Copy all), Export Markdown (.md), Export HTML (.html, images inside the file) or Export plain text (.txt).",

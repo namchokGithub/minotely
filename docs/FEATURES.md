@@ -180,6 +180,10 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
   never loads from Cloudinary again), equations as MathML, Mermaid diagrams as SVG, folds and toggles open, hidden
   comments left out.
 - View Markdown source: the page as Export Markdown writes it, read only, with Copy all (T menu or right-click).
+- Reading / Editor / Source: a switch at the right of the page stats bar, per page on this device. Reading is the
+  page without editing (like Lock, but not synced); Source shows the page as our own tags (`<p>`, `<h2>`, `<b>`,
+  `<callout>`, `<mention />`, …) with every attribute that differs from its default, live and read only, with
+  Copy all.
 - **Manual Backup (JSON Schema v2)**: export books, notes, sub-pages, formatting, metadata, custom statuses, and
   image URLs as `minotely-backup-YYYY-MM-DD.json`, with optional Trash, local Version History (this device), and
   encrypted Secret pages (kept as ciphertext, never decrypted); works offline from local cache with a partial-data

@@ -115,6 +115,8 @@ import { LinkBubble } from "./link-bubble";
 import { PageStatsBar } from "./page-stats-bar";
 import { Backlinks } from "./backlinks";
 import { useScrollMemory } from "./scroll-memory";
+import { SourceView } from "./source-view";
+import { useViewMode } from "./view-mode";
 import { NoteIconPicker } from "./note-icon-picker";
 import { PageBreadcrumb } from "./page-trail";
 import { focusPageLinkOnMount } from "./page-link-focus";
@@ -476,6 +478,10 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   const codeTheme = toCodeTheme(useUiStore((state) => state.codeTheme));
   // Preview off (this device, D74): title only, gray lines for the text.
   const previewHidden = usePreviewHidden(note.id);
+  // Reading / Editor / Source (D116), per note on this device. Lock (M5.6) stays synced.
+  const [viewMode, setViewMode] = useViewMode(note.id);
+  const readOnly = note.isLocked || viewMode !== "editor";
+  const sourceShown = viewMode === "source" && !previewHidden;
   const allPreviewsHidden = useUiStore((state) => state.previewHidden);
   const toggleNotePreview = useUiStore((state) => state.toggleNotePreview);
   const pageOpacity = useUiStore((state) => state.pageOpacity);
@@ -768,7 +774,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   const [suggestionsEnabled, setSuggestionsEnabled] = useState(() =>
     getSuggestionsEnabled(uid),
   );
-  const editable = !note.isLocked;
+  const editable = !readOnly;
   useEffect(() => {
     const finePointer = window.matchMedia("(pointer: fine)").matches;
     setGhostSuggestEnabled(
@@ -879,8 +885,8 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
 
   // Lock is read-only editing (M5.6). `false`: toggling it is not a content change to save.
   useEffect(() => {
-    editor.setEditable(!note.isLocked && !previewHidden, false);
-  }, [editor, note.isLocked, previewHidden]);
+    editor.setEditable(!readOnly && !previewHidden, false);
+  }, [editor, readOnly, previewHidden]);
 
   const logError = (action: string) => (error: unknown) =>
     reportWriteError(action, error);
@@ -1146,7 +1152,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
       <div className="flex shrink-0 items-center gap-2 border-b px-2 py-1.5 sm:px-3">
         <div className="min-w-0 flex-1 overflow-x-auto">
           {!previewHidden && (
-            <EditorToolbar editor={editor} disabled={note.isLocked} />
+            <EditorToolbar editor={editor} disabled={readOnly} />
           )}
         </div>
         <SaveIndicator status={status} />
@@ -1393,7 +1399,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                   !event.nativeEvent.isTrusted ||
                   event.defaultPrevented ||
                   previewHidden ||
-                  note.isLocked ||
+                  readOnly ||
                   event.shiftKey ||
                   event.metaKey ||
                   event.ctrlKey ||
@@ -1471,7 +1477,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                 <CoverBanner
                   key={`${note.cover.imageUrl}:${coverNonce}`}
                   cover={note.cover}
-                  readOnly={note.isLocked}
+                  readOnly={readOnly}
                   autoReposition={repositionCoverUrl === note.cover.imageUrl}
                   onAutoRepositionHandled={clearRepositionCover}
                   onChange={saveCover}
@@ -1484,7 +1490,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                     noteId={note.id}
                     icon={note.icon}
                     title={title}
-                    readOnly={note.isLocked}
+                    readOnly={readOnly}
                     variant="cover"
                   />
                 </div>
@@ -1492,7 +1498,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
               <PageBreadcrumb note={note} notes={bookNotes} />
               {/* Icon and title (D46). Lined paper sizes this row in CSS (D40). */}
               <div className="note-title-row group/title relative mb-2 flex items-center gap-2">
-                {!note.cover && !note.isLocked && (
+                {!note.cover && !readOnly && (
                   // Cover (D83): on hover above the title; also in the T menu.
                   <Button
                     variant="ghost"
@@ -1509,7 +1515,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                     noteId={note.id}
                     icon={note.icon}
                     title={title}
-                    readOnly={note.isLocked}
+                    readOnly={readOnly}
                   />
                 )}
                 <input
@@ -1517,7 +1523,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                   placeholder="Untitled"
                   aria-label="Note title"
                   maxLength={200}
-                  readOnly={note.isLocked}
+                  readOnly={readOnly}
                   className="min-w-0 flex-1 bg-transparent text-2xl font-semibold sm:text-3xl tracking-tight outline-none placeholder:text-muted-foreground/60"
                   onChange={(event) => {
                     setTitle(event.target.value);
@@ -1545,8 +1551,12 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                 )}
                 hidden={previewHidden}
               >
-                <NoteProperties note={note} readOnly={note.isLocked} />
-                <div className="note-content flex-1 pb-[50dvh]">
+                <NoteProperties note={note} readOnly={readOnly} />
+                {sourceShown && <SourceView editor={editor} />}
+                <div
+                  className="note-content flex-1 pb-[50dvh]"
+                  hidden={sourceShown}
+                >
                   <>
                     <AppContextMenu
                       label="Editor actions"
@@ -1646,7 +1656,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
           </div>
         )}
         {/* Document Outline (D47, D101): Compact minimap, Floating panel, or Docked right sidebar. */}
-        {!previewHidden && (
+        {!previewHidden && !sourceShown && (
           <DocumentOutline
             key={note.id}
             editor={editor}
@@ -1654,12 +1664,12 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
             scrollContainer={scrollArea}
           />
         )}
-        {!previewHidden && find.open && (
+        {!previewHidden && !sourceShown && find.open && (
           <FindBar
             editor={editor}
             state={find}
             onChange={updateFind}
-            readOnly={note.isLocked}
+            readOnly={readOnly}
           />
         )}
       </div>
@@ -1671,6 +1681,8 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
         bookNotes={bookNotes}
         title={title}
         hidden={previewHidden}
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
       />
 
       <ImageUrlDialog />

@@ -30,6 +30,8 @@ import type { Note } from "@/features/notes/types";
 import { formatSize } from "@/lib/format-size";
 import { cn } from "@/lib/utils";
 import { googleFaviconUrl, openLink, parseWebUrl } from "./links";
+import type { ViewMode } from "./view-mode";
+import { ViewModeSwitch } from "./view-mode-switch";
 import {
   aggregatePageStats,
   buildImageMetaMap,
@@ -55,6 +57,9 @@ type PageStatsBarProps = {
   bookNotes: Note[];
   title: string;
   hidden?: boolean;
+  /** Reading / Editor / Source switch (D116); none when not given. */
+  viewMode?: ViewMode;
+  onViewModeChange?: (mode: ViewMode) => void;
 };
 
 /**
@@ -80,6 +85,8 @@ export function PageStatsBar({
   bookNotes,
   title,
   hidden = false,
+  viewMode,
+  onViewModeChange,
 }: PageStatsBarProps) {
   const uid = useUid();
   const queryClient = useQueryClient();
@@ -260,6 +267,9 @@ export function PageStatsBar({
           />
         </PopoverContent>
       </Popover>
+      {viewMode && onViewModeChange && (
+        <ViewModeSwitch value={viewMode} onChange={onViewModeChange} />
+      )}
     </div>
   );
 }

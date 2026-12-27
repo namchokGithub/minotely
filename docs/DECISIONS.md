@@ -1634,3 +1634,23 @@ anyone with a link could rewrite or delete the page, or publish again on it afte
   so edits above it on another device do not move it. While the page settles (images, diagrams, node views)
   it is placed again for up to 3 s, until the reader scrolls, taps or types.
 - A `#block-…` link (D48) wins over the saved place. Scrolls while the page is hidden are not saved.
+
+## D116 — Reading, Editor and Source views (2026-12-27)
+
+Narrows D102: the editor still edits only rich text, but a note can be viewed three ways, chosen by a switch in
+the page stats bar (`view-mode-switch.tsx`).
+
+- **Per note, this device only.** `view-mode.ts` keeps the mode in localStorage (`minotely:view-modes`, the 200
+  latest notes that are not on Editor); never part of the note, never synced. Lock (M5.6) stays the synced
+  read-only switch; Reading or Source makes a note read only on top of it.
+- **Reading**: the editor with `setEditable(false)`, so toolbars, block handles, title, icon and properties are
+  read only, as with Lock.
+- **Source** (`source-tags.ts`, `source-view.tsx`): the page as our own tags, read only, live (rebuilt 150 ms
+  after a change, e.g. a sync), with Copy all. Short HTML-like tags for common nodes and marks (`p`, `h1`–`h6`,
+  `ul`/`ol`/`li`, `checklist`/`task`, `quote`, `pre`, `b`, `i`, `a`, …); any other node or mark uses its stored
+  name in kebab case, so new ones show without code changes. Attributes are written with their stored names,
+  only when they differ from the schema default; block ids (D48) are left out. Text stays as typed: only `&`
+  before an entity name and `<` before a tag are encoded.
+- Source has no parser: there is no way back into the note, so storage (Tiptap JSON, D10), Auto Save and sync
+  are unchanged. Editing in Source would be its own decision.
+- In Source the editor stays mounted but hidden (its unsaved state stays); Document Outline and Find are hidden.
