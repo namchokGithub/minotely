@@ -1,6 +1,5 @@
 import {
   collection,
-  deleteDoc,
   deleteField,
   doc,
   getDoc,
@@ -665,15 +664,10 @@ export function swapNoteOrder(
   return batch.commit();
 }
 
-export async function deleteNoteForever(uid: string, noteId: string) {
-  await deleteDoc(doc(notesCol(uid), noteId));
-  await Promise.all([
-    deleteDraft(noteId),
-    deleteVersions(noteId),
-    stopSharingForNotes(uid, [noteId]).catch(() => undefined),
-  ]);
-}
-
+/**
+ * Deletes Trash notes' documents and their local drafts, versions and share
+ * links. Called only after the Undo wait and the local copy (D126).
+ */
 export async function emptyTrash(uid: string, noteIds: string[]) {
   for (let i = 0; i < noteIds.length; i += BATCH_LIMIT) {
     const batch = writeBatch(db);

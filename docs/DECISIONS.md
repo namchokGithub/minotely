@@ -1812,3 +1812,20 @@ the page stats bar (`view-mode-switch.tsx`).
 - Shared pages (D96) keep only an empty `noteEmbed` ("Embedded private page"). Found on the way: a footnote to a
   note (D123) put the note id in the shared payload; it is now shared as a text footnote with the title. Events
   from an embedded editor (footnote clicks) are handled only by the editor they came from.
+
+## D126 — Delete protection (2026-12-27)
+
+- **Rules:** a note document can be deleted only while it is in Trash (`deletedAt != null`), or when it is already
+  gone (so Empty Trash on two devices does not fail). Restoring on another device during the Undo wait makes the
+  delete fail; the pages stay. Owner deploys the rules.
+- **Undo:** Delete forever and Empty Trash hide the notes from Trash and show an Undo toast for 8 s; only then is
+  anything deleted. Closing the tab during the wait deletes nothing. `deleteNoteForever` is gone; both use
+  `emptyTrash` (`trash/forever-delete.ts`).
+- **Local copy:** before deleting, each note's backup entry (`toBackupNote`, the same shape as Export Backup;
+  Secret pages keep only ciphertext) is stored in Dexie `deletedNotes` for 30 days, on this device only (no new
+  Firestore field or cost). Trash → "Deleted forever on this device" restores one through `restoreBackup` (copy
+  mode) into its book, or the first book if its book is gone; it comes back as a page, at the top level if its
+  parent is gone. A non-secret page gets a new id, so old `@` links to it stay broken; a Secret page keeps its id
+  (D72). If the delete fails, the copies are removed again.
+- Not done: protecting single pages from deletion, and Trash for books (deleting a book still deletes it at once,
+  its notes go to Trash).

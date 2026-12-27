@@ -36,8 +36,6 @@ import { useBooks } from "@/features/books/api";
 import { BookGlyph } from "@/features/books/book-glyph";
 import type { Book } from "@/features/books/types";
 import {
-  deleteNoteForever,
-  emptyTrash,
   restoreBranch,
   useAllNotes,
   useTrashNotes,
@@ -51,6 +49,8 @@ import {
 } from "@/features/notes/tree";
 import type { Note } from "@/features/notes/types";
 import { NoteIconView } from "@/features/notes/note-icon-view";
+import { deleteForeverLater, usePendingForeverDeletes } from "./forever-delete";
+import { DeletedOnDevice } from "./deleted-on-device";
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 
@@ -69,9 +69,13 @@ export function TrashPanel() {
   const [emptyOpen, setEmptyOpen] = useState(false);
   const collapsed = !useUiStore((state) => state.notesPanelOpen);
   const toggleCollapsed = useUiStore((state) => state.toggleNotesPanel);
-  const sorted = [...(notes.data ?? [])].sort(
-    (a, b) => (b.deletedAt?.getTime() ?? 0) - (a.deletedAt?.getTime() ?? 0),
-  );
+  // Notes waiting out their Undo (D126) are already gone from the list.
+  const pending = usePendingForeverDeletes();
+  const sorted = [...(notes.data ?? [])]
+    .filter((note) => !pending.has(note.id))
+    .sort(
+      (a, b) => (b.deletedAt?.getTime() ?? 0) - (a.deletedAt?.getTime() ?? 0),
+    );
 
   // Local versions of notes deleted forever on another device (D42). The lists
   // may come from an incomplete cache, so each note missing from them is
@@ -155,6 +159,7 @@ export function TrashPanel() {
               {sorted.length === 0 && (
                 <PanelMessage>Trash is empty.</PanelMessage>
               )}
+              <DeletedOnDevice books={books ?? []} />
             </>
           )}
         </div>
@@ -164,20 +169,15 @@ export function TrashPanel() {
             <AlertDialogHeader>
               <AlertDialogTitle>Empty Trash?</AlertDialogTitle>
               <AlertDialogDescription>
-                {sorted.length} note(s) will be deleted forever. This cannot be
-                undone.
+                {sorted.length} note(s) will be deleted forever. You can undo
+                for a few seconds, and a copy stays on this device for 30 days.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>Cancel</AlertDialogCancel>
               <AlertDialogAction
                 variant="destructive"
-                onClick={() =>
-                  emptyTrash(
-                    uid,
-                    sorted.map((n) => n.id),
-                  ).catch(logError("Empty trash"))
-                }
+                onClick={() => deleteForeverLater(uid, sorted)}
               >
                 Delete forever
               </AlertDialogAction>
@@ -311,16 +311,15 @@ function TrashItem({
             <AlertDialogHeader>
               <AlertDialogTitle>Delete “{title}” forever?</AlertDialogTitle>
               <AlertDialogDescription>
-                This cannot be undone.
+                You can undo for a few seconds, and a copy stays on this device
+                for 30 days.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>Cancel</AlertDialogCancel>
               <AlertDialogAction
                 variant="destructive"
-                onClick={() =>
-                  deleteNoteForever(uid, note.id).catch(logError("Delete note"))
-                }
+                onClick={() => deleteForeverLater(uid, [note])}
               >
                 Delete forever
               </AlertDialogAction>

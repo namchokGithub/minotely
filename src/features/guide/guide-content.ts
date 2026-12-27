@@ -505,7 +505,7 @@ export const GUIDE: GuideSection[] = [
       {
         title: "Trash",
         detail:
-          "Deleted notes stay in Trash until restored or deleted forever.",
+          "Deleted notes stay in Trash until restored or deleted forever. Delete forever can be undone for a few seconds, and a copy stays on this device for 30 days: Trash → Deleted forever on this device → Restore.",
       },
     ],
   },

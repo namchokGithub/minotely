@@ -38,6 +38,8 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
 - Page details: created, last updated, size, characters (with and without spaces).
 - Hide preview: per note or for all notes; the list shows gray lines instead of text.
 - Trash: deleted notes stay until restored or deleted forever.
+- Delete protection: Delete forever and Empty Trash give a few seconds to Undo; then a copy stays on this device for
+  30 days (Trash → "Deleted forever on this device" → Restore). The server deletes only notes already in Trash.
 
 ### Editor
 
