@@ -48,6 +48,7 @@ import { plainTextOf } from "@/features/data/markdown";
 import {
   NoteConflictError,
   duplicateSubPage,
+  takenPublicIds,
   isSecretClosed,
   saveNoteContent,
   useAllNotes,
@@ -150,6 +151,7 @@ function cloneNodesForDuplicate(
         ctx.bookId,
         parentId,
         fallbackTitle,
+        takenPublicIds(ctx.allNotes),
       );
       created.written.catch((error: unknown) =>
         reportWriteError("Duplicate sub-page", error),

@@ -70,6 +70,7 @@ import {
   createSubPage,
   deleteBranch,
   duplicateSubPage,
+  takenPublicIds,
   isSecretClosed,
   moveBranch,
   setNoteParent,
@@ -310,7 +311,14 @@ export function NoteItem({
       bookId,
       title: copyTitle,
       written,
-    } = duplicateSubPage(uid, note, note.bookId, parent.id);
+    } = duplicateSubPage(
+      uid,
+      note,
+      note.bookId,
+      parent.id,
+      "",
+      takenPublicIds(allNotes),
+    );
     written
       .then(() => {
         linkFromParent(parent, { id, bookId, title: copyTitle });

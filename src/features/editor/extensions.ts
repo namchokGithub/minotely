@@ -41,6 +41,7 @@ import {
   isLinkColor,
   openLink,
 } from "./links";
+import { BLOCK_TYPES } from "./block-ids";
 
 /**
  * ⌥Enter / Alt+Enter opens the link under the cursor in a new tab (M5.7).
@@ -122,25 +123,7 @@ const LinkShortcuts = Extension.create({
   },
 });
 
-/** Block node types that get a stable id (D48). */
-export const BLOCK_TYPES = [
-  "paragraph",
-  "heading",
-  "blockquote",
-  "callout",
-  "codeBlock",
-  "bulletList",
-  "orderedList",
-  "taskList",
-  "table",
-  "horizontalRule",
-  "pageLink",
-  "image",
-  "htmlComment",
-  "columns",
-  "blockMath",
-  "details",
-];
+export { BLOCK_TYPES };
 
 /**
  * Markdown shortcuts (# heading, - list, 1. list, [ ] task, > quote, ``` code,

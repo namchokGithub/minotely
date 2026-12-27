@@ -1672,6 +1672,10 @@ the page stats bar (`view-mode-switch.tsx`).
   copy as duplicating its Page line with ⠿: new id, same content, icon, tags, status, priority, paper, background,
   cover and font, title + " (copy)", same parent. Lock, pin and star are not copied.
 - Only that page: its own sub-pages are not copied, as with the Page line duplicate.
+- Nothing is shared with the source: Firestore gives the note id, the `publicId` (D93) is drawn again until it
+  differs from every loaded note's (`takenPublicIds`), and every block gets a new id (`withFreshBlockIds` in
+  `block-ids.ts`; a mention's page id is kept), so device view states keyed by block id (Mermaid code hidden)
+  are not shared. Both duplicate paths (row menu and ⠿ on a Page line) do this.
 - The parent gets a Page line at its end (`linkFromParent`: the open editor adds it, else `appendPageLink` with
   the D32 check). The copy is not opened.
 - Disabled for Secret pages (their decrypted text would be stored plain, as D72 forbids) and when the book is
