@@ -1665,3 +1665,15 @@ the page stats bar (`view-mode-switch.tsx`).
 - Not shown for a range selection, in code blocks, or when the editor is read only (Lock, Reading, Source, D116).
   Links (the link bubble shows the URL), underline, colors, fonts, sub/superscript and equations have none.
   Always on; no setting. The line shifts by the markers' width while the caret is in the mark.
+
+## D118 — Duplicate a sub-page from the Notes column (2026-12-27)
+
+- Duplicate in a sub-page's ⋯ and right-click menu (one MenuKit row action, D26) uses `duplicateSubPage`, the same
+  copy as duplicating its Page line with ⠿: new id, same content, icon, tags, status, priority, paper, background,
+  cover and font, title + " (copy)", same parent. Lock, pin and star are not copied.
+- Only that page: its own sub-pages are not copied, as with the Page line duplicate.
+- The parent gets a Page line at its end (`linkFromParent`: the open editor adds it, else `appendPageLink` with
+  the D32 check). The copy is not opened.
+- Disabled for Secret pages (their decrypted text would be stored plain, as D72 forbids) and when the book is
+  full. The copy is made from the synced note: edits of an open page from the last moment before Auto Save are
+  not in it.

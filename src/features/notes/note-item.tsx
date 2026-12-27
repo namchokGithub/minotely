@@ -18,6 +18,7 @@ import {
   ChevronRight,
   CornerDownRight,
   CornerLeftUp,
+  Copy,
   FileCode,
   FileDown,
   FilePlus,
@@ -68,6 +69,7 @@ import {
   appendPageLink,
   createSubPage,
   deleteBranch,
+  duplicateSubPage,
   isSecretClosed,
   moveBranch,
   setNoteParent,
@@ -287,6 +289,36 @@ export function NoteItem({
     navigate(`/books/${note.bookId}/notes/${id}`);
   };
 
+  /**
+   * A copy of this sub-page (D118): same content and look, " (copy)" title,
+   * under the same parent, with a Page line at the end of the parent. Only this
+   * page, not its own sub-pages. Not for Secret pages: their text would be
+   * stored unencrypted.
+   */
+  const duplicate = () => {
+    const parent = note.parentId
+      ? allNotes.find((n) => n.id === note.parentId)
+      : undefined;
+    if (!parent || note.secret) return;
+    if (bookPageRoom(note.bookId, allNotes) === 0) {
+      toast.error(BOOK_PAGE_LIMIT_MESSAGE);
+      return;
+    }
+    if (!allowAction("create", CREATE_GAP_MS)) return;
+    const {
+      id,
+      bookId,
+      title: copyTitle,
+      written,
+    } = duplicateSubPage(uid, note, note.bookId, parent.id);
+    written
+      .then(() => {
+        linkFromParent(parent, { id, bookId, title: copyTitle });
+        toast.success("Duplicated");
+      })
+      .catch(parentWriteFailed("Duplicate"));
+  };
+
   const exportMarkdown = async () => {
     try {
       const { noteToMarkdown } = await import("@/features/data/markdown");
@@ -427,6 +459,16 @@ export function NoteItem({
       >
         <FilePlus /> Add sub-page
       </k.Item>
+      {note.parentId && (
+        <k.Item
+          disabled={
+            note.secret !== null || bookPageRoom(note.bookId, allNotes) === 0
+          }
+          onSelect={duplicate}
+        >
+          <Copy /> Duplicate
+        </k.Item>
+      )}
       <k.Sub>
         <k.SubTrigger>
           <CornerDownRight /> Move into…

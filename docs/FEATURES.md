@@ -353,7 +353,8 @@ saved or copied).
 
 ### Notes and pages
 
-- Sub-page: `/` Sub-page, or Add sub-page in the Notes column.
+- Sub-page: `/` Sub-page, or Add sub-page in the Notes column. Duplicate (⋯ or right-click on a sub-page) makes a
+  "(copy)" under the same parent with a Page line at the end of the parent; not for Secret pages.
 - `@` / `[[` link: type `@` or `[[`, pick a page with ↑/↓ and Enter; click the link to open, Ctrl/⌘+click for a
   new tab. Backlinks under the page open the pages that link to it.
 - Export: T menu or right-click → View Markdown source, Export Markdown, Export HTML, Export plain text; also Export
