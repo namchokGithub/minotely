@@ -251,6 +251,8 @@ export type SlashMenuState = {
   pick: (item: SlashItem) => void;
 } | null;
 
+export type MentionTarget = { id: string; label: string };
+
 /**
  * Tiny store between the ProseMirror plugin and the React menu, one per editor
  * (several editors can exist: the note and version previews).
@@ -269,11 +271,19 @@ export class SlashMenuStore {
   /** `@` menu entries for the typed text (D108), set by the note editor. */
   private mentions: (query: string) => SlashItem[] = () => [];
 
-  setMentions(mentions: (query: string) => SlashItem[]) {
+  /** The one page titled exactly `title`, for a typed `[[title]]` (D114). */
+  private exactMention: (title: string) => MentionTarget | null = () => null;
+
+  setMentions(
+    mentions: (query: string) => SlashItem[],
+    exact: (title: string) => MentionTarget | null,
+  ) {
     this.mentions = mentions;
+    this.exactMention = exact;
   }
 
   getMentions = (query: string) => this.mentions(query);
+  findMention = (title: string) => this.exactMention(title);
   private listeners = new Set<() => void>();
 
   get = () => this.state;

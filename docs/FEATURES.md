@@ -43,7 +43,7 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
   `<!--`, ` ``` ` + language). Rich text only (D102): Markdown is for paste, import, export, copy and a read-only
   View Markdown source.
 - Headings, bulleted / numbered lists, checklists, quotes, callouts, GitHub alerts, hidden comments, tables,
-  dividers, line breaks, toggle blocks, equations, Mermaid diagrams, `@` links to other pages.
+  dividers, line breaks, toggle blocks, equations, Mermaid diagrams, `@` / `[[ ]]` links to other pages.
 - Equations (KaTeX): inline or block, from `/` Equation, `/` Inline equation, or typing `$$x$$` / `$$$x$$$`;
   click or Enter to edit in a dialog with a live preview; the LaTeX is searchable.
 - Mermaid diagrams: a code block in Mermaid draws its diagram under the code as you type, on an eggshell card; the
@@ -51,6 +51,10 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
 - `@` links: type `@` to link another page; the link shows its live title and opens it (Ctrl/⌘+click: new tab).
   Deleted pages show faded with "Deleted"; closed Secret pages show "🔒 Secret page" and their titles are never
   stored in other notes.
+- `[[ ]]` links: `[[` opens the same menu and searches titles with spaces; typing `[[Title]]` in full links the
+  one page with that exact title (otherwise the text stays). Markdown still writes `@Title`.
+- Backlinks: under each page, "Linked from N pages" lists the pages that link to it with `@` or `[[ ]]`, with
+  the linking line; worked out on this device with no extra reads. Closed Secret pages are not listed.
 - Toggle blocks: `/` Toggle; a summary line with content that opens and closes. Open or closed is kept on this
   device only (never saved or synced) and opens by itself when the caret or Find goes inside.
 - Dividers: select one for a style toolbar. Solid, Dashed, Dotted, Double, Fade, Wavy, Zigzag, Decorative (an emoji or
@@ -267,7 +271,7 @@ pages, Shared notes, Suggestion data, Images, Trash, app version.
 | `<br>`                                                                             | Line break inside a paragraph            |
 | `---`                                                                              | Divider                                  |
 | `$$x^2$$` in a line / `$$$x^2$$$` on its own line                                  | Inline / block equation                  |
-| `@` + part of a page title                                                         | Link to that page                        |
+| `@` or `[[` + part of a page title; `[[Exact title]]`                              | Link to that page                        |
 
 ### Blocks
 
@@ -338,7 +342,8 @@ pages, Shared notes, Suggestion data, Images, Trash, app version.
 ### Notes and pages
 
 - Sub-page: `/` Sub-page, or Add sub-page in the Notes column.
-- `@` link: type `@`, pick a page with ↑/↓ and Enter; click the link to open, Ctrl/⌘+click for a new tab.
+- `@` / `[[` link: type `@` or `[[`, pick a page with ↑/↓ and Enter; click the link to open, Ctrl/⌘+click for a
+  new tab. Backlinks under the page open the pages that link to it.
 - Export: T menu or right-click → View Markdown source, Export Markdown, Export HTML, Export plain text; also Export
   Markdown / HTML in the note ⋯ menu.
 - Note ⋯ or right-click: Details, Make secret, pin, lock, move, delete, and more.

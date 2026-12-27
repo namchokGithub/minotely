@@ -36,7 +36,7 @@ Detailed features, settings and guide: `docs/FEATURES.md`. How to use each tool:
 - **Code blocks** — syntax highlighting, language menu, Highlight.js themes per block or device, fold long blocks
   (> 3 lines) to a 3-line preview (this device only); Mermaid code draws its diagram below.
 - **Equations, toggles and page links** — KaTeX equations (inline and block, edit dialog with preview), toggle
-  blocks (open state on this device), and `@` links to other pages with live titles.
+  blocks (open state on this device), and `@` / `[[ ]]` links to other pages with live titles and backlinks.
 - **Images** — block images and flowing inline images (`/ Inline image`, Block ↔ Inline toggle) by https link or
   upload (compressed to WebP, uploaded to Cloudinary, retry on failure, finishes after the note is closed);
   independent aspect-ratio-locked resize, drag-and-drop reorder, align, side by side, edit URL, replace a file

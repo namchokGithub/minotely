@@ -113,6 +113,7 @@ import {
 } from "./spellcheck";
 import { LinkBubble } from "./link-bubble";
 import { PageStatsBar } from "./page-stats-bar";
+import { Backlinks } from "./backlinks";
 import { NoteIconPicker } from "./note-icon-picker";
 import { PageBreadcrumb } from "./page-trail";
 import { focusPageLinkOnMount } from "./page-link-focus";
@@ -778,9 +779,22 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   // Suggestions from every note on this device (D62): this note's book ranks
   // higher; the first time, every loaded note is counted while the browser is idle.
   const allNotes = useAllNotes();
-  // `@` menu (D108): the newest matching pages of every book.
+  // `@` and `[[` menus (D108, D114): the newest matching pages of every book.
   useEffect(() => {
     const notes = allNotes.data ?? [];
+    // A typed `[[Title]]` (D114): the one page with that exact title, never a Secret page.
+    const exact = (typed: string) => {
+      const wanted = typed.trim().toLowerCase();
+      const hits = notes.filter(
+        (other) =>
+          other.id !== note.id &&
+          other.secret === null &&
+          (other.title.trim() || "Untitled").toLowerCase() === wanted,
+      );
+      return hits.length === 1
+        ? { id: hits[0].id, label: hits[0].title.trim() || "Untitled" }
+        : null;
+    };
     slashStore.setMentions((query): SlashItem[] => {
       const q = query.trim().toLowerCase();
       return notes
@@ -809,7 +823,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
               .insertContentAt(range, mentionContent(other.id, label))
               .run(),
         }));
-    });
+    }, exact);
   }, [slashStore, allNotes.data, note.id]);
   // Secret pages (D72): their words are never counted.
   const isSecret = note.secret !== null;
@@ -1393,7 +1407,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                 if (
                   event.target instanceof Element &&
                   event.target.closest(
-                    'button, input, textarea, select, a, [role="menu"], [role="dialog"], [data-block-controls], [data-block-selection-bar], [data-table-controls], [data-floating-toolbar], [data-radix-popper-content-wrapper]',
+                    'button, input, textarea, select, a, [role="menu"], [role="dialog"], [data-block-controls], [data-backlinks], [data-block-selection-bar], [data-table-controls], [data-floating-toolbar], [data-radix-popper-content-wrapper]',
                   )
                 ) {
                   return;
@@ -1610,6 +1624,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                       />
                     )}
                   </>
+                  <Backlinks noteId={note.id} title={title} />
                 </div>
               </div>
             </div>

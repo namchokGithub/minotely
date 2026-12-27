@@ -131,8 +131,9 @@ export const GUIDE: GuideSection[] = [
       },
       {
         title: "Link to a page",
-        detail: "Type @ and part of a page's title, then Enter.",
-        type: "@",
+        detail:
+          "Type @ or [[ and part of a page's title, then Enter. Typing [[Title]] in full links the page with that exact title. Pages that link here are listed under the page.",
+        type: "@  [[",
       },
       {
         title: "Paste Markdown",

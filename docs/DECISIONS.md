@@ -1602,3 +1602,16 @@ anyone with a link could rewrite or delete the page, or publish again on it afte
   edits under it (which would show that tab a false conflict).
 - **Version cleanup (D42).** The Trash lists can come from an incomplete cache. Each note missing from them is
   now looked up on the server, and its local versions are deleted only when the server confirms it is gone.
+
+## D114 — `[[ ]]` links and Backlinks (2026-12-27)
+
+- **`[[` is a second trigger for D108 links.** It opens the same menu as `@` (titles with spaces, closed by `]`)
+  and inserts the same `mention` node, so storage, Security Rules, backups, Markdown (`@Title`) and shared pages
+  do not change. Typing `[[Title]]` in full links the one page whose title matches exactly (case ignored, not
+  this page, never a Secret page); with no match or several, the text stays. No page is created from the menu.
+- **Backlinks** (`backlinks.tsx`): under the page, the pages whose content holds a mention of it, newest first,
+  with the text of the first linking block. Worked out on this device from the notes already listened to (D33),
+  so no extra reads; only notes whose content contains the id are parsed. Sub-page lines (D50) are not counted:
+  the breadcrumb already shows the parent.
+- Closed Secret pages have no content on the device, so their links are not listed; an open Secret page lists
+  and is listed while it stays open. Backlinks are app-only: not in exports or shared pages.
