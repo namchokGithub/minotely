@@ -1152,8 +1152,12 @@ body {
   .minotely-editor .note-mention-badge {
     @apply ml-1 rounded-full bg-muted px-1.5 align-[0.1em] text-[0.7em] text-muted-foreground;
   }
-  .minotely-editor .note-mention-link::before {
+  /* The page's icon instead of the link globe (a[href]::before) and the `@`. */
+  .minotely-editor a[href].note-mention-link::before {
     content: none;
+  }
+  .minotely-editor .note-mention-icon {
+    @apply mr-[0.25em] inline-block size-[1em] align-[-0.125em];
   }
 
   /* Mermaid diagrams (D107): drawn under the code on an eggshell card in Mermaid's light

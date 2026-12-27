@@ -50,7 +50,7 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
   click or Enter to edit in a dialog with a live preview; the LaTeX is searchable.
 - Mermaid diagrams: a code block in Mermaid draws its diagram under the code as you type, on an eggshell card; the
   code can be hidden on this device.
-- `@` links: type `@` to link another page; the link shows its live title and opens it (Ctrl/⌘+click: new tab).
+- `@` links: type `@` to link another page; the link shows the page's icon and live title (no `@`) and opens it (Ctrl/⌘+click: new tab).
   Deleted pages show faded with "Deleted"; closed Secret pages show "🔒 Secret page" and their titles are never
   stored in other notes.
 - `[[ ]]` links: `[[` opens the same menu and searches titles with spaces; typing `[[Title]]` in full links the

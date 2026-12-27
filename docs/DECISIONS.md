@@ -1490,7 +1490,7 @@ Markdown, copy, sync and history are unchanged.
 Typing `@` opens a menu of the newest matching pages of every book (`note-mention.ts`, same menu as `/`); Enter
 inserts an inline `mention` node (`@tiptap/extension-mention`) with the page id and a title snapshot.
 
-- The chip shows the page's live title and opens it (Ctrl/⌘+click: new tab). A page not found (deleted) shows the
+- The chip shows the page's icon (a page icon when it has none) and live title, without `@`, and opens it (Ctrl/⌘+click: new tab). A page not found (deleted) shows the
   stored title faded with "Deleted"; a closed Secret page shows "🔒 Secret page".
 - A Secret page is stored as "Secret page", never its title, so the title does not reach other notes, their search
   text or exports.

@@ -1,9 +1,10 @@
 import { useMemo, type MouseEvent } from "react";
 import { useNavigate } from "react-router";
-import { Link2 } from "lucide-react";
+import { FileText, Link2 } from "lucide-react";
 import type { JSONContent } from "@tiptap/react";
 import { useAllNotes } from "@/features/notes/api";
 import { useBooks } from "@/features/books/api";
+import { NoteIconView } from "@/features/notes/note-icon-view";
 import type { Note } from "@/features/notes/types";
 import { notePath } from "@/lib/routes";
 import { parseContent } from "./extensions";
@@ -59,7 +60,14 @@ export function Backlinks({
                 className="block rounded-md px-2 py-1.5 transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
               >
                 <span className="flex min-w-0 items-baseline gap-1.5 text-sm font-medium">
-                  {note.icon && <span aria-hidden>{note.icon}</span>}
+                  {note.icon ? (
+                    <NoteIconView icon={note.icon} className="shrink-0" />
+                  ) : (
+                    <FileText
+                      aria-hidden="true"
+                      className="size-[1em] shrink-0 self-center text-muted-foreground"
+                    />
+                  )}
                   <span className="truncate">
                     {note.title.trim() || "Untitled"}
                   </span>
@@ -113,7 +121,7 @@ function linkingText(
         child.type === "text"
           ? (child.text ?? "")
           : child.type === "mention"
-            ? `@${isMentionOf(child, noteId) ? label : String(child.attrs?.label ?? "") || "Untitled"}`
+            ? `${isMentionOf(child, noteId) ? label : String(child.attrs?.label ?? "") || "Untitled"}`
             : " ",
       )
       .join("")

@@ -1,15 +1,17 @@
 import { useEffect, type MouseEvent } from "react";
+import { FileText } from "lucide-react";
 import { NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 import { useNavigate } from "react-router";
 import { useAllNotes, isSecretClosed } from "@/features/notes/api";
 import { useBooks } from "@/features/books/api";
 import { notePath, resolveNoteParam } from "@/lib/routes";
+import { NoteIconView } from "@/features/notes/note-icon-view";
 import { ghostSuggestKey } from "./ghost-suggest";
 import { SECRET_TITLE } from "@/features/vault/secret-notes";
 
 /**
- * One `@` mention (D108): the note's live title; a click opens it, Ctrl/⌘+click
- * in a new tab. A deleted note shows its stored title faded, marked Deleted; a
+ * One `@` mention (D108): the page's icon and live title; a click opens it,
+ * Ctrl/⌘+click in a new tab. A deleted note shows its stored title faded, marked Deleted; a
  * closed Secret page shows "🔒 Secret page".
  */
 export function NoteMentionView({ node, editor, getPos }: NodeViewProps) {
@@ -22,7 +24,7 @@ export function NoteMentionView({ node, editor, getPos }: NodeViewProps) {
   const missing = !isPending && !page;
   const closed = page ? isSecretClosed(page) : false;
   const title = closed
-    ? "🔒 Secret page"
+    ? SECRET_TITLE
     : page
       ? page.title.trim() || "Untitled"
       : stored;
@@ -76,7 +78,16 @@ export function NoteMentionView({ node, editor, getPos }: NodeViewProps) {
         onClick={open}
         className="note-mention-link"
       >
-        @{title}
+        {closed ? (
+          <span aria-hidden="true" className="note-mention-icon">
+            🔒
+          </span>
+        ) : page?.icon ? (
+          <NoteIconView icon={page.icon} className="note-mention-icon" />
+        ) : (
+          <FileText aria-hidden="true" className="note-mention-icon" />
+        )}
+        {title}
       </a>
       {missing && <span className="note-mention-badge">Deleted</span>}
     </NodeViewWrapper>
