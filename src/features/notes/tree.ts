@@ -110,6 +110,31 @@ export function buildNoteTree(notes: Note[], sort: NoteSort): TreeNode[] {
   return build(null, 1);
 }
 
+/**
+ * The page tabs of `noteId` (D127): a page with sub-pages and its sub-pages,
+ * or, for a sub-page without its own, its parent and siblings. Sub-pages are
+ * in Notes column order. Null for a top-level page without sub-pages.
+ */
+export function pageFamily(
+  noteId: string,
+  bookNotes: Note[],
+  sort: NoteSort,
+): { parent: Note; children: Note[] } | null {
+  const { byId, parent } = indexOf(bookNotes);
+  const childrenOf = (id: string) =>
+    sortNotes(
+      bookNotes.filter((note) => parent.get(note.id) === id),
+      sort,
+    );
+  const own = childrenOf(noteId);
+  const self = byId.get(noteId);
+  if (self && own.length > 0) return { parent: self, children: own };
+  const parentNote = byId.get(parent.get(noteId) ?? "");
+  return parentNote
+    ? { parent: parentNote, children: childrenOf(parentNote.id) }
+    : null;
+}
+
 /** Visible rows in order; children of collapsed notes are skipped. */
 export function flattenTree(
   roots: TreeNode[],

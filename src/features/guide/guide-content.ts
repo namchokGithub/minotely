@@ -422,6 +422,11 @@ export const GUIDE: GuideSection[] = [
           "Up to 3 levels and 300 pages per book: / Sub-page, or Add sub-page in the Notes column. Click the icon or title on a Page line to open; hover Rename to edit inline.",
       },
       {
+        title: "Page tabs",
+        detail:
+          "A page with sub-pages (and each sub-page) shows the parent and its sub-pages as tabs above the title, in the Notes column's order. + adds a sub-page. In Sort: Custom, drag a tab to reorder; the Notes column follows.",
+      },
+      {
         title: "Page properties",
         detail:
           "Under the title: Status, Priority and Tags; ▸ Properties folds them. Add up to 20 custom statuses (synced) from the status menu. The status shows in the Notes list; Notes options → Filter by status.",

@@ -16,6 +16,9 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
 - Books: color (preset or any color), icon, drag to reorder, live note count (up to 300 live pages per book, including sub-pages).
 - Pages: sub-pages up to 3 levels, shown as a tree in the Notes column and as Page lines in the content (click icon
   or title to open; hover Rename button to rename inline).
+- Page tabs: above the title of a page with sub-pages (or of a sub-page), the parent and its sub-pages as tabs, in
+  the Notes column's order; `+` adds a sub-page, right-click opens in a new tab or Reference View, and in Sort: Custom
+  sub-page tabs drag to reorder (same order as the Notes column). The path breadcrumb stays above them.
 - Page properties: Status (11 built-in statuses across Not started / In progress / Completed, plus up to 20 synced
   custom statuses with name, group, color and optional description), Priority (Low to Urgent) and Tags under the title;
   the status chip shows in the Notes list, with Filter by status in Notes options.

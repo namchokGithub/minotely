@@ -66,8 +66,6 @@ import { BookGlyph } from "@/features/books/book-glyph";
 import type { Book } from "@/features/books/types";
 import { downloadFile, toFileName } from "@/features/data/download";
 import {
-  appendPageLink,
-  createSubPage,
   deleteBranch,
   duplicateSubPage,
   takenPublicIds,
@@ -87,7 +85,6 @@ import { usePageBackground } from "@/features/editor/page-background";
 import { BackgroundLayer, FramedImage } from "@/features/editor/framed-image";
 import { httpsUrl } from "./note-background";
 import type { Note, NoteSort, NoteView } from "./types";
-import { requestPageLink } from "./page-link-request";
 import { NoteDetailsDialog } from "./note-details-dialog";
 import { useReferenceStore } from "@/features/reference/reference-store";
 import { RemoveSecretDialog } from "./remove-secret-dialog";
@@ -101,6 +98,7 @@ import {
   moveIntoTargets,
 } from "./tree";
 import { NoteIconView } from "./note-icon-view";
+import { linkFromParent, parentWriteFailed, useAddSubPage } from "./sub-pages";
 import { PriorityFlag, StatusChip } from "./status-chip";
 
 const dateFormat = new Intl.DateTimeFormat(undefined, {
@@ -218,8 +216,7 @@ export function NoteItem({
   // Sub-pages (D49): structure is read from all live notes.
   const { data: allNotes = [] } = useAllNotes();
   const noteSort = useUiStore((state) => state.noteSort);
-  const collapsedNotes = useUiStore((state) => state.collapsedNotes);
-  const toggleNoteCollapsed = useUiStore((state) => state.toggleNoteCollapsed);
+  const addSubPageUnder = useAddSubPage();
   // Counted only while the delete dialog is open; the list can be long.
   const subPageCount = deleteOpen ? descendantsOf(note.id, allNotes).length : 0;
 
@@ -244,51 +241,7 @@ export function NoteItem({
     }
   };
 
-  const parentWriteFailed = (action: string) => (error: unknown) => {
-    console.error(`${action} failed`, error);
-    toast.error(
-      `Could not ${action.toLowerCase()}. If this keeps happening, the Security Rules may need publishing.`,
-    );
-  };
-
-  /** A Page line for `child` at the end of `parent` (D50); the open editor adds it if it is open. */
-  const linkFromParent = (
-    parent: Note,
-    child: Pick<Note, "id" | "bookId" | "title"> & { secret?: Note["secret"] },
-  ) => {
-    if (
-      parent.isLocked ||
-      isSecretClosed(parent) ||
-      requestPageLink(parent.id, child.id)
-    ) {
-      return;
-    }
-    appendPageLink(uid, parent, child).catch((error: unknown) =>
-      console.error("Adding the Page line failed", error),
-    );
-  };
-
-  const addSubPage = () => {
-    if (bookPageRoom(note.bookId, allNotes) === 0) {
-      toast.error(BOOK_PAGE_LIMIT_MESSAGE);
-      return;
-    }
-    if (!allowAction("create", CREATE_GAP_MS)) return;
-    const { id, written } = createSubPage(uid, note);
-    // If the parent is currently open, add the Page line before navigating so
-    // unmount flushes both unsynced edits and the new link in one transaction.
-    const linkedInEditor =
-      !note.isLocked && !isSecretClosed(note) && requestPageLink(note.id, id);
-    written
-      .then(() => {
-        if (!linkedInEditor) {
-          linkFromParent(note, { id, bookId: note.bookId, title: "" });
-        }
-      })
-      .catch(parentWriteFailed("Add sub-page"));
-    if (collapsedNotes.includes(note.id)) toggleNoteCollapsed(note.id);
-    navigate(`/books/${note.bookId}/notes/${id}`);
-  };
+  const addSubPage = () => addSubPageUnder(note);
 
   /**
    * A copy of this sub-page (D118): same content and look, " (copy)" title,
@@ -321,7 +274,7 @@ export function NoteItem({
     );
     written
       .then(() => {
-        linkFromParent(parent, { id, bookId, title: copyTitle });
+        linkFromParent(uid, parent, { id, bookId, title: copyTitle });
         toast.success("Duplicated");
       })
       .catch(parentWriteFailed("Duplicate"));
@@ -491,7 +444,7 @@ export function NoteItem({
             onPick={(parentId) => {
               const parent = allNotes.find((n) => n.id === parentId);
               setNoteParent(uid, note.id, parentId)
-                .then(() => parent && linkFromParent(parent, note))
+                .then(() => parent && linkFromParent(uid, parent, note))
                 .catch(parentWriteFailed("Move into"));
             }}
           />

@@ -129,6 +129,7 @@ import { tagCounts } from "@/features/search/search";
 import { normalizeTag } from "@/features/notes/tags";
 import { NoteIconPicker } from "./note-icon-picker";
 import { PageBreadcrumb } from "./page-trail";
+import { PageTabs } from "./page-tabs";
 import { focusPageLinkOnMount } from "./page-link-focus";
 import {
   PAGE_LINK_EVENT,
@@ -1531,6 +1532,8 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                 </div>
               )}
               <PageBreadcrumb note={note} notes={bookNotes} />
+              {/* Sub-pages as tabs (D127), same pages and order as the Notes column. */}
+              <PageTabs note={note} bookNotes={bookNotes} />
               {/* Icon and title (D46). Lined paper sizes this row in CSS (D40). */}
               <div className="note-title-row group/title relative mb-2 flex items-center gap-2">
                 {!note.cover && !readOnly && (

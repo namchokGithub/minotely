@@ -1829,3 +1829,23 @@ the page stats bar (`view-mode-switch.tsx`).
   (D72). If the delete fails, the copies are removed again.
 - Not done: protecting single pages from deletion, and Trash for books (deleting a book still deletes it at once,
   its notes go to Trash).
+
+## D127 — Page tabs (2026-12-27)
+
+- Another view of sub-pages (D49), not new data: tabs come from the same live notes and order as the Notes column
+  (`pageFamily` in `notes/tree.ts`: effective parents, `sortNotes` with the current Sort, pinned first). Nothing is
+  stored; there is no "open tabs" state and no close button, unlike Obsidian, because each tab is a real page.
+- Which tabs: on a page with sub-pages, that page (first, set apart) and its sub-pages; on a sub-page without its
+  own, its parent and siblings. Grandchildren are not shown; opening a sub-page that has its own moves the tabs one
+  level down. The path breadcrumb stays above the tabs for going further up. A top-level page without sub-pages has
+  no tab bar.
+- Tabs are links (`notePath`): click opens, Ctrl/⌘+click opens a new browser tab. Radix Tabs (manual activation)
+  gives the roles and arrow-key focus; the route is the selected value.
+- Reorder: in Sort: Custom, sub-page tabs drag (dnd-kit, horizontal) with the same rule and write as the Notes
+  column (`siblingDrop` + `placeNote` in `notes/reorder.ts`, shared with `LibraryDnd`): same parent, pinned stays
+  with pinned, one `order` write with Undo. The parent tab does not move. Other sorts do not drag.
+- `+` and the tab's right-click "Add sub-page" use `useAddSubPage` (`notes/sub-pages.ts`), the same code as the
+  Notes column (page limit, Page line at the parent's end, D50). The tab menu is its own small set (new tab,
+  Reference View, Add sub-page); the full row menu stays in the Notes column.
+- Motion: the active line slides between tabs (`layoutId`, `SPRING_CALM`); neighbours make room while dragging
+  (200 ms calm curve).
