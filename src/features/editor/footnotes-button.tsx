@@ -13,12 +13,11 @@ import {
   FOOTNOTE_EVENT,
   footnoteContext,
   footnoteEntries,
-  footnoteSource,
   removeFootnote,
   type FootnoteEntry,
   type FootnoteEventDetail,
 } from "./footnote";
-import { SourceIcon } from "./footnote-dialog";
+import { SourceIcon, SourceText } from "./footnote-dialog";
 
 /** "Footnotes N" in the bottom bar (D123): the page's sources, in order. */
 export function FootnotesButton({ editor }: { editor: Editor }) {
@@ -96,9 +95,7 @@ export function FootnotesButton({ editor }: { editor: Editor }) {
                 <span className="grid min-w-0 flex-1 gap-0.5">
                   <span className="flex min-w-0 items-center gap-1.5">
                     <SourceIcon attrs={entry.attrs} />
-                    <span className="truncate">
-                      {footnoteSource(entry.attrs) || "No source"}
-                    </span>
+                    <SourceText attrs={entry.attrs} />
                   </span>
                   <span className="truncate text-xs text-muted-foreground">
                     {footnoteContext(editor.state, entry.pos) || "—"}

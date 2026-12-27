@@ -232,8 +232,8 @@ function FootnoteBody({
   };
 
   return (
-    <div className="flex max-h-[70dvh] flex-col">
-      <div className="border-b px-4 pt-4 pb-3">
+    <div className="flex max-h-[70dvh] min-w-0 flex-col">
+      <div className="min-w-0 px-4 pt-4 pr-12 pb-3">
         <DialogTitle className="text-base">
           {adding ? "Add footnote" : `Footnote ${number ?? ""}`}
         </DialogTitle>
@@ -243,11 +243,9 @@ function FootnoteBody({
       </div>
 
       {current && (
-        <div className="flex items-center gap-2 border-b px-4 py-2.5 text-sm">
+        <div className="mx-3 mb-1 flex min-w-0 items-center gap-2 rounded-md border bg-muted/40 py-1 pr-1 pl-2.5 text-sm">
           <SourceIcon attrs={current} />
-          <span className="min-w-0 flex-1 truncate">
-            {footnoteSource(current) || "No source"}
-          </span>
+          <SourceText attrs={current} />
           {current.kind === "url" && current.href && (
             <Button
               variant="ghost"
@@ -288,38 +286,56 @@ function FootnoteBody({
 
       {open.editable && (
         <>
-          <input
-            autoFocus
-            value={input}
-            placeholder="Paste a link, find a page, or type a source…"
-            aria-label="Footnote source"
-            role="combobox"
-            aria-expanded={options.length > 0}
-            aria-controls="footnote-options"
-            className="h-11 border-b bg-transparent px-4 text-base outline-none sm:text-sm"
-            onChange={(event) => {
-              setInput(event.target.value);
-              setActive(0);
-            }}
-            onKeyDown={(event) => {
-              if (event.key === "ArrowDown") {
-                event.preventDefault();
-                setActive((i) => Math.min(i + 1, options.length - 1));
-              } else if (event.key === "ArrowUp") {
-                event.preventDefault();
-                setActive((i) => Math.max(i - 1, 0));
-              } else if (event.key === "Enter") {
-                event.preventDefault();
-                pick(options[safeActive]);
-              }
-            }}
-          />
+          <div className="px-3 pt-2 pb-3">
+            <input
+              autoFocus
+              value={input}
+              placeholder="Paste a link, find a page, or type a source…"
+              aria-label="Footnote source"
+              role="combobox"
+              aria-expanded={options.length > 0}
+              aria-controls="footnote-options"
+              className="h-9 w-full min-w-0 rounded-md border bg-transparent px-3 text-base transition-colors duration-150 outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 sm:text-sm"
+              onChange={(event) => {
+                setInput(event.target.value);
+                setActive(0);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "ArrowDown") {
+                  event.preventDefault();
+                  setActive((i) => Math.min(i + 1, options.length - 1));
+                } else if (event.key === "ArrowUp") {
+                  event.preventDefault();
+                  setActive((i) => Math.max(i - 1, 0));
+                } else if (event.key === "Enter") {
+                  event.preventDefault();
+                  pick(options[safeActive]);
+                }
+              }}
+            />
+          </div>
+          {options.length === 0 && (
+            <ul className="grid gap-1.5 border-t px-4 py-3 text-xs text-muted-foreground">
+              <li className="flex items-center gap-2">
+                <Globe className="size-3.5 shrink-0" /> Paste a link to a web
+                page
+              </li>
+              <li className="flex items-center gap-2">
+                <FileText className="size-3.5 shrink-0" /> Type part of a page
+                title
+              </li>
+              <li className="flex items-center gap-2">
+                <Quote className="size-3.5 shrink-0" /> Or type a book, a
+                person, anything
+              </li>
+            </ul>
+          )}
           <ul
             id="footnote-options"
             role="listbox"
             aria-label="Sources"
             className={cn(
-              "overflow-y-auto p-1",
+              "min-w-0 overflow-y-auto border-t p-1",
               options.length === 0 && "hidden",
             )}
           >
@@ -333,7 +349,7 @@ function FootnoteBody({
                   type="button"
                   tabIndex={-1}
                   className={cn(
-                    "flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm transition-colors duration-150",
+                    "flex w-full min-w-0 items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm transition-colors duration-150",
                     index === safeActive && "bg-muted",
                   )}
                   onMouseMove={() => setActive(index)}
@@ -347,12 +363,8 @@ function FootnoteBody({
                   ) : (
                     <SourceIcon attrs={option.attrs} />
                   )}
-                  <span className="min-w-0 flex-1 truncate">
-                    {option.attrs.kind === "text"
-                      ? `Use “${option.attrs.label}”`
-                      : footnoteSource(option.attrs)}
-                  </span>
-                  <span className="shrink-0 text-xs text-muted-foreground">
+                  <SourceText attrs={option.attrs} />
+                  <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
                     {option.attrs.kind === "url"
                       ? "Link"
                       : option.attrs.kind === "note"
@@ -366,6 +378,35 @@ function FootnoteBody({
         </>
       )}
     </div>
+  );
+}
+
+/** A link as its site and path, a page as its title, text in quotes. */
+export function SourceText({ attrs }: { attrs: FootnoteAttrs }) {
+  if (attrs.kind === "url" && attrs.href && !attrs.label) {
+    let site = attrs.href;
+    let rest = "";
+    try {
+      const url = new URL(attrs.href);
+      site = url.hostname.replace(/^www\./, "");
+      rest = decodeURI(`${url.pathname}${url.search}`).replace(/^\/$/, "");
+    } catch {
+      // Not a URL: shown whole.
+    }
+    return (
+      <span className="flex min-w-0 flex-1 items-baseline gap-1">
+        <span className="shrink-0 font-medium">{site}</span>
+        <span className="min-w-0 truncate text-xs text-muted-foreground">
+          {rest}
+        </span>
+      </span>
+    );
+  }
+  const text = footnoteSource(attrs) || "No source";
+  return (
+    <span className="min-w-0 flex-1 truncate">
+      {attrs.kind === "text" ? `“${text}”` : text}
+    </span>
   );
 }
 
