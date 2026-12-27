@@ -139,6 +139,8 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
 - Share any non-secret note via a temporary read-only link (`/share/:shareToken`) that works without signing in.
 - Public viewer shows only the shared note (preserving paper style, cover, background, fonts, images, tables, code
   blocks, callouts, dividers) with no Library, Book, Notes sidebar, or editing controls.
+- Visitor reading tools: Find in page, zoom, text size and page width (kept in that browser), page statistics,
+  and folding lists and code blocks.
 - Modes: **Live** (updates automatically when you save) or **Snapshot** (frozen at publish time with manual update).
 - Expiration: `1 hour`, `1 day` (default), `7 days`, or `30 days` — no permanent public links; expired links are
   blocked by Firestore Security Rules.
@@ -146,6 +148,8 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
   **Shared notes…** management in the Data menu and mobile Settings.
 - Privacy: stored in a separate `sharedNotes` collection with hidden comments, sub-page lines, internal links, block
   IDs, and private metadata stripped; `@` links become plain text. Trashing, deleting, or making a note secret stops sharing automatically.
+- A link belongs to the account that first published it; a stopped link cannot be published again by anyone
+  (D112).
 
 ### Appearance
 

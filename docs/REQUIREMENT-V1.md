@@ -160,6 +160,31 @@ users/
         createdAt
         unusedSince (optional; set and cleared only by the cleanup — D78)
         deleteRequestedAt (optional; Delete in Images, the only field the app may update — D79)
+    shares/
+      {shareToken}/ (the owner's record of a public link — D96; created once per token — D112)
+        noteId
+        mode (live | snapshot)
+        title (≤ 200, for the Shared notes list)
+        expiresAt (at most 30 days ahead)
+        createdAt
+        updatedAt
+
+sharedNotes/
+  {shareToken}/ (public, sanitized copy of a shared note — D96; get by exact token while unexpired, never listed)
+    title
+    icon (optional)
+    content (sanitized Tiptap JSON string: no hidden comments, sub-page lines, block ids or upload ids)
+    paperStyle
+    background (optional)
+    cover (optional)
+    fontFamily (optional)
+    mode (live | snapshot)
+    expiresAt
+    createdAt
+    updatedAt
+
+shareTokens/
+  {shareToken}/ (empty tombstone of every token ever published; never read or deleted — D112)
 ```
 
 ## Access & Routing
