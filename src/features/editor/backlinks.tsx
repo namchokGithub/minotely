@@ -105,8 +105,12 @@ function findBacklinks(noteId: string, label: string, notes: Note[]) {
   );
 }
 
+/** A mention (D108) or a footnote whose source is the note (D123). */
 const isMentionOf = (node: JSONContent, noteId: string) =>
-  node.type === "mention" && node.attrs?.id === noteId;
+  (node.type === "mention" && node.attrs?.id === noteId) ||
+  (node.type === "footnote" &&
+    node.attrs?.kind === "note" &&
+    node.attrs.noteId === noteId);
 
 /** Text of the first block that mentions `noteId`, or null when none does. */
 function linkingText(
@@ -122,7 +126,9 @@ function linkingText(
           ? (child.text ?? "")
           : child.type === "mention"
             ? `${isMentionOf(child, noteId) ? label : String(child.attrs?.label ?? "") || "Untitled"}`
-            : " ",
+            : child.type === "footnote"
+              ? ""
+              : " ",
       )
       .join("")
       .replace(/\s+/g, " ")

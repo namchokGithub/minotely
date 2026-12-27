@@ -9,6 +9,7 @@ import {
   Code2,
   Radical,
   Sigma,
+  Superscript,
   Workflow,
   type LucideIcon,
 } from "lucide-react";
@@ -20,6 +21,7 @@ import {
 } from "./block-types";
 import { CODE_LANGUAGES } from "./code-languages";
 import { insertMath } from "./math";
+import { requestFootnote } from "./footnote";
 import { insertToggleHeading } from "./toggle-block";
 
 /** One entry of the `/` or Markdown trigger menu: a block type, or an action such as Sub-page (D48, D49). */
@@ -77,6 +79,18 @@ const STATIC_ITEMS: SlashItem[] = [
     icon: Radical,
     hint: "$$",
     run: (editor, range) => void insertMath(editor, range, "inline"),
+  },
+  {
+    id: "footnote",
+    label: "Footnote",
+    keywords: ["footnote", "source", "reference", "cite", "citation", "ref"],
+    icon: Superscript,
+    hint: "[^1]",
+    // Where the text before the caret came from (D123); the dialog picks it.
+    run: (editor, range) => {
+      editor.chain().focus().deleteRange(range).run();
+      requestFootnote(editor);
+    },
   },
   {
     id: "mermaid",

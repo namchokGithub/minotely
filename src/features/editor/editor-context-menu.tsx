@@ -2,6 +2,7 @@ import type { Editor } from "@tiptap/react";
 import { toast } from "sonner";
 import {
   RemoveFormatting,
+  TextQuote,
   Bold,
   BookPlus,
   Check,
@@ -34,6 +35,7 @@ import {
   Underline,
 } from "lucide-react";
 import { clearFormatting } from "./clear-formatting";
+import { requestFootnote } from "./footnote";
 import {
   ContextMenuCheckboxItem,
   ContextMenuItem,
@@ -332,6 +334,9 @@ export function EditorContextItems({
                 }
               >
                 <Subscript /> Subscript {hint("Mod+,")}
+              </ContextMenuItem>
+              <ContextMenuItem onSelect={() => requestFootnote(editor)}>
+                <TextQuote /> Add footnote
               </ContextMenuItem>
               <ContextMenuItem onSelect={() => clearFormatting(editor)}>
                 <RemoveFormatting /> Clear formatting {hint("Mod+\\")}

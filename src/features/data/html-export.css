@@ -611,3 +611,20 @@ hr[data-divider-style="zigzag"]::after {
     break-inside: avoid;
   }
 }
+
+/* Footnote numbers (D123): counted in page order; the source is in the title. */
+.content {
+  counter-reset: footnote;
+}
+.footnote-ref {
+  counter-increment: footnote;
+  padding: 0 0.1em;
+  color: var(--primary);
+  font-size: 0.7em;
+  font-weight: 600;
+  vertical-align: super;
+  line-height: 0;
+}
+.footnote-ref::before {
+  content: counter(footnote);
+}

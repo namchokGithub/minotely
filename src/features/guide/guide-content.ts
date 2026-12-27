@@ -136,6 +136,12 @@ export const GUIDE: GuideSection[] = [
         type: "@  [[",
       },
       {
+        title: "Footnotes",
+        detail:
+          "Select a word, then ⋯ or right-click → Add footnote, and paste a link, pick a page or type a source. The word gets a number; click it to change the source. Footnotes in the bottom bar lists them all.",
+        type: "/footnote",
+      },
+      {
         title: "See the Markdown of a mark",
         detail:
           "Put the cursor in inline code, bold, italic, strike or highlight: its markers (` ** * ~~ ==) show around it, muted. They are only shown, never saved or copied.",

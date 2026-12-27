@@ -1745,3 +1745,23 @@ the page stats bar (`view-mode-switch.tsx`).
   `@` and `#` menus), the same item or shortcut again, the badge in the bottom bar (phones have no Esc), the block
   being deleted, or the caret or selection leaving the block (a click elsewhere, arrow keys, Find, undo). Entering
   moves the caret into the block. Reading place (D115) is not saved while zoomed in.
+
+## D123 — Footnotes (2026-12-27)
+
+- A footnote says where a word came from: a web page, another note, or free text (a book, a person). It is an
+  inline atom node `footnote` after the word (`kind` url | note | text, `href`, `noteId`, `label`), stored in the
+  note content like a mention (D108): no new field, rule or backup change. The number is not stored: a decoration
+  (`data-n`) numbers footnotes in page order, so they renumber as they move. The node adds no text (search, plain
+  text, statistics).
+- Adding: select the word, then the floating toolbar ⋯ or the right-click menu → Add footnote, or `/footnote` after
+  the word. One dialog (`footnote-dialog.tsx`) takes a pasted link (any http(s) address, `www.…` too), a page
+  title (Secret pages are not offered, like `[[ ]]`) or the typed text. A footnote to a page that later becomes
+  Secret has its title replaced with "Secret page", as mentions do.
+- Reading: the title attribute shows the source on hover. A click opens the dialog (edit, open, remove); read only
+  or Ctrl/⌘+click, a link opens in a new tab and a page opens. The "Footnotes N" button in the bottom bar, next
+  to Statistics, lists them with the words before each; picking one selects it (opening folds or zoom) and scrolls
+  to it. No list at the end of the page.
+- A footnote to a note counts as a link to it in Backlinks (D114).
+- Markdown writes GitHub footnotes, `word[^1]` and `[^1]: source` at the end (`[title](url)` or `<url>`, `@Title`
+  for a page, text as is), and reads them back; a page comes back as text (its id is not in Markdown). HTML export
+  numbers them with a CSS counter; Source view (D116) shows `<footnote kind=… >`.

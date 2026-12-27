@@ -42,10 +42,108 @@ function literalText(node: JSONContent): JSONContent {
     : node;
 }
 
-const serialize = (content: JSONContent) =>
-  getManager()
-    .serialize(literalText(content))
+/**
+ * Footnotes (D123) as GitHub Markdown footnotes: `word[^1]` in the text and
+ * `[^1]: source` at the end. A link is written as `[title](url)` or `<url>`,
+ * a page as `@Title` (like mentions, D108), text as itself.
+ */
+const FOOTNOTE_MARK = /\uE003([^\uE004\n]+)\uE004/g;
+
+function footnoteDefinition(attrs: JSONContent["attrs"]): string {
+  const text = (value: unknown) =>
+    typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
+  const label = text(attrs?.label);
+  const href = text(attrs?.href);
+  if (attrs?.kind === "url" && href) {
+    return label ? `[${label}](${href})` : `<${href}>`;
+  }
+  if (attrs?.kind === "note") return `@${label || "Untitled"}`;
+  return label;
+}
+
+/** `content` with footnotes as numbered stand-ins; their sources in `sources`. */
+function withFootnoteMarks(node: JSONContent, sources: string[]): JSONContent {
+  if (node.type === "footnote") {
+    sources.push(footnoteDefinition(node.attrs));
+    return { type: "text", text: `\uE003${sources.length}\uE004` };
+  }
+  if (!node.content) return node;
+  return {
+    ...node,
+    content: node.content.map((child) => withFootnoteMarks(child, sources)),
+  };
+}
+
+const serialize = (content: JSONContent) => {
+  const sources: string[] = [];
+  const markdown = getManager()
+    .serialize(literalText(withFootnoteMarks(content, sources)))
     .replace(STAND_INS, (char) => FROM_STAND_IN[char]);
+  if (sources.length === 0) return markdown;
+  return `${markdown.replace(FOOTNOTE_MARK, "[^$1]").trimEnd()}\n\n${sources
+    .map((source, index) => `[^${index + 1}]: ${source}`)
+    .join("\n")}\n`;
+};
+
+const DEFINITION = /^\[\^([^\]\s]+)\]:[ \t]*(.*)$/gm;
+
+/** A `[^id]: …` source back into footnote attributes. */
+function footnoteFromDefinition(source: string): JSONContent["attrs"] {
+  const text = source.trim();
+  const link = /^\[([^\]]*)\]\((\S+?)\)$/.exec(text);
+  const bare = /^<?(https?:\/\/[^\s>]+)>?$/.exec(text);
+  if (link && /^https?:\/\//.test(link[2])) {
+    return { kind: "url", href: link[2], noteId: null, label: link[1] };
+  }
+  if (bare) return { kind: "url", href: bare[1], noteId: null, label: "" };
+  return { kind: "text", href: null, noteId: null, label: text };
+}
+
+/**
+ * GitHub footnotes in `markdown` as stand-ins the parser keeps as text; the
+ * sources by id. Only references with a source become footnotes.
+ */
+function readFootnotes(markdown: string) {
+  const sources = new Map<string, JSONContent["attrs"]>();
+  const body = markdown.replace(
+    DEFINITION,
+    (_line, id: string, source: string) => {
+      sources.set(id, footnoteFromDefinition(source));
+      return "";
+    },
+  );
+  if (sources.size === 0) return { markdown, sources };
+  return {
+    markdown: body.replace(/\[\^([^\]\s]+)\]/g, (match, id: string) =>
+      sources.has(id) ? `\uE003${id}\uE004` : match,
+    ),
+    sources,
+  };
+}
+
+/** Text with footnote stand-ins split into footnote nodes. */
+function placeFootnotes(
+  node: JSONContent,
+  sources: Map<string, JSONContent["attrs"]>,
+): JSONContent {
+  if (!node.content) return node;
+  const content: JSONContent[] = [];
+  for (const child of node.content) {
+    if (child.type !== "text" || !child.text?.includes("\uE003")) {
+      content.push(placeFootnotes(child, sources));
+      continue;
+    }
+    child.text.split(/(\uE003[^\uE004\n]+\uE004)/).forEach((part) => {
+      const id = /^\uE003(.+)\uE004$/.exec(part)?.[1];
+      if (id !== undefined && sources.has(id)) {
+        content.push({ type: "footnote", attrs: sources.get(id) });
+      } else if (part) {
+        content.push({ ...child, text: part });
+      }
+    });
+  }
+  return { ...node, content };
+}
 
 /**
  * Convert only the note body; the title stays in its own field. With
@@ -149,9 +247,13 @@ function readCodeThemes(node: JSONContent): JSONContent {
   return { ...node, content: node.content.map(readCodeThemes) };
 }
 
-export function markdownToContent(markdown: string): JSONContent {
+export function markdownToContent(text: string): JSONContent {
+  const { markdown, sources } = readFootnotes(text);
+  const parsed = getManager().parse(markdown);
   const content = fixColumns(
-    liftBlockNodes(readCodeThemes(getManager().parse(markdown))),
+    liftBlockNodes(
+      readCodeThemes(sources.size ? placeFootnotes(parsed, sources) : parsed),
+    ),
   );
   try {
     PMNode.fromJSON(getSchema(editorExtensions), content).check();
@@ -161,7 +263,7 @@ export function markdownToContent(markdown: string): JSONContent {
     console.error("Markdown did not fit the editor schema", error);
     return {
       type: "doc",
-      content: markdown
+      content: text
         .split("\n")
         .map((line) =>
           line

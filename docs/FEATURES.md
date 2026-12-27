@@ -55,8 +55,13 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
   stored in other notes.
 - `[[ ]]` links: `[[` opens the same menu and searches titles with spaces; typing `[[Title]]` in full links the
   one page with that exact title (otherwise the text stays). Markdown still writes `@Title`.
-- Backlinks: under each page, "Linked from N pages" lists the pages that link to it with `@` or `[[ ]]`, with
-  the linking line; worked out on this device with no extra reads. Closed Secret pages are not listed.
+- Footnotes: select a word, then floating ⋯ / right-click → Add footnote (or `/footnote` after it) and paste a link,
+  pick a page or type a source (book, person). The word gets a number (`Xmen¹`, numbered in page order); hover shows
+  the source, a click edits it (read only: opens a link or page; Ctrl/⌘+click opens a link). "Footnotes N" in the
+  bottom bar lists them with the word each is for: jump, edit, remove. Markdown writes GitHub footnotes (`[^1]` and
+  `[^1]: source`) and reads them back; a page source comes back as text.
+- Backlinks: under each page, "Linked from N pages" lists the pages that link to it with `@`, `[[ ]]` or a
+  footnote, with the linking line; worked out on this device with no extra reads. Closed Secret pages are not listed.
 - Toggle blocks: `/` Toggle; a summary line with content that opens and closes. Open or closed is kept on this
   device only (never saved or synced) and opens by itself when the caret or Find goes inside.
 - Dividers: select one for a style toolbar. Solid, Dashed, Dotted, Double, Fade, Wavy, Zigzag, Decorative (an emoji or

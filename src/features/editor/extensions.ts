@@ -44,6 +44,7 @@ import {
 import { BLOCK_TYPES } from "./block-ids";
 import { Hashtag } from "./hashtag";
 import { ClearFormatting } from "./clear-formatting";
+import { Footnote } from "./footnote";
 
 /**
  * ⌥Enter / Alt+Enter opens the link under the cursor in a new tab (M5.7).
@@ -209,6 +210,8 @@ export const editorExtensions = [
   Hashtag,
   // Ctrl/⌘+\\ clears inline formatting.
   ClearFormatting,
+  // Footnotes: where a word came from (D123).
+  Footnote,
   Placeholder.configure({ placeholder: "Start writing…  Type / for blocks" }),
 ];
 

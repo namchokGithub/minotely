@@ -14,6 +14,7 @@ import {
   ListTodo,
   MoreHorizontal,
   RemoveFormatting,
+  TextQuote,
   Palette,
   Strikethrough,
   Subscript,
@@ -24,6 +25,7 @@ import {
   Underline,
 } from "lucide-react";
 import { clearFormatting } from "./clear-formatting";
+import { requestFootnote } from "./footnote";
 import { Button } from "@/components/ui/button";
 import { HintTooltip } from "@/components/ui/tooltip";
 import {
@@ -542,6 +544,9 @@ export function EditorToolbar({
                 </DropdownMenuShortcut>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => requestFootnote(editor)}>
+                <TextQuote /> Add footnote
+              </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => clearFormatting(editor)}>
                 <RemoveFormatting /> Clear formatting
                 <DropdownMenuShortcut>

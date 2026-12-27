@@ -33,6 +33,7 @@ import { googleFaviconUrl, openLink, parseWebUrl } from "./links";
 import type { ViewMode } from "./view-mode";
 import { ViewModeSwitch } from "./view-mode-switch";
 import { exitFocus, focusMode, runFocus } from "./block-focus";
+import { FootnotesButton } from "./footnotes-button";
 import {
   aggregatePageStats,
   buildImageMetaMap,
@@ -268,6 +269,7 @@ export function PageStatsBar({
           />
         </PopoverContent>
       </Popover>
+      <FootnotesButton editor={editor} />
       <FocusBadge editor={editor} />
       {viewMode && onViewModeChange && (
         <ViewModeSwitch value={viewMode} onChange={onViewModeChange} />

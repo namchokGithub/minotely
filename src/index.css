@@ -1244,6 +1244,19 @@ body {
   .minotely-editor .hashtag {
     @apply rounded-sm bg-primary/10 px-0.5 text-primary;
   }
+  /* Footnote number after a word (D123); the number is drawn, not stored. */
+  .minotely-editor .footnote-ref {
+    @apply mx-px cursor-pointer rounded-sm px-0.5 text-[0.7em] font-semibold text-primary transition-colors duration-150 select-none hover:bg-primary/10;
+    vertical-align: super;
+    line-height: 0;
+  }
+  .minotely-editor .footnote-ref::before {
+    content: attr(data-n);
+  }
+  .minotely-editor .footnote-ref.ProseMirror-selectednode {
+    @apply bg-primary/15 outline-none;
+  }
+
   /* Focus and Zoom in on one block (D122): a view state; the page is unchanged. */
   .minotely-editor .focus-dimmed {
     opacity: 0.25;
