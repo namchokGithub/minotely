@@ -35,6 +35,7 @@ import { ResizeHandle } from "./resize-handle";
 import { useRouteIds } from "./use-route-ids";
 import { useLastOpened } from "./use-last-opened";
 import { useCanonicalUrl } from "./use-canonical-url";
+import { useUid } from "@/features/auth/auth-context";
 
 // Heavy / secondary views load on demand so slow networks paint the main workspace first.
 const EditorPanel = lazy(() =>
@@ -83,6 +84,17 @@ const SCREEN_DEPTH = {
  * Mobile: one screen at a time, chosen by the route.
  */
 export function AppLayout() {
+  const uid = useUid();
+  // Drafts of notes closed while offline sync on reconnect and at start (D12).
+  useEffect(() => {
+    const syncDrafts = () =>
+      void import("@/features/editor/draft-sync")
+        .then((m) => m.syncClosedDrafts(uid))
+        .catch((error: unknown) => console.error("Draft sync failed", error));
+    syncDrafts();
+    window.addEventListener("online", syncDrafts);
+    return () => window.removeEventListener("online", syncDrafts);
+  }, [uid]);
   const { bookId, noteId, isTrash, isStarred, isNotesHome, isSettings } =
     useRouteIds();
   const mobileScreen: keyof typeof SCREEN_DEPTH = isSettings

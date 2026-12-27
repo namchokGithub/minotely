@@ -1585,3 +1585,17 @@ anyone with a link could rewrite or delete the page, or publish again on it afte
 - Not covered: tokens stopped before this rule was published have no tombstone; their old links can be
   claimed by someone who has them.
 - Security Rules must be published by the owner.
+
+## D113 — Drafts across tabs and closed notes; version cleanup checks the server (2026-12-27)
+
+- **One draft per note, shared by tabs.** Drafts stay keyed by note id (D12). A sync now deletes the draft only
+  while it still holds what was synced (`deleteDraftIfSynced`), so another tab's newer edits in it are kept.
+- **Closed notes sync too.** An editor's last sync can fail (offline, error) after the note closes. Such drafts
+  are now synced at app start and on reconnect (`draft-sync.ts`), with the same check as Auto Save
+  against the draft's base. A draft that conflicts, belongs to a locked Secret page or fails stays, and opening
+  the note handles it as before.
+- **Open notes are left to their editor.** An open editor holds a Web Lock on its note (across tabs) until its
+  last sync settles; the background sync skips notes whose lock is taken, so it never writes another tab's
+  edits under it (which would show that tab a false conflict).
+- **Version cleanup (D42).** The Trash lists can come from an incomplete cache. Each note missing from them is
+  now looked up on the server, and its local versions are deleted only when the server confirms it is gone.
