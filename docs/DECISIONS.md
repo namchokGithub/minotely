@@ -1359,7 +1359,7 @@ A bulleted, numbered or checklist line that has nested lines can fold, as in VS 
 
 A note can be shared read-only via `/share/:shareToken` without requiring visitors to sign in, while keeping private notes (`users/{uid}/notes/{noteId}`) strictly owner-only.
 
-- **Two-document split (zero metadata leak)**: Public payloads live in top-level `sharedNotes/{shareToken}` (containing only sanitized rendering fields: `title`, `icon`, `content`, `paperStyle`, `background`, `cover`, `fontFamily`, `mode`, `expiresAt`, `createdAt`, `updatedAt` — never `ownerUid`, `noteId`, `bookId`, `parentId`, `tags`, `status`, `priority`, or `secret`). Ownership lives privately in `users/{uid}/shares/{shareToken}` (`noteId`, `mode`, `title`, `expiresAt`, `createdAt`, `updatedAt`). `firestore.rules` verifies write ownership via `existsAfter` (create) and `exists` (update/delete) against `users/{request.auth.uid}/shares/{shareToken}`.
+- **Two-document split (zero metadata leak)**: Public payloads live in top-level `sharedNotes/{shareToken}` (containing only sanitized rendering fields: `title`, `icon`, `content`, `paperStyle`, `background`, `cover`, `fontFamily`, `mode`, `expiresAt`, `createdAt`, `updatedAt` — never `ownerUid`, `noteId`, `bookId`, `parentId`, `tags`, `status`, `priority`, or `secret`). Ownership lives privately in `users/{uid}/shares/{shareToken}` (`noteId`, `mode`, `title`, `expiresAt`, `createdAt`, `updatedAt`). `firestore.rules` verifies write ownership via `existsAfter` (create) and `exists` (update/delete) against `users/{request.auth.uid}/shares/{shareToken}`. Who may create that owner index is limited by D112.
 - **High-entropy token**: 21 URL-safe random characters (`A-Za-z0-9_-`, ~126 bits via `crypto.getRandomValues`, no extra dependency), never the Firestore doc ID or `publicId`.
 - **Mandatory expiration**: Presets `1 hour`, `1 day` (default), `7 days`, `30 days`; `firestore.rules` denies `get` once `resource.data.expiresAt <= request.time` and caps `expiresAt` to 30 days (+1 day clock cushion). `allow list: if false`.
 - **Sanitization**: `src/features/share/sanitize.ts` strips `htmlComment`, `pageLink` (sub-page lines are removed completely so sub-pages are never revealed), block `id`s, internal `/books/...` links (keeping text only), and in-flight upload placeholders.
@@ -1567,3 +1567,21 @@ changed in Firestore). Earlier decisions that say an older build "may drop these
 - Content that is not JSON at all keeps the old empty-document fallback; a newer build cannot cause it.
 - This protects builds from this one on. Tabs still running an earlier build are not protected, so reload
   every device after deploying.
+
+## D112 — A share token belongs to whoever first publishes it, for good (2026-12-27)
+
+The share token is in the public link, and D96's rules let any Google account create
+`users/{its uid}/shares/{token}` for any token, which then passed the ownership check on `sharedNotes/{token}`:
+anyone with a link could rewrite or delete the page, or publish again on it after the owner stopped sharing.
+
+- Each published token gets an empty tombstone `shareTokens/{token}`, written in the same batch as the owner
+  index and the public doc. Tombstones are never read and never deleted.
+- The owner index can be created only when the token has no tombstone and no public doc before the batch, and
+  has a tombstone after it. A token that was ever published (or another account's live link) cannot be
+  claimed.
+- Every stop (Stop sharing, regenerate link, Trash or Make secret, expired cleanup) writes the tombstone too
+  (`revokeShare` in `share/api.ts`), so shares made before this rule get one when they stop. Stops run one
+  batch per share, as Security Rules allow only a few document checks per batch.
+- Not covered: tokens stopped before this rule was published have no tombstone; their old links can be
+  claimed by someone who has them.
+- Security Rules must be published by the owner.

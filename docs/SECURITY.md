@@ -6,8 +6,8 @@ Minotely is a static site; all access control lives in Firebase. Decisions: D22,
 
 - Any Google account can sign in. Each user can read and write only `users/{their uid}/…`, enforced by
   `firestore.rules` (sign-in provider must be `google.com`).
-- Data is limited to `users/{uid}/books/*`, `users/{uid}/notes/*` and `users/{uid}/preferences/settings`.
-  Every other path is denied.
+- Private data lives under `users/{uid}/…` (books, notes, preferences, shares, images). Public links use
+  `sharedNotes/{token}` (D96) and an empty `shareTokens/{token}` tombstone (D112). Every other path is denied.
 - Writes are shape-checked: allowed fields only, types, `paperStyle`/font enums, title ≤ 200, book name ≤ 80,
   ≤ 20 tags, and `createdAt` cannot change on update.
 
@@ -15,18 +15,22 @@ Minotely is a static site; all access control lives in Firebase. Decisions: D22,
 
 Publish `firestore.rules` first. Use Authenticated requests with the provider `google.com`.
 
-| Case                                              | Expected |
-| ------------------------------------------------- | -------- |
-| Google user, get `users/<own uid>/notes/x`        | Allow    |
-| Google user, get `users/<other uid>/notes/x`      | Deny     |
-| Signed in with a provider other than `google.com` | Deny     |
-| Unauthenticated read                              | Deny     |
-| Create note with an extra field                   | Deny     |
-| Create note with `paperStyle: "wood"`             | Deny     |
-| Create book with `color: "red; x"`                | Deny     |
-| Update note changing `createdAt`                  | Deny     |
-| Write `users/<own uid>/preferences/other`         | Deny     |
-| Write `users/<own uid>/somethingElse/x`           | Deny     |
+| Case                                                                                                | Expected |
+| --------------------------------------------------------------------------------------------------- | -------- |
+| Google user, get `users/<own uid>/notes/x`                                                          | Allow    |
+| Google user, get `users/<other uid>/notes/x`                                                        | Deny     |
+| Signed in with a provider other than `google.com`                                                   | Deny     |
+| Unauthenticated read                                                                                | Deny     |
+| Create note with an extra field                                                                     | Deny     |
+| Create note with `paperStyle: "wood"`                                                               | Deny     |
+| Create book with `color: "red; x"`                                                                  | Deny     |
+| Update note changing `createdAt`                                                                    | Deny     |
+| Write `users/<own uid>/preferences/other`                                                           | Deny     |
+| Write `users/<own uid>/somethingElse/x`                                                             | Deny     |
+| Create `users/<own uid>/shares/<token>` alone (no `shareTokens/<token>` in the same batch)          | Deny     |
+| Create `users/<own uid>/shares/<token>` where `sharedNotes/<token>` exists (another account's link) | Deny     |
+| Get or delete `shareTokens/<token>`                                                                 | Deny     |
+| Update `sharedNotes/<token>` without `users/<own uid>/shares/<token>`                               | Deny     |
 
 Then in the app: create, edit, pin, move, tag, delete, restore, empty Trash, change paper and font, and import a
 backup — every action must succeed. A failure shows as an Auto Save error or a console `permission-denied`.
