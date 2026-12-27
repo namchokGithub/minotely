@@ -1,4 +1,12 @@
-import { addVersion, listVersions, type VersionKind } from "@/lib/db";
+import { doc, getDocFromServer } from "firebase/firestore";
+import {
+  addVersion,
+  deleteVersions,
+  listVersions,
+  versionNoteIdsExcept,
+  type VersionKind,
+} from "@/lib/db";
+import { notesCol } from "@/features/notes/api";
 import type { NoteContentFields } from "@/features/notes/types";
 
 export type VersionContent = Pick<NoteContentFields, "title" | "content">;
@@ -49,4 +57,16 @@ export async function saveVersion(
     kind,
   });
   return "created";
+}
+
+/**
+ * Drops this device's versions of notes deleted forever on another device
+ * (D42). `knownIds` may come from an incomplete cache, so each note missing
+ * from it is looked up on the server first; only a confirmed delete counts.
+ */
+export async function deleteOrphanVersions(uid: string, knownIds: Set<string>) {
+  for (const noteId of await versionNoteIdsExcept(uid, knownIds)) {
+    const snap = await getDocFromServer(doc(notesCol(uid), noteId));
+    if (!snap.exists()) await deleteVersions(noteId);
+  }
 }

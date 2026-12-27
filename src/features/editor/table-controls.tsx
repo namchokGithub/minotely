@@ -1,50 +1,155 @@
 import { useEffect, useRef, useState } from "react";
+import type { Node as PMNode } from "@tiptap/pm/model";
+import { TableMap } from "@tiptap/pm/tables";
+import type { EditorView } from "@tiptap/pm/view";
 import { useEditorState, type Editor } from "@tiptap/react";
 import {
   AlignCenter,
   AlignLeft,
   AlignRight,
+  ArrowDownAZ,
   ArrowDownToLine,
+  ArrowDownZA,
   ArrowLeftToLine,
   ArrowRightToLine,
   ArrowUpToLine,
   Copy,
   GripHorizontal,
   GripVertical,
+  PaintBucket,
   Plus,
+  Settings2,
+  TableCellsMerge,
+  TableCellsSplit,
   Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { HintTooltip } from "@/components/ui/tooltip";
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuShortcut,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { isMac, shortcut, shortcutKey } from "@/lib/shortcuts";
 import { cn } from "@/lib/utils";
 import { cssZoom } from "./page-zoom";
 import {
+  canMergeCells,
+  canMoveColumns,
+  canSplitCell,
+  canMoveRows,
+  canSortRows,
   deleteColumnAt,
   deleteRowAt,
   deleteTableAt,
   duplicateColumnAt,
   duplicateRowAt,
+  firstBodyRow,
   getColumnAlign,
   getTableInfoAtPos,
+  hasColumnWidths,
+  hasHeaderColumn,
+  hasHeaderRow,
   insertColumnAt,
   insertRowAt,
+  mergeSelectedCells,
   moveColumn,
   moveRow,
   selectTableColumn,
   selectTableRow,
+  resetColumnWidths,
+  setCellColor,
   setColumnAlign,
+  sortRowsByColumn,
+  splitSelectedCell,
+  tableGridSize,
+  toggleFitToWidth,
+  toggleHeaderColumn,
+  toggleHeaderRow,
   type TableAlign,
 } from "./table-actions";
+import { CELL_COLORS, type CellColor } from "./table-cell-color";
+
+type OpenMenu = "row" | "col" | "color" | "options";
+
+/** Color swatches plus "No color", as menu items. */
+function CellColorItems({
+  onPick,
+}: {
+  onPick: (color: CellColor | null) => void;
+}) {
+  return (
+    <>
+      {CELL_COLORS.map((c) => (
+        <DropdownMenuItem key={c.key} onSelect={() => onPick(c.key)}>
+          <span
+            aria-hidden="true"
+            className="size-3 rounded-sm border border-current/10"
+            style={{ background: c.value }}
+          />
+          {c.label}
+        </DropdownMenuItem>
+      ))}
+      <DropdownMenuSeparator />
+      <DropdownMenuItem onSelect={() => onPick(null)}>
+        <span
+          aria-hidden="true"
+          className="size-3 rounded-sm border border-dashed border-current/40"
+        />
+        No color
+      </DropdownMenuItem>
+    </>
+  );
+}
+
+type ColumnRect = { left: number; right: number; width: number };
+
+/**
+ * Screen position of each grid column of the table at `tablePos`: taken from
+ * a cell that covers only that column, or an even share of a merged cell when
+ * every row merges it.
+ */
+function columnRects(
+  view: EditorView,
+  tablePos: number,
+  tableNode: PMNode,
+): ColumnRect[] {
+  const map = TableMap.get(tableNode);
+  const rectOf = (offset: number) => {
+    const dom = view.nodeDOM(tablePos + 1 + offset);
+    return dom instanceof HTMLElement ? dom.getBoundingClientRect() : null;
+  };
+  const rects: ColumnRect[] = [];
+  for (let c = 0; c < map.width; c += 1) {
+    let rect: ColumnRect | null = null;
+    for (let r = 0; r < map.height && !rect; r += 1) {
+      const offset = map.map[r * map.width + c];
+      if (tableNode.nodeAt(offset)?.attrs.colspan !== 1) continue;
+      const box = rectOf(offset);
+      if (box) rect = { left: box.left, right: box.right, width: box.width };
+    }
+    if (!rect) {
+      const offset = map.map[c];
+      const box = rectOf(offset);
+      const span = (tableNode.nodeAt(offset)?.attrs.colspan as number) || 1;
+      if (box) {
+        const width = box.width / span;
+        const left = box.left + (c - map.colCount(offset)) * width;
+        rect = { left, right: left + width, width };
+      }
+    }
+    rects.push(rect ?? { left: 0, right: 0, width: 0 });
+  }
+  return rects;
+}
 
 type TableCursor = {
   tablePos: number;
@@ -96,12 +201,12 @@ type TableControlsProps = {
  */
 export function TableControls({ editor, container }: TableControlsProps) {
   const [hovered, setHovered] = useState<TableCursor | null>(null);
-  const [openMenu, setOpenMenu] = useState<"row" | "col" | null>(null);
+  const [openMenu, setOpenMenu] = useState<OpenMenu | null>(null);
   const [drag, setDrag] = useState<DragState | null>(null);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
   );
-  const openMenuRef = useRef<"row" | "col" | null>(null);
+  const openMenuRef = useRef<OpenMenu | null>(null);
   const dragRef = useRef<DragState | null>(null);
   const dragCleanupRef = useRef<(() => void) | null>(null);
 
@@ -110,6 +215,24 @@ export function TableControls({ editor, container }: TableControlsProps) {
   useEffect(() => {
     openMenuRef.current = openMenu;
   }, [openMenu]);
+
+  // A menu kept open (Table options switches) shows the table as it is now:
+  // redraw on every document change while one is open.
+  const [, setDocVersion] = useState(0);
+  useEffect(() => {
+    if (!openMenu) return;
+    const onChange = ({
+      transaction,
+    }: {
+      transaction: { docChanged: boolean };
+    }) => {
+      if (transaction.docChanged) setDocVersion((n) => n + 1);
+    };
+    editor.on("transaction", onChange);
+    return () => {
+      editor.off("transaction", onChange);
+    };
+  }, [editor, openMenu]);
 
   useEffect(() => {
     dragRef.current = drag;
@@ -159,6 +282,8 @@ export function TableControls({ editor, container }: TableControlsProps) {
         colIndex: info.colIndex,
         rowCount: info.rowCount,
         colCount: info.colCount,
+        canMerge: canMergeCells(e.state),
+        canSplit: canSplitCell(e.state),
       };
     },
   });
@@ -243,8 +368,7 @@ export function TableControls({ editor, container }: TableControlsProps) {
             ? doc.nodeAt(prev.tablePos)
             : null;
         if (!node || node.type.name !== "table") return null;
-        const rowCount = node.childCount;
-        const colCount = node.firstChild?.childCount ?? 0;
+        const { rowCount, colCount } = tableGridSize(node);
         if (rowCount === 0 || colCount === 0) return null;
         return {
           tablePos: prev.tablePos,
@@ -270,8 +394,7 @@ export function TableControls({ editor, container }: TableControlsProps) {
       ? doc.nodeAt(cursor.tablePos)
       : null;
   if (!tableNode || tableNode.type.name !== "table") return null;
-  const rowCount = tableNode.childCount;
-  const colCount = tableNode.firstChild?.childCount ?? 0;
+  const { rowCount, colCount } = tableGridSize(tableNode);
   if (rowCount === 0 || colCount === 0) return null;
 
   const rowIndex = Math.min(cursor.rowIndex, rowCount - 1);
@@ -286,15 +409,16 @@ export function TableControls({ editor, container }: TableControlsProps) {
   if (!(tableEl instanceof HTMLTableElement)) return null;
 
   const rowEl = tableEl.rows[rowIndex];
-  const headerCellEl = tableEl.rows[0]?.cells[colIndex];
-  if (!rowEl || !headerCellEl) return null;
+  const colRect = columnRects(editor.view, cursor.tablePos, tableNode)[
+    colIndex
+  ];
+  if (!rowEl || !colRect || colRect.width === 0) return null;
 
   const box = container.getBoundingClientRect();
   const zoom = cssZoom(container);
   const wrapperRect = wrapperDom.getBoundingClientRect();
   const tableRect = tableEl.getBoundingClientRect();
   const rowRect = rowEl.getBoundingClientRect();
-  const colRect = headerCellEl.getBoundingClientRect();
 
   // Visible horizontal bounds of the table (clamped to .tableWrapper when scrolled).
   const visLeft =
@@ -315,6 +439,27 @@ export function TableControls({ editor, container }: TableControlsProps) {
   );
   const rowCenterY = (rowRect.top + rowRect.height / 2 - box.top) / zoom;
   const activeAlign = getColumnAlign(tableNode, colIndex);
+  // Merge and Split act on the selection, so only in the table that has it.
+  const selectionHere =
+    focusedState?.tablePos === cursor.tablePos ? focusedState : null;
+  const headerRow = hasHeaderRow(tableNode);
+  const headerColumn = hasHeaderColumn(tableNode);
+  const firstRow = firstBodyRow(tableNode);
+  const isHeaderRow = rowIndex < firstRow;
+  const canDeleteRow = !isHeaderRow && rowCount > 1;
+  const canDragRows = rowCount - firstRow > 1 && canMoveRows(tableNode);
+  const rowCells = {
+    left: 0,
+    right: colCount,
+    top: rowIndex,
+    bottom: rowIndex + 1,
+  };
+  const colCells = {
+    left: colIndex,
+    right: colIndex + 1,
+    top: 0,
+    bottom: rowCount,
+  };
 
   const startColPointer = (event: React.PointerEvent) => {
     if (event.button !== 0) return;
@@ -324,20 +469,23 @@ export function TableControls({ editor, container }: TableControlsProps) {
     const startY = event.clientY;
     const tablePos = cursor.tablePos;
     const fromIndex = colIndex;
+    // Merged cells pin columns in place; the handle still opens the menu.
+    const canDragCol = canMoveColumns(tableNode);
     let dragging = false;
     let latestTo = fromIndex;
 
     const onMove = (e: PointerEvent) => {
+      if (!canDragCol) return;
       if (!dragging && Math.hypot(e.clientX - startX, e.clientY - startY) < 4) {
         return;
       }
       dragging = true;
-      const cells = Array.from(tableEl.rows[0]?.cells ?? []);
+      const cells = columnRects(editor.view, tablePos, tableNode);
       if (cells.length === 0) return;
       let targetIdx = cells.length;
-      let lineViewportX = cells[cells.length - 1].getBoundingClientRect().right;
+      let lineViewportX = cells[cells.length - 1].right;
       for (let i = 0; i < cells.length; i += 1) {
-        const r = cells[i].getBoundingClientRect();
+        const r = cells[i];
         if (e.clientX < r.left + r.width / 2) {
           targetIdx = i;
           lineViewportX = r.left;
@@ -408,7 +556,7 @@ export function TableControls({ editor, container }: TableControlsProps) {
     const startY = event.clientY;
     const tablePos = cursor.tablePos;
     const fromIndex = rowIndex;
-    const canDragRow = fromIndex >= 1 && rowCount > 2;
+    const canDragRow = fromIndex >= firstRow && canDragRows;
     let dragging = false;
     let latestTo = fromIndex;
 
@@ -420,10 +568,10 @@ export function TableControls({ editor, container }: TableControlsProps) {
       dragging = true;
       const rows = Array.from(tableEl.rows);
       if (rows.length < 2) return;
-      // Only drop among body rows (index 1..rows.length-1) to keep GFM header row 0.
+      // Only drop among body rows, below the header row when there is one.
       let targetIdx = rows.length;
       let lineViewportY = rows[rows.length - 1].getBoundingClientRect().bottom;
-      for (let i = 1; i < rows.length; i += 1) {
+      for (let i = firstRow; i < rows.length; i += 1) {
         const r = rows[i].getBoundingClientRect();
         if (e.clientY < r.top + r.height / 2) {
           targetIdx = i;
@@ -432,7 +580,7 @@ export function TableControls({ editor, container }: TableControlsProps) {
         }
       }
       latestTo = Math.max(
-        1,
+        firstRow,
         Math.min(
           rows.length - 1,
           targetIdx > fromIndex ? targetIdx - 1 : targetIdx,
@@ -524,7 +672,7 @@ export function TableControls({ editor, container }: TableControlsProps) {
         className="absolute z-20 flex items-center gap-0.5 rounded-md border bg-popover/95 px-1 py-0.5 shadow-xs backdrop-blur-xs"
         style={{
           top: Math.max(2, tableTop - 32),
-          left: Math.max(visLeft, visRight - 116),
+          left: Math.max(visLeft, visRight - 224),
         }}
       >
         {ALIGN_OPTIONS.map(({ value, label, icon: Icon }) => (
@@ -547,6 +695,119 @@ export function TableControls({ editor, container }: TableControlsProps) {
             </Button>
           </HintTooltip>
         ))}
+        <span aria-hidden="true" className="mx-0.5 h-3.5 w-px bg-border" />
+        <HintTooltip label="Merge cells (select cells first)" side="top">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Merge cells"
+            disabled={!selectionHere?.canMerge}
+            className="size-6 text-muted-foreground"
+            onClick={() => mergeSelectedCells(editor.view)}
+          >
+            <TableCellsMerge className="size-3.5" />
+          </Button>
+        </HintTooltip>
+        <HintTooltip label="Split cell" side="top">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Split cell"
+            disabled={!selectionHere?.canSplit}
+            className="size-6 text-muted-foreground"
+            onClick={() => splitSelectedCell(editor.view)}
+          >
+            <TableCellsSplit className="size-3.5" />
+          </Button>
+        </HintTooltip>
+        <DropdownMenu
+          open={openMenu === "color"}
+          onOpenChange={(open) => setOpenMenu(open ? "color" : null)}
+        >
+          <HintTooltip label="Cell color (selected cells)" side="top">
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Cell color"
+                className="size-6 text-muted-foreground"
+              >
+                <PaintBucket className="size-3.5" />
+              </Button>
+            </DropdownMenuTrigger>
+          </HintTooltip>
+          <DropdownMenuContent align="end" className="w-auto min-w-40">
+            <CellColorItems
+              onPick={(color) =>
+                setCellColor(editor.view, cursor.tablePos, null, color)
+              }
+            />
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <DropdownMenu
+          open={openMenu === "options"}
+          onOpenChange={(open) => setOpenMenu(open ? "options" : null)}
+        >
+          <HintTooltip label="Table options" side="top">
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Table options"
+                className="size-6 text-muted-foreground"
+              >
+                <Settings2 className="size-3.5" />
+              </Button>
+            </DropdownMenuTrigger>
+          </HintTooltip>
+          <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuCheckboxItem
+              checked={headerRow}
+              onSelect={(event) => event.preventDefault()}
+              onCheckedChange={() =>
+                toggleHeaderRow(editor.view, cursor.tablePos)
+              }
+            >
+              Header row
+            </DropdownMenuCheckboxItem>
+            <DropdownMenuCheckboxItem
+              checked={headerColumn}
+              disabled={rowCount < 2}
+              onSelect={(event) => event.preventDefault()}
+              onCheckedChange={() =>
+                toggleHeaderColumn(editor.view, cursor.tablePos)
+              }
+            >
+              Header column
+            </DropdownMenuCheckboxItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuCheckboxItem
+              checked={tableNode.attrs.fit === true}
+              onSelect={(event) => event.preventDefault()}
+              onCheckedChange={() => {
+                const zoomNow = cssZoom(container);
+                const measured = columnRects(
+                  editor.view,
+                  cursor.tablePos,
+                  tableNode,
+                ).map((rect) => rect.width / zoomNow);
+                toggleFitToWidth(editor.view, cursor.tablePos, measured);
+              }}
+            >
+              Fit to page width
+            </DropdownMenuCheckboxItem>
+            <DropdownMenuItem
+              disabled={!hasColumnWidths(tableNode)}
+              onSelect={() => resetColumnWidths(editor.view, cursor.tablePos)}
+            >
+              Reset column widths
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
         <span aria-hidden="true" className="mx-0.5 h-3.5 w-px bg-border" />
         <HintTooltip label="Delete table" side="top">
           <Button
@@ -578,7 +839,12 @@ export function TableControls({ editor, container }: TableControlsProps) {
           type="button"
           aria-label={`Column ${colIndex + 1} actions (drag to reorder)`}
           title="Drag to reorder column · Click for actions"
-          className="absolute z-20 flex h-4 w-7 -translate-x-1/2 -translate-y-1/2 cursor-grab items-center justify-center rounded-full border bg-background text-muted-foreground shadow-xs transition-colors duration-150 hover:border-primary/40 hover:bg-muted hover:text-foreground active:cursor-grabbing"
+          className={cn(
+            "absolute z-20 flex h-4 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border bg-background text-muted-foreground shadow-xs transition-colors duration-150 hover:border-primary/40 hover:bg-muted hover:text-foreground",
+            canMoveColumns(tableNode)
+              ? "cursor-grab active:cursor-grabbing"
+              : "cursor-pointer",
+          )}
           style={{ top: tableTop, left: colCenterX }}
           onPointerDown={startColPointer}
         >
@@ -649,6 +915,35 @@ export function TableControls({ editor, container }: TableControlsProps) {
               {activeAlign === value && " ✓"}
             </DropdownMenuItem>
           ))}
+          <DropdownMenuItem
+            disabled={!canSortRows(tableNode)}
+            onSelect={() =>
+              sortRowsByColumn(editor.view, cursor.tablePos, colIndex, "asc")
+            }
+          >
+            <ArrowDownAZ /> Sort A → Z
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            disabled={!canSortRows(tableNode)}
+            onSelect={() =>
+              sortRowsByColumn(editor.view, cursor.tablePos, colIndex, "desc")
+            }
+          >
+            <ArrowDownZA /> Sort Z → A
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>
+              <PaintBucket /> Column color
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent>
+              <CellColorItems
+                onPick={(color) =>
+                  setCellColor(editor.view, cursor.tablePos, colCells, color)
+                }
+              />
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
           <DropdownMenuSeparator />
           <DropdownMenuItem
             variant="destructive"
@@ -677,18 +972,18 @@ export function TableControls({ editor, container }: TableControlsProps) {
         <button
           type="button"
           aria-label={
-            rowIndex === 0
+            isHeaderRow
               ? "Header row actions"
               : `Row ${rowIndex + 1} actions (drag to reorder)`
           }
           title={
-            rowIndex === 0
+            isHeaderRow
               ? "Header row · Click for actions"
               : "Drag to reorder row · Click for actions"
           }
           className={cn(
             "absolute z-20 flex h-7 w-4 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border bg-background text-muted-foreground shadow-xs transition-colors duration-150 hover:border-primary/40 hover:bg-muted hover:text-foreground",
-            rowIndex >= 1 && rowCount > 2
+            !isHeaderRow && canDragRows
               ? "cursor-grab active:cursor-grabbing"
               : "cursor-pointer",
           )}
@@ -703,7 +998,7 @@ export function TableControls({ editor, container }: TableControlsProps) {
           className="w-56"
           onKeyDown={(event) => {
             if (event.key === "Backspace" || event.key === "Delete") {
-              if (rowIndex === 0) return;
+              if (!canDeleteRow) return;
               event.preventDefault();
               deleteRowAt(editor.view, cursor.tablePos, rowIndex);
               setOpenMenu(null);
@@ -720,10 +1015,10 @@ export function TableControls({ editor, container }: TableControlsProps) {
           }}
         >
           <DropdownMenuLabel>
-            {rowIndex === 0 ? "Header row" : `Row ${rowIndex + 1}`}
+            {isHeaderRow ? "Header row" : `Row ${rowIndex + 1}`}
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
-          {rowIndex >= 1 && (
+          {!isHeaderRow && (
             <DropdownMenuItem
               onSelect={() =>
                 insertRowAt(editor.view, cursor.tablePos, rowIndex)
@@ -755,10 +1050,22 @@ export function TableControls({ editor, container }: TableControlsProps) {
               {shortcut("Mod+D").label}
             </DropdownMenuShortcut>
           </DropdownMenuItem>
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>
+              <PaintBucket /> Row color
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent>
+              <CellColorItems
+                onPick={(color) =>
+                  setCellColor(editor.view, cursor.tablePos, rowCells, color)
+                }
+              />
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
           <DropdownMenuSeparator />
           <DropdownMenuItem
             variant="destructive"
-            disabled={rowIndex === 0}
+            disabled={!canDeleteRow}
             onSelect={() => deleteRowAt(editor.view, cursor.tablePos, rowIndex)}
           >
             <Trash2 /> Delete row

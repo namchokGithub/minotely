@@ -268,10 +268,27 @@ service cloud.firestore {
 
     match /users/{uid}/shares/{shareToken} {
       allow read, delete: if isUser(uid);
+      // A token is claimed once, by whoever first publishes it (D112): created in
+      // the same batch as its tombstone, never for a token that was used before
+      // (tombstone) or that someone else's public note already holds.
       allow create: if isUser(uid) && validShareToken(shareToken)
-        && validOwnerShare(request.resource.data);
+        && validOwnerShare(request.resource.data)
+        && !exists(/databases/$(database)/documents/shareTokens/$(shareToken))
+        && existsAfter(/databases/$(database)/documents/shareTokens/$(shareToken))
+        && !exists(/databases/$(database)/documents/sharedNotes/$(shareToken));
       allow update: if isUser(uid) && validShareToken(shareToken)
         && validOwnerShare(request.resource.data) && keepsCreatedAt();
+    }
+
+    // Tombstone of every share token ever published (D112): empty, never read and
+    // never deleted, so a stopped share's link cannot be claimed again. Written by
+    // the token's owner when publishing and when stopping (also for older shares).
+    match /shareTokens/{shareToken} {
+      allow read, delete: if false;
+      allow create, update: if isGoogleUser() && validShareToken(shareToken)
+        && request.resource.data.keys().size() == 0
+        && (exists(/databases/$(database)/documents/users/$(request.auth.uid)/shares/$(shareToken))
+          || existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)/shares/$(shareToken)));
     }
 
     // Public shared note snapshots/live mirrors (D96): exact-token get while unexpired only; never listable.

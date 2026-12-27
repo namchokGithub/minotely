@@ -2,7 +2,7 @@
 
 Non-obvious architectural choices. Newest last.
 
-## D1 — No Edit/Preview toggle (2026-11-01) — raw editing added by D34
+## D1 — No Edit/Preview toggle (2026-11-01) — raw editing added by D34, removed by D102
 
 The editor is inline WYSIWYG and always editable. The roadmap's "Edit/Preview" item is removed because it
 contradicts the editor requirement. Raw Markdown source editing was added later by D34.
@@ -266,7 +266,7 @@ is valid (about 30 minutes; after that the query is read again in full). Trade-o
 browser's IndexedDB after sign-out, like Dexie drafts (D12), so the app suits personal devices. The note count
 remains client-side; a stored `noteCount` is the next step only if libraries grow to thousands of notes.
 
-## D34 — Raw Markdown editing alongside WYSIWYG (2026-11-06)
+## D34 — Raw Markdown editing alongside WYSIWYG (2026-11-06) — removed by D102
 
 The note editor defaults to WYSIWYG and has a Raw Markdown toggle. Both modes edit the same note body; the
 title remains a separate field, and content remains a Tiptap JSON string (D10). Opening Raw and returning
@@ -882,6 +882,9 @@ Firestore, Google and anyone with the database see only ciphertext. Built with W
   of its first line; the editor shows the master password field instead of the note. Search, sub-page lines
   and Move to another note see the text only while unlocked; locked Secret pages are not offered as targets.
   While a newer version decrypts, the previous text stays, so an open editor is not remounted by its own saves.
+- **Other notes:** a Page line to a Secret page stores "Secret page" as its title snapshot, locked or not
+  (`page-link-view.tsx`, `appendPageLink`); the line still shows the real title while unlocked. Older lines
+  that hold a real title are rewritten when their note is next opened and edited (2026-12-27).
 - **Just made secret:** the page closes in this tab (shown as "Secret page", Locked, with the password field)
   even though Secret pages stay unlocked, so it is clear it is protected; the master password opens it again.
   Other Secret pages stay open. Until it is opened, this device's unsynced title (D60) is not shown for it.
@@ -895,7 +898,7 @@ Firestore, Google and anyone with the database see only ciphertext. Built with W
 - **Backup:** Export all leaves Secret pages out (not written empty) and says how many; their sub-pages import
   at the top level. Deferred: encrypted Secret pages and the vault in the backup, re-encrypted on import.
 
-## D73 — Raw Markdown mode keeps alignment, fonts and code themes (2026-12-03)
+## D73 — Raw Markdown mode keeps alignment, fonts and code themes (2026-12-03) — Raw mode removed by D102; `keepStyles` stays for the conflict view
 
 Switching to Raw Markdown and editing there used to drop what Markdown has no syntax for: text alignment (D67),
 fonts and colors of selected text (D69) and a code block's own theme (D70). The Raw Markdown mode and the
@@ -1137,7 +1140,7 @@ within standard GFM pipe-table Markdown so Raw Markdown and Export Markdown neve
   alignment (`left` / `center` / `right`), and auto-fit content (`table-auto`, horizontal scroll inside
   `.tableWrapper`).
 - Excluded non-GFM features (column/row resize, merge/split cells, header column, toggling header row off, vertical
-  alignment, table caption) because standard GFM pipe tables cannot represent them without data loss.
+  alignment, table caption; reopened by D110 now that Markdown is lossy export only, D102) because standard GFM pipe tables cannot represent them without data loss.
 - Serialize & parse: column alignment is stored on `cell.attrs.align` (`@tiptap/extension-table` v3) so
   `:---` / `:---:` / `---:` round-trips cleanly in both Raw Markdown and Export Markdown. Text alignment from the
   top/floating toolbar also updates column alignment when the cursor is inside a table.
@@ -1356,7 +1359,7 @@ A bulleted, numbered or checklist line that has nested lines can fold, as in VS 
 
 A note can be shared read-only via `/share/:shareToken` without requiring visitors to sign in, while keeping private notes (`users/{uid}/notes/{noteId}`) strictly owner-only.
 
-- **Two-document split (zero metadata leak)**: Public payloads live in top-level `sharedNotes/{shareToken}` (containing only sanitized rendering fields: `title`, `icon`, `content`, `paperStyle`, `background`, `cover`, `fontFamily`, `mode`, `expiresAt`, `createdAt`, `updatedAt` — never `ownerUid`, `noteId`, `bookId`, `parentId`, `tags`, `status`, `priority`, or `secret`). Ownership lives privately in `users/{uid}/shares/{shareToken}` (`noteId`, `mode`, `title`, `expiresAt`, `createdAt`, `updatedAt`). `firestore.rules` verifies write ownership via `existsAfter` (create) and `exists` (update/delete) against `users/{request.auth.uid}/shares/{shareToken}`.
+- **Two-document split (zero metadata leak)**: Public payloads live in top-level `sharedNotes/{shareToken}` (containing only sanitized rendering fields: `title`, `icon`, `content`, `paperStyle`, `background`, `cover`, `fontFamily`, `mode`, `expiresAt`, `createdAt`, `updatedAt` — never `ownerUid`, `noteId`, `bookId`, `parentId`, `tags`, `status`, `priority`, or `secret`). Ownership lives privately in `users/{uid}/shares/{shareToken}` (`noteId`, `mode`, `title`, `expiresAt`, `createdAt`, `updatedAt`). `firestore.rules` verifies write ownership via `existsAfter` (create) and `exists` (update/delete) against `users/{request.auth.uid}/shares/{shareToken}`. Who may create that owner index is limited by D112.
 - **High-entropy token**: 21 URL-safe random characters (`A-Za-z0-9_-`, ~126 bits via `crypto.getRandomValues`, no extra dependency), never the Firestore doc ID or `publicId`.
 - **Mandatory expiration**: Presets `1 hour`, `1 day` (default), `7 days`, `30 days`; `firestore.rules` denies `get` once `resource.data.expiresAt <= request.time` and caps `expiresAt` to 30 days (+1 day clock cushion). `allow list: if false`.
 - **Sanitization**: `src/features/share/sanitize.ts` strips `htmlComment`, `pageLink` (sub-page lines are removed completely so sub-pages are never revealed), block `id`s, internal `/books/...` links (keeping text only), and in-flight upload placeholders.
@@ -1377,7 +1380,7 @@ Users can open the current note or any other unlocked note in a read-only Quick 
 Replaces the one-click Export All / blind Import All flow with dedicated lazy-loaded **Export Backup** and **Selective Restore** dialogs (`src/features/data/backup.ts`, `export-backup-dialog.tsx`, `restore-backup-dialog.tsx`, `backup-host.tsx`), accessible from both Desktop `DataMenu` and Mobile `SettingsPanel`.
 
 - **Schema v2 & Backward Compatibility**: Validated with `zod` (loaded only inside the lazy backup chunk, zero impact on initial sign-in/shell bundles). Includes `appVersion`, `exportedAt`, `partialOffline`, `includes`, `customStatuses`, `books`, `notes` (with optional `deletedAt` for Trash and encrypted `secret: { iv, data }` for Secret pages), and optional local `versions` (from Dexie). Reads both `v1` and `v2` files cleanly and rejects unknown newer schema versions.
-- **Security & Privacy**: Never exports Firebase credentials, auth tokens, or public sharing records (`sharedNotes` is never re-enabled on restore). Secret pages are exported strictly in their AES-GCM ciphertext form (`title: ""`, `content: EMPTY_DOC`, `plainText: ""`, `secret: { iv, data }`) and displayed in the Restore Tree View as `Secret page (encrypted)`.
+- **Security & Privacy**: Never exports Firebase credentials, auth tokens, or public sharing records (`sharedNotes` is never re-enabled on restore). Secret pages are exported strictly in their AES-GCM ciphertext form (`title: ""`, `content: EMPTY_DOC`, `plainText: ""`, `secret: { iv, data }`) and displayed in the Restore Tree View as `Secret page (encrypted)`. The ciphertext is bound to the note id (D72), so a restored Secret page keeps its backup id when that id is free in the account (read from the server, not the offline cache); otherwise, with Secret pages unlocked, it is decrypted with its old id and re-encrypted for its new id (links in it remapped), and when locked, or when it does not open with this account's password, it is skipped with a message (2026-12-27).
 - **Offline Support**: Export reads from Firestore's `persistentLocalCache` when offline, merges newer unsaved Dexie drafts for non-secret notes, and flags `partialOffline: true` with a warning banner. Restore queues Firestore batch writes into persistent local cache without blocking on network ACK when offline and reports `queuedOffline: true`.
 - **Selective Restore & Data Integrity**: Tree View groups notes and sub-pages under each book with Select All / Deselect All, Destination Book (`original`, `existing`, or `new`), and Conflict Resolution (`copy` [default], `skip`, or `overwrite`). Copy mode generates fresh document IDs and `publicId`s and remaps `parentId`, `pageLink` nodes, internal `/books/.../notes/...` links, and restored Version History `noteId`s. Overwrite mode saves a local Dexie version snapshot before replacing existing notes and preserves immutable `createdAt` and `publicId` to satisfy `firestore.rules`. Enforces `MAX_PAGES_PER_BOOK` (300) and reports progress plus per-item error summaries.
 
@@ -1389,3 +1392,213 @@ Upgrades the right-edge Table of Contents (D47) in `src/features/editor/document
 - **Three modes & responsive fallback**: `compact` (default minimap bars + hover/click popover), `floating` (pinnable, left-edge resizable card with independent scrolling), and `docked` (right flex sibling of `scrollArea` in `EditorPanel` with left-edge resize handle and collapse rail so opening/resizing never resets cursor or scroll position). Screens `< 1024px` fall back from `docked` to `floating` without overwriting the saved preference; phones (`< 768px`) show a compact progress pill that opens a floating overlay.
 - **Navigation, search & progress**: `useScrollSpy` measures both the active heading and reading progress (0–100%) on `scrollContainer` in one `requestAnimationFrame` pass with `ResizeObserver`. Active items auto-scroll into view inside the Outline list, groups with child headings support expand/collapse (plus Expand all / Collapse all), and notes with 4+ headings show an instant heading search input with parent context.
 - **Persistence**: `src/features/editor/outline-store.ts` persists `mode`, `width` (200–380 px), `pinned`, `collapsed`, and per-note collapsed heading groups in `localStorage` (`minotely:document-outline`).
+
+## D102 — Rich text first: Raw Markdown mode removed (2026-12-24)
+
+Minotely is a rich-text workspace, so the note body is edited only as rich text. Tiptap JSON (D10) stays the
+only stored form; nothing in the data changes and no migration runs.
+
+- The Markdown / Rich text toggle, its textarea and the Raw-mode page statistics are removed (D34 is undone).
+- Markdown stays as a way in and out: live shortcuts, Paste Markdown, Import `.md`, Export `.md`, Copy as
+  Markdown. Export and copy may be lossy (colors, fonts, alignment, image size, divider style); the stored note
+  is never changed by them. Full JSON backup stays lossless (D100).
+- A new node, mark or attribute needs no Markdown round trip. It gives a best-effort `renderMarkdown` (or none)
+  for export and copy, and parses Markdown only when typing or pasting it is useful.
+- `contentToMarkdown(…, { keepStyles: true })` from D73 now serves only the conflict compare (D58), so style
+  changes still show up there.
+- Find in note (D59) and the editor tools no longer need a Raw-mode exception.
+- Not done here: a per-note document schema version (added when the first change needs a migration), Export
+  HTML, and new block libraries (each is its own decision and dependency approval).
+
+## D103 — Animated Guide mascot with Lottie (2026-12-27)
+
+The Guide button (D71) shows an animated mascot (`src/features/guide/guide-mascot.tsx`) instead of the still PNG
+with the CSS hop.
+
+- Player: `lottie-web`, imported only as `lottie-web/build/player/lottie_light` (SVG renderer, no expressions,
+  no `eval`) by dynamic `import()` after the app shows: its own chunk (about 47 kB gzip), not in the sign-in screen.
+- Animation: `public/guide-mascot.json`, made from the owner's `public/lottie.json` with its embedded PNG reduced
+  from 512 px to 160 px (488 kB → 80 kB), sharp at the 80 px button on 2× screens. Layers and timing are unchanged.
+- The still logo shows until the animation is ready and stays if the player or file fails to load. The 32 px logo
+  in the Guide panel header stays the PNG.
+- The animation loops; it pauses while the mascot is held or dragged and stops on its first frame with
+  `prefers-reduced-motion` (D84). The hover tilt stays; the CSS hop (`guide-idle`) is removed.
+- The button is 80 px, set only by `BUTTON_SIZE` in `guide-button.tsx`; the mascot fills it.
+
+## D104 — Export HTML: one self-contained file (2026-12-27)
+
+Export HTML (T menu, editor right-click menu, note row ⋯ / right-click menu) downloads `<title>.html`
+(`src/features/data/html-export.ts`), loaded on demand.
+
+- Built from the note's Tiptap JSON with `generateHTML` and the editor's extensions, so no new dependency. The
+  same page as the editor, without editing tools: list and code folds show in full (D97), hidden comments are
+  left out (D64), Decorative and Labeled dividers are drawn as the editor draws them, checkboxes are disabled,
+  block ids are dropped, and a sub-page line links to that page in Minotely.
+- Styles: `src/features/data/html-export.css`, inlined into the file. Plain CSS that mirrors the editor content
+  rules in `src/index.css` (no Tailwind), light or dark from the reader's setting, and a print layout. A change to
+  how the editor draws a block should be mirrored there.
+- Images are embedded as data URLs (fetched once at export, 4 at a time) so opening the file never loads from
+  Cloudinary again and works offline. An image that cannot be fetched (CORS, offline) stays an https link; the
+  toast says how many.
+- Fonts: the note's font and fonts of selected text link their Google Fonts stylesheet; without a connection
+  the file falls back to system fonts.
+- A Content-Security-Policy meta allows no scripts, images only from the file or https, styles inline or from
+  Google Fonts.
+- Not in v1: code syntax colors (code blocks are plain monospace), page cover, icon, properties, background and
+  paper style.
+
+## D105 — View Markdown source, read only (2026-12-27)
+
+"View Markdown source" (T menu and editor right-click menu) opens a dialog
+(`src/features/editor/markdown-source-dialog.tsx`) with the page as Export Markdown writes it (`noteToMarkdown`,
+clean Markdown without the `keepStyles` HTML of D73), its line count and Copy all. It is read only: there is no
+way back from Markdown into the note, so the editor stays rich text only (D102). It shows the page as it is on
+screen when opened, unsynced edits included; it does not update while open.
+
+## D106 — Equations with KaTeX (2026-12-27)
+
+`@tiptap/extension-mathematics` with `katex` (^0.18, the extension's supported range), in
+`src/features/editor/math.ts`: inline and block equations, stored as LaTeX in the node (`latex`).
+
+- Insert: `/` Equation, `/` Inline equation, or the package's typing rules (`$$x$$` inline, `$$$x$$$` on its own
+  line for a block). Markdown: `$x$` and `$$ … $$`. The Markdown reader for `$…$` is stricter than the package's
+  (no space just inside the dollars, no digit after the closing one) so pasted text like "$5 and $10" stays text.
+- Edit: click an equation, or select it and press Enter: a dialog (`math-dialog.tsx`) with the LaTeX, a live
+  preview and Remove. KaTeX runs with `throwOnError: false` and `trust` off.
+- The LaTeX is part of the search text (`leafText`). Export HTML writes equations as MathML, which browsers draw
+  without KaTeX's CSS or fonts.
+- KaTeX is in the editor's `extensions` chunk (about 75 kB gzip more), not the sign-in screen;
+  `vite.config.ts` keeps `@tiptap/extension-mathematics` out of `vendor-editor` to avoid a chunk cycle.
+- Not done: Lined paper does not round equation heights to whole rows.
+
+## D107 — Mermaid diagrams under code blocks (2026-12-27)
+
+A code block whose language is `mermaid` draws its diagram under the code (`mermaid-preview.tsx`), 400 ms after
+typing stops, on an eggshell card (`#fbf8f1`) in Mermaid's light theme in both app themes. Code blocks in
+Mermaid keep a row at the top for their tools, which sit above the code and the diagram. The diagram is not stored: the note keeps the code only, so
+Markdown, copy, sync and history are unchanged.
+
+- `mermaid` (^13) loads only when a note shows a diagram (its own chunks). It runs with `securityLevel: "strict"`
+  (no scripts or click handlers; labels sanitized). An error shows its first line under the code.
+- The code-block toolbar's </> button hides the code under a diagram. Hidden is a view state on this device by
+  block id (`diagram-code-hidden.ts`, like folds, D97): it saves and syncs nothing.
+- `/` Mermaid diagram inserts a code block with a starter diagram. Export HTML adds the diagram as SVG under the
+  code.
+
+## D108 — `@` links to other pages (2026-12-27)
+
+Typing `@` opens a menu of the newest matching pages of every book (`note-mention.ts`, same menu as `/`); Enter
+inserts an inline `mention` node (`@tiptap/extension-mention`) with the page id and a title snapshot.
+
+- The chip shows the page's live title and opens it (Ctrl/⌘+click: new tab). A page not found (deleted) shows the
+  stored title faded with "Deleted"; a closed Secret page shows "🔒 Secret page".
+- A Secret page is stored as "Secret page", never its title, so the title does not reach other notes, their search
+  text or exports.
+- A mention made before its page became secret keeps the old title until its note is opened: then
+  `NoteMentionView` replaces it with "Secret page", saved with that note's next edit (2026-12-27). Copies already
+  saved elsewhere (backups, local versions, snapshot shares) keep the old title.
+- Markdown and plain text write `@Title`. Shared pages turn mentions into plain text (`sanitize.ts`): visitors
+  cannot open private pages. The title snapshot is set when inserted; a later rename shows live in the app but not
+  in exports.
+
+## D109 — Toggle blocks (2026-12-27)
+
+`@tiptap/extension-details` (`toggle-block.ts`): `/` Toggle wraps the current block in a summary line and content
+that opens and closes. Markdown: `:::details`.
+
+- Open or closed is a view state on this device, by block id, like list folds (D97): the package's `persist`
+  option stays off, so toggling saves nothing, syncs nothing and adds no undo step. Notes open with toggles as
+  they were left on this device; on another device they start closed.
+- A closed toggle opens by itself when the selection moves inside (arrow keys, Find, a block link).
+- Export HTML writes `<details open>`, so the file shows everything, like folds.
+
+## D110 — Advanced tables: grid actions, cell color, header row and column (2026-12-27)
+
+With Markdown an export only (D102), tables may hold what GFM cannot. Delivered in stages, each tested before the
+next: (0) grid actions, (1) cell color and header row/column, (2) sort, (3) column resize, (4) merge and split.
+Table templates were dropped.
+
+- Grid actions: `table-actions.ts` works on the TableMap grid, not row and cell child indexes, so a merged cell
+  never shifts a column or row index. Inserting through a merged cell grows it; deleting shrinks it
+  (`removeRow` / `removeColumn` from prosemirror-tables). Row drag needs no cell spanning rows, column drag needs no
+  merged cells (`canMoveRows`, `canMoveColumns`); the handles still open their menus.
+- Cell color: cells store a color key (`background`: gray, red, orange, yellow, green, blue, purple, pink) and
+  render a translucent `background-color` inline, so the app, shared pages and Export HTML show it with no extra
+  CSS, in light and dark. Set it for a row or column from its menu, or for the selected cells (or the caret's
+  cell) from the table bar. Markdown leaves it out.
+- Header row and header column are table-wide switches in the table bar (Table options). The header row is
+  whatever the first row's cells are; with it off, the first row moves, deletes and gets rows inserted above like
+  any other. The header column is the first column below the first row; inserting a column at the far left moves
+  it to the new column. Markdown keeps a header line only when the first row has a header cell.
+- Sort: the column menu sorts the body rows A → Z or Z → A in one Undo step; the header row stays on top. Whole
+  numbers in a cell (1,200 · -5 · 10% · ฿30) sort as numbers, other text with `Intl.Collator(["th", "en"],
+{ numeric, sensitivity: "base" })` (Thai before English, case ignored); empty cells go last both ways; equal rows
+  keep their order. Off while a cell spans rows, or with fewer than two body rows.
+- Column resize: `Table.configure({ resizable: true, cellMinWidth: 96 })` (prosemirror-tables `columnResizing`).
+  Dragging a column's right edge stores `colwidth` on its cells, so widths are saved and synced; 96 px matches the
+  cells' CSS minimum. Columns never dragged still auto-fit; when every column has a width the table is exactly
+  that wide and scrolls in `.tableWrapper`. Table options → Reset column widths clears them all (one Undo step).
+  Mouse only (no handle on touch screens); shared pages and Export HTML keep the widths, Markdown does not.
+- Page zoom: ProseMirror's `posAtCoords` misses cells inside the page's CSS `zoom`, so prosemirror-tables never
+  found a column edge. `TableResizeHover` (`table-view.ts`, priority 1000) finds the edge from the cell element
+  under the pointer and sets the same resize handle. When every column has a width the table is exactly that wide
+  (`min-width` no longer forces it to the page), and the last column's handle stays inside the table.
+- Merge and split: the table bar's Merge cells (two or more selected cells forming a rectangle) and Split cell (a
+  merged cell) use prosemirror-tables `mergeCells` / `splitCell`, one Undo step each; merged text is kept, one block
+  after another, and a split leaves the other cells empty. Rows with a cell spanning rows cannot be dragged or
+  sorted; columns cannot be dragged while any cell is merged. Markdown has no merged cells: `FitTable`'s
+  `renderMarkdown` spreads each merged cell back over its grid (text in its first slot, empty cells for the rest),
+  so columns stay in place. Shared pages and Export HTML keep `colspan` / `rowspan`.
+- Fit to page width (Table options) is a switch stored on the table (`fit`, rendered `data-fit`). `FitTableView`
+  (`table-view.ts`, a subclass of Tiptap's TableView) makes a fitted table 100% of the page column with fixed layout
+  and each column a share of it in proportion to its stored width, so it follows page width and zoom. Turning it on
+  stores the shown width of any column with none, so proportions stay as seen; turning it off leaves widths alone,
+  so the table returns to them. Dragging a column edge while fitted changes the proportions. Shared pages render
+  it the same; Export HTML rewrites the columns to percentages.
+
+## D111 — A note from a newer build never opens in an older one (2026-12-27)
+
+Tiptap does not drop a node or mark type it does not know: it replaces the whole document with an empty one,
+and the first edit then saves that empty page over the note (the conflict check passes, because nothing else
+changed in Firestore). Earlier decisions that say an older build "may drop these nodes" understate it.
+
+- Before the editor mounts, `contentFitsSchema` (`extensions.ts`) builds the note (or its local draft) with
+  the editor schema. If that fails, the editor is not created and the panel shows "Reload to update the app";
+  nothing can be typed or saved for that note.
+- The same check runs on "Use other version" in a conflict: the other version is kept, and the note closes
+  with the same message instead of being put in the editor.
+- Content that is not JSON at all keeps the old empty-document fallback; a newer build cannot cause it.
+- This protects builds from this one on. Tabs still running an earlier build are not protected, so reload
+  every device after deploying.
+
+## D112 — A share token belongs to whoever first publishes it, for good (2026-12-27)
+
+The share token is in the public link, and D96's rules let any Google account create
+`users/{its uid}/shares/{token}` for any token, which then passed the ownership check on `sharedNotes/{token}`:
+anyone with a link could rewrite or delete the page, or publish again on it after the owner stopped sharing.
+
+- Each published token gets an empty tombstone `shareTokens/{token}`, written in the same batch as the owner
+  index and the public doc. Tombstones are never read and never deleted.
+- The owner index can be created only when the token has no tombstone and no public doc before the batch, and
+  has a tombstone after it. A token that was ever published (or another account's live link) cannot be
+  claimed.
+- Every stop (Stop sharing, regenerate link, Trash or Make secret, expired cleanup) writes the tombstone too
+  (`revokeShare` in `share/api.ts`), so shares made before this rule get one when they stop. Stops run one
+  batch per share, as Security Rules allow only a few document checks per batch.
+- Not covered: tokens stopped before this rule was published have no tombstone; their old links can be
+  claimed by someone who has them.
+- Security Rules must be published by the owner.
+
+## D113 — Drafts across tabs and closed notes; version cleanup checks the server (2026-12-27)
+
+- **One draft per note, shared by tabs.** Drafts stay keyed by note id (D12). A sync now deletes the draft only
+  while it still holds what was synced (`deleteDraftIfSynced`), so another tab's newer edits in it are kept.
+- **Closed notes sync too.** An editor's last sync can fail (offline, error) after the note closes. Such drafts
+  are now synced at app start and on reconnect (`draft-sync.ts`), with the same check as Auto Save
+  against the draft's base. A draft that conflicts, belongs to a locked Secret page or fails stays, and opening
+  the note handles it as before.
+- **Open notes are left to their editor.** An open editor holds a Web Lock on its note (across tabs) until its
+  last sync settles; the background sync skips notes whose lock is taken, so it never writes another tab's
+  edits under it (which would show that tab a false conflict).
+- **Version cleanup (D42).** The Trash lists can come from an incomplete cache. Each note missing from them is
+  now looked up on the server, and its local versions are deleted only when the server confirms it is gone.

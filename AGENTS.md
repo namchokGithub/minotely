@@ -53,7 +53,7 @@ firebase.json       # Hosting (dist, SPA rewrite, caching) + rules path (D19)
 - Components do not call Firestore directly. Each feature exposes data access through its own `api.ts` (plain write functions + realtime `useSnapshotQuery` hooks, D11).
 - Server data lives in TanStack Query; Zustand holds UI state only (sidebar, selection, filters).
 - Note content is stored as a Tiptap JSON string (D10). `plainText` is derived from it on save and used for search.
-- The editor defaults to inline WYSIWYG and can switch to editable Raw Markdown (D34). There is no Edit/Preview toggle.
+- The editor is rich text only (D102): inline WYSIWYG with live Markdown shortcuts. Markdown is import/export/copy/paste only and may be lossy; there is no Raw Markdown mode and no Edit/Preview toggle.
 - Notes are soft-deleted with `deletedAt`; Trash restores or permanently deletes.
 - Auto Save debounces writes, shows Saving / Saved / Error, and keeps a local draft in Dexie until the write succeeds.
 - Page Statistics (`src/features/editor/page-stats.ts`, `page-stats-bar.tsx`) are computed locally with debounce and work offline: never trigger Autosave, Version History, extra image downloads, or unnecessary Firestore reads/writes, and suppress all statistics for locked Secret pages.

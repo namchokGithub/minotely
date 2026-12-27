@@ -75,6 +75,27 @@ export function deleteDraft(noteId: string) {
   return localDb.drafts.delete(noteId);
 }
 
+/**
+ * Deletes the draft only while it still holds `synced` (title and content).
+ * Another tab on the same note may have written its own edits there since;
+ * those stay until they are synced too.
+ */
+export function deleteDraftIfSynced(
+  noteId: string,
+  synced: Pick<NoteDraft, "title" | "content">,
+) {
+  return localDb.transaction("rw", localDb.drafts, async () => {
+    const draft = await localDb.drafts.get(noteId);
+    if (
+      draft &&
+      draft.title === synced.title &&
+      draft.content === synced.content
+    ) {
+      await localDb.drafts.delete(noteId);
+    }
+  });
+}
+
 /** This user's versions of one note, newest first. */
 export async function listVersions(uid: string, noteId: string) {
   const versions = await localDb.versions
@@ -102,13 +123,15 @@ export function deleteVersions(noteId: string) {
   return localDb.versions.where("noteId").equals(noteId).delete();
 }
 
-/** Drops this user's versions of notes that no longer exist (deleted forever on another device). */
-export function deleteVersionsExcept(uid: string, noteIds: Set<string>) {
-  return localDb.versions
-    .where("uid")
-    .equals(uid)
-    .filter((version) => !noteIds.has(version.noteId))
-    .delete();
+/** Ids of this user's notes that have versions here but are not in `noteIds`. */
+export async function versionNoteIdsExcept(
+  uid: string,
+  noteIds: Set<string>,
+): Promise<string[]> {
+  const versions = await localDb.versions.where("uid").equals(uid).toArray();
+  return [
+    ...new Set(versions.map((v) => v.noteId).filter((id) => !noteIds.has(id))),
+  ];
 }
 
 /** All versions stored on this device for one user, newest first (manual backup). */

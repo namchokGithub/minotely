@@ -12,6 +12,7 @@ import {
   Copy,
   EyeOff,
   FileCode2,
+  FileCode,
   FileDown,
   FileText,
   Highlighter,
@@ -77,7 +78,9 @@ export function EditorContextItems({
   onFind,
   onSave,
   canSave,
+  onViewMarkdown,
   onExportMarkdown,
+  onExportHtml,
   onExportText,
 }: {
   editor: Editor;
@@ -96,7 +99,9 @@ export function EditorContextItems({
   /** False when there is nothing to sync now (Synced, syncing, offline, conflict): Save is grayed out. */
   canSave: boolean;
   /** Downloads this page as Markdown, without its sub-pages. */
+  onViewMarkdown: () => void;
   onExportMarkdown: () => void;
+  onExportHtml: () => void;
   /** Downloads this page as plain text (.txt). */
   onExportText: () => void;
 }) {
@@ -194,8 +199,14 @@ export function EditorContextItems({
       <ContextMenuItem disabled={!canSave} onSelect={onSave}>
         <Save /> Save {hint("Mod+S")}
       </ContextMenuItem>
+      <ContextMenuItem onSelect={onViewMarkdown}>
+        <Code /> View Markdown source
+      </ContextMenuItem>
       <ContextMenuItem onSelect={onExportMarkdown}>
         <FileDown /> Export Markdown
+      </ContextMenuItem>
+      <ContextMenuItem onSelect={onExportHtml}>
+        <FileCode /> Export HTML
       </ContextMenuItem>
       <ContextMenuItem onSelect={onExportText}>
         <FileText /> Export plain text

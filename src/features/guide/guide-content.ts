@@ -124,6 +124,17 @@ export const GUIDE: GuideSection[] = [
         preview: "divider",
       },
       {
+        title: "Equation",
+        detail:
+          "Inline: two dollars on each side, in a line. Block: three on each side, on its own line.",
+        type: "$$x^2$$  $$$x^2$$$",
+      },
+      {
+        title: "Link to a page",
+        detail: "Type @ and part of a page's title, then Enter.",
+        type: "@",
+      },
+      {
         title: "Paste Markdown",
         detail:
           "Pasted Markdown becomes rich text; Ctrl/⌘+Shift+V pastes plain text.",
@@ -138,7 +149,7 @@ export const GUIDE: GuideSection[] = [
       {
         title: "/ menu",
         detail:
-          "Text, headings, lists, quote, callout, alerts, hidden comment, code, table, image, inline image, 2–4 columns, divider, sub-page.",
+          "Text, headings, lists, quote, callout, alerts, hidden comment, code, table, image, inline image, 2–4 columns, divider, toggle, equation, inline equation, Mermaid diagram, sub-page.",
         type: "/",
       },
       {
@@ -167,12 +178,22 @@ export const GUIDE: GuideSection[] = [
       {
         title: "Table",
         detail:
-          "Hover or focus a table for column/row drag handles, menus (insert, duplicate, GFM column alignment, delete), quick + row/column bars, and multi-cell selection.",
+          "Hover or focus a table for column/row drag handles, menus (insert, duplicate, alignment, sort A → Z / Z → A in the column menu, row or column color, delete), quick + row/column bars, and multi-cell selection. Drag a column's right edge to set its width. The bar above the table: alignment, Merge cells (drag across cells to select them first), Split cell, Cell color (selected cells), Table options (Header row, Header column, Fit to page width, Reset column widths) and Delete table.",
       },
       {
         title: "Divider style",
         detail:
           "Click a divider, or ⠿ → Divider style: Solid, Dashed, Dotted, Double, Fade, Wavy, Zigzag, Decorative (an emoji or symbol in the middle) or Labeled (short text in the middle); color, size and spacing, alignment, Reset. Markdown keeps only ---.",
+      },
+      {
+        title: "Equations",
+        detail:
+          "/ Equation or / Inline equation, or type $$x^2$$ in a line (inline) or $$$x^2$$$ on its own line (block). LaTeX drawn with KaTeX. Click one, or select it and press Enter, to edit or remove it.",
+      },
+      {
+        title: "Toggle",
+        detail:
+          "/ Toggle wraps the line in a toggle: a summary line and content that opens with ▸. Open or closed is kept on this device only, so it never saves or syncs. It opens by itself when the cursor or Find goes inside.",
       },
       {
         title: "Divider presets and default",
@@ -198,24 +219,24 @@ export const GUIDE: GuideSection[] = [
       {
         title: "Text font",
         detail:
-          "Font of the selected text; Default uses the note's font. Kept in Markdown mode; left out of exports.",
+          "Font of the selected text; Default uses the note's font. Left out of Markdown exports.",
       },
       {
         title: "Text alignment",
         detail:
-          "Left, center or right for paragraphs and headings. Kept in Markdown mode; left out of exports.",
+          "Left, center or right for paragraphs and headings. Left out of Markdown exports.",
       },
       {
         title: "Indent",
         detail:
-          "Tab indents the paragraph (up to 4 levels), Shift+Tab moves it back. In a list, Tab nests the item under the one above. Kept in Markdown mode; left out of exports.",
+          "Tab indents the paragraph (up to 4 levels), Shift+Tab moves it back. In a list, Tab nests the item under the one above. Left out of Markdown exports.",
         keys: ["Tab", "Shift+Tab"],
         desktop: true,
       },
       {
         title: "Right-click in the editor",
         detail:
-          "Moves the cursor to the clicked block. Format, Turn into and Columns submenus, Find in note, Save, copy as Markdown or plain text, spell check, suggestions, export.",
+          "Moves the cursor to the clicked block. Format, Turn into and Columns submenus, Find in note, Save, copy as Markdown or plain text, View Markdown source, spell check, suggestions, export.",
         desktop: true,
       },
       {
@@ -290,6 +311,11 @@ export const GUIDE: GuideSection[] = [
         detail:
           "Buttons at the block's top right (hover): copy the code, or delete the block (Ctrl/⌘+Z brings it back). Copy also works in locked notes.",
       },
+      {
+        title: "Mermaid diagrams",
+        detail:
+          "/ Mermaid diagram, or a code block in Mermaid: the diagram draws under the code as you type. The </> button hides the code on this device. Export HTML includes the picture.",
+      },
     ],
   },
   {
@@ -335,6 +361,11 @@ export const GUIDE: GuideSection[] = [
     id: "pages",
     title: "Notes and pages",
     items: [
+      {
+        title: "@ link to a page",
+        detail:
+          "Type @ and part of a page's title, then Enter. The link shows the page's current title; click to open, Ctrl/⌘+click for a new tab. A deleted page shows faded with Deleted; a closed Secret page shows as 🔒 Secret page. Shared pages show it as plain text.",
+      },
       {
         title: "Sub-pages",
         detail:
@@ -477,7 +508,7 @@ export const GUIDE: GuideSection[] = [
       {
         title: "Export this page",
         detail:
-          "T menu or right-click: Export Markdown (.md) or Export plain text (.txt).",
+          "T menu or right-click: View Markdown source (read only, Copy all), Export Markdown (.md), Export HTML (.html, images inside the file) or Export plain text (.txt).",
       },
       {
         title: "Backup and selective restore",
@@ -533,9 +564,86 @@ export const GUIDE: GuideSection[] = [
 
 /** Greetings in the speech bubble by the Guide button; one at random per app open (D71). */
 export const GREETINGS: { en: string; th: string }[] = [
+  // Original
   { en: "Stuck again?", th: "ติดปัญหาอีกแล้วเหรอ?" },
   { en: "Skill issue?", th: "ฝีมือไม่ถึงเหรอ?" },
   { en: "Ctrl+Z your life?", th: "อยาก Undo ชีวิตไหม?" },
   { en: "Lost, aren't we?", th: "หลงทางแล้วสินะ?" },
   { en: "Work smarter, not harder.", th: "ใช้สมองหน่อย อย่าใช้แต่แรง" },
+
+  // English
+  {
+    en: "Another note you'll never read?",
+    th: "โน้ตอีกอันที่จดแล้วไม่กลับมาอ่านสินะ?",
+  },
+  { en: "Brain.exe has stopped working.", th: "สมอง.exe หยุดทำงานแล้ว" },
+  { en: "Great plan. Now do it.", th: "แผนดีมาก ทีนี้ก็ลงมือทำสักที" },
+  {
+    en: "Productive procrastination?",
+    th: "กำลังอู้งานอย่างมีประสิทธิภาพเหรอ?",
+  },
+  {
+    en: "Your to-do list needs a to-do list.",
+    th: "รายการสิ่งที่ต้องทำของคุณต้องมีรายการสิ่งที่ต้องทำอีกที",
+  },
+  {
+    en: "Writing notes or writing excuses?",
+    th: "กำลังเขียนโน้ตหรือเขียนข้ออ้าง?",
+  },
+  {
+    en: "Still planning the planning phase?",
+    th: "ยังวางแผนว่าจะวางแผนอยู่เหรอ?",
+  },
+  { en: "Even I have better memory.", th: "ขนาดฉันยังจำได้ดีกว่าคุณเลย" },
+  { en: "404: Motivation not found.", th: "404: ไม่พบแรงจูงใจ" },
+  { en: "Coffee won't fix everything.", th: "กาแฟไม่ได้แก้ได้ทุกปัญหานะ" },
+  { en: "Have you tried thinking?", th: "ลองใช้ความคิดดูหรือยัง?" },
+  {
+    en: "Another brilliant unfinished idea.",
+    th: "อีกหนึ่งไอเดียอัจฉริยะที่ทำไม่เสร็จ",
+  },
+  {
+    en: "Ah yes, organized chaos.",
+    th: "อ่า... ความวุ่นวายที่จัดหมวดหมู่แล้ว",
+  },
+  { en: "Less typing, more doing.", th: "พิมพ์ให้น้อยลง ทำให้มากขึ้น" },
+  {
+    en: "Future you is already disappointed.",
+    th: "ตัวคุณในอนาคตผิดหวังแล้วนะ",
+  },
+  {
+    en: "Is this a notebook or a graveyard of ideas?",
+    th: "นี่สมุดโน้ตหรือสุสานไอเดีย?",
+  },
+  { en: "Your deadline says hi.", th: "เดดไลน์ฝากมาทักทาย" },
+  {
+    en: "All these notes and still no clue?",
+    th: "จดตั้งเยอะ ยังไม่รู้อีกเหรอ?",
+  },
+  {
+    en: "One more feature won't save you.",
+    th: "เพิ่มอีกฟีเจอร์ก็ช่วยคุณไม่ได้หรอก",
+  },
+  {
+    en: "I'm a slime, not your therapist.",
+    th: "ฉันเป็นสไลม์ ไม่ใช่นักบำบัดของคุณ",
+  },
+
+  // Chinese
+  { en: "又在假装努力？", th: "แกล้งทำเป็นขยันอีกแล้วเหรอ?" },
+  { en: "脑子还没开机吗？", th: "สมองยังไม่ได้เปิดเครื่องเหรอ?" },
+  { en: "计划很完美，行动呢？", th: "แผนสมบูรณ์แบบ แล้วการลงมือทำล่ะ?" },
+
+  // Korean
+  { en: "또 미루는 거예요?", th: "ผัดวันประกันพรุ่งอีกแล้วเหรอ?" },
+  { en: "뇌도 업데이트가 필요해요.", th: "สมองก็ต้องอัปเดตเหมือนกันนะ" },
+  {
+    en: "계획만 보면 이미 성공했네요.",
+    th: "ถ้าดูแค่แผน คุณประสบความสำเร็จไปแล้วนะ",
+  },
+
+  // Japanese
+  { en: "また現実逃避ですか？", th: "หนีความจริงอีกแล้วเหรอ?" },
+  { en: "やる気はまだロード中？", th: "แรงจูงใจยังโหลดไม่เสร็จเหรอ?" },
+  { en: "メモより行動ですよ。", th: "ลงมือทำบ้าง ไม่ใช่เอาแต่จดนะ" },
 ];

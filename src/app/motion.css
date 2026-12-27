@@ -143,24 +143,7 @@
   opacity: 0.2;
   transition: opacity var(--motion-fast) var(--ease-exit);
 }
-/* Guide mascot (D71): a small hop every few seconds, a tilt on hover. */
-@keyframes guide-hop {
-  0%,
-  90%,
-  96%,
-  100% {
-    translate: 0 0;
-  }
-  93% {
-    translate: 0 -5px;
-  }
-  98% {
-    translate: 0 -2px;
-  }
-}
-.guide-idle {
-  animation: guide-hop 9s var(--ease-calm) 4s infinite;
-}
+/* Guide mascot (D71): a tilt on hover; the mascot itself is animated (D103). */
 .guide-mascot {
   transition: rotate var(--motion-base) var(--ease-spring);
 }

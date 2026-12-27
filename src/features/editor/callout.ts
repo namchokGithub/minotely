@@ -40,8 +40,8 @@ const fenced = createBlockMarkdownSpec({
 
 /**
  * Callout (D48): a highlighted box around one or more blocks, with a 💡 mark
- * drawn by CSS. Markdown: a `:::callout` … `:::` fenced block, so Raw mode,
- * copy, paste and export keep it. Typing `!> ` at the start of a line makes one.
+ * drawn by CSS. Markdown: a `:::callout` … `:::` fenced block, so copy, paste
+ * and export keep it. Typing `!> ` at the start of a line makes one.
  * With a `kind` it is a GitHub alert (D64): Note, Tip, Important, Warning or
  * Caution, written `> [!NOTE]` … in Markdown.
  */

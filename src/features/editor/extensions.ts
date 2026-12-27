@@ -1,12 +1,7 @@
 import StarterKit from "@tiptap/starter-kit";
 import Highlight from "@tiptap/extension-highlight";
 import { Color, TextStyle } from "@tiptap/extension-text-style";
-import {
-  Table,
-  TableCell,
-  TableHeader,
-  TableRow,
-} from "@tiptap/extension-table";
+import { TableRow } from "@tiptap/extension-table";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
 import { Placeholder } from "@tiptap/extensions";
 import UniqueID from "@tiptap/extension-unique-id";
@@ -22,6 +17,11 @@ import {
   Superscript,
 } from "./inline-marks";
 import { PageLink } from "./page-link";
+import { MathBlock, MathInline } from "./math";
+import { NoteMention } from "./note-mention";
+import { ToggleBlockParts } from "./toggle-block";
+import { ColoredTableCell, ColoredTableHeader } from "./table-cell-color";
+import { FitTable, TableResizeHover } from "./table-view";
 import { NoteImage } from "./image";
 import { InlineImage } from "./inline-image";
 import { TextAlignment } from "./text-align";
@@ -32,7 +32,8 @@ import { CodeBlock } from "./code-block";
 import { LayoutShortcuts } from "./layout-shortcuts";
 import { DividerAttributes } from "./divider";
 import { HomeKey } from "./home-key";
-import { Extension, type JSONContent } from "@tiptap/react";
+import { Extension, getSchema, type JSONContent } from "@tiptap/react";
+import type { Schema } from "@tiptap/pm/model";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import {
   ensureLinkFavicon,
@@ -137,6 +138,8 @@ export const BLOCK_TYPES = [
   "image",
   "htmlComment",
   "columns",
+  "blockMath",
+  "details",
 ];
 
 /**
@@ -178,15 +181,24 @@ export const editorExtensions = [
   Color,
   // Font of selected text (D69).
   TextFont,
-  Table.configure({ resizable: false }),
+  // Drag a column's right edge to set its width (D110); 96px = the cells' CSS minimum.
+  // FitTable adds Fit to page width.
+  FitTable.configure({ resizable: true, cellMinWidth: 96 }),
+  // Finds column edges under page zoom, where posAtCoords misses cells.
+  TableResizeHover,
   TableRow,
-  TableHeader,
-  TableCell,
+  // Cells with a background color key (stage 1 of Advanced Tables).
+  ColoredTableHeader,
+  ColoredTableCell,
   // Divider styles on horizontalRule (D94).
   DividerAttributes,
   Callout,
   CalloutAlertMarkdown,
   HtmlComment,
+  MathBlock,
+  MathInline,
+  NoteMention,
+  ...ToggleBlockParts,
   // Columns side by side (D66).
   Columns,
   Column,
@@ -227,6 +239,25 @@ export const HIGHLIGHT_COLORS = [
   { label: "Blue", value: "rgb(59 130 246 / 0.3)" },
   { label: "Pink", value: "rgb(236 72 153 / 0.3)" },
 ];
+
+let contentSchema: Schema | null = null;
+
+/**
+ * True when stored note content (a Tiptap JSON string) can be opened by this
+ * build. Tiptap replaces content with an unknown node or mark type (from a
+ * newer build) by an empty document, and the first edit would then save that
+ * empty document over the note; such a note must not open in the editor.
+ * Content that is not JSON at all keeps parseContent's empty-doc fallback.
+ */
+export function contentFitsSchema(content: string): boolean {
+  contentSchema ??= getSchema(editorExtensions);
+  try {
+    contentSchema.nodeFromJSON(parseContent(content));
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export function parseContent(content: string): JSONContent {
   try {

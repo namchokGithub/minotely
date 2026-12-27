@@ -20,9 +20,10 @@ Detailed features, settings and guide: `docs/FEATURES.md`. How to use each tool:
 - **Notes column views** — List (with last-updated time), Gallery and Grid (2 columns) cards with cover and
   sub-page count; Page details (created, last updated, size, character count); Hide preview per note or for all.
 - **Editor** — inline WYSIWYG (Tiptap) with live Markdown shortcuts, start-of-line formatting suggestions (`#`, `>`,
-  `!>`, `[!`, `<!--`, ` ``` `), and a Raw Markdown toggle; headings, lists, checklists, quotes, callouts, GitHub
-  alerts, hidden comments, contextual GFM tables (row/column drag-and-drop, duplicate, column alignment, multi-cell
-  selection), styled dividers (nine styles including Decorative and Labeled, color, size, alignment, spacing; synced
+  `!>`, `[!`, `<!--`, ` ``` `); rich text only, Markdown is for paste, import, export and copy; headings, lists, checklists, quotes, callouts, GitHub
+  alerts, hidden comments, contextual tables (row/column drag-and-drop, duplicate, column alignment, multi-cell
+  selection, cell colors, header row/column, sort by column, column resize, Fit to page width, merge and split
+  cells), styled dividers (nine styles including Decorative and Labeled, color, size, alignment, spacing; synced
   presets and a default style), strikethrough, inline code, keyboard keys, sub/superscript, text color, highlight, text
   font and alignment, links with site favicons and an edit bar (alias, URL, color, copy, open), hover tooltips; pasted
   Markdown becomes rich text; local **Page Statistics** status bar and detailed popover (multilingual word/character
@@ -33,7 +34,9 @@ Detailed features, settings and guide: `docs/FEATURES.md`. How to use each tool:
   columns side by side, floating toolbar on selections, `Format`, `Turn into` and `Columns` right-click submenus,
   copy and cut of selected blocks.
 - **Code blocks** — syntax highlighting, language menu, Highlight.js themes per block or device, fold long blocks
-  (> 3 lines) to a 3-line preview (this device only).
+  (> 3 lines) to a 3-line preview (this device only); Mermaid code draws its diagram below.
+- **Equations, toggles and page links** — KaTeX equations (inline and block, edit dialog with preview), toggle
+  blocks (open state on this device), and `@` links to other pages with live titles.
 - **Images** — block images and flowing inline images (`/ Inline image`, Block ↔ Inline toggle) by https link or
   upload (compressed to WebP, uploaded to Cloudinary, retry on failure, finishes after the note is closed);
   independent aspect-ratio-locked resize, drag-and-drop reorder, align, side by side, edit URL, replace a file
@@ -54,6 +57,7 @@ Detailed features, settings and guide: `docs/FEATURES.md`. How to use each tool:
   key; lock on reload and after 15 minutes idle.
 - **Public link sharing** — temporary read-only `/share/:token` links (1 hour to 30 days, default 1 day; never
   permanent) in Live or Snapshot mode, with Visitor preview, Regenerate, Stop sharing, and a Shared notes manager;
+  visitors get Find, zoom, text size and page width;
   sanitized in a separate collection with hidden comments, sub-pages, and private metadata stripped (Secret pages
   cannot be shared).
 - **Appearance** — paper styles (plain, margin, lined, grid, dotted) per note, page width (Default, A5, A4,
@@ -61,7 +65,7 @@ Detailed features, settings and guide: `docs/FEATURES.md`. How to use each tool:
   background around the page (color or image, per note or device, page opacity), page zoom 50–200%,
   light/dark theme.
 - **Copy, export & manual backup** — copy as Markdown (Ctrl/⌘+Alt+Shift+C), paste as text or Markdown; export a
-  note as Markdown or plain text; Markdown import; **Manual Backup (JSON Schema v2) & Selective Restore** with
+  note as Markdown, a self-contained HTML file (images embedded) or plain text; read-only View Markdown source; Markdown import; **Manual Backup (JSON Schema v2) & Selective Restore** with
   optional Trash, local Version History, encrypted Secret pages (never decrypted), Custom Statuses, offline
   export/restore, Tree View preview, Destination Book selection, and Copy/Skip/Overwrite conflict resolution.
 - **Responsive** — 3 resizable columns on desktop and tablet, each side column collapsible to a rail, one

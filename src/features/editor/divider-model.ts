@@ -2,7 +2,7 @@
  * Divider styles (D94): one optional `divider` attribute on the existing
  * horizontalRule node. Only values that differ from the default are kept, so a
  * plain `---` stays `{ divider: null }`. Markdown is always `---`: the style
- * does not survive Raw Markdown, like image width. Decorative and Labeled
+ * is left out of Markdown export, like image width. Decorative and Labeled
  * dividers also keep a short `text` (a symbol or a label).
  *
  * This module is plain data (no Tiptap), so Settings can clean the stored

@@ -42,7 +42,7 @@ import {
   useAllNotes,
   useTrashNotes,
 } from "@/features/notes/api";
-import { deleteVersionsExcept } from "@/lib/db";
+import { deleteOrphanVersions } from "@/features/versions/api";
 import {
   bookPageRoom,
   bookPageRoomMessage,
@@ -73,9 +73,9 @@ export function TrashPanel() {
     (a, b) => (b.deletedAt?.getTime() ?? 0) - (a.deletedAt?.getTime() ?? 0),
   );
 
-  // Local versions of notes deleted forever on another device (D42). Here both
-  // lists are loaded, so every existing note is known. Skipped offline or with
-  // no notes at all, when the lists may be an incomplete cache.
+  // Local versions of notes deleted forever on another device (D42). The lists
+  // may come from an incomplete cache, so each note missing from them is
+  // checked on the server before its versions go. Skipped offline.
   const trashNotes = notes.data;
   useEffect(() => {
     if (!liveNotes || !trashNotes || !navigator.onLine) return;
@@ -83,7 +83,7 @@ export function TrashPanel() {
       [...liveNotes, ...trashNotes].map((note) => note.id),
     );
     if (existing.size === 0) return;
-    deleteVersionsExcept(uid, existing).catch(logError("Version cleanup"));
+    deleteOrphanVersions(uid, existing).catch(logError("Version cleanup"));
   }, [uid, liveNotes, trashNotes]);
 
   return (

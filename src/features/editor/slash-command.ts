@@ -1,7 +1,14 @@
 import { Extension, type Editor, type Range } from "@tiptap/react";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import Suggestion from "@tiptap/suggestion";
-import { Code2, type LucideIcon } from "lucide-react";
+import {
+  SquareChevronRight,
+  Code2,
+  Radical,
+  Sigma,
+  Workflow,
+  type LucideIcon,
+} from "lucide-react";
 import {
   applyBlockTypeAt,
   BLOCK_TYPE_LIST,
@@ -9,6 +16,7 @@ import {
   type BlockType,
 } from "./block-types";
 import { CODE_LANGUAGES } from "./code-languages";
+import { insertMath } from "./math";
 
 /** One entry of the `/` or Markdown trigger menu: a block type, or an action such as Sub-page (D48, D49). */
 export type SlashItem = {
@@ -29,6 +37,54 @@ const BLOCK_ITEMS: SlashItem[] = BLOCK_TYPE_LIST.map((type) => ({
   icon: type.icon,
   run: (editor, range) => applyBlockTypeAt(editor, range, type),
 }));
+
+/** `/` entries that are not block types (D106). */
+const STATIC_ITEMS: SlashItem[] = [
+  {
+    id: "toggle",
+    label: "Toggle",
+    keywords: ["toggle", "details", "collapse", "expand", "accordion", "fold"],
+    icon: SquareChevronRight,
+    // Wraps the current block; the cursor goes to the summary line (D109).
+    run: (editor, range) =>
+      editor.chain().focus().deleteRange(range).setDetails().run(),
+  },
+  {
+    id: "math-block",
+    label: "Equation",
+    keywords: ["math", "latex", "katex", "formula", "equation", "$$"],
+    icon: Sigma,
+    hint: "$$$",
+    run: (editor, range) => void insertMath(editor, range, "block"),
+  },
+  {
+    id: "math-inline",
+    label: "Inline equation",
+    keywords: ["math", "latex", "katex", "formula", "inline", "$"],
+    icon: Radical,
+    hint: "$$",
+    run: (editor, range) => void insertMath(editor, range, "inline"),
+  },
+  {
+    id: "mermaid",
+    label: "Mermaid diagram",
+    keywords: ["mermaid", "diagram", "flowchart", "chart", "graph", "sequence"],
+    icon: Workflow,
+    hint: "```mermaid",
+    // A code block in Mermaid with a starter diagram; it draws below (D107).
+    run: (editor, range) =>
+      editor
+        .chain()
+        .focus()
+        .deleteRange(range)
+        .insertContent({
+          type: "codeBlock",
+          attrs: { language: "mermaid" },
+          content: [{ type: "text", text: "graph TD\n  A[Start] --> B[End]" }],
+        })
+        .run(),
+  },
+];
 
 const BLOCK_BY_ID = new Map<string, BlockType>(
   BLOCK_TYPE_LIST.map((type) => [type.id, type]),
@@ -186,7 +242,8 @@ function matchMarkdownTrigger(text: string): SlashItem[] | null {
 
 /** What the `/` or Markdown trigger menu shows; null when it is closed (D48). */
 export type SlashMenuState = {
-  source: "slash" | "markdown";
+  /** `/` menu, start-of-line Markdown trigger, or `@` note mention (D108). */
+  source: "slash" | "markdown" | "mention";
   items: SlashItem[];
   selected: number;
   /** Where the typed trigger text is, in viewport coordinates. */
@@ -208,6 +265,15 @@ export class SlashMenuStore {
   }
 
   getExtras = () => this.extras();
+
+  /** `@` menu entries for the typed text (D108), set by the note editor. */
+  private mentions: (query: string) => SlashItem[] = () => [];
+
+  setMentions(mentions: (query: string) => SlashItem[]) {
+    this.mentions = mentions;
+  }
+
+  getMentions = (query: string) => this.mentions(query);
   private listeners = new Set<() => void>();
 
   get = () => this.state;
@@ -301,8 +367,9 @@ export const SlashCommand = Extension.create<SlashOptions>({
       key: markdownTriggerKey,
       view: () => ({
         update(view) {
-          // Do not interfere when `/` menu is active.
-          if (store.get()?.source === "slash") return;
+          // Do not interfere when the `/` or `@` menu is active.
+          const open = store.get()?.source;
+          if (open === "slash" || open === "mention") return;
           if (!hostEditor.isEditable || !view.hasFocus()) {
             closeMarkdownMenu();
             return;
@@ -406,14 +473,12 @@ export const SlashCommand = Extension.create<SlashOptions>({
         items: ({ query }) => {
           const ids = new Set(filterBlockTypes(query).map((type) => type.id));
           const q = query.trim().toLowerCase();
-          const extra = store
-            .getExtras()
-            .filter(
-              (item) =>
-                !q ||
-                item.label.toLowerCase().includes(q) ||
-                item.keywords.some((word) => word.startsWith(q)),
-            );
+          const extra = [...STATIC_ITEMS, ...store.getExtras()].filter(
+            (item) =>
+              !q ||
+              item.label.toLowerCase().includes(q) ||
+              item.keywords.some((word) => word.startsWith(q)),
+          );
           return [...BLOCK_ITEMS.filter((item) => ids.has(item.id)), ...extra];
         },
         command: ({ editor: e, range: r, props: item }) => item.run(e, r),

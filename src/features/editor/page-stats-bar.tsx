@@ -35,7 +35,6 @@ import {
   buildImageMetaMap,
   computeSelectionStats,
   computeStatsFromJson,
-  computeStatsFromMarkdown,
   formatCompactReadingTime,
   formatReadingTime,
   type ImageInspectorItem,
@@ -55,8 +54,6 @@ type PageStatsBarProps = {
   note: Note;
   bookNotes: Note[];
   title: string;
-  mode: "wysiwyg" | "markdown";
-  rawMarkdown: string;
   hidden?: boolean;
 };
 
@@ -82,8 +79,6 @@ export function PageStatsBar({
   note,
   bookNotes,
   title,
-  mode,
-  rawMarkdown,
   hidden = false,
 }: PageStatsBarProps) {
   const uid = useUid();
@@ -110,7 +105,7 @@ export function PageStatsBar({
 
   // Debounce content updates from the WYSIWYG editor.
   useEffect(() => {
-    if (suppressed || mode !== "wysiwyg" || editor.isDestroyed) return;
+    if (suppressed || editor.isDestroyed) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const onUpdate = () => {
       clearTimeout(timer);
@@ -121,11 +116,11 @@ export function PageStatsBar({
       clearTimeout(timer);
       editor.off("update", onUpdate);
     };
-  }, [editor, mode, suppressed]);
+  }, [editor, suppressed]);
 
   // Debounce selection updates separately so selection stats feel responsive.
   useEffect(() => {
-    if (suppressed || mode !== "wysiwyg" || editor.isDestroyed) {
+    if (suppressed || editor.isDestroyed) {
       return;
     }
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -140,17 +135,17 @@ export function PageStatsBar({
       clearTimeout(timer);
       editor.off("selectionUpdate", onSelection);
     };
-  }, [editor, mode, suppressed]);
+  }, [editor, suppressed]);
 
-  // Debounce title & raw markdown changes.
-  const [debouncedMeta, setDebouncedMeta] = useState({ title, rawMarkdown });
+  // Debounce title changes.
+  const [debouncedMeta, setDebouncedMeta] = useState({ title });
   useEffect(() => {
     if (suppressed) return;
     const timer = setTimeout(() => {
-      setDebouncedMeta({ title, rawMarkdown });
+      setDebouncedMeta({ title });
     }, STATS_DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [title, rawMarkdown, suppressed]);
+  }, [title, suppressed]);
 
   const cachedImages =
     liveImages ?? queryClient.getQueryData<UploadedImage[]>(["images", uid]);
@@ -165,15 +160,6 @@ export function PageStatsBar({
     void docTick;
     const coverUrl = note.cover?.imageUrl ?? null;
     const pageTitle = debouncedMeta.title.trim() || "Untitled";
-    if (mode === "markdown") {
-      return computeStatsFromMarkdown({
-        title: debouncedMeta.title,
-        markdown: debouncedMeta.rawMarkdown,
-        coverUrl,
-        imageMeta,
-        pageTitle,
-      });
-    }
     if (editor.isDestroyed) return null;
     return computeStatsFromJson({
       title: debouncedMeta.title,
@@ -185,10 +171,8 @@ export function PageStatsBar({
   }, [
     suppressed,
     docTick,
-    mode,
     editor,
     debouncedMeta.title,
-    debouncedMeta.rawMarkdown,
     note.cover?.imageUrl,
     imageMeta,
   ]);
@@ -201,7 +185,7 @@ export function PageStatsBar({
 
   if (suppressed || !stats) return null;
 
-  const activeSelection = mode === "wysiwyg" ? selection : null;
+  const activeSelection = selection;
   const shouldSyncImages = open && stats.images.length > 0;
   const numberFmt = new Intl.NumberFormat();
 
@@ -271,6 +255,125 @@ export function PageStatsBar({
             hasSubPages={subNotes.length > 0}
             scope={effectiveScope}
             onScopeChange={setScope}
+            tab={tab}
+            onTabChange={setTab}
+          />
+        </PopoverContent>
+      </Popover>
+    </div>
+  );
+}
+
+export function PublicPageStatsBar({
+  editor,
+  title,
+  coverUrl = null,
+}: {
+  editor: Editor;
+  title: string;
+  coverUrl?: string | null;
+}) {
+  const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState<InspectorTab>("overview");
+  const [selection, setSelection] = useState<TextMetrics | null>(null);
+
+  useEffect(() => {
+    if (editor.isDestroyed) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const onSelection = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (!editor.isDestroyed) {
+          setSelection(computeSelectionStats(editor));
+        }
+      }, SELECTION_DEBOUNCE_MS);
+    };
+    editor.on("selectionUpdate", onSelection);
+    return () => {
+      clearTimeout(timer);
+      editor.off("selectionUpdate", onSelection);
+    };
+  }, [editor]);
+
+  const stats = useMemo<PageStats | null>(() => {
+    if (editor.isDestroyed) return null;
+    return computeStatsFromJson({
+      title,
+      doc: editor.getJSON(),
+      coverUrl,
+      imageMeta: new Map(),
+      pageTitle: title.trim() || "Untitled",
+    });
+  }, [editor, title, coverUrl]);
+
+  if (!stats) return null;
+
+  const numberFmt = new Intl.NumberFormat();
+
+  return (
+    <div
+      data-testid="page-stats-bar"
+      className="flex h-7 shrink-0 items-center justify-start border-t bg-background/90 px-2.5 text-[11px] text-muted-foreground select-none"
+    >
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            aria-label="Page statistics"
+            className="inline-flex h-5 max-w-full min-w-0 items-center gap-2 rounded px-1.5 text-[11px] text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+          >
+            <BarChart3 className="size-3 shrink-0" aria-hidden />
+            {selection ? (
+              <span className="truncate font-medium text-foreground">
+                Selected: {numberFmt.format(selection.words)}{" "}
+                {selection.words === 1 ? "word" : "words"}
+                <span className="text-muted-foreground">
+                  {" "}
+                  · {numberFmt.format(selection.charsWithSpaces)} chars
+                </span>
+              </span>
+            ) : (
+              <span className="truncate">
+                {numberFmt.format(stats.text.words)}{" "}
+                {stats.text.words === 1 ? "word" : "words"}
+                <span className="hidden sm:inline">
+                  {" "}
+                  · {numberFmt.format(stats.text.charsWithSpaces)} chars
+                </span>
+              </span>
+            )}
+
+            <span className="inline-flex shrink-0 items-center gap-1">
+              <Clock className="size-3" aria-hidden />
+              <span className="sm:hidden">
+                {formatCompactReadingTime(stats.text.readingTimeSeconds)}
+              </span>
+              <span className="hidden sm:inline">
+                {formatReadingTime(stats.text.readingTimeSeconds)}
+              </span>
+            </span>
+
+            {stats.structure.tasks.total > 0 && (
+              <span className="hidden shrink-0 items-center gap-1 sm:inline-flex">
+                <CheckSquare className="size-3" aria-hidden />
+                {stats.structure.tasks.completed}/{stats.structure.tasks.total}{" "}
+                ({stats.structure.tasks.percent}%)
+              </span>
+            )}
+          </button>
+        </PopoverTrigger>
+        <PopoverContent
+          align="start"
+          side="top"
+          sideOffset={8}
+          className="w-[min(23rem,calc(100vw-1rem))] p-0"
+        >
+          <StatsPopoverBody
+            stats={stats}
+            selection={selection}
+            hasSubPages={false}
+            scope="current"
+            onScopeChange={() => {}}
             tab={tab}
             onTabChange={setTab}
           />
