@@ -1556,6 +1556,11 @@ Table templates were dropped.
   so the table returns to them. Dragging a column edge while fitted changes the proportions. Shared pages render
   it the same; Export HTML rewrites the columns to percentages.
 
+- Tables in lists (2026-12-27): list items already allow any block after their first line. On a bullet, numbered
+  or checklist line, `/` Table and the toolbar's Insert table (`insertTableHere`) add the table under that line in
+  the same item, like an image, instead of ProseMirror's default, which split the list around it. Markdown writes
+  it indented under the item and reads it back the same.
+
 ## D111 — A note from a newer build never opens in an older one (2026-12-27)
 
 Tiptap does not drop a node or mark type it does not know: it replaces the whole document with an empty one,

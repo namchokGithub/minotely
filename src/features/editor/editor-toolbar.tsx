@@ -53,6 +53,7 @@ import { BLOCK_TYPE_LIST } from "./block-types";
 import {
   getColumnAlign,
   getTableInfoAtPos,
+  insertTableHere,
   setColumnAlign,
 } from "./table-actions";
 import { Fragment } from "react";
@@ -569,11 +570,7 @@ export function EditorToolbar({
               </HintTooltip>
               <DropdownMenuContent align="start" className="w-auto min-w-44">
                 <DropdownMenuItem
-                  onSelect={() =>
-                    chain()
-                      .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
-                      .run()
-                  }
+                  onSelect={() => insertTableHere(chain()).run()}
                 >
                   Insert table
                 </DropdownMenuItem>

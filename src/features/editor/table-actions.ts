@@ -11,6 +11,8 @@ import {
 } from "@tiptap/pm/tables";
 import type { EditorState } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
+import type { ChainedCommands } from "@tiptap/core";
+import { createTable } from "@tiptap/extension-table";
 import type { CellColor } from "./table-cell-color";
 import { columnWeights } from "./table-view";
 
@@ -982,4 +984,31 @@ export function deleteTableAt(view: EditorView, tablePos: number): boolean {
   view.dispatch(tr);
   view.focus();
   return true;
+}
+
+const LIST_ITEMS = new Set(["listItem", "taskItem"]);
+
+/**
+ * A 3×3 table with a header row at the cursor. On a list line it goes under
+ * that line, in the same list item, so the list carries on around it (like an
+ * image) instead of splitting in two.
+ */
+export function insertTableHere(chain: ChainedCommands): ChainedCommands {
+  return chain.command(({ tr, dispatch, commands }) => {
+    const { $from } = tr.selection;
+    const onListLine =
+      $from.depth >= 2 &&
+      $from.parent.isTextblock &&
+      LIST_ITEMS.has($from.node(-1).type.name);
+    if (!onListLine) {
+      return commands.insertTable({ rows: 3, cols: 3, withHeaderRow: true });
+    }
+    if (!dispatch) return true;
+    const at = $from.after();
+    tr.insert(at, createTable(tr.doc.type.schema, 3, 3, true));
+    tr.setSelection(
+      TextSelection.near(tr.doc.resolve(at + 1)),
+    ).scrollIntoView();
+    return true;
+  });
 }
