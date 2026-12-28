@@ -126,7 +126,7 @@ export function NoteProperties({
           </button>
         </div>
         {open && (
-          <dl className="note-props motion-fade grid grid-cols-[6.5rem_minmax(0,1fr)] items-center sm:grid-cols-[8rem_minmax(0,1fr)]">
+          <dl className="note-props motion-unfold grid grid-cols-[6.5rem_minmax(0,1fr)] items-center sm:grid-cols-[8rem_minmax(0,1fr)]">
             <Row icon={<CircleDot />} label="Status">
               <DropdownMenu>
                 <DropdownMenuTrigger

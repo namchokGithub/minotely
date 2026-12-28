@@ -199,6 +199,9 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
   Library).
 - Background blur 0–24px behind the page (this device).
 - Floating paper: from 768px the page is a rounded sheet on a soft panel.
+- Motion (this device): Disabled, Minimal, Balanced or Expressive; Speed Slow / Normal / Fast; Page transition
+  (Paper slide, Page flip, Paper rise, Fade, None) and Book transition (Gallery cascade, Book morph, Fade, None),
+  or Auto to follow the preset. Reduced motion in the system turns animations off.
 
 ### Data
 
@@ -270,6 +273,7 @@ Where each setting is and whether it follows you to other devices.
 | Setting                                      | Where                                              |
 | -------------------------------------------- | -------------------------------------------------- |
 | Theme (Light / Dark / System), Density       | Library footer theme button (Theme also: Settings) |
+| Motion preset, speed, page/book transition   | Library footer theme button → Motion; Settings     |
 | Page width, Code theme                       | T menu                                             |
 | Background (all notes), page opacity, blur   | T menu → Background…                               |
 | Page zoom, Focus mode                        | Note header ⋯                                      |

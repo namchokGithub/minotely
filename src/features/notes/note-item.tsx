@@ -527,6 +527,8 @@ export function NoteItem({
     <AppContextMenu label={`Actions for ${title}`} menu={menuItems(contextKit)}>
       <motion.li
         ref={setItemRef}
+        // Where this note sits in the list, for the page enter direction (D130).
+        data-note-row={note.id}
         custom={rowMotion}
         variants={ROW_VARIANTS}
         // Position only: a resized card snaps to its size, so its text never stretches.

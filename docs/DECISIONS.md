@@ -1905,3 +1905,35 @@ the page stats bar (`view-mode-switch.tsx`).
   per book (the last choice is also the default for books without their own; widths stay one per device so
   switching books never shifts the layout), and Focus mode (Mod+Shift+F or ⋯ menu; hides the side columns and
   page chrome from 768px; not persisted).
+
+## D130 — Living Notebook animation system (2026-12-28)
+
+Extends D84 (same tokens, curves and tools). Feel: soft, organic and a little playful, like a notebook that is
+alive, while writing, Auto Save and navigation never wait for an animation.
+
+- **Settings** (UI store, this device, applied before first paint by `index.html` as data attributes on `<html>`
+  that `motion.css` and `src/lib/motion.ts` read): preset Disabled / Minimal / Balanced (default) / Expressive;
+  Speed Slow ×1.25 / Normal / Fast ×0.75 (`--motion-speed` scales every `--motion-*` token, and `DURATION` reads
+  the same factor); Page transition Auto / None / Fade / Paper slide / Page flip / Paper rise; Book transition
+  Auto / None / Fade / Gallery cascade / Book morph. In the Library footer menu (Motion ▸) and phone Settings.
+- **Presets:** Disabled is the reduced-motion rule (CSS, `MotionConfig reducedMotion="always"`,
+  `prefersReducedMotion()` true). Minimal keeps fades and menu pops; anything that slides, rises or unfolds fades
+  instead, custom transitions read as Fade, and the mascot stays still. Balanced adds Paper Slide, Paper Rise,
+  Gallery Cascade, Fluid Workspace, Paper Unfold and Secret Reveal. Expressive adds Page Flip for sub-page tabs,
+  Ink Reveal, Book Morph, Paper Flutter and mascot reactions. Reduced motion in the system always wins.
+- **Signatures:** Paper Slide (another note: the sheet slides 16px in from its side of the Notes list), Page Flip
+  (sub-page tab: a 10° turn on the spine edge), Paper Rise (a page made in the last 5 s rises in once; new cards
+  rise 8px), Ink Reveal (the title is written in from the start of the line, a clip-path, once), Paper Flutter
+  (a deleted row or card tilts and drifts away), Gallery Cascade (after a book or filter change the first 8 cards
+  rise one after another), Book Morph (the Notes header glyph starts on the Library glyph that was clicked and
+  settles in place), Fluid Workspace (collapse, expand and Focus mode: the page column glides from its old place
+  with `translate`; widths never animate), Paper Unfold (Properties: scale 0.96→1 from the top edge), Reference
+  View and the docked Outline slide in from their side, the background eases opacity, color and dim, and Secret
+  Reveal adds a cover that swings shut on a page locked again while open.
+- **Rules:** enter only and never blocking: the new note, book or column is already there and takes clicks and
+  keys while it plays; no View Transition for these (it would hold clicks). Page animations use the Web
+  Animations API on `.page-paper` and the title row, outside ProseMirror, once per note mount (each note already
+  mounts its own editor), so nothing remounts, the cursor and scroll stay, and no transform stays afterwards.
+  The first page of a session and phones (whose screens already slide) skip the page and book enter. Secret text
+  never fades out: it is removed at once; only the locked card animates. Motion for React keeps `transform`;
+  our Web Animations use the separate `translate` / `scale` properties, so the two never fight.

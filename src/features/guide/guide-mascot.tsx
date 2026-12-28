@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useUiStore } from "@/stores/ui-store";
 import type { AnimationItem } from "lottie-web";
 import { useMediaQuery } from "@/lib/use-media-query";
 
@@ -16,7 +17,12 @@ export function GuideMascot({ paused }: { paused: boolean }) {
   const box = useRef<HTMLSpanElement>(null);
   const animation = useRef<AnimationItem | null>(null);
   const [ready, setReady] = useState(false);
-  const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+  // Minimal and Disabled presets (D130) keep the still first frame too.
+  const preset = useUiStore((state) => state.motionPreset);
+  const reducedMotion =
+    useMediaQuery("(prefers-reduced-motion: reduce)") ||
+    preset === "disabled" ||
+    preset === "minimal";
 
   useEffect(() => {
     let cancelled = false;

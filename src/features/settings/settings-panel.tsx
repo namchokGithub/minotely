@@ -34,6 +34,23 @@ import {
   openRestoreBackup,
 } from "@/features/data/backup-request";
 import { openSuggestionData } from "@/features/editor/suggestion-data-request";
+import {
+  BOOK_TRANSITIONS,
+  MOTION_PRESETS,
+  MOTION_SPEEDS,
+  PAGE_TRANSITIONS,
+  type BookTransition,
+  type MotionPreset,
+  type MotionSpeed,
+  type PageTransition,
+} from "@/lib/motion";
+import {
+  BOOK_TRANSITION_LABELS,
+  MOTION_PRESET_LABELS,
+  MOTION_SPEED_LABELS,
+  PAGE_TRANSITION_LABELS,
+  useMotionSettings,
+} from "./motion-settings";
 
 const THEMES = [
   { value: "system", label: "System", icon: Monitor },
@@ -56,6 +73,7 @@ export function SettingsPanel() {
   // Preview off for all notes, this device (D74).
   const previewHidden = useUiStore((state) => state.previewHidden);
   const setPreviewHidden = useUiStore((state) => state.setPreviewHidden);
+  const motion = useMotionSettings();
   const settings = useSettings();
   const save = (next: Parameters<typeof updateSettings>[1]) =>
     updateSettings(uid, next).catch((error) =>
@@ -141,6 +159,45 @@ export function SettingsPanel() {
             onChange={(event) => setPreviewHidden(event.target.checked)}
           />
         </label>
+        {/* Motion (D130), this device. */}
+        <Segmented
+          legend="Animations"
+          name="motion"
+          value={motion.preset}
+          options={MOTION_PRESETS.map((value) => ({
+            value,
+            label: MOTION_PRESET_LABELS[value],
+          }))}
+          onChange={(value) => motion.setPreset(value as MotionPreset)}
+        />
+        {motion.preset !== "disabled" && (
+          <>
+            <Segmented
+              legend="Animation speed"
+              name="motion-speed"
+              value={motion.speed}
+              options={MOTION_SPEEDS.map((value) => ({
+                value,
+                label: MOTION_SPEED_LABELS[value],
+              }))}
+              onChange={(value) => motion.setSpeed(value as MotionSpeed)}
+            />
+            <SelectField
+              label="Page transition"
+              value={motion.page}
+              options={PAGE_TRANSITIONS}
+              labels={PAGE_TRANSITION_LABELS}
+              onChange={(value) => motion.setPage(value as PageTransition)}
+            />
+            <SelectField
+              label="Book transition"
+              value={motion.book}
+              options={BOOK_TRANSITIONS}
+              labels={BOOK_TRANSITION_LABELS}
+              onChange={(value) => motion.setBook(value as BookTransition)}
+            />
+          </>
+        )}
         <section aria-label="Data" className="grid gap-2">
           <button
             type="button"
@@ -235,6 +292,38 @@ export function SettingsPanel() {
         </p>
       </div>
     </div>
+  );
+}
+
+/** A labelled native select, like Editor font. */
+function SelectField<T extends string>({
+  label,
+  value,
+  options,
+  labels,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: T[];
+  labels: Record<T, string>;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <label className="block">
+      <span className="mb-2 block text-sm font-medium">{label}</span>
+      <select
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+      >
+        {options.map((option) => (
+          <option key={option} value={option}>
+            {labels[option]}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }
 

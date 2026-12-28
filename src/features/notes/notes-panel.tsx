@@ -41,6 +41,7 @@ import { BookGlyph } from "@/features/books/book-glyph";
 import { useNoteSort, useNoteView, useUiStore } from "@/stores/ui-store";
 import { useRouteIds } from "@/app/use-route-ids";
 import { createNote, importNotes, useNotes } from "./api";
+import { useBookEnterMotion } from "./book-motion";
 import { NoteItem } from "./note-item";
 import {
   BOOK_PAGE_LIMIT_MESSAGE,
@@ -205,6 +206,17 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
     }
   };
 
+  // Book and filter transitions (D130).
+  const listRef = useRef<HTMLUListElement>(null);
+  const glyphRef = useRef<HTMLSpanElement>(null);
+  useBookEnterMotion({
+    bookId,
+    filterKey: `${tagFilter ?? ""}|${statusFilter ?? ""}`,
+    ready: !notes.isPending && visible.length > 0,
+    listRef,
+    glyphRef,
+  });
+
   const titleIcon = book ? (
     <BookGlyph icon={book.icon} color={book.color} />
   ) : (
@@ -246,7 +258,11 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
               className="pointer-events-none flex max-w-full items-center gap-2 rounded-lg px-2 py-1 text-left transition-colors duration-(--motion-fast) outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 md:pointer-events-auto"
               onClick={toggleCollapsed}
             >
-              {book && titleIcon}
+              {book && (
+                <span ref={glyphRef} className="inline-flex">
+                  {titleIcon}
+                </span>
+              )}
               <span className="truncate">{book?.name ?? "Notes"}</span>
             </button>
           </h2>
@@ -498,6 +514,7 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
             </PanelMessage>
           ) : (
             <ul
+              ref={listRef}
               className={cn(
                 "grid",
                 view.value === "list" && "gap-0.5",

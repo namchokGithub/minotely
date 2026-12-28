@@ -55,6 +55,7 @@ import { useAuth, useUid } from "@/features/auth/auth-context";
 import { DataMenu } from "@/features/data/data-menu";
 import { useAllNotes } from "@/features/notes/api";
 import { RecentPagesMenu } from "@/features/notes/recent-pages-menu";
+import { MotionMenuSub } from "@/features/settings/motion-menu";
 import {
   useUiStore,
   type Density,
@@ -322,7 +323,11 @@ function BookRailLinks({
               {({ isActive }) => (
                 <>
                   {isActive && <ActiveIndicator id="book-rail-active" />}
-                  <BookGlyph icon={book.icon} color={book.color} />
+                  <BookGlyph
+                    icon={book.icon}
+                    color={book.color}
+                    bookId={book.id}
+                  />
                 </>
               )}
             </NavLink>
@@ -510,7 +515,7 @@ function BookItem({ book, previous, next, noteCount }: BookItemProps) {
           {({ isActive }) => (
             <>
               {isActive && <ActiveIndicator id="book-active" />}
-              <BookGlyph icon={book.icon} color={book.color} />
+              <BookGlyph icon={book.icon} color={book.color} bookId={book.id} />
               <span className="truncate">{book.name}</span>
               {noteCount !== undefined && (
                 <span className="ml-auto shrink-0 text-xs text-muted-foreground tabular-nums">
@@ -596,14 +601,14 @@ function PanelFooter() {
           {APP_VERSION}
         </span>
       </span>
-      {/* Theme and UI density (D129), this device. */}
+      {/* Theme and UI density (D129) and motion (D130), this device. */}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label={`Theme and density: ${THEME_LABELS[theme]}, ${DENSITY_LABELS[density]}`}
-            title="Theme and density"
+            aria-label={`Appearance: ${THEME_LABELS[theme]}, ${DENSITY_LABELS[density]}`}
+            title="Theme, density and motion"
           >
             <ThemeIcon />
           </Button>
@@ -639,6 +644,9 @@ function PanelFooter() {
               </DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>
+          <DropdownMenuSeparator />
+          {/* Animation preset, speed and transitions (D130). */}
+          <MotionMenuSub />
         </DropdownMenuContent>
       </DropdownMenu>
       <DataMenu />

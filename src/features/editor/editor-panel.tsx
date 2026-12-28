@@ -86,7 +86,9 @@ import { askCoverUrl } from "./cover-request";
 import { withViewTransition } from "@/lib/motion";
 import type { NoteCover } from "@/features/notes/note-cover";
 import { PAGE_WIDTHS } from "./page-width";
-import { usePreviewHidden, useUiStore } from "@/stores/ui-store";
+import { useNoteSort, usePreviewHidden, useUiStore } from "@/stores/ui-store";
+import { usePageEnterMotion } from "./page-motion";
+import { cheerMascot } from "@/features/guide/mascot-cheer";
 import { AppContextMenu } from "@/components/app-context-menu";
 import { contextKit } from "@/components/menu-kit";
 import {
@@ -234,6 +236,25 @@ export function EditorPanel({ bookId, noteId }: EditorPanelProps) {
     };
   }, [note, isSecretLocked]);
 
+  // Secret Reveal (D130): a page locked again while open here closes its cover.
+  // Its text is unmounted at once; only the locked card animates.
+  const lockKey = note
+    ? `${note.id}:${isSecretLocked ? "locked" : "open"}`
+    : null;
+  const [lockSeen, setLockSeen] = useState<{
+    key: string | null;
+    closing: string | null;
+  }>({ key: lockKey, closing: null });
+  if (lockSeen.key !== lockKey) {
+    setLockSeen({
+      key: lockKey,
+      closing:
+        note && isSecretLocked && lockSeen.key === `${note.id}:open`
+          ? note.id
+          : null,
+    });
+  }
+
   let body: ReactNode;
   if (!noteId) body = <PanelMessage>Select a note.</PanelMessage>;
   else if (notes.isPending) body = <LoadingMessage />;
@@ -245,8 +266,10 @@ export function EditorPanel({ bookId, noteId }: EditorPanelProps) {
         key={note.id}
         noteId={note.id}
         failed={note.secret.status === "failed"}
+        closing={lockSeen.closing === note.id}
         onUnlocked={() => {
           if (!prefersReducedMotion()) setOpening(note.id);
+          cheerMascot();
         }}
       />
     );
@@ -606,6 +629,20 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     );
   });
   const [pageColumn, setPageColumn] = useState<HTMLDivElement | null>(null);
+  // Living Notebook page enter (D130): the sheet and title row, once per note.
+  const paperRef = useRef<HTMLDivElement | null>(null);
+  const titleRowRef = useRef<HTMLDivElement | null>(null);
+  const pageColumnRef = useCallback((element: HTMLDivElement | null) => {
+    paperRef.current = element;
+    setPageColumn(element);
+  }, []);
+  usePageEnterMotion(
+    paperRef,
+    titleRowRef,
+    note,
+    bookNotes,
+    useNoteSort(note.bookId),
+  );
   const [scrollArea, setScrollArea] = useState<HTMLDivElement | null>(null);
   const editor = useEditor({
     // Copied plain text: one line break between blocks, like Copy as text was (D52).
@@ -1391,7 +1428,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
             }
           >
             <div
-              ref={setPageColumn}
+              ref={pageColumnRef}
               // Right-clicks and long-presses on the page itself keep the editor menu or
               // the browser's own behavior; only the background opens the appearance menu.
               onContextMenu={(event) => event.stopPropagation()}
@@ -1510,7 +1547,10 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
               {/* Sub-pages as tabs (D127), same pages and order as the Notes column. */}
               <PageTabs note={note} bookNotes={bookNotes} />
               {/* Icon and title (D46). Lined paper sizes this row in CSS (D40). */}
-              <div className="note-title-row group/title relative mb-2 flex items-center gap-2">
+              <div
+                ref={titleRowRef}
+                className="note-title-row group/title relative mb-2 flex items-center gap-2"
+              >
                 {!note.cover && !readOnly && (
                   // Cover (D83): on hover above the title; also in the T menu.
                   <Button

@@ -73,7 +73,8 @@ export function BackgroundLayer({
     <span
       aria-hidden="true"
       className={cn(
-        "pointer-events-none absolute inset-0 overflow-hidden",
+        // Background Transition (D130): color, opacity and dim ease between settings.
+        "pointer-events-none absolute inset-0 overflow-hidden transition-[opacity,background-color] duration-(--motion-slow) ease-(--ease-calm)",
         className,
       )}
       style={style}
@@ -102,7 +103,7 @@ export function BackgroundLayer({
       )}
       {background.brightness !== 0 && (
         <span
-          className="absolute inset-0"
+          className="absolute inset-0 transition-colors duration-(--motion-slow) ease-(--ease-calm)"
           style={{
             backgroundColor: `rgb(${tone} / ${Math.abs(background.brightness) / 100})`,
           }}

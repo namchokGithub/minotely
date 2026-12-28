@@ -18,6 +18,8 @@ import {
   type GuideSection,
 } from "./guide-content";
 import { GUIDE_LOGO, GuideMascot } from "./guide-mascot";
+import { MASCOT_CHEER_EVENT } from "./mascot-cheer";
+import { speedFactor } from "@/lib/motion";
 
 /** The greeting shows this long after the app opens, and stays this long. */
 const GREETING_DELAY_MS = 800;
@@ -87,6 +89,22 @@ function useViewportSize() {
  */
 export function GuideButton({ aboveBottomNav }: { aboveBottomNav: boolean }) {
   const [open, setOpen] = useState(false);
+  // Mascot reaction (D130, Expressive): a little hop for a new page or an unlock.
+  const mascotRef = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const hop = () =>
+      mascotRef.current?.animate(
+        [
+          { translate: "0 0", rotate: "0deg" },
+          { translate: "0 -10px", rotate: "-10deg", offset: 0.4 },
+          { translate: "0 0", rotate: "4deg", offset: 0.75 },
+          { translate: "0 0", rotate: "0deg" },
+        ],
+        { duration: 400 * speedFactor(), easing: "ease-out" },
+      );
+    window.addEventListener(MASCOT_CHEER_EVENT, hop);
+    return () => window.removeEventListener(MASCOT_CHEER_EVENT, hop);
+  }, []);
   // A random greeting when the app opens (a new tab or a reload), and a new
   // one each time the mouse comes over the mascot.
   const [greeting, setGreeting] = useState(() => randomGreeting());
@@ -338,7 +356,7 @@ export function GuideButton({ aboveBottomNav }: { aboveBottomNav: boolean }) {
           )}
         >
           {/* Animated (D103), tilts on hover; still while held or dragged (D84). */}
-          <span className="guide-mascot block size-full">
+          <span ref={mascotRef} className="guide-mascot block size-full">
             <GuideMascot paused={holding || Boolean(live)} />
           </span>
         </button>

@@ -671,7 +671,8 @@ export function DocumentOutline({
         aria-label="Document Outline"
         style={{ width }}
         className={cn(
-          "relative z-10 flex h-full shrink-0 flex-col border-l bg-background/80 backdrop-blur-md dark:bg-popover/80",
+          // Docked: slides in from the end when opened (D130).
+          "motion-slide-in-end relative z-10 flex h-full shrink-0 flex-col border-l bg-background/80 backdrop-blur-md dark:bg-popover/80",
           resizing && "select-none",
         )}
       >

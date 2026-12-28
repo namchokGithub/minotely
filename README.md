@@ -45,6 +45,8 @@ Detailed features, settings and guide: `docs/FEATURES.md`. How to use each tool:
   reading place kept per note on this device.
 - **Workspace look** — floating panels and paper, Library search bar, editorial note cards, a floating formatting
   bar, property chips, Density and background blur.
+- **Living Notebook motion** — animation presets (Disabled, Minimal, Balanced, Expressive), speed, and page and
+  book transitions such as Paper Slide, Page Flip and Gallery Cascade.
 - **Dates and Timeline** — date chips (a day or a range) on any line, and a Timeline view of the page's dated bullets
   and tasks (Week, Month, Quarter) where bars drag to change the dates.
 - **Images** — block images and flowing inline images (`/ Inline image`, Block ↔ Inline toggle) by https link or

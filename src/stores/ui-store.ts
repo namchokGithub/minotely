@@ -10,6 +10,16 @@ import {
   type LinkColor,
 } from "@/features/editor/links";
 import { toZoom } from "@/features/editor/page-zoom";
+import {
+  toBookTransition,
+  toMotionPreset,
+  toMotionSpeed,
+  toPageTransition,
+  type BookTransition,
+  type MotionPreset,
+  type MotionSpeed,
+  type PageTransition,
+} from "@/lib/motion";
 
 export type ThemePreference = "system" | "light" | "dark";
 
@@ -79,6 +89,11 @@ type UiState = {
   backgroundBlur: number;
   /** Focus mode (D129): side columns and page chrome hidden; not persisted. */
   focusMode: boolean;
+  /** Animation preset, speed and custom transitions, this device (D130). */
+  motionPreset: MotionPreset;
+  motionSpeed: MotionSpeed;
+  pageTransition: PageTransition;
+  bookTransition: BookTransition;
   /** Notes whose sub-pages are hidden in the Notes column, this device (D49). */
   collapsedNotes: string[];
   searchOpen: boolean;
@@ -101,6 +116,10 @@ type UiState = {
   setDensity: (density: Density) => void;
   setBackgroundBlur: (blur: number) => void;
   setFocusMode: (focusMode: boolean) => void;
+  setMotionPreset: (motionPreset: MotionPreset) => void;
+  setMotionSpeed: (motionSpeed: MotionSpeed) => void;
+  setPageTransition: (pageTransition: PageTransition) => void;
+  setBookTransition: (bookTransition: BookTransition) => void;
   setPageWidth: (pageWidth: PageWidth) => void;
   setPageOpacity: (pageOpacity: number) => void;
   setPageZoom: (pageZoom: number) => void;
@@ -144,6 +163,10 @@ export const useUiStore = create<UiState>()(
       density: "comfortable",
       backgroundBlur: 0,
       focusMode: false,
+      motionPreset: "balanced",
+      motionSpeed: "normal",
+      pageTransition: "auto",
+      bookTransition: "auto",
       searchOpen: false,
       searchQuery: "",
       libraryWidth: LIBRARY_WIDTH.default,
@@ -183,6 +206,14 @@ export const useUiStore = create<UiState>()(
             : 0,
         }),
       setFocusMode: (focusMode) => set({ focusMode }),
+      setMotionPreset: (motionPreset) =>
+        set({ motionPreset: toMotionPreset(motionPreset) }),
+      setMotionSpeed: (motionSpeed) =>
+        set({ motionSpeed: toMotionSpeed(motionSpeed) }),
+      setPageTransition: (pageTransition) =>
+        set({ pageTransition: toPageTransition(pageTransition) }),
+      setBookTransition: (bookTransition) =>
+        set({ bookTransition: toBookTransition(bookTransition) }),
       setPageWidth: (pageWidth) =>
         set({ pageWidth: isPageWidth(pageWidth) ? pageWidth : "default" }),
       setPreviewHidden: (previewHidden) =>
@@ -255,6 +286,10 @@ export const useUiStore = create<UiState>()(
         bookLayouts: state.bookLayouts,
         density: state.density,
         backgroundBlur: state.backgroundBlur,
+        motionPreset: state.motionPreset,
+        motionSpeed: state.motionSpeed,
+        pageTransition: state.pageTransition,
+        bookTransition: state.bookTransition,
         libraryWidth: state.libraryWidth,
         notesWidth: state.notesWidth,
         lastBookId: state.lastBookId,

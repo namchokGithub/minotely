@@ -527,6 +527,11 @@ export const GUIDE: GuideSection[] = [
         detail: "Default, A5, A4, Letter, A3, Full, this device.",
       },
       {
+        title: "Motion",
+        detail:
+          "Theme button at the bottom of the Library → Motion (phones: Settings): Disabled, Minimal, Balanced or Expressive, speed, and how pages and books change. This device.",
+      },
+      {
         title: "Background…",
         detail:
           "Color or image around the page, for this note (synced) or all notes on this device; drag the preview and zoom to choose the part of the image; page opacity and background blur (this device).",

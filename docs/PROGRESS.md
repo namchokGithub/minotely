@@ -6,7 +6,7 @@ Plan: `docs/PLAN.md`. Statuses: `Todo`, `In progress`, `Blocked`, `Done`.
 
 Every item not `Done`. Keep in sync with the sections below.
 
-All M6 and M7 items were tested by the owner and their Security Rules published (2026-12-27). Open: M8.1–M8.16,
+All M6 and M7 items were tested by the owner and their Security Rules published (2026-12-27). Open: M8.1–M8.17,
 done in code and waiting for the owner's manual test; M8.13 also needs `firebase deploy --only firestore:rules`.
 
 ## Notes
@@ -41,6 +41,9 @@ test in the app.
 - M8.16 (D129; owner test pending): Modern Personal Workspace look: floating panels and paper, Library search bar
   and sections, editorial note cards, page actions and a floating formatting bar, property chips, Density,
   Background blur, view and sort per book, Focus mode.
+- M8.17 (D130; owner test pending): Living Notebook animations: presets (Disabled / Minimal / Balanced /
+  Expressive), speed, custom page and book transitions; Paper Slide, Page Flip, Paper Rise, Ink Reveal, Paper
+  Flutter, Gallery Cascade, Book Morph, Fluid Workspace, Paper Unfold, Secret Reveal, mascot reactions.
 
 ### M7 — Notion-like editing (2026-11-15)
 

@@ -22,6 +22,12 @@
         var theme = ui.theme;
         // UI density (D129) before first paint, so rows do not jump.
         if (ui.density) document.documentElement.dataset.density = ui.density;
+        // Motion settings (D130), so the first screen already moves as chosen.
+        var data = document.documentElement.dataset;
+        if (ui.motionPreset) data.motion = ui.motionPreset;
+        if (ui.motionSpeed) data.motionSpeed = ui.motionSpeed;
+        if (ui.pageTransition) data.pageTransition = ui.pageTransition;
+        if (ui.bookTransition) data.bookTransition = ui.bookTransition;
       } catch (e) {}
       if (
         theme === "dark" ||

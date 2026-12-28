@@ -275,11 +275,12 @@ export function ReferenceView({
       style={containerStyle}
       className={cn(
         "flex flex-col overflow-hidden bg-background text-foreground",
+        // Enters as a pop (floating) or from its side (split), D130.
         isFloating
-          ? "fixed z-40 rounded-xl border shadow-2xl"
+          ? "motion-pop fixed z-40 rounded-xl border shadow-2xl"
           : effectiveMode === "split-right"
-            ? "relative shrink-0 border-l"
-            : "relative shrink-0 border-t",
+            ? "motion-slide-in-end relative shrink-0 border-l"
+            : "motion-slide-in-bottom relative shrink-0 border-t",
       )}
     >
       {/* Split resize handle */}

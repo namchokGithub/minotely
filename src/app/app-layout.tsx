@@ -8,7 +8,7 @@ import {
 } from "react";
 import { Navigate } from "react-router";
 import { MotionConfig } from "motion/react";
-import { DURATION, EASE_CALM } from "@/lib/motion";
+import { BASE_DURATION, EASE_CALM, SPEED_FACTOR } from "@/lib/motion";
 import { PANEL_RAIL_WIDTH } from "@/components/panel-rail";
 import { Spinner } from "@/components/spinner";
 import { Toaster } from "@/components/ui/sonner";
@@ -40,6 +40,7 @@ import { BottomNav } from "./bottom-nav";
 import { LibraryDnd } from "./library-dnd";
 import { fitWidths, LIBRARY_WIDTH, NOTES_WIDTH } from "./panel-sizes";
 import { ResizeHandle } from "./resize-handle";
+import { useFluidWorkspace } from "./fluid-workspace";
 import { useRouteIds } from "./use-route-ids";
 import { useLastOpened } from "./use-last-opened";
 import { useCanonicalUrl } from "./use-canonical-url";
@@ -194,11 +195,32 @@ export function AppLayout() {
   const focusModeOn = useUiStore((state) => state.focusMode);
   const setFocusMode = useUiStore((state) => state.setFocusMode);
   const focusMode = focusModeOn && !isMobile && Boolean(noteId);
+  // Fluid Workspace (D130): the page column glides when columns change.
+  const mainRef = useRef<HTMLElement>(null);
+  useFluidWorkspace(mainRef, !isMobile);
   // UI density (D129): one CSS multiplier on <html>.
   const density = useUiStore((state) => state.density);
   useEffect(() => {
     document.documentElement.dataset.density = density;
   }, [density]);
+  // Motion settings (D130): data attributes on <html> that motion.css and
+  // src/lib/motion.ts read; index.html sets them before first paint.
+  const motionPresetSetting = useUiStore((state) => state.motionPreset);
+  const motionSpeed = useUiStore((state) => state.motionSpeed);
+  const pageTransitionSetting = useUiStore((state) => state.pageTransition);
+  const bookTransitionSetting = useUiStore((state) => state.bookTransition);
+  useEffect(() => {
+    const data = document.documentElement.dataset;
+    data.motion = motionPresetSetting;
+    data.motionSpeed = motionSpeed;
+    data.pageTransition = pageTransitionSetting;
+    data.bookTransition = bookTransitionSetting;
+  }, [
+    motionPresetSetting,
+    motionSpeed,
+    pageTransitionSetting,
+    bookTransitionSetting,
+  ]);
   const setSearchOpen = useUiStore((state) => state.setSearchOpen);
   const openSearch = useUiStore((state) => state.openSearch);
   // A clicked `#tag` in a page opens search for it (D121).
@@ -276,8 +298,12 @@ export function AppLayout() {
     // Motion system (D84): one calm default for every Motion animation; reduced
     // motion turns movement off and keeps fades.
     <MotionConfig
-      reducedMotion="user"
-      transition={{ duration: DURATION.base, ease: EASE_CALM }}
+      // The Disabled preset (D130) turns movement off like reduced motion.
+      reducedMotion={motionPresetSetting === "disabled" ? "always" : "user"}
+      transition={{
+        duration: BASE_DURATION.base * SPEED_FACTOR[motionSpeed],
+        ease: EASE_CALM,
+      }}
     >
       <div
         className={cn(
@@ -395,6 +421,7 @@ export function AppLayout() {
         </LibraryDnd>
 
         <main
+          ref={mainRef}
           id="editor"
           tabIndex={-1}
           className={cn(
