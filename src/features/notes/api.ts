@@ -330,6 +330,13 @@ export async function saveNoteContent(
   const pending = pendingNoteCreates.get(noteId);
   if (pending) await pending;
   const ref = doc(notesCol(uid), noteId);
+  // Only these three: callers may pass a whole local draft (noteId, uid, base…),
+  // and Security Rules deny a note write with any unknown field.
+  fields = {
+    title: fields.title,
+    content: fields.content,
+    plainText: fields.plainText,
+  };
   // Capture the vault key synchronously so an in-flight flush started right
   // before `lockVault()` can still encrypt and finish saving.
   const capturedKey = getVaultKey(uid);
