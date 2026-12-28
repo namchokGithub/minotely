@@ -3,6 +3,7 @@ import {
   isExpressive,
   pageTransition,
   playPage,
+  playWhenSteady,
   prefersReducedMotion,
   speedFactor,
   type PageDirection,
@@ -99,7 +100,8 @@ export function usePageEnterMotion(
 function inkReveal(element: HTMLElement | null) {
   if (!element) return;
   const rtl = getComputedStyle(element).direction === "rtl";
-  element.animate(
+  playWhenSteady(
+    element,
     [
       {
         clipPath: rtl ? "inset(0 0 0 100%)" : "inset(0 100% 0 0)",
@@ -111,7 +113,6 @@ function inkReveal(element: HTMLElement | null) {
       duration: 420 * speedFactor(),
       delay: 60,
       easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-      fill: "backwards",
     },
   );
 }

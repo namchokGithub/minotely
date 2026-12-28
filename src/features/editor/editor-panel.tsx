@@ -255,6 +255,38 @@ export function EditorPanel({ bookId, noteId }: EditorPanelProps) {
     });
   }
 
+  // Draft of the page to open (D12), read after any save of it still running.
+  // Until it is read, the page shown before stays on screen; switching then
+  // swaps both in one render, with no blank frame (D130).
+  const allNotes = useAllNotes();
+  const editorTarget = note && !isSecretClosed(note) ? note.id : null;
+  const [shown, setShown] = useState<{
+    id: string;
+    draft: NoteDraft | null;
+  } | null>(null);
+  if (shown !== null && editorTarget === null) setShown(null);
+  const shownNote = shown
+    ? allNotes.data?.find((n) => n.id === shown.id)
+    : undefined;
+  useEffect(() => {
+    if (!editorTarget) return;
+    let active = true;
+    const show = (draft: NoteDraft | null) => {
+      if (!active) return;
+      // A page already on screen keeps the draft it opened with.
+      setShown((current) =>
+        current?.id === editorTarget ? current : { id: editorTarget, draft },
+      );
+    };
+    waitForNoteFlush(editorTarget)
+      .then(() => getDraft(editorTarget))
+      .then((found) => show(found && found.uid === uid ? found : null))
+      .catch(() => show(null));
+    return () => {
+      active = false;
+    };
+  }, [editorTarget, uid]);
+
   let body: ReactNode;
   if (!noteId) body = <PanelMessage>Select a note.</PanelMessage>;
   else if (notes.isPending) body = <LoadingMessage />;
@@ -273,7 +305,22 @@ export function EditorPanel({ bookId, noteId }: EditorPanelProps) {
         }}
       />
     );
-  } else body = <DraftLoader key={note.id} note={note} />;
+  } else {
+    // The page whose draft is read: the one asked for, or until then the page
+    // shown before, so tabs and paper never blank between pages (D130).
+    const editorNote =
+      shown?.id === note.id
+        ? note
+        : shownNote && !isSecretClosed(shownNote)
+          ? shownNote
+          : null;
+    body =
+      editorNote && shown ? (
+        <EditorGate key={editorNote.id} note={editorNote} draft={shown.draft} />
+      ) : (
+        <LoadingMessage />
+      );
+  }
 
   return (
     <div
@@ -321,28 +368,8 @@ export function EditorPanel({ bookId, noteId }: EditorPanelProps) {
   );
 }
 
-/** Loads an unsaved local draft (if any) before the editor mounts. */
-function DraftLoader({ note }: { note: Note }) {
-  const uid = useUid();
-  const [draft, setDraft] = useState<NoteDraft | null | undefined>(undefined);
-
-  useEffect(() => {
-    let active = true;
-    waitForNoteFlush(note.id)
-      .then(() => getDraft(note.id))
-      .then((found) => {
-        if (active) setDraft(found && found.uid === uid ? found : null);
-      })
-      .catch(() => {
-        if (active) setDraft(null);
-      });
-    return () => {
-      active = false;
-    };
-  }, [note.id, uid]);
-
-  if (draft === undefined) return <LoadingMessage />;
-  // Never open what this build would show (and then save) as an empty page.
+/** Opens the editor, unless this build would show (and then save) the note as an empty page. */
+function EditorGate({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   if (!contentFitsSchema((draft ?? note).content)) return <OutdatedNote />;
   return <NoteEditor note={note} draft={draft} />;
 }
@@ -1229,7 +1256,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   if (outdated) return <OutdatedNote />;
 
   return (
-    <div className="motion-fade flex min-h-0 flex-1 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col">
       {/* Page actions (D129): formatting moves to the bar under the page from 768px. */}
       <div
         className={cn(

@@ -213,11 +213,46 @@ export function playPage(
   if (!elements || kind === "none" || prefersReducedMotion()) return;
   const keyframes = PAGE_KEYFRAMES[kind](direction);
   for (const element of Array.isArray(elements) ? elements : [elements]) {
-    element.animate(keyframes, {
+    playWhenSteady(element, keyframes, {
       duration: (kind === "flip" ? 320 : 240) * speedFactor(),
       easing: "cubic-bezier(0.22, 1, 0.36, 1)",
     });
   }
+}
+
+/** A frame this far after the last one means the main thread was held. */
+const HELD_FRAME_MS = 40;
+/** Never wait longer than this to start. */
+const STEADY_WAIT_MAX_MS = 400;
+
+/**
+ * Holds the first keyframe now and starts the clock once frames come
+ * steadily again. A new note's editor holds the main thread for about 130 ms
+ * right after its first frame; an animation started before that is nearly
+ * over on the next frame anyone sees, and reads as a flicker (measured, D130).
+ */
+export function playWhenSteady(
+  element: Element,
+  keyframes: Keyframe[],
+  options: KeyframeAnimationOptions,
+) {
+  const animation = element.animate(keyframes, {
+    ...options,
+    fill: "backwards",
+  });
+  animation.pause();
+  let begin = 0;
+  let last = 0;
+  const tick = (now: number) => {
+    if (!begin) begin = now;
+    else if (now - last < HELD_FRAME_MS || now - begin > STEADY_WAIT_MAX_MS) {
+      animation.play();
+      return;
+    }
+    last = now;
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
 }
 
 /**

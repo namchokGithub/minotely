@@ -1934,7 +1934,11 @@ alive, while writing, Auto Save and navigation never wait for an animation.
   keys while it plays; no View Transition for these (it would hold clicks). Page animations use the Web
   Animations API on `.page-paper` and the title row, outside ProseMirror, once per note mount (each note already
   mounts its own editor), so nothing remounts, the cursor and scroll stay, and no transform stays afterwards.
-  Both start in a layout effect, before paint, so nothing shows in place and then jumps back. A sub-page
+  Switching pages keeps the page shown before on screen until the next page's draft is read (after any save
+  of that page still running, D12), then swaps both in one render, so the paper and tabs never blank; the
+  editor root no longer fades in. Page animations hold their first frame and start once frames come steadily
+  again (a new editor holds the main thread about 130 ms; started earlier, the animation was nearly over on
+  the first frame seen). Both start in a layout effect, before paint, so nothing shows in place and then jumps back. A sub-page
   tab moves only the content under the tabs and breadcrumb, which stay still. Cascade delays count only the
   new book's rows, not the old rows still leaving.
   The first page of a session and phones (whose screens already slide) skip the page and book enter. Secret text
