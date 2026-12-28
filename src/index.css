@@ -1025,6 +1025,12 @@ body {
   .minotely-editor [data-resize-state="true"] [data-resize-handle] {
     @apply opacity-100;
   }
+  /* Read only (Reading, Lock, embeds): no resizing. Tiptap keeps the handles,
+     since setEditable(…, false) sends no update; a resize here would edit the
+     note and then remove every image's handles until the next edit. */
+  .ProseMirror[contenteditable="false"] [data-resize-handle] {
+    @apply hidden;
+  }
   /* Tiptap positions handles inline (edges span the full height, corners sit at
      0), so only size and look are set here. Edge handles are a thin hit strip
      with a short pill drawn in the middle. */
