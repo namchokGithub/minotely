@@ -170,8 +170,11 @@ export function bookTransition(): Exclude<BookTransition, "auto"> {
 /** Expressive-only touches (Ink Reveal, Paper Flutter, mascot reactions). */
 export const isExpressive = () => motionPreset() === "expressive";
 
+/** A page enter: a setting, or "glide" for a sub-page tab (never set by hand). */
+export type PageEnter = Exclude<PageTransition, "auto"> | "glide";
+
 const PAGE_KEYFRAMES: Record<
-  Exclude<PageTransition, "auto" | "none">,
+  Exclude<PageEnter, "none">,
   (direction: PageDirection) => Keyframe[]
 > = {
   fade: () => [{ opacity: 0 }, { opacity: 1 }],
@@ -193,6 +196,14 @@ const PAGE_KEYFRAMES: Record<
       transform: "perspective(1600px) rotateY(0deg)",
     },
   ],
+  // Sub-page tab: the content stays fully visible and glides a short way in.
+  // Mounting the editor holds the main thread for several 70–120 ms stretches
+  // (measured); content hidden until it settles read as a blank, then a jump.
+  // `opacity: 1` also overrides the content's own CSS fade-in while it plays.
+  glide: (direction) => [
+    { opacity: 1, translate: `${(direction || 1) * 12}px 0` },
+    { opacity: 1, translate: "0 0" },
+  ],
   // Paper Rise: a new sheet lifts into place.
   rise: () => [
     { opacity: 0, translate: "0 12px", scale: "0.985" },
@@ -207,52 +218,17 @@ const PAGE_KEYFRAMES: Record<
  */
 export function playPage(
   elements: Element | Element[] | null | undefined,
-  kind: Exclude<PageTransition, "auto">,
+  kind: PageEnter,
   direction: PageDirection = 0,
 ) {
   if (!elements || kind === "none" || prefersReducedMotion()) return;
   const keyframes = PAGE_KEYFRAMES[kind](direction);
   for (const element of Array.isArray(elements) ? elements : [elements]) {
-    playWhenSteady(element, keyframes, {
+    element.animate(keyframes, {
       duration: (kind === "flip" ? 320 : 240) * speedFactor(),
       easing: "cubic-bezier(0.22, 1, 0.36, 1)",
     });
   }
-}
-
-/** A frame this far after the last one means the main thread was held. */
-const HELD_FRAME_MS = 40;
-/** Never wait longer than this to start. */
-const STEADY_WAIT_MAX_MS = 400;
-
-/**
- * Holds the first keyframe now and starts the clock once frames come
- * steadily again. A new note's editor holds the main thread for about 130 ms
- * right after its first frame; an animation started before that is nearly
- * over on the next frame anyone sees, and reads as a flicker (measured, D130).
- */
-export function playWhenSteady(
-  element: Element,
-  keyframes: Keyframe[],
-  options: KeyframeAnimationOptions,
-) {
-  const animation = element.animate(keyframes, {
-    ...options,
-    fill: "backwards",
-  });
-  animation.pause();
-  let begin = 0;
-  let last = 0;
-  const tick = (now: number) => {
-    if (!begin) begin = now;
-    else if (now - last < HELD_FRAME_MS || now - begin > STEADY_WAIT_MAX_MS) {
-      animation.play();
-      return;
-    }
-    last = now;
-    requestAnimationFrame(tick);
-  };
-  requestAnimationFrame(tick);
 }
 
 /**

@@ -3,10 +3,10 @@ import {
   isExpressive,
   pageTransition,
   playPage,
-  playWhenSteady,
   prefersReducedMotion,
   speedFactor,
   type PageDirection,
+  type PageEnter,
 } from "@/lib/motion";
 import { pageFamily } from "@/features/notes/tree";
 import { cheerMascot } from "@/features/guide/mascot-cheer";
@@ -74,7 +74,11 @@ export function usePageEnterMotion(
         ? 1
         : -1
       : listDirection(previous, note.id);
-    // A sub-page keeps its tabs and breadcrumb still; only its own content moves.
+    // A sub-page keeps its tabs and breadcrumb still; only its own content moves,
+    // and stays visible (glide). Minimal (fade) changes it at once; a new
+    // sub-page still rises.
+    const tabEnter: PageEnter | null =
+      isTab && kind !== "rise" ? (kind === "fade" ? "none" : "glide") : null;
     const paper = paperRef.current;
     playPage(
       isTab && paper
@@ -84,7 +88,7 @@ export function usePageEnterMotion(
               !child.querySelector(".page-tabs"),
           )
         : paper,
-      kind,
+      tabEnter ?? kind,
       direction,
     );
     if (fresh) cheerMascot();
@@ -100,8 +104,7 @@ export function usePageEnterMotion(
 function inkReveal(element: HTMLElement | null) {
   if (!element) return;
   const rtl = getComputedStyle(element).direction === "rtl";
-  playWhenSteady(
-    element,
+  element.animate(
     [
       {
         clipPath: rtl ? "inset(0 0 0 100%)" : "inset(0 100% 0 0)",

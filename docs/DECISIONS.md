@@ -1937,9 +1937,10 @@ alive, while writing, Auto Save and navigation never wait for an animation.
   Switching pages keeps the page shown before on screen until the next page's draft is read (after any save
   of that page still running, D12), then swaps both in one render, so the paper and tabs never blank; the
   editor root no longer fades in. A background or cover image already loaded in this tab shows at once when a
-  page mounts (`useImageLoad` remembers loaded sources); only a new image fades in. Page animations hold their first frame and start once frames come steadily
-  again (a new editor holds the main thread about 130 ms; started earlier, the animation was nearly over on
-  the first frame seen). Both start in a layout effect, before paint, so nothing shows in place and then jumps back. A sub-page
+  page mounts (`useImageLoad` remembers loaded sources); only a new image fades in. A sub-page tab
+  glides its content 12px in and never hides it (holding it hidden until the main thread settled showed a
+  blank for 175 ms, measured). Spell checkers are built once per account per tab, and the first spelling pass
+  waits 300 ms, so opening a page no longer spends about 80 ms on them while the page moves. Both start in a layout effect, before paint, so nothing shows in place and then jumps back. A sub-page
   tab moves only the content under the tabs and breadcrumb, which stay still. Cascade delays count only the
   new book's rows, not the old rows still leaving.
   The first page of a session and phones (whose screens already slide) skip the page and book enter. Secret text
