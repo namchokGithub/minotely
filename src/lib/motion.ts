@@ -198,15 +198,18 @@ const PAGE_KEYFRAMES: Record<
  * the new note is already there and typing works while it plays (D130).
  */
 export function playPage(
-  element: Element | null | undefined,
+  elements: Element | Element[] | null | undefined,
   kind: Exclude<PageTransition, "auto">,
   direction: PageDirection = 0,
 ) {
-  if (!element || kind === "none" || prefersReducedMotion()) return;
-  element.animate(PAGE_KEYFRAMES[kind](direction), {
-    duration: (kind === "flip" ? 320 : 240) * speedFactor(),
-    easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-  });
+  if (!elements || kind === "none" || prefersReducedMotion()) return;
+  const keyframes = PAGE_KEYFRAMES[kind](direction);
+  for (const element of Array.isArray(elements) ? elements : [elements]) {
+    element.animate(keyframes, {
+      duration: (kind === "flip" ? 320 : 240) * speedFactor(),
+      easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+    });
+  }
 }
 
 /**

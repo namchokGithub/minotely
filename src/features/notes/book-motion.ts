@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
+import { useLayoutEffect, useRef, type RefObject } from "react";
 import {
   bookTransition,
   prefersReducedMotion,
@@ -63,8 +63,9 @@ export function useBookEnterMotion({
     }
   }, [bookId, filterKey, glyphRef]);
 
-  // The list plays once its rows are there (a book's notes may still be loading).
-  useEffect(() => {
+  // The list plays once its rows are there (a book's notes may still be loading),
+  // before paint, so cards never show in place first and then jump back.
+  useLayoutEffect(() => {
     if (!ready || !pending.current) return;
     pending.current = null;
     const list = listRef.current;

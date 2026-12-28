@@ -1,4 +1,4 @@
-import { useEffect, type RefObject } from "react";
+import { useLayoutEffect, type RefObject } from "react";
 import {
   isExpressive,
   pageTransition,
@@ -49,7 +49,9 @@ export function usePageEnterMotion(
   bookNotes: Note[],
   noteSort: NoteSort,
 ) {
-  useEffect(() => {
+  // Before paint: started later, the new page would show in place for a frame
+  // and then jump back to where the animation starts.
+  useLayoutEffect(() => {
     const previous = lastShown;
     lastShown = note.id;
     // First page, the same page again (StrictMode, a Secret unlock), or no motion.
@@ -71,7 +73,19 @@ export function usePageEnterMotion(
         ? 1
         : -1
       : listDirection(previous, note.id);
-    playPage(paperRef.current, kind, direction);
+    // A sub-page keeps its tabs and breadcrumb still; only its own content moves.
+    const paper = paperRef.current;
+    playPage(
+      isTab && paper
+        ? Array.from(paper.children).filter(
+            (child) =>
+              !child.matches(".note-breadcrumb") &&
+              !child.querySelector(".page-tabs"),
+          )
+        : paper,
+      kind,
+      direction,
+    );
     if (fresh) cheerMascot();
     if (isExpressive() && kind !== "none") inkReveal(titleRef.current);
     // Mount only: later renders of the same note must never replay it.

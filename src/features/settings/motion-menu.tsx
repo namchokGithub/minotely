@@ -26,7 +26,11 @@ import {
   useMotionSettings,
 } from "./motion-settings";
 
-/** "Motion ▸" submenu for the Library footer menu (D130). */
+/**
+ * "Motion ▸" submenu for the Library footer menu (D130): preset and speed
+ * right inside, the two custom transitions one level deeper so the menu
+ * stays short enough to see whole.
+ */
 export function MotionMenuSub() {
   const motion = useMotionSettings();
   const off = motion.preset === "disabled";
@@ -36,9 +40,12 @@ export function MotionMenuSub() {
         <Sparkles /> Motion
         <span className="ml-auto pl-3 text-xs text-muted-foreground">
           {MOTION_PRESET_LABELS[motion.preset]}
+          {!off &&
+            motion.speed !== "normal" &&
+            ` · ${MOTION_SPEED_LABELS[motion.speed]}`}
         </span>
       </DropdownMenuSubTrigger>
-      <DropdownMenuSubContent className="max-h-[70vh] min-w-48 overflow-y-auto">
+      <DropdownMenuSubContent className="min-w-48">
         <Group
           label="Animations"
           value={motion.preset}
@@ -48,7 +55,7 @@ export function MotionMenuSub() {
         />
         <DropdownMenuSeparator />
         <Group
-          label="Speed"
+          label={off ? "Speed (animations off)" : "Speed"}
           value={motion.speed}
           options={MOTION_SPEEDS}
           labels={MOTION_SPEED_LABELS}
@@ -56,23 +63,44 @@ export function MotionMenuSub() {
           onChange={(value) => motion.setSpeed(value as MotionSpeed)}
         />
         <DropdownMenuSeparator />
-        <Group
-          label="Page transition"
-          value={motion.page}
-          options={PAGE_TRANSITIONS}
-          labels={PAGE_TRANSITION_LABELS}
-          disabled={off}
-          onChange={(value) => motion.setPage(value as PageTransition)}
-        />
-        <DropdownMenuSeparator />
-        <Group
-          label="Book transition"
-          value={motion.book}
-          options={BOOK_TRANSITIONS}
-          labels={BOOK_TRANSITION_LABELS}
-          disabled={off}
-          onChange={(value) => motion.setBook(value as BookTransition)}
-        />
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger
+            disabled={off}
+            className="data-disabled:opacity-50"
+          >
+            Page transition
+            <span className="ml-auto pl-3 text-xs text-muted-foreground">
+              {PAGE_TRANSITION_LABELS[motion.page]}
+            </span>
+          </DropdownMenuSubTrigger>
+          <DropdownMenuSubContent className="min-w-44">
+            <Group
+              value={motion.page}
+              options={PAGE_TRANSITIONS}
+              labels={PAGE_TRANSITION_LABELS}
+              onChange={(value) => motion.setPage(value as PageTransition)}
+            />
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger
+            disabled={off}
+            className="data-disabled:opacity-50"
+          >
+            Book transition
+            <span className="ml-auto pl-3 text-xs text-muted-foreground">
+              {BOOK_TRANSITION_LABELS[motion.book]}
+            </span>
+          </DropdownMenuSubTrigger>
+          <DropdownMenuSubContent className="min-w-44">
+            <Group
+              value={motion.book}
+              options={BOOK_TRANSITIONS}
+              labels={BOOK_TRANSITION_LABELS}
+              onChange={(value) => motion.setBook(value as BookTransition)}
+            />
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
       </DropdownMenuSubContent>
     </DropdownMenuSub>
   );
@@ -86,7 +114,7 @@ function Group<T extends string>({
   disabled,
   onChange,
 }: {
-  label: string;
+  label?: string;
   value: T;
   options: T[];
   labels: Record<T, string>;
@@ -95,9 +123,11 @@ function Group<T extends string>({
 }) {
   return (
     <>
-      <DropdownMenuLabel className="text-xs text-muted-foreground">
-        {label}
-      </DropdownMenuLabel>
+      {label && (
+        <DropdownMenuLabel className="text-xs text-muted-foreground">
+          {label}
+        </DropdownMenuLabel>
+      )}
       <DropdownMenuRadioGroup value={value} onValueChange={onChange}>
         {options.map((option) => (
           <DropdownMenuRadioItem
