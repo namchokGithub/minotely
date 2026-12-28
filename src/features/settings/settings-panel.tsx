@@ -121,7 +121,7 @@ export function SettingsPanel() {
                 aria-pressed={linkColor === c.id}
                 onClick={() => setLinkColor(c.id)}
                 className={cn(
-                  "flex size-8 items-center justify-center rounded-full border transition-transform duration-150",
+                  "flex size-8 items-center justify-center rounded-full border transition-transform duration-(--motion-fast)",
                   linkColor === c.id
                     ? "scale-110 ring-2 ring-ring ring-offset-2 ring-offset-background"
                     : "border-foreground/15",
@@ -145,7 +145,7 @@ export function SettingsPanel() {
           <button
             type="button"
             onClick={openExportBackup}
-            className="flex h-12 items-center gap-3 rounded-lg border px-3 text-left text-sm transition-colors duration-150 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="flex h-12 items-center gap-3 rounded-lg border px-3 text-left text-sm transition-colors duration-(--motion-fast) outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
           >
             <Download className="size-4" aria-hidden />
             <span className="flex-1">Export backup</span>
@@ -157,7 +157,7 @@ export function SettingsPanel() {
           <button
             type="button"
             onClick={openRestoreBackup}
-            className="flex h-12 items-center gap-3 rounded-lg border px-3 text-left text-sm transition-colors duration-150 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="flex h-12 items-center gap-3 rounded-lg border px-3 text-left text-sm transition-colors duration-(--motion-fast) outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
           >
             <Upload className="size-4" aria-hidden />
             <span className="flex-1">Restore backup</span>
@@ -169,7 +169,7 @@ export function SettingsPanel() {
           <button
             type="button"
             onClick={() => void openVault()}
-            className="flex h-12 items-center gap-3 rounded-lg border px-3 text-left text-sm transition-colors duration-150 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="flex h-12 items-center gap-3 rounded-lg border px-3 text-left text-sm transition-colors duration-(--motion-fast) outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
           >
             <Shield className="size-4" aria-hidden />
             <span className="flex-1">Secret pages</span>
@@ -181,7 +181,7 @@ export function SettingsPanel() {
           <button
             type="button"
             onClick={openSharedNotes}
-            className="flex h-12 items-center gap-3 rounded-lg border px-3 text-left text-sm transition-colors duration-150 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="flex h-12 items-center gap-3 rounded-lg border px-3 text-left text-sm transition-colors duration-(--motion-fast) outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
           >
             <Globe className="size-4" aria-hidden />
             <span className="flex-1">Shared notes</span>
@@ -193,7 +193,7 @@ export function SettingsPanel() {
           <button
             type="button"
             onClick={openSuggestionData}
-            className="flex h-12 items-center gap-3 rounded-lg border px-3 text-left text-sm transition-colors duration-150 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="flex h-12 items-center gap-3 rounded-lg border px-3 text-left text-sm transition-colors duration-(--motion-fast) outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
           >
             <BookText className="size-4" aria-hidden />
             <span className="flex-1">Suggestion data</span>
@@ -205,7 +205,7 @@ export function SettingsPanel() {
           <button
             type="button"
             onClick={openImages}
-            className="flex h-12 items-center gap-3 rounded-lg border px-3 text-left text-sm transition-colors duration-150 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="flex h-12 items-center gap-3 rounded-lg border px-3 text-left text-sm transition-colors duration-(--motion-fast) outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
           >
             <Images className="size-4" aria-hidden />
             <span className="flex-1">Images</span>
@@ -216,7 +216,7 @@ export function SettingsPanel() {
           </button>
           <Link
             to="/trash"
-            className="flex h-12 items-center gap-3 rounded-lg border px-3 text-sm transition-colors duration-150 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="flex h-12 items-center gap-3 rounded-lg border px-3 text-sm transition-colors duration-(--motion-fast) outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
           >
             <Trash2 className="size-4" aria-hidden />
             <span className="flex-1">Trash</span>
@@ -260,7 +260,7 @@ function Segmented({
           <label
             key={option.value}
             className={cn(
-              "flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-md text-sm transition-colors duration-150 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring/50",
+              "flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-md text-sm transition-colors duration-(--motion-fast) has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring/50",
               value === option.value
                 ? "bg-background font-medium shadow-sm"
                 : "text-muted-foreground",

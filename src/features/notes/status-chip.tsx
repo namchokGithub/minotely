@@ -60,7 +60,7 @@ export function StatusChip({
     <span
       className={cn(
         "inline-flex max-w-full shrink-0 items-center gap-1 rounded-md font-medium whitespace-nowrap",
-        size === "sm" ? "px-1.5 py-px text-[0.6875rem]" : "px-2 py-0.5 text-sm",
+        size === "sm" ? "px-1.5 py-px text-2xs" : "px-2 py-0.5 text-sm",
         info.tone,
         className,
       )}

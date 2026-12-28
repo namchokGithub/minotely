@@ -160,7 +160,7 @@ function SearchBody({ onDone }: { onDone: () => void }) {
               type="button"
               tabIndex={-1}
               className={cn(
-                "flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm transition-colors duration-150",
+                "flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm transition-colors duration-(--motion-fast)",
                 index === safeActive && "bg-muted",
               )}
               onMouseMove={() => setActive(index)}
@@ -188,7 +188,7 @@ function SearchBody({ onDone }: { onDone: () => void }) {
                 type="button"
                 tabIndex={-1}
                 className={cn(
-                  "grid w-full grid-cols-[minmax(0,1fr)] gap-0.5 rounded-md px-3 py-2 text-left transition-colors duration-150",
+                  "grid w-full grid-cols-[minmax(0,1fr)] gap-0.5 rounded-md px-3 py-2 text-left transition-colors duration-(--motion-fast)",
                   index === safeActive && "bg-muted",
                 )}
                 onMouseMove={() => setActive(index)}

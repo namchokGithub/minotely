@@ -72,7 +72,7 @@ export function SlashMenu({ store }: { store: SlashMenuStore }) {
             </span>
             <span className="min-w-0 flex-1 truncate">{item.label}</span>
             {item.hint && (
-              <code className="shrink-0 font-mono text-[11px] text-muted-foreground">
+              <code className="shrink-0 font-mono text-2xs text-muted-foreground">
                 {item.hint}
               </code>
             )}

@@ -116,7 +116,7 @@ function PickPage({
           role="combobox"
           aria-expanded={options.length > 0}
           aria-controls="embed-options"
-          className="h-9 w-full min-w-0 rounded-md border bg-transparent px-3 text-base transition-colors duration-150 outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 sm:text-sm"
+          className="h-9 w-full min-w-0 rounded-md border bg-transparent px-3 text-base transition-colors duration-(--motion-fast) outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 sm:text-sm"
           onChange={(event) => {
             setInput(event.target.value);
             setActive(0);
@@ -158,7 +158,7 @@ function PickPage({
                 type="button"
                 tabIndex={-1}
                 className={cn(
-                  "flex w-full min-w-0 items-center gap-2 rounded-md px-3 py-2 text-left text-sm transition-colors duration-150",
+                  "flex w-full min-w-0 items-center gap-2 rounded-md px-3 py-2 text-left text-sm transition-colors duration-(--motion-fast)",
                   index === safeActive && "bg-muted",
                 )}
                 onMouseMove={() => setActive(index)}

@@ -272,6 +272,7 @@ export function EditorToolbar({
           </>
         )}
 
+        {!inline && <ToolbarSeparator />}
         {/* Font of the selected text (D69), in both toolbars. */}
         <DropdownMenu>
           <HintTooltip label="Text font" side={inline ? "top" : "bottom"}>
@@ -470,6 +471,7 @@ export function EditorToolbar({
           </DropdownMenuContent>
         </DropdownMenu>
 
+        {!inline && <ToolbarSeparator />}
         {!inline && (
           <ToolButton
             label="Checklist"
@@ -556,6 +558,7 @@ export function EditorToolbar({
             </DropdownMenuContent>
           </DropdownMenu>
         )}
+        {!inline && <ToolbarSeparator />}
         {!inline && (
           <>
             <ToolButton
@@ -637,6 +640,13 @@ export function EditorToolbar({
   );
 }
 
+/** Divides the top toolbar into Text, Style, Block and Insert groups (D129). */
+function ToolbarSeparator() {
+  return (
+    <span aria-hidden="true" className="mx-1 h-4 w-px shrink-0 bg-border" />
+  );
+}
+
 function ToolButton({
   label,
   active,
@@ -662,7 +672,7 @@ function ToolButton({
       aria-label={label}
       aria-keyshortcuts={hint?.aria}
       aria-pressed={menu ? undefined : active}
-      className={cn(active && "bg-muted text-foreground", className)}
+      className={cn(active && "bg-brand-soft text-foreground", className)}
       {...props}
     />
   );

@@ -18,7 +18,10 @@
     <script>
       // Apply the saved theme before first paint (store: src/stores/ui-store.ts).
       try {
-        var theme = JSON.parse(localStorage.getItem("minotely-ui")).state.theme;
+        var ui = JSON.parse(localStorage.getItem("minotely-ui")).state;
+        var theme = ui.theme;
+        // UI density (D129) before first paint, so rows do not jump.
+        if (ui.density) document.documentElement.dataset.density = ui.density;
       } catch (e) {}
       if (
         theme === "dark" ||

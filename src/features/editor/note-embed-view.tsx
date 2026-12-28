@@ -193,7 +193,7 @@ function EmbedBody({
             <button
               type="button"
               aria-label="Open in Reference View"
-              className="inline-flex size-7 items-center justify-center rounded text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground [&_svg]:size-3.5"
+              className="inline-flex size-7 items-center justify-center rounded text-muted-foreground transition-colors duration-(--motion-fast) hover:bg-muted hover:text-foreground [&_svg]:size-3.5"
               onClick={() =>
                 useReferenceStore.getState().openReference(page.id, { blockId })
               }
@@ -205,7 +205,7 @@ function EmbedBody({
             <button
               type="button"
               aria-label="Open page"
-              className="inline-flex size-7 items-center justify-center rounded text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground [&_svg]:size-3.5"
+              className="inline-flex size-7 items-center justify-center rounded text-muted-foreground transition-colors duration-(--motion-fast) hover:bg-muted hover:text-foreground [&_svg]:size-3.5"
               onClick={open}
             >
               <ExternalLink />
@@ -323,7 +323,7 @@ function ReadOnlyPage({ content }: { content: JSONContent }) {
         >
           <button
             type="button"
-            className="rounded-md border bg-background px-2.5 py-1 text-xs text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground"
+            className="rounded-md border bg-background px-2.5 py-1 text-xs text-muted-foreground transition-colors duration-(--motion-fast) hover:bg-muted hover:text-foreground"
             onClick={() => setExpanded((value) => !value)}
           >
             {expanded ? "Show less" : "Show more"}

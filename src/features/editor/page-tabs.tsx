@@ -33,7 +33,7 @@ import { useAddSubPage } from "@/features/notes/sub-pages";
 import { bookPageRoom, canAddChild, pageFamily } from "@/features/notes/tree";
 import type { Note } from "@/features/notes/types";
 import { useReferenceStore } from "@/features/reference/reference-store";
-import { useUiStore } from "@/stores/ui-store";
+import { useNoteSort } from "@/stores/ui-store";
 
 const titleOf = (note: Note) => note.title.trim() || "Untitled";
 
@@ -50,7 +50,7 @@ export function PageTabs({
   bookNotes: Note[];
 }) {
   const uid = useUid();
-  const noteSort = useUiStore((state) => state.noteSort);
+  const noteSort = useNoteSort(note.bookId);
   const addSubPage = useAddSubPage();
   const family = pageFamily(note.id, bookNotes, noteSort);
   const sortable = noteSort === "custom";
@@ -135,7 +135,7 @@ export function PageTabs({
             <button
               type="button"
               aria-label="Add sub-page"
-              className="mb-1 inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground [&_svg]:size-4"
+              className="mb-1 inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-(--motion-fast) hover:bg-muted hover:text-foreground [&_svg]:size-4"
               onClick={() => addSubPage(parent)}
             >
               <Plus />
@@ -217,7 +217,7 @@ function PageTab({
           draggable={false}
           onClick={onClick}
           className={cn(
-            "relative flex h-8 max-w-48 shrink-0 items-center gap-1.5 rounded-t-md px-2.5 text-sm whitespace-nowrap outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/50",
+            "relative flex h-8 max-w-48 shrink-0 items-center gap-1.5 rounded-t-md px-2.5 text-sm whitespace-nowrap outline-none transition-colors duration-(--motion-fast) focus-visible:ring-2 focus-visible:ring-ring/50",
             active
               ? "font-medium text-foreground"
               : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",

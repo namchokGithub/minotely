@@ -124,7 +124,7 @@ export function SharedNotesDialog({
           <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-10 text-center text-xs text-muted-foreground">
             <Globe className="size-5 opacity-50" aria-hidden />
             <p>No shared notes yet.</p>
-            <p className="max-w-xs text-[11px]">
+            <p className="max-w-xs text-2xs">
               Open any note and click the Share button in the header to create a
               temporary read-only link.
             </p>
@@ -167,7 +167,7 @@ export function SharedNotesDialog({
                         </span>
                         <span
                           className={cn(
-                            "shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-medium",
+                            "shrink-0 rounded-full px-1.5 py-0.5 text-3xs font-medium",
                             expired
                               ? "bg-muted text-muted-foreground"
                               : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
@@ -176,7 +176,7 @@ export function SharedNotesDialog({
                           {share.mode === "live" ? "Live" : "Snapshot"}
                         </span>
                       </div>
-                      <div className="mt-0.5 flex items-center gap-2 text-[11px] text-muted-foreground">
+                      <div className="mt-0.5 flex items-center gap-2 text-2xs text-muted-foreground">
                         <span className="inline-flex items-center gap-1">
                           <Clock className="size-3" aria-hidden />
                           {formatTimeRemaining(share.expiresAt)}

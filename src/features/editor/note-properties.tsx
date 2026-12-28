@@ -3,6 +3,7 @@ import {
   ChevronRight,
   CircleDot,
   Flag,
+  Plus,
   SlidersHorizontal,
   Tags,
 } from "lucide-react";
@@ -38,6 +39,9 @@ function logError(error: unknown) {
   reportWriteError("Save page property", error);
 }
 
+const summaryChipClass =
+  "inline-flex h-8 items-center rounded-md px-0.5 outline-none focus-visible:ring-2 focus-visible:ring-ring/50";
+
 const triggerClass =
   "inline-flex h-7 max-w-full items-center rounded-md px-1 outline-none transition-colors duration-(--motion-fast) hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none";
 
@@ -66,21 +70,61 @@ export function NoteProperties({
   return (
     <>
       <div className="note-properties text-sm">
-        <button
-          type="button"
-          aria-expanded={open}
-          onClick={toggle}
-          className="note-properties-toggle -ml-1 flex h-8 items-center gap-1 rounded-md px-1 font-medium outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
-        >
-          <ChevronRight
-            aria-hidden
-            className={cn(
-              "size-4 text-muted-foreground transition-transform duration-(--motion-base) ease-(--ease-spring) motion-reduce:transition-none",
-              open && "rotate-90",
+        {/* Folded (D129): set values as inline chips; empty ones wait behind the toggle. */}
+        <div className="note-properties-summary -ml-1 flex flex-wrap items-center gap-x-1.5">
+          {!open && note.status && (
+            <button
+              type="button"
+              onClick={toggle}
+              className={summaryChipClass}
+              aria-label={`Status: ${statusInfoOf(note.status, customStatuses).label}, show properties`}
+            >
+              <StatusChip status={note.status} size="sm" />
+            </button>
+          )}
+          {!open && note.priority && (
+            <button
+              type="button"
+              onClick={toggle}
+              className={summaryChipClass}
+              aria-label={`Priority: ${PRIORITY_INFO[note.priority].label}, show properties`}
+            >
+              <span className="rounded-md bg-muted px-1.5 py-0.5 text-xs">
+                <PriorityFlag priority={note.priority} label />
+              </span>
+            </button>
+          )}
+          {!open &&
+            note.tags.map((tag) => (
+              <button
+                key={tag}
+                type="button"
+                onClick={toggle}
+                className={summaryChipClass}
+                aria-label={`Tag ${tag}, show properties`}
+              >
+                <span className="rounded-md bg-brand-soft px-1.5 py-0.5 text-xs text-foreground">
+                  #{tag}
+                </span>
+              </button>
+            ))}
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={toggle}
+            className="note-properties-toggle flex h-8 items-center gap-1 rounded-md px-1 text-xs text-muted-foreground outline-none transition-colors duration-(--motion-fast) hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+          >
+            {open ? (
+              <ChevronRight
+                aria-hidden
+                className="size-3.5 rotate-90 transition-transform duration-(--motion-base) ease-(--ease-spring) motion-reduce:transition-none"
+              />
+            ) : (
+              <Plus aria-hidden className="size-3.5" />
             )}
-          />
-          Properties
-        </button>
+            {open ? "Hide properties" : "Properties"}
+          </button>
+        </div>
         {open && (
           <dl className="note-props motion-fade grid grid-cols-[6.5rem_minmax(0,1fr)] items-center sm:grid-cols-[8rem_minmax(0,1fr)]">
             <Row icon={<CircleDot />} label="Status">
@@ -204,7 +248,10 @@ export function NoteProperties({
           </dl>
         )}
       </div>
-      <hr aria-hidden="true" className="note-tags-divider my-4 border-border" />
+      <hr
+        aria-hidden="true"
+        className="note-tags-divider my-4 border-border/70"
+      />
       <CustomStatusDialog
         open={manageOpen}
         onOpenChange={setManageOpen}

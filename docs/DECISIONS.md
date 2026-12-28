@@ -1874,3 +1874,34 @@ the page stats bar (`view-mode-switch.tsx`).
   read only. Clicking a line opens it in the Editor view at that line.
 - Not done: a timeline across pages (would need dates on pages and reading every page's content), times of day,
   reminders.
+
+## D129 — Modern Personal Workspace look (2026-12-28)
+
+- **Goal:** a calmer, softer workspace in the spirit of Craft, Notion and Obsidian, keeping the mascot, paper
+  styles, backgrounds and the three columns. Presentation only: no stored field, rule, backup or editor behavior
+  changes.
+- **Tokens** (`src/index.css`): `--canvas` (behind the panels), `--surface` (panels), `--brand` / `--brand-soft`
+  (a soft sage accent, the only accent; no user-picked accent), `--panel-shadow`, `--paper-shadow`,
+  `--pop-shadow`, `--radius-panel` / `--radius-item`, and `text-2xs` / `text-3xs` / `text-4xs` in place of
+  `text-[11px]` / `[10px]` / `[9px]`. Durations use the motion tokens (D84) instead of `duration-150`.
+- **Soft modular shell:** from 768px the columns float as rounded surfaces on the canvas with 8px gaps instead of
+  borders; resize handles sit in the gaps. Resize, rails, tablet auto-fold and phones are unchanged.
+- **Library:** search bar (opens the same search as Mod+K), a Library section label, Recent and Trash as a
+  Utilities group, active row in the accent, Google avatar in the footer; the theme button became a Theme and
+  Density menu.
+- **Notes:** a view switch (List / Gallery / Grid) under the header; cards are rounded with a soft shadow, an
+  accent ring when open, a 2:1 cover, and a Star quick action (shown on hover or focus; always on touch screens).
+- **Editor header:** page actions only: Save status, Star, Secret badge, Lock, History, Share, Appearance (T) and
+  a ⋯ menu with Find, Pin, Hide preview, Reference View, Zoom and Focus mode (shortcuts unchanged). From 768px the
+  formatting toolbar floats under the page, grouped Text / Style / Block / Insert; phones keep it in the header.
+  `ZoomControl` was removed; zoom lives in the ⋯ menu.
+- **Properties:** folded, set values show as chips under the title and empty ones stay behind "+ Properties".
+  Lined paper (D40) keeps each chip line one row.
+- **Floating paper:** from 768px the page is a rounded sheet with a soft shadow and room around it. Page padding
+  comes from `--paper-px` / `--paper-pt` on `.page-paper`, which the cover and Lined paper also read, so rows stay
+  on the lines. Body text is weight 400.
+- **Device settings** (UI store, not synced): Density (Compact / Comfortable / Spacious, one `--density`
+  multiplier on `<html>`, applied before first paint), Background blur (0–24px, Background dialog), view and sort
+  per book (the last choice is also the default for books without their own; widths stay one per device so
+  switching books never shifts the layout), and Focus mode (Mod+Shift+F or ⋯ menu; hides the side columns and
+  page chrome from 768px; not persisted).

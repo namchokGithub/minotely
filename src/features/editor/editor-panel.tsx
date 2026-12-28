@@ -23,15 +23,9 @@ import {
   Loader2,
   Lock,
   LockOpen,
-  PictureInPicture2,
-  Pin,
-  PinOff,
   RefreshCw,
-  Search,
   ShieldCheck,
   Star,
-  Eye,
-  EyeOff,
   Image as ImageIcon,
   AtSign,
   Hash,
@@ -65,7 +59,7 @@ import type { Note, NoteContentFields } from "@/features/notes/types";
 import { pulseNotesLayout } from "@/features/notes/layout-motion";
 import { prefersReducedMotion } from "@/lib/motion";
 import { AppearanceItems, AppearanceMenu } from "./appearance-menu";
-import { ZoomControl } from "./zoom-control";
+import { PageMoreMenu } from "./page-more-menu";
 import { toZoom } from "./page-zoom";
 import { BackgroundDialog } from "./background-dialog";
 import { ImageUrlDialog } from "./image-url-dialog";
@@ -425,7 +419,6 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
       console.error("Sync live share failed", error);
     });
   }, [uid, noteShare, note, syncedRevision]);
-  const [pinPopped, setPinPopped] = useState(false);
   const [starPopped, setStarPopped] = useState(false);
   const [find, setFind] = useState<FindState>(INITIAL_FIND);
   const updateFind = useCallback(
@@ -510,6 +503,8 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   const allPreviewsHidden = useUiStore((state) => state.previewHidden);
   const toggleNotePreview = useUiStore((state) => state.toggleNotePreview);
   const pageOpacity = useUiStore((state) => state.pageOpacity);
+  const backgroundBlur = useUiStore((state) => state.backgroundBlur);
+  const focusMode = useUiStore((state) => state.focusMode);
   const [backgroundOpen, setBackgroundOpen] = useState(false);
   // "Background…" in either appearance menu: the dialog opens only after that
   // menu has closed and released focus, so the menu cannot close it again (D43).
@@ -967,7 +962,6 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
       if (key === "p") {
         event.preventDefault();
         if (!allowAction(`pin:${note.id}`, TOGGLE_GAP_MS)) return;
-        setPinPopped(true);
         pulseNotesLayout();
         setNotePinned(uid, note.id, !note.isPinned).catch((error) =>
           console.error("Pin failed", error),
@@ -1199,48 +1193,20 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
 
   return (
     <div className="motion-fade flex min-h-0 flex-1 flex-col">
-      <div className="flex shrink-0 items-center gap-2 border-b px-2 py-1.5 sm:px-3">
-        <div className="min-w-0 flex-1 overflow-x-auto">
+      {/* Page actions (D129): formatting moves to the bar under the page from 768px. */}
+      <div
+        className={cn(
+          "flex shrink-0 items-center gap-1 px-2 py-1.5 sm:px-3",
+          focusMode && "md:hidden",
+        )}
+      >
+        <div className="min-w-0 flex-1 overflow-x-auto md:hidden">
           {!previewHidden && (
             <EditorToolbar editor={editor} disabled={readOnly} />
           )}
         </div>
+        <PageTrailTitle bookId={note.bookId} title={title} />
         <SaveIndicator status={status} />
-        {!previewHidden && (
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            className="shrink-0"
-            aria-label="Find in note"
-            title={`Find in note (${shortcut("Mod+F").label})`}
-            onClick={() => openFind(false)}
-          >
-            <Search />
-          </Button>
-        )}
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          className="shrink-0"
-          aria-pressed={note.isPinned}
-          aria-label={note.isPinned ? "Unpin note" : "Pin note"}
-          title={`${note.isPinned ? "Unpin note" : "Pin note"} (${shortcut("Mod+Shift+P").label})`}
-          onClick={() => {
-            if (!allowAction(`pin:${note.id}`, TOGGLE_GAP_MS)) return;
-            setPinPopped(true);
-            // Its row in the Notes column slides to its new place (D84).
-            pulseNotesLayout();
-            setNotePinned(uid, note.id, !note.isPinned).catch(logError("Pin"));
-          }}
-        >
-          {/* Pops when pinned or unpinned from here (D84), not when a note opens. */}
-          <span
-            key={String(note.isPinned)}
-            className={cn("flex", pinPopped && "motion-icon-pop")}
-          >
-            {note.isPinned ? <PinOff /> : <Pin />}
-          </span>
-        </Button>
         <Button
           variant="ghost"
           size="icon-sm"
@@ -1296,25 +1262,6 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
           {note.isLocked ? <Lock /> : <LockOpen />}
         </Button>
         <Button
-          variant={previewHidden ? "secondary" : "ghost"}
-          size="icon-sm"
-          className="shrink-0"
-          aria-pressed={previewHidden}
-          aria-label={previewHidden ? "Show preview" : "Hide preview"}
-          title={
-            allPreviewsHidden
-              ? "Preview is off for all notes (Settings)"
-              : previewHidden
-                ? "Show preview"
-                : "Hide preview of this note (on this device)"
-          }
-          // Off for all notes in Settings: turned back on there.
-          disabled={allPreviewsHidden}
-          onClick={() => toggleNotePreview(note.id)}
-        >
-          {previewHidden ? <EyeOff /> : <Eye />}
-        </Button>
-        <Button
           variant="ghost"
           size="icon-sm"
           className="shrink-0"
@@ -1329,25 +1276,25 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
           liveTitle={title}
           getLiveContent={() => latest.current.content}
         />
-        <Button
-          variant={isRefThisNote ? "secondary" : "ghost"}
-          size="icon-sm"
-          className="shrink-0"
-          aria-pressed={isRefThisNote}
-          aria-label={
-            isRefThisNote ? "Close Reference View" : "Open in Reference View"
-          }
-          title={
-            isRefThisNote ? "Close Reference View" : "Open in Reference View"
-          }
-          disabled={isSecretClosed(note)}
-          onClick={() =>
+        <PageMoreMenu
+          isPinned={note.isPinned}
+          onTogglePin={() => {
+            if (!allowAction(`pin:${note.id}`, TOGGLE_GAP_MS)) return;
+            // Its row in the Notes column slides to its new place (D84).
+            pulseNotesLayout();
+            setNotePinned(uid, note.id, !note.isPinned).catch(logError("Pin"));
+          }}
+          onFind={() => openFind(false)}
+          findDisabled={previewHidden}
+          previewHidden={previewHidden}
+          previewLocked={allPreviewsHidden}
+          onTogglePreview={() => toggleNotePreview(note.id)}
+          referenceOpen={isRefThisNote}
+          referenceDisabled={isSecretClosed(note)}
+          onToggleReference={() =>
             isRefThisNote ? closeReference() : openReference(note.id)
           }
-        >
-          <PictureInPicture2 />
-        </Button>
-        <ZoomControl />
+        />
         <AppearanceMenu
           note={note}
           onBackground={requestBackground}
@@ -1362,8 +1309,20 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
 
       {/* Background around the page (D43): a fixed layer behind the scrolling page. */}
       <div className="relative flex min-h-0 flex-1 flex-row">
+        {/* Formatting bar (D129): floats under the page from 768px; phones keep it in the header. */}
+        {!previewHidden && !readOnly && !focusMode && (
+          <div
+            data-formatting-bar
+            className="pointer-events-none absolute inset-x-0 bottom-3 z-20 hidden justify-center px-4 md:flex"
+          >
+            <div className="pointer-events-auto max-w-full overflow-x-auto rounded-xl bg-popover/95 p-1 shadow-pop backdrop-blur-sm [scrollbar-width:none]">
+              <EditorToolbar editor={editor} disabled={readOnly} />
+            </div>
+          </div>
+        )}
         <BackgroundLayer
           background={shownBackground}
+          blur={backgroundBlur}
           load={{
             src: backgroundLoad.src,
             loaded: backgroundLoad.status === "loaded",
@@ -1415,7 +1374,8 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
               );
             }}
             className={cn(
-              "relative min-h-0 min-w-0 flex-1 overflow-y-auto",
+              // Floating paper (D129): room around the page from 768px.
+              "relative min-h-0 min-w-0 flex-1 overflow-y-auto md:px-6",
               `paper-${note.paperStyle}`,
               `editor-font-${noteFont}`,
               webFontStack && "editor-font-web",
@@ -1515,7 +1475,8 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
               }
               className={cn(
                 // The page keeps the theme color over any background around it (D43).
-                "relative mx-auto flex min-h-full w-full max-w-(--page-max-w) flex-col bg-background px-4 pt-6 sm:px-6 sm:pt-8",
+                // Floating paper from 768px (D129): rounded, soft shadow, room above and below.
+                "page-paper relative mx-auto flex min-h-full w-full max-w-(--page-max-w) flex-col bg-background px-(--paper-px) pt-(--paper-pt) md:my-6 md:min-h-[calc(100%-3rem)] md:rounded-2xl md:shadow-paper",
                 // Page zoom (D81): the whole page, phones excepted (they pinch).
                 pageZoom !== 100 && "md:[zoom:var(--page-zoom)]",
                 // Lined and Margin paper: red margin line left of the text, full height (D13).
@@ -1555,7 +1516,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                   <Button
                     variant="ghost"
                     size="xs"
-                    className="absolute -top-6 right-0 text-muted-foreground opacity-0 transition-opacity duration-150 group-hover/title:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:hidden"
+                    className="absolute -top-6 right-0 text-muted-foreground opacity-0 transition-opacity duration-(--motion-fast) group-hover/title:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:hidden"
                     onClick={askCover}
                   >
                     <ImageIcon /> Add cover
@@ -1737,16 +1698,19 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
         )}
       </div>
 
-      <PageStatsBar
-        key={note.id}
-        editor={editor}
-        note={note}
-        bookNotes={bookNotes}
-        title={title}
-        hidden={previewHidden}
-        viewMode={viewMode}
-        onViewModeChange={setViewMode}
-      />
+      {/* Focus mode (D129) hides the page chrome from 768px. */}
+      <div className={focusMode ? "contents md:hidden" : "contents"}>
+        <PageStatsBar
+          key={note.id}
+          editor={editor}
+          note={note}
+          bookNotes={bookNotes}
+          title={title}
+          hidden={previewHidden}
+          viewMode={viewMode}
+          onViewModeChange={setViewMode}
+        />
+      </div>
 
       <ImageUrlDialog />
       <MathDialog />
@@ -1817,6 +1781,25 @@ const STATUS_VIEW: Record<
     label: "Changed elsewhere",
   },
 };
+
+/** Book and page title at the left of the page actions (D129), 768px and up. */
+function PageTrailTitle({ bookId, title }: { bookId: string; title: string }) {
+  const { data: books } = useBooks();
+  const book = books?.find((b) => b.id === bookId);
+  return (
+    <p className="hidden min-w-0 flex-1 truncate text-sm text-muted-foreground md:block">
+      {book && (
+        <>
+          <span>{book.name.trim() || "Untitled"}</span>
+          <span aria-hidden className="px-1.5 text-muted-foreground/50">
+            /
+          </span>
+        </>
+      )}
+      <span className="text-foreground">{title.trim() || "Untitled"}</span>
+    </p>
+  );
+}
 
 function SaveIndicator({ status }: { status: SaveStatus }) {
   const view = STATUS_VIEW[status];

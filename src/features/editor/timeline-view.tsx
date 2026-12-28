@@ -185,7 +185,7 @@ export function TimelineView({
               aria-checked={zoom === z.zoom}
               onClick={() => setZoom(z.zoom)}
               className={cn(
-                "h-6 rounded px-2 text-xs transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none",
+                "h-6 rounded px-2 text-xs transition-colors duration-(--motion-fast) focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none",
                 zoom === z.zoom
                   ? "bg-background text-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground",
@@ -290,12 +290,12 @@ export function TimelineView({
           <button
             type="button"
             aria-expanded={undatedOpen}
-            className="flex items-center gap-1 rounded-md px-1.5 py-1 text-xs text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground"
+            className="flex items-center gap-1 rounded-md px-1.5 py-1 text-xs text-muted-foreground transition-colors duration-(--motion-fast) hover:bg-muted hover:text-foreground"
             onClick={() => setUndatedOpen((open) => !open)}
           >
             <ChevronDown
               className={cn(
-                "size-3.5 transition-transform duration-150",
+                "size-3.5 transition-transform duration-(--motion-fast)",
                 !undatedOpen && "-rotate-90",
               )}
             />
@@ -361,7 +361,7 @@ function Row({
       <button
         type="button"
         className={cn(
-          "sticky left-0 z-20 flex w-(--timeline-label) shrink-0 items-center gap-1.5 truncate border-r bg-background pr-2 text-left text-sm transition-colors duration-150 hover:bg-muted",
+          "sticky left-0 z-20 flex w-(--timeline-label) shrink-0 items-center gap-1.5 truncate border-r bg-background pr-2 text-left text-sm transition-colors duration-(--motion-fast) hover:bg-muted",
           row.kind === "heading" && "font-semibold",
           done && "text-muted-foreground line-through",
         )}

@@ -28,6 +28,17 @@ const GUIDE_CORNERS: GuideCorner[] = [
 export const toGuideCorner = (value: unknown): GuideCorner =>
   GUIDE_CORNERS.find((corner) => corner === value) ?? "bottom-right";
 
+/** How roomy rows and gaps are, this device (D129). */
+export type Density = "compact" | "comfortable" | "spacious";
+
+const DENSITIES: Density[] = ["compact", "comfortable", "spacious"];
+
+/** View and sort remembered for one book, this device (D129). */
+export type BookLayout = { view?: NoteView; sort?: NoteSort };
+
+const toNoteView = (value: unknown): NoteView =>
+  value === "gallery" || value === "grid" ? value : "list";
+
 export type LastOpened = {
   uid: string;
   bookId: string;
@@ -61,6 +72,13 @@ type UiState = {
   codeTheme: CodeTheme;
   /** Default link highlight/underline color, this device only (D87). */
   linkColor: LinkColor;
+  /** Per-book view and sort; a book without one uses noteView / noteSort (D129). */
+  bookLayouts: Record<string, BookLayout>;
+  density: Density;
+  /** Blur of the background image behind the page in px, this device (D129). */
+  backgroundBlur: number;
+  /** Focus mode (D129): side columns and page chrome hidden; not persisted. */
+  focusMode: boolean;
   /** Notes whose sub-pages are hidden in the Notes column, this device (D49). */
   collapsedNotes: string[];
   searchOpen: boolean;
@@ -79,6 +97,10 @@ type UiState = {
   toggleNotesPanel: () => void;
   setNoteSort: (noteSort: NoteSort) => void;
   setNoteView: (noteView: NoteView) => void;
+  setBookLayout: (bookId: string, layout: BookLayout) => void;
+  setDensity: (density: Density) => void;
+  setBackgroundBlur: (blur: number) => void;
+  setFocusMode: (focusMode: boolean) => void;
   setPageWidth: (pageWidth: PageWidth) => void;
   setPageOpacity: (pageOpacity: number) => void;
   setPageZoom: (pageZoom: number) => void;
@@ -118,6 +140,10 @@ export const useUiStore = create<UiState>()(
       codeTheme: "auto",
       linkColor: DEFAULT_LINK_COLOR,
       collapsedNotes: [],
+      bookLayouts: {},
+      density: "comfortable",
+      backgroundBlur: 0,
+      focusMode: false,
       searchOpen: false,
       searchQuery: "",
       libraryWidth: LIBRARY_WIDTH.default,
@@ -130,11 +156,33 @@ export const useUiStore = create<UiState>()(
       toggleNotesPanel: () =>
         set((state) => ({ notesPanelOpen: !state.notesPanelOpen })),
       setNoteSort: (noteSort) => set({ noteSort }),
-      setNoteView: (noteView) =>
-        set({
-          noteView:
-            noteView === "gallery" || noteView === "grid" ? noteView : "list",
+      setNoteView: (noteView) => set({ noteView: toNoteView(noteView) }),
+      // The last choice also becomes the default for books without their own.
+      setBookLayout: (bookId, layout) =>
+        set((state) => {
+          const view = layout.view && toNoteView(layout.view);
+          return {
+            bookLayouts: {
+              ...state.bookLayouts,
+              [bookId]: {
+                ...state.bookLayouts[bookId],
+                ...(view && { view }),
+                ...(layout.sort && { sort: layout.sort }),
+              },
+            },
+            ...(view && { noteView: view }),
+            ...(layout.sort && { noteSort: layout.sort }),
+          };
         }),
+      setDensity: (density) =>
+        set({ density: DENSITIES.includes(density) ? density : "comfortable" }),
+      setBackgroundBlur: (blur) =>
+        set({
+          backgroundBlur: Number.isFinite(blur)
+            ? clamp(Math.round(blur), 0, 24)
+            : 0,
+        }),
+      setFocusMode: (focusMode) => set({ focusMode }),
       setPageWidth: (pageWidth) =>
         set({ pageWidth: isPageWidth(pageWidth) ? pageWidth : "default" }),
       setPreviewHidden: (previewHidden) =>
@@ -204,6 +252,9 @@ export const useUiStore = create<UiState>()(
         codeTheme: state.codeTheme,
         linkColor: state.linkColor,
         collapsedNotes: state.collapsedNotes,
+        bookLayouts: state.bookLayouts,
+        density: state.density,
+        backgroundBlur: state.backgroundBlur,
         libraryWidth: state.libraryWidth,
         notesWidth: state.notesWidth,
         lastBookId: state.lastBookId,
@@ -220,4 +271,16 @@ export const usePreviewHidden = (noteId: string) =>
       state.previewHidden ||
       (Array.isArray(state.hiddenPreviews) &&
         state.hiddenPreviews.includes(noteId)),
+  );
+
+/** The Notes column sort for a book: its own, else the device default (D129). */
+export const useNoteSort = (bookId: string | undefined) =>
+  useUiStore(
+    (state) => (bookId && state.bookLayouts?.[bookId]?.sort) || state.noteSort,
+  );
+
+/** The Notes column view for a book: its own, else the device default (D129). */
+export const useNoteView = (bookId: string | undefined) =>
+  useUiStore(
+    (state) => (bookId && state.bookLayouts?.[bookId]?.view) || state.noteView,
   );

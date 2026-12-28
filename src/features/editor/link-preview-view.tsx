@@ -229,7 +229,7 @@ export function LinkPreviewView({
             target="_blank"
             rel="noopener noreferrer"
             draggable={false}
-            className="link-preview-card flex min-h-24 overflow-hidden rounded-lg border bg-card text-card-foreground no-underline transition-colors duration-150 hover:bg-muted/40"
+            className="link-preview-card flex min-h-24 overflow-hidden rounded-lg border bg-card text-card-foreground no-underline transition-colors duration-(--motion-fast) hover:bg-muted/40"
             onClick={(event) => {
               event.preventDefault();
               openLink(href);
@@ -270,7 +270,7 @@ export function LinkPreviewView({
         {editable && (
           <div
             className={cn(
-              "link-preview-tools absolute top-1.5 right-1.5 flex items-center gap-0.5 rounded-md border bg-popover p-0.5 shadow-sm transition-opacity duration-150",
+              "link-preview-tools absolute top-1.5 right-1.5 flex items-center gap-0.5 rounded-md border bg-popover p-0.5 shadow-sm transition-opacity duration-(--motion-fast)",
               selected
                 ? "opacity-100"
                 : "opacity-0 group-focus-within/preview:opacity-100 group-hover/preview:opacity-100 [@media(hover:none)]:opacity-100",
@@ -317,7 +317,7 @@ export function LinkPreviewView({
             aria-orientation="vertical"
             aria-label="Resize (double-click to fill the line)"
             className={cn(
-              "link-preview-resize absolute top-1/2 -right-1.5 flex h-12 w-3 -translate-y-1/2 cursor-ew-resize touch-none items-center justify-center transition-opacity duration-150",
+              "link-preview-resize absolute top-1/2 -right-1.5 flex h-12 w-3 -translate-y-1/2 cursor-ew-resize touch-none items-center justify-center transition-opacity duration-(--motion-fast)",
               selected || dragWidth !== null
                 ? "opacity-100"
                 : "opacity-0 group-hover/preview:opacity-100 [@media(hover:none)]:opacity-100",
@@ -351,7 +351,7 @@ function ToolButton({
         aria-label={label}
         aria-pressed={active}
         className={cn(
-          "inline-flex size-7 items-center justify-center rounded text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground [&_svg]:size-3.5",
+          "inline-flex size-7 items-center justify-center rounded text-muted-foreground transition-colors duration-(--motion-fast) hover:bg-muted hover:text-foreground [&_svg]:size-3.5",
           active && "bg-muted text-foreground",
         )}
         // Mousedown, not click: the editor keeps its selection.

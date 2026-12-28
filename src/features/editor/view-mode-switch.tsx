@@ -41,7 +41,7 @@ export function ViewModeSwitch({
             title={label}
             onClick={() => onChange(mode)}
             className={cn(
-              "inline-flex h-5 items-center gap-1 rounded px-1.5 text-[11px] transition-colors duration-(--motion-fast) focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none",
+              "inline-flex h-5 items-center gap-1 rounded px-1.5 text-2xs transition-colors duration-(--motion-fast) focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none",
               active
                 ? "bg-background text-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground",

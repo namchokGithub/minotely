@@ -53,9 +53,12 @@ export function BackgroundLayer({
   background,
   className,
   load,
+  blur = 0,
 }: {
   background: NoteBackground;
   className?: string;
+  /** Blur of the image in px (Adaptive background, D129); scaled up so its edges stay sharp. */
+  blur?: number;
   /** From `useImageLoad`: the src to show (with any reload query); the image fades in once loaded. */
   load?: { src: string; loaded: boolean };
 }) {
@@ -76,17 +79,26 @@ export function BackgroundLayer({
       style={style}
     >
       {image && (
-        <FramedImage
-          url={load?.src || image}
-          frame={background}
-          className={
-            load &&
-            cn(
-              "transition-opacity duration-(--motion-slow) ease-(--ease-calm)",
-              !load.loaded && "opacity-0",
-            )
+        <span
+          className="absolute inset-0"
+          style={
+            blur > 0
+              ? { filter: `blur(${blur}px)`, transform: "scale(1.08)" }
+              : undefined
           }
-        />
+        >
+          <FramedImage
+            url={load?.src || image}
+            frame={background}
+            className={
+              load &&
+              cn(
+                "transition-opacity duration-(--motion-slow) ease-(--ease-calm)",
+                !load.loaded && "opacity-0",
+              )
+            }
+          />
+        </span>
       )}
       {background.brightness !== 0 && (
         <span

@@ -38,7 +38,7 @@ import {
 import { useUid } from "@/features/auth/auth-context";
 import { useBooks } from "@/features/books/api";
 import { BookGlyph } from "@/features/books/book-glyph";
-import { useUiStore } from "@/stores/ui-store";
+import { useNoteSort, useNoteView, useUiStore } from "@/stores/ui-store";
 import { useRouteIds } from "@/app/use-route-ids";
 import { createNote, importNotes, useNotes } from "./api";
 import { NoteItem } from "./note-item";
@@ -84,10 +84,14 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
   const navigate = useNavigate();
   const collapsed = !useUiStore((state) => state.notesPanelOpen);
   const toggleCollapsed = useUiStore((state) => state.toggleNotesPanel);
-  const noteSort = useUiStore((state) => state.noteSort);
-  const setNoteSort = useUiStore((state) => state.setNoteSort);
-  const storedView = useUiStore((state) => state.noteView);
-  const setNoteView = useUiStore((state) => state.setNoteView);
+  // View and sort are remembered per book (D129).
+  const noteSort = useNoteSort(bookId);
+  const storedView = useNoteView(bookId);
+  const setBookLayout = useUiStore((state) => state.setBookLayout);
+  const setNoteSort = (sort: NoteSort) =>
+    bookId && setBookLayout(bookId, { sort });
+  const setNoteView = (view: NoteView) =>
+    bookId && setBookLayout(bookId, { view });
   const view = VIEWS.find((v) => v.value === storedView) ?? VIEWS[0];
   const cards = view.value !== "list";
   const markdownInput = useRef<HTMLInputElement>(null);
@@ -225,7 +229,7 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
           collapsed && "md:hidden",
         )}
       >
-        <header className="flex h-14 items-center gap-1 px-2">
+        <header className="flex h-14 items-center gap-1 px-3">
           <Button variant="ghost" size="icon-sm" asChild className="md:hidden">
             <Link to="/" aria-label="Back to books">
               <ChevronLeft />
@@ -239,7 +243,7 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
               title="Collapse notes list"
               aria-expanded={true}
               aria-controls="notes-column"
-              className="pointer-events-none flex max-w-full items-center gap-2 rounded-lg px-2 py-1 text-left transition-colors duration-150 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 md:pointer-events-auto"
+              className="pointer-events-none flex max-w-full items-center gap-2 rounded-lg px-2 py-1 text-left transition-colors duration-(--motion-fast) outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 md:pointer-events-auto"
               onClick={toggleCollapsed}
             >
               {book && titleIcon}
@@ -414,7 +418,7 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
               <button
                 type="button"
                 onClick={() => setFilter(undefined)}
-                className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs transition-colors duration-150 hover:bg-muted/70"
+                className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs transition-colors duration-(--motion-fast) hover:bg-muted/70"
                 aria-label={`Clear tag filter #${tagFilter}`}
               >
                 #{tagFilter} <X className="size-3" />
@@ -424,7 +428,7 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
               <button
                 type="button"
                 onClick={() => setStatusPick(undefined)}
-                className="inline-flex items-center gap-1 rounded-full text-xs transition-opacity duration-150 hover:opacity-80"
+                className="inline-flex items-center gap-1 rounded-full text-xs transition-opacity duration-(--motion-fast) hover:opacity-80"
                 aria-label={`Clear status filter ${statusInfoOf(statusFilter, customStatuses).label}`}
               >
                 <StatusChip status={statusFilter} size="sm" />
@@ -434,7 +438,40 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
           </div>
         )}
 
-        <div className="flex-1 overflow-y-auto px-2 pb-2 [scrollbar-width:none]">
+        {book && (
+          // View switch (D129): the same choice as Notes options > View, one tap away.
+          <div className="flex items-center gap-2 px-3 pb-2">
+            <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+              {flatFilter ? "Filtered" : "All notes"} ·{" "}
+              <span className="tabular-nums">{visible.length}</span>
+            </span>
+            <div
+              role="group"
+              aria-label="View"
+              className="flex items-center gap-0.5 rounded-item bg-muted/70 p-0.5"
+            >
+              {VIEWS.map((v) => (
+                <button
+                  key={v.value}
+                  type="button"
+                  aria-label={v.label}
+                  aria-pressed={view.value === v.value}
+                  title={v.label}
+                  onClick={() => withNotesLayout(() => setNoteView(v.value))}
+                  className={cn(
+                    "flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors duration-(--motion-fast) outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 [&_svg]:size-3.5",
+                    view.value === v.value &&
+                      "bg-background text-foreground shadow-xs",
+                  )}
+                >
+                  {v.icon}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="flex-1 overflow-y-auto px-3 pb-3 [scrollbar-width:none]">
           {!bookId ? (
             <PanelMessage>
               <span className="grid justify-items-center gap-2">
@@ -466,9 +503,9 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
                 view.value === "list" && "gap-0.5",
                 // Gallery: as many columns as fit; one in the default column width.
                 view.value === "gallery" &&
-                  "grid-cols-[repeat(auto-fill,minmax(min(13rem,100%),1fr))] gap-2",
+                  "grid-cols-[repeat(auto-fill,minmax(min(13rem,100%),1fr))] gap-3",
                 view.value === "grid" &&
-                  "grid-cols-[repeat(auto-fill,minmax(min(8rem,100%),1fr))] gap-2",
+                  "grid-cols-[repeat(auto-fill,minmax(min(8rem,100%),1fr))] gap-2.5",
               )}
             >
               <AnimatePresence

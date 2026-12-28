@@ -529,7 +529,7 @@ export const GUIDE: GuideSection[] = [
       {
         title: "Background…",
         detail:
-          "Color or image around the page, for this note (synced) or all notes on this device; drag the preview and zoom to choose the part of the image; page opacity.",
+          "Color or image around the page, for this note (synced) or all notes on this device; drag the preview and zoom to choose the part of the image; page opacity and background blur (this device).",
       },
       {
         title: "Cover",
@@ -615,6 +615,11 @@ export const GUIDE: GuideSection[] = [
       { title: "Code block", detail: "", keys: ["Mod+Alt+C"] },
       { title: "Link", detail: "", keys: ["Mod+K"] },
       { title: "Find and replace", detail: "", keys: ["Mod+F"] },
+      {
+        title: "Focus mode",
+        detail: "Shows only the page: the side columns and toolbars hide.",
+        keys: ["Mod+Shift+F"],
+      },
       { title: "Sync now", detail: "", keys: ["Mod+S"] },
       { title: "Paste as plain text", detail: "", keys: ["Mod+Shift+V"] },
       { title: "Copy as Markdown", detail: "", keys: ["Mod+Alt+Shift+C"] },

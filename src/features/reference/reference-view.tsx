@@ -151,7 +151,7 @@ export function ReferenceView({
             <NoteIconView icon={note.icon} className="size-3.5 shrink-0" />
           )}
           <span className="truncate">{displayTitle || "Untitled"}</span>
-          <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground">
+          <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-3xs font-normal text-muted-foreground">
             Reference
           </span>
         </button>
@@ -548,7 +548,7 @@ function ReferenceBody({
           </div>
         )}
 
-        <div className="mb-1 text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
+        <div className="mb-1 text-3xs font-medium tracking-wider text-muted-foreground uppercase">
           Read-only reference
         </div>
 

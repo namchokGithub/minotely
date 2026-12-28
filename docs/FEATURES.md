@@ -194,8 +194,11 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
   100–300%) and Remove.
 - Background around the page: color or image, per note (synced) or for all notes on this device; image position
   and zoom; page opacity.
-- Page zoom 50–200% (desktop and tablet).
-- Light, Dark or System theme.
+- Page zoom 50–200% (desktop and tablet), in the note's ⋯ menu.
+- Light, Dark or System theme; Density Compact / Comfortable / Spacious (theme button at the bottom of the
+  Library).
+- Background blur 0–24px behind the page (this device).
+- Floating paper: from 768px the page is a rounded sheet on a soft panel.
 
 ### Data
 
@@ -229,7 +232,11 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
 
 ### Layout and access
 
-- Desktop and tablet: 3 resizable columns; Library and Notes collapse to a rail from their titles.
+- Desktop and tablet: 3 resizable columns that float as rounded panels; Library and Notes collapse to a rail from
+  their titles.
+- **Focus mode** (Ctrl/⌘+Shift+F or the note's ⋯ menu): only the page, without the side columns and toolbars.
+- Note header: Star, Lock, History, Share, T and ⋯ (Find, Pin, Hide preview, Reference View, Zoom, Focus mode);
+  from 768px the formatting toolbar floats under the page.
 - **Quick Reference View**: open the current note or any other note in a read-only **Floating** (drag/resize),
   **Split Right**, or **Split Bottom** pane with independent scrolling, Pin (on by default), Minimize, Maximize,
   live updates, note switcher, and saved layout/size. Open from the note header, note `⋯`/right-click menu, block
@@ -262,12 +269,12 @@ Where each setting is and whether it follows you to other devices.
 
 | Setting                                      | Where                                              |
 | -------------------------------------------- | -------------------------------------------------- |
-| Theme (Light / Dark / System)                | Settings                                           |
+| Theme (Light / Dark / System), Density       | Library footer theme button (Theme also: Settings) |
 | Page width, Code theme                       | T menu                                             |
-| Background (all notes), page opacity         | T menu → Background…                               |
-| Page zoom                                    | `− 100% +` in the note header                      |
-| Notes view (List / Gallery / Grid), sort     | Notes column ⋯                                     |
-| Hide preview (one note / all notes)          | Eye button in the note header; Data menu; Settings |
+| Background (all notes), page opacity, blur   | T menu → Background…                               |
+| Page zoom, Focus mode                        | Note header ⋯                                      |
+| Notes view (List / Gallery / Grid), sort     | Notes column view switch and ⋯, per book           |
+| Hide preview (one note / all notes)          | Note header ⋯; Data menu; Settings                 |
 | Spell check on/off, personal words           | Editor right-click                                 |
 | Suggestions on/off, Suggestion data          | Editor right-click; Data menu; Settings            |
 | Column widths, collapsed rails, Guide corner | Drag and click in the layout                       |

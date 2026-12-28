@@ -333,7 +333,7 @@ export function GuideButton({ aboveBottomNav }: { aboveBottomNav: boolean }) {
           className={cn(
             // No frame: the logo alone; the focus ring shows only for keyboard focus.
             // `touch-none`: the browser must not scroll while the logo is dragged.
-            "pointer-events-auto size-full cursor-grab touch-none rounded-lg transition-transform duration-150 outline-none select-none hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing motion-reduce:transition-none [-webkit-touch-callout:none]",
+            "pointer-events-auto size-full cursor-grab touch-none rounded-lg transition-transform duration-(--motion-fast) outline-none select-none hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing motion-reduce:transition-none [-webkit-touch-callout:none]",
             (holding || live) && "scale-110",
           )}
         >
@@ -419,7 +419,7 @@ function GuidePanel() {
               {section.title}
               <span
                 aria-hidden
-                className="text-muted-foreground transition-transform duration-150 group-open:rotate-90 motion-reduce:transition-none"
+                className="text-muted-foreground transition-transform duration-(--motion-fast) group-open:rotate-90 motion-reduce:transition-none"
               >
                 ›
               </span>
@@ -517,7 +517,7 @@ function GuideExample({ kind }: { kind: GuidePreview }) {
           <div className="flex items-center gap-1.5 text-muted-foreground line-through">
             <span
               aria-hidden
-              className="inline-flex size-3.5 items-center justify-center rounded-[3px] bg-primary text-[9px] text-primary-foreground"
+              className="inline-flex size-3.5 items-center justify-center rounded-[3px] bg-primary text-4xs text-primary-foreground"
             >
               ✓
             </span>
@@ -542,7 +542,7 @@ function GuideExample({ kind }: { kind: GuidePreview }) {
       );
     case "code-block":
       return (
-        <pre className="mt-1.5 overflow-x-auto rounded-md border border-border/70 bg-muted/60 px-2.5 py-1.5 font-mono text-[11px] leading-relaxed">
+        <pre className="mt-1.5 overflow-x-auto rounded-md border border-border/70 bg-muted/60 px-2.5 py-1.5 font-mono text-2xs leading-relaxed">
           <code>{`const note = "Minotely";`}</code>
         </pre>
       );
@@ -555,7 +555,7 @@ function GuideExample({ kind }: { kind: GuidePreview }) {
       );
     case "alerts":
       return (
-        <div className="mt-1.5 flex flex-wrap gap-1.5 text-[11px] font-semibold">
+        <div className="mt-1.5 flex flex-wrap gap-1.5 text-2xs font-semibold">
           <span className="rounded-r border-l-3 border-blue-500 bg-muted/50 px-2 py-0.5 text-blue-600 dark:text-blue-400">
             Note
           </span>
@@ -575,7 +575,7 @@ function GuideExample({ kind }: { kind: GuidePreview }) {
       );
     case "hidden-comment":
       return (
-        <div className="mt-1.5 rounded-md border border-dashed border-muted-foreground/40 px-2.5 py-1 font-mono text-[11px] text-muted-foreground">
+        <div className="mt-1.5 rounded-md border border-dashed border-muted-foreground/40 px-2.5 py-1 font-mono text-2xs text-muted-foreground">
           Hidden note (left out of search)
         </div>
       );
@@ -590,7 +590,7 @@ function GuideExample({ kind }: { kind: GuidePreview }) {
           <mark className="rounded-xs bg-amber-300/40 px-1 text-foreground">
             Highlight
           </mark>
-          <code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px]">
+          <code className="rounded bg-muted px-1 py-0.5 font-mono text-2xs">
             code
           </code>
         </div>
@@ -601,7 +601,7 @@ function GuideExample({ kind }: { kind: GuidePreview }) {
           className={cn(frame, "flex flex-wrap items-center gap-x-3 gap-y-1")}
         >
           <span className="inline-flex items-center gap-1">
-            <kbd className="rounded border border-b-2 bg-muted px-1.5 py-px font-mono text-[11px]">
+            <kbd className="rounded border border-b-2 bg-muted px-1.5 py-px font-mono text-2xs">
               Ctrl
             </kbd>
           </span>

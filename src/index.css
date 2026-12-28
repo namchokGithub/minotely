@@ -70,6 +70,22 @@ body {
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  /* Workspace surfaces (Modern Personal Workspace, D129). */
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-brand: var(--brand);
+  --color-brand-soft: var(--brand-soft);
+  --radius-panel: 0.875rem;
+  --radius-item: 0.5rem;
+  --shadow-panel: var(--panel-shadow);
+  --shadow-paper: var(--paper-shadow);
+  --shadow-pop: var(--pop-shadow);
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-3xs: 0.625rem;
+  --text-3xs--line-height: 0.875rem;
+  --text-4xs: 0.5625rem;
+  --text-4xs--line-height: 0.75rem;
 }
 
 :root {
@@ -105,6 +121,21 @@ body {
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+  --canvas: oklch(0.945 0.006 140);
+  --surface: oklch(0.982 0.003 140);
+  --brand: oklch(0.55 0.07 152);
+  --brand-soft: oklch(0.93 0.03 152);
+  --panel-shadow:
+    0 0 0 1px oklch(0.3 0.02 140 / 0.06), 0 1px 2px oklch(0.3 0.02 140 / 0.05);
+  --paper-shadow:
+    0 0 0 1px oklch(0.3 0.02 140 / 0.05), 0 2px 4px oklch(0.3 0.02 140 / 0.04),
+    0 12px 32px -12px oklch(0.3 0.02 140 / 0.14);
+  --pop-shadow:
+    0 0 0 1px oklch(0.3 0.02 140 / 0.08),
+    0 8px 24px -6px oklch(0.3 0.02 140 / 0.18);
+  /* UI density (D129): one multiplier for row heights and gaps. */
+  --density: 1;
+  --row-h: calc(2.25rem * var(--density));
 }
 
 .dark {
@@ -133,12 +164,29 @@ body {
   --chart-5: oklch(0.269 0 0);
   --sidebar: oklch(0.205 0 0);
   --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
   --sidebar-primary-foreground: oklch(0.985 0 0);
   --sidebar-accent: oklch(0.269 0 0);
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+  --sidebar-primary: oklch(0.72 0.08 152);
+  --canvas: oklch(0.12 0.004 150);
+  --surface: oklch(0.165 0.004 150);
+  --brand: oklch(0.72 0.08 152);
+  --brand-soft: oklch(0.3 0.04 152);
+  --panel-shadow: 0 0 0 1px oklch(1 0 0 / 0.06);
+  --paper-shadow:
+    0 0 0 1px oklch(1 0 0 / 0.07), 0 12px 32px -12px oklch(0 0 0 / 0.6);
+  --pop-shadow:
+    0 0 0 1px oklch(1 0 0 / 0.1), 0 8px 24px -6px oklch(0 0 0 / 0.6);
+}
+
+/* UI density (D129). Set on <html> from the UI store. */
+:root[data-density="compact"] {
+  --density: 0.875;
+}
+:root[data-density="spacious"] {
+  --density: 1.125;
 }
 
 @layer base {
@@ -156,7 +204,7 @@ body {
 /* Tiptap editor content. Paper styles (M3) go on the editor background only. */
 @layer components {
   .minotely-editor {
-    @apply min-h-[50vh] text-base leading-7 outline-none;
+    @apply min-h-[50vh] text-base leading-7 font-normal outline-none;
     /* Long URLs and unbroken strings wrap instead of scrolling sideways. */
     overflow-wrap: anywhere;
   }
@@ -665,9 +713,9 @@ body {
   }
   .paper-lined .note-content {
     margin-left: -3.5rem;
-    margin-right: -1rem;
+    margin-right: calc(var(--paper-px) * -1);
     padding-left: 3.5rem;
-    padding-right: 1rem;
+    padding-right: var(--paper-px);
     background-image: linear-gradient(
       to bottom,
       transparent calc(var(--paper-row) - 1px),
@@ -679,9 +727,7 @@ body {
   @media (width >= 40rem) {
     .paper-lined .note-content {
       margin-left: -5rem;
-      margin-right: -1.5rem;
       padding-left: 5rem;
-      padding-right: 1.5rem;
     }
   }
   .paper-grid > div {
@@ -1413,12 +1459,34 @@ body {
  * Cover (D83): as wide as the page, over its padding, and 4 or 6 rows tall so
  * Lined paper keeps its text on the lines (D40). Above the red margin line.
  */
+/* Page padding (D129): one source for the page and everything that bleeds to its edges. */
+.page-paper {
+  --paper-px: 1rem;
+  --paper-pt: 1.5rem;
+}
+@media (width >= 40rem) {
+  .page-paper {
+    --paper-px: 1.5rem;
+    --paper-pt: 2rem;
+  }
+}
+@media (width >= 48rem) {
+  .page-paper {
+    --paper-px: 3rem;
+    --paper-pt: 3rem;
+  }
+  /* Floating paper: the cover follows its rounded top corners. */
+  .page-paper .note-cover {
+    border-top-left-radius: 1rem;
+    border-top-right-radius: 1rem;
+  }
+}
 .note-cover {
   position: relative;
   z-index: 1;
   overflow: hidden;
   height: 8rem;
-  margin: -1.5rem -1rem 1rem;
+  margin: calc(var(--paper-pt) * -1) calc(var(--paper-px) * -1) 1rem;
 }
 .paper-lined .note-cover,
 .paper-margin .note-cover {
@@ -1427,7 +1495,7 @@ body {
 @media (width >= 40rem) {
   .note-cover {
     height: 12rem;
-    margin: -2rem -1.5rem 1.5rem;
+    margin-bottom: 1.5rem;
   }
   .paper-lined .note-cover,
   .paper-margin .note-cover {
@@ -1483,6 +1551,13 @@ body {
 /* Properties (D89): the toggle, each Status / Priority / Tags row and each
    line of tags is one row; the divider below takes one row (D40). */
 .paper-lined .note-properties-toggle {
+  height: var(--paper-row);
+}
+/* Folded properties (D129): chips wrap onto whole rows. */
+.paper-lined .note-properties-summary {
+  row-gap: 0;
+}
+.paper-lined .note-properties-summary > * {
   height: var(--paper-row);
 }
 .paper-lined .note-props > dt,

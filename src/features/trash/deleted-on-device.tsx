@@ -69,12 +69,12 @@ export function DeletedOnDevice({ books }: { books: Book[] }) {
       <button
         type="button"
         aria-expanded={open}
-        className="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-xs font-medium text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground"
+        className="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-xs font-medium text-muted-foreground transition-colors duration-(--motion-fast) hover:bg-muted hover:text-foreground"
         onClick={() => setOpen((value) => !value)}
       >
         <ChevronRight
           className={cn(
-            "size-3.5 transition-transform duration-150",
+            "size-3.5 transition-transform duration-(--motion-fast)",
             open && "rotate-90",
           )}
         />

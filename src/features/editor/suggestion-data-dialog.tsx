@@ -184,7 +184,7 @@ export default function SuggestionDataDialog({
                       setLimit(PAGE_SIZE);
                     }}
                     className={cn(
-                      "rounded-md px-2.5 py-1 text-xs transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                      "rounded-md px-2.5 py-1 text-xs transition-colors duration-(--motion-fast) outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
                       sort === value
                         ? "bg-background shadow-sm"
                         : "text-muted-foreground hover:text-foreground",

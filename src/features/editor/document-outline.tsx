@@ -335,7 +335,7 @@ export function DocumentOutline({
           Outline
         </span>
         <span
-          className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-muted-foreground"
+          className="rounded bg-muted px-1.5 py-0.5 text-3xs font-medium tabular-nums text-muted-foreground"
           title="Reading progress"
         >
           {progress}%
@@ -545,7 +545,7 @@ export function DocumentOutline({
                   <motion.span
                     layoutId={`toc-active-${panelMode}`}
                     aria-hidden="true"
-                    className="absolute inset-y-1 left-0.5 w-0.5 rounded-full bg-foreground"
+                    className="absolute inset-y-1 left-0.5 w-0.5 rounded-full bg-brand"
                     transition={SPRING_PLAYFUL}
                   />
                 )}
@@ -593,7 +593,7 @@ export function DocumentOutline({
                 >
                   <span className="line-clamp-2 break-words">{entry.text}</span>
                   {trimmedQuery && entry.parentTitle && (
-                    <span className="mt-0.5 block truncate text-[10px] font-normal text-muted-foreground/80">
+                    <span className="mt-0.5 block truncate text-3xs font-normal text-muted-foreground/80">
                       in {entry.parentTitle}
                     </span>
                   )}
@@ -656,7 +656,7 @@ export function DocumentOutline({
             <List className="size-4" aria-hidden />
           </button>
           <span
-            className="mt-2 text-[10px] font-medium tabular-nums text-muted-foreground"
+            className="mt-2 text-3xs font-medium tabular-nums text-muted-foreground"
             title="Reading progress"
           >
             {progress}%
@@ -769,9 +769,7 @@ export function DocumentOutline({
             aria-hidden="true"
             className={cn(
               "h-0.5 rounded-full transition-colors duration-(--motion-base) ease-(--ease-calm)",
-              index === activeIndex
-                ? "bg-foreground/80"
-                : "bg-muted-foreground/45",
+              index === activeIndex ? "bg-brand" : "bg-muted-foreground/45",
               BAR_WIDTH[heading.level] ?? "w-1.5",
             )}
           />

@@ -202,7 +202,7 @@ export function PageStatsBar({
   return (
     <div
       data-testid="page-stats-bar"
-      className="flex h-7 shrink-0 items-center justify-start border-t bg-background/90 px-2.5 text-[11px] text-muted-foreground select-none"
+      className="flex h-7 shrink-0 items-center justify-start px-2.5 text-2xs text-muted-foreground select-none"
     >
       {shouldSyncImages && <ImagesMetadataSync onImages={setLiveImages} />}
 
@@ -211,7 +211,7 @@ export function PageStatsBar({
           <button
             type="button"
             aria-label="Page statistics"
-            className="inline-flex h-5 max-w-full min-w-0 items-center gap-2 rounded px-1.5 text-[11px] text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+            className="inline-flex h-5 max-w-full min-w-0 items-center gap-2 rounded px-1.5 text-2xs text-muted-foreground transition-colors duration-(--motion-fast) hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
           >
             <BarChart3 className="size-3 shrink-0" aria-hidden />
             {activeSelection ? (
@@ -290,7 +290,7 @@ function FocusBadge({ editor }: { editor: Editor }) {
   return (
     <button
       type="button"
-      className="motion-fade ml-auto inline-flex h-5 shrink-0 items-center gap-1 rounded bg-primary/10 px-1.5 text-[11px] text-primary transition-colors duration-150 hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+      className="motion-fade ml-auto inline-flex h-5 shrink-0 items-center gap-1 rounded bg-primary/10 px-1.5 text-2xs text-primary transition-colors duration-(--motion-fast) hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
       onClick={() => runFocus(editor, exitFocus)}
     >
       {mode === "zoom" ? "Zoomed in" : "Focus"}
@@ -348,14 +348,14 @@ export function PublicPageStatsBar({
   return (
     <div
       data-testid="page-stats-bar"
-      className="flex h-7 shrink-0 items-center justify-start border-t bg-background/90 px-2.5 text-[11px] text-muted-foreground select-none"
+      className="flex h-7 shrink-0 items-center justify-start px-2.5 text-2xs text-muted-foreground select-none"
     >
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <button
             type="button"
             aria-label="Page statistics"
-            className="inline-flex h-5 max-w-full min-w-0 items-center gap-2 rounded px-1.5 text-[11px] text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+            className="inline-flex h-5 max-w-full min-w-0 items-center gap-2 rounded px-1.5 text-2xs text-muted-foreground transition-colors duration-(--motion-fast) hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
           >
             <BarChart3 className="size-3 shrink-0" aria-hidden />
             {selection ? (
@@ -445,7 +445,7 @@ function StatsPopoverBody({
           <BarChart3 className="size-3.5 text-muted-foreground" aria-hidden />
           Page Statistics
           {scope === "subpages" && stats.pageCount > 1 && (
-            <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground">
+            <span className="rounded bg-muted px-1.5 py-0.5 text-3xs font-normal text-muted-foreground">
               {stats.pageCount} pages
             </span>
           )}
@@ -454,7 +454,7 @@ function StatsPopoverBody({
           <div
             role="group"
             aria-label="Statistics scope"
-            className="flex rounded-md bg-muted p-0.5 text-[11px]"
+            className="flex rounded-md bg-muted p-0.5 text-2xs"
           >
             <button
               type="button"
@@ -516,7 +516,7 @@ function StatsPopoverBody({
       </div>
 
       {stats.excludedLockedSubPages > 0 && (
-        <div className="flex items-center gap-1.5 border-b bg-muted/40 px-3 py-1.5 text-[11px] text-muted-foreground">
+        <div className="flex items-center gap-1.5 border-b bg-muted/40 px-3 py-1.5 text-2xs text-muted-foreground">
           <Lock className="size-3 shrink-0" aria-hidden />
           {stats.excludedLockedSubPages} locked secret{" "}
           {stats.excludedLockedSubPages === 1 ? "sub-page" : "sub-pages"}{" "}
@@ -571,7 +571,7 @@ function OverviewTab({
     <div className="space-y-3 p-3 text-xs">
       {selection && (
         <div className="rounded-md border bg-muted/50 px-2.5 py-2">
-          <div className="mb-1 text-[11px] font-medium text-muted-foreground">
+          <div className="mb-1 text-2xs font-medium text-muted-foreground">
             Selection
           </div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-foreground">
@@ -607,7 +607,7 @@ function OverviewTab({
       {/* Task progress */}
       {structure.tasks.total > 0 && (
         <div className="space-y-1 rounded-md border px-2.5 py-2">
-          <div className="flex items-center justify-between text-[11px]">
+          <div className="flex items-center justify-between text-2xs">
             <span className="font-medium">Task progress</span>
             <span className="text-muted-foreground">
               {structure.tasks.completed}/{structure.tasks.total} (
@@ -659,7 +659,7 @@ function OverviewTab({
       </div>
 
       {/* Sizes */}
-      <div className="flex items-center justify-between gap-2 border-t pt-2.5 text-[11px] text-muted-foreground">
+      <div className="flex items-center justify-between gap-2 border-t pt-2.5 text-2xs text-muted-foreground">
         <span className="inline-flex items-center gap-1">
           <FileText className="size-3" aria-hidden />
           Doc:{" "}
@@ -687,10 +687,10 @@ function MetricTile({
 }) {
   return (
     <div className="rounded-md border bg-muted/30 px-2 py-1.5">
-      <div className="text-[10px] text-muted-foreground">{label}</div>
+      <div className="text-3xs text-muted-foreground">{label}</div>
       <div className="text-sm font-semibold tabular-nums">{value}</div>
       {sub && (
-        <div className="truncate text-[10px] text-muted-foreground" title={sub}>
+        <div className="truncate text-3xs text-muted-foreground" title={sub}>
           {sub}
         </div>
       )}
@@ -755,16 +755,16 @@ function LinkInspectorTab({
             <div className="flex items-center gap-1.5">
               <span className="truncate font-medium">{item.text}</span>
               {item.count > 1 && (
-                <span className="shrink-0 rounded bg-muted px-1 text-[10px] text-muted-foreground">
+                <span className="shrink-0 rounded bg-muted px-1 text-3xs text-muted-foreground">
                   ×{item.count}
                 </span>
               )}
             </div>
-            <div className="truncate text-[11px] text-muted-foreground">
+            <div className="truncate text-2xs text-muted-foreground">
               {item.href}
             </div>
             {showPageTitle && item.pageTitle && (
-              <div className="truncate text-[10px] text-muted-foreground/80">
+              <div className="truncate text-3xs text-muted-foreground/80">
                 in {item.pageTitle}
               </div>
             )}
@@ -862,16 +862,16 @@ function ImageInspectorTab({
               <div className="flex items-center gap-1.5">
                 <span className="truncate font-medium">{label}</span>
                 {item.isCover && (
-                  <span className="shrink-0 rounded bg-muted px-1 text-[10px] text-muted-foreground">
+                  <span className="shrink-0 rounded bg-muted px-1 text-3xs text-muted-foreground">
                     Cover
                   </span>
                 )}
               </div>
-              <div className="truncate text-[11px] text-muted-foreground">
+              <div className="truncate text-2xs text-muted-foreground">
                 {metaParts.join(" · ")}
               </div>
               {showPageTitle && item.pageTitle && (
-                <div className="truncate text-[10px] text-muted-foreground/80">
+                <div className="truncate text-3xs text-muted-foreground/80">
                   in {item.pageTitle}
                 </div>
               )}

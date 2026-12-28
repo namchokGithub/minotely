@@ -100,8 +100,9 @@ export function ResizeHandle({
       onDoubleClick={() => onChange(defaultValue)}
       onKeyDown={onKeyDown}
       className={cn(
-        "relative z-10 -mx-1 hidden w-2 shrink-0 cursor-col-resize touch-none outline-none md:block",
-        "after:absolute after:inset-y-0 after:left-1/2 after:w-0.5 after:-translate-x-1/2 after:transition-colors after:duration-150",
+        // Sits in the gap between floating panels (D129).
+        "relative z-10 -mx-2 hidden w-2 shrink-0 cursor-col-resize touch-none outline-none md:block",
+        "after:absolute after:inset-y-0 after:left-1/2 after:w-0.5 after:-translate-x-1/2 after:transition-colors after:duration-(--motion-fast)",
         "hover:after:bg-ring/50 focus-visible:after:bg-ring active:after:bg-ring",
       )}
     />

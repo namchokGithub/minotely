@@ -66,9 +66,9 @@ export function FootnotesButton({ editor }: { editor: Editor }) {
         <button
           type="button"
           aria-label={`Footnotes (${entries.length})`}
-          className="inline-flex h-5 shrink-0 items-center gap-1 rounded px-1.5 text-[11px] text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+          className="inline-flex h-5 shrink-0 items-center gap-1 rounded px-1.5 text-2xs text-muted-foreground transition-colors duration-(--motion-fast) hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
         >
-          <sup className="text-[9px] font-semibold">1</sup>
+          <sup className="text-4xs font-semibold">1</sup>
           Footnotes {entries.length}
         </button>
       </PopoverTrigger>
@@ -86,7 +86,7 @@ export function FootnotesButton({ editor }: { editor: Editor }) {
             <li key={entry.pos} className="group flex items-center gap-1">
               <button
                 type="button"
-                className="flex min-w-0 flex-1 items-start gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors duration-150 hover:bg-muted"
+                className="flex min-w-0 flex-1 items-start gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors duration-(--motion-fast) hover:bg-muted"
                 onClick={() => show(entry)}
               >
                 <span className="w-4 shrink-0 pt-0.5 text-right text-xs text-muted-foreground tabular-nums">
@@ -103,7 +103,7 @@ export function FootnotesButton({ editor }: { editor: Editor }) {
                 </span>
               </button>
               {editor.isEditable && (
-                <span className="flex shrink-0 opacity-100 transition-opacity duration-150 sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
+                <span className="flex shrink-0 opacity-100 transition-opacity duration-(--motion-fast) sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
                   <Button
                     variant="ghost"
                     size="icon-sm"

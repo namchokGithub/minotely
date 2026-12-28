@@ -61,7 +61,7 @@ import { shortcut } from "@/lib/shortcuts";
 import { cn } from "@/lib/utils";
 import { useRouteIds } from "@/app/use-route-ids";
 import { useUid } from "@/features/auth/auth-context";
-import { usePreviewHidden, useUiStore } from "@/stores/ui-store";
+import { useNoteSort, usePreviewHidden } from "@/stores/ui-store";
 import { BookGlyph } from "@/features/books/book-glyph";
 import type { Book } from "@/features/books/types";
 import { downloadFile, toFileName } from "@/features/data/download";
@@ -215,7 +215,7 @@ export function NoteItem({
 
   // Sub-pages (D49): structure is read from all live notes.
   const { data: allNotes = [] } = useAllNotes();
-  const noteSort = useUiStore((state) => state.noteSort);
+  const noteSort = useNoteSort(note.bookId);
   const addSubPageUnder = useAddSubPage();
   // Counted only while the delete dialog is open; the list can be long.
   const subPageCount = deleteOpen ? descendantsOf(note.id, allNotes).length : 0;
@@ -555,7 +555,7 @@ export function NoteItem({
                 : `Collapse sub-pages of ${title}`
             }
             title={collapsed ? "Expand sub-pages" : "Collapse sub-pages"}
-            className="absolute top-2 left-[calc(var(--indent)+0.375rem)] z-10 flex size-5 items-center justify-center rounded text-muted-foreground transition-colors duration-150 outline-none hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="absolute top-2 left-[calc(var(--indent)+0.375rem)] z-10 flex size-5 items-center justify-center rounded text-muted-foreground transition-colors duration-(--motion-fast) outline-none hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
             onClick={(event) => {
               event.stopPropagation();
               onToggle?.();
@@ -575,19 +575,20 @@ export function NoteItem({
             {...listeners}
             className={({ isActive }) =>
               cn(
-                "flex h-full touch-manipulation select-none [-webkit-touch-callout:none] flex-col overflow-hidden rounded-lg border bg-background transition-colors duration-150 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50",
-                isActive && "border-foreground/30 bg-muted",
+                // Editorial card (D129): soft surface, accent ring when open.
+                "flex h-full touch-manipulation select-none [-webkit-touch-callout:none] flex-col overflow-hidden rounded-xl bg-background shadow-panel transition-[box-shadow,background-color] duration-(--motion-fast) outline-none hover:shadow-pop focus-visible:ring-2 focus-visible:ring-ring/50",
+                isActive && "ring-2 ring-brand/70 hover:shadow-panel",
               )
             }
           >
             {view === "gallery" && <NoteCover note={note} />}
-            <span className="grid min-w-0 flex-1 content-start gap-1 p-3">
+            <span className="grid min-w-0 flex-1 content-start gap-1.5 p-3.5">
               {view === "grid" && (
                 <span className="h-6 text-lg leading-6">
                   <NoteIconView icon={note.icon} />
                 </span>
               )}
-              <span className="flex min-w-0 items-center gap-1.5 pr-6 text-sm font-medium">
+              <span className="flex min-w-0 items-center gap-1.5 pr-12 text-sm leading-5 font-semibold">
                 <StatusIcons note={note} />
                 <span className={view === "grid" ? "line-clamp-2" : "truncate"}>
                   {title}
@@ -601,7 +602,7 @@ export function NoteItem({
               {cardSnippet && (
                 <span
                   className={cn(
-                    "text-xs break-words text-muted-foreground",
+                    "text-xs leading-relaxed break-words text-muted-foreground",
                     view === "gallery" ? "line-clamp-3" : "line-clamp-2",
                   )}
                 >
@@ -613,7 +614,7 @@ export function NoteItem({
                   {note.tags.map((tag) => `#${tag}`).join(" ")}
                 </span>
               )}
-              <span className="mt-auto flex min-w-0 items-center gap-1.5 pt-1 text-xs text-muted-foreground">
+              <span className="mt-auto flex min-w-0 items-center gap-1.5 pt-1.5 text-2xs text-muted-foreground/80">
                 <PageProperties note={note} />
                 <span className="truncate">
                   {dateFormat.format(note.updatedAt)}
@@ -632,8 +633,8 @@ export function NoteItem({
             {...listeners}
             className={({ isActive }) =>
               cn(
-                "grid touch-manipulation select-none [-webkit-touch-callout:none] grid-cols-[minmax(0,1fr)] gap-0.5 rounded-md py-2 pr-9 pl-[calc(0.75rem+var(--indent)+var(--toggle))] transition-colors duration-150 hover:bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
-                isActive && "bg-muted",
+                "grid touch-manipulation select-none [-webkit-touch-callout:none] grid-cols-[minmax(0,1fr)] gap-0.5 rounded-item py-[calc(0.5rem*var(--density))] pr-9 pl-[calc(0.75rem+var(--indent)+var(--toggle))] transition-colors duration-(--motion-fast) hover:bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                isActive && "bg-brand-soft hover:bg-brand-soft",
               )
             }
           >
@@ -671,6 +672,33 @@ export function NoteItem({
           </NavLink>
         )}
 
+        {/* Quick action (D129): star from the card; always shown on touch screens. */}
+        {card && (
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            aria-label={
+              note.isStarred ? "Remove from Starred" : "Add to Starred"
+            }
+            aria-pressed={note.isStarred}
+            title={note.isStarred ? "Remove from Starred" : "Add to Starred"}
+            onClick={() => {
+              if (!allowAction(`star:${note.id}`, TOGGLE_GAP_MS)) return;
+              pulseNotesLayout();
+              setNoteStarred(uid, note.id, !note.isStarred).catch(
+                logError("Star note"),
+              );
+            }}
+            className={cn(
+              "absolute top-2 right-8 bg-background/80 backdrop-blur-sm group-hover:opacity-100 hover:bg-background focus-visible:opacity-100",
+              !note.isStarred && "[@media(hover:hover)]:opacity-0",
+            )}
+          >
+            <Star
+              className={cn(note.isStarred && "fill-amber-400 text-amber-400")}
+            />
+          </Button>
+        )}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
@@ -815,7 +843,7 @@ function NoteCover({ note }: { note: Note }) {
   const background = note.background ?? deviceBackground;
   const bgImage = httpsUrl(background.imageUrl);
   return (
-    <span className="relative block aspect-[16/7] min-h-20 max-h-32 shrink-0 overflow-hidden bg-muted">
+    <span className="relative block aspect-[2/1] shrink-0 overflow-hidden bg-muted">
       {note.cover ? (
         <FramedImage url={note.cover.imageUrl} frame={note.cover} />
       ) : bgImage ? (

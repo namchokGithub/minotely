@@ -651,7 +651,7 @@ export function BlockControls({
               type="button"
               aria-label="Add block below (Alt/⌥ + click: above)"
               title="Add block below · Alt/⌥ + click: above"
-              className="flex size-6 items-center justify-center rounded-md text-muted-foreground/70 transition-colors duration-150 hover:bg-muted hover:text-foreground"
+              className="flex size-6 items-center justify-center rounded-md text-muted-foreground/70 transition-colors duration-(--motion-fast) hover:bg-muted hover:text-foreground"
               onClick={(event) => addBlock(event.altKey)}
             >
               <Plus className="size-4" />
@@ -676,7 +676,7 @@ export function BlockControls({
               title={`Drag to move · Click for actions · Shift/${modLabel}+click to select multiple`}
               aria-haspopup="menu"
               aria-expanded={menuOpen}
-              className="relative flex size-6 cursor-grab items-center justify-center rounded-md text-muted-foreground/70 transition-colors duration-150 hover:bg-muted hover:text-foreground active:cursor-grabbing"
+              className="relative flex size-6 cursor-grab items-center justify-center rounded-md text-muted-foreground/70 transition-colors duration-(--motion-fast) hover:bg-muted hover:text-foreground active:cursor-grabbing"
               onDragStart={startDrag}
               onClick={handleGripClick}
             >

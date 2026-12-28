@@ -116,7 +116,7 @@ export function TrashPanel() {
               title="Collapse Trash"
               aria-expanded={true}
               aria-controls="notes-column"
-              className="pointer-events-none flex max-w-full items-center gap-2 rounded-lg px-2 py-1 text-left transition-colors duration-150 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 md:pointer-events-auto"
+              className="pointer-events-none flex max-w-full items-center gap-2 rounded-lg px-2 py-1 text-left transition-colors duration-(--motion-fast) outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 md:pointer-events-auto"
               onClick={toggleCollapsed}
             >
               <Trash2 className="size-4" />

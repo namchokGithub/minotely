@@ -62,7 +62,7 @@ export function LinkPasteMenu({ editor }: { editor: Editor }) {
             type="button"
             role="menuitem"
             className={cn(
-              "flex min-w-40 items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors duration-150 [&_svg]:size-4 [&_svg]:text-muted-foreground",
+              "flex min-w-40 items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors duration-(--motion-fast) [&_svg]:size-4 [&_svg]:text-muted-foreground",
               index === offer.selected && "bg-muted",
             )}
             onClick={() => choosePasted(editor.view, choice)}
