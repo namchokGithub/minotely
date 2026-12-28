@@ -213,6 +213,7 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
     bookId,
     filterKey: `${tagFilter ?? ""}|${statusFilter ?? ""}`,
     ready: !notes.isPending && visible.length > 0,
+    rowIds: visible.map((note) => note.id),
     listRef,
     glyphRef,
   });

@@ -323,11 +323,7 @@ function BookRailLinks({
               {({ isActive }) => (
                 <>
                   {isActive && <ActiveIndicator id="book-rail-active" />}
-                  <BookGlyph
-                    icon={book.icon}
-                    color={book.color}
-                    bookId={book.id}
-                  />
+                  <BookGlyph icon={book.icon} color={book.color} />
                 </>
               )}
             </NavLink>
@@ -515,7 +511,7 @@ function BookItem({ book, previous, next, noteCount }: BookItemProps) {
           {({ isActive }) => (
             <>
               {isActive && <ActiveIndicator id="book-active" />}
-              <BookGlyph icon={book.icon} color={book.color} bookId={book.id} />
+              <BookGlyph icon={book.icon} color={book.color} />
               <span className="truncate">{book.name}</span>
               {noteCount !== undefined && (
                 <span className="ml-auto shrink-0 text-xs text-muted-foreground tabular-nums">

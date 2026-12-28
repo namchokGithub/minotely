@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { dropdownKit, type MenuKit } from "@/components/menu-kit";
@@ -24,6 +25,7 @@ import {
   isFontFamily,
 } from "@/features/settings/fonts";
 import { useUiStore } from "@/stores/ui-store";
+import { MotionMenuSub } from "@/features/settings/motion-menu";
 import { PAGE_WIDTHS, type PageWidth } from "./page-width";
 import { CODE_THEMES, toCodeTheme, type CodeTheme } from "./code-theme";
 import { LINK_COLORS, toLinkColor, type LinkColor } from "./links";
@@ -302,6 +304,9 @@ export function AppearanceMenu({
           onExportHtml={onExportHtml}
           onExportText={onExportText}
         />
+        {/* Motion (D130), also here where page appearance is set. */}
+        <DropdownMenuSeparator />
+        <MotionMenuSub />
       </DropdownMenuContent>
     </DropdownMenu>
   );

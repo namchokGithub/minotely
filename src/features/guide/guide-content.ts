@@ -529,7 +529,7 @@ export const GUIDE: GuideSection[] = [
       {
         title: "Motion",
         detail:
-          "Theme button at the bottom of the Library → Motion (phones: Settings): Disabled, Minimal, Balanced or Expressive, speed, and how pages and books change. This device.",
+          "T menu → Motion, or the theme button at the bottom of the Library (phones: Settings): Disabled, Minimal, Balanced or Expressive, speed, and how pages and books change. This device.",
       },
       {
         title: "Background…",

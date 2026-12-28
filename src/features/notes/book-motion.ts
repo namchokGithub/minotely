@@ -12,21 +12,11 @@ const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 
 const isPhone = () => window.matchMedia("(max-width: 767.98px)").matches;
 
-/** The book's glyph in the Library that is on screen: the full list or the rail. */
-function visibleBookGlyph(bookId: string): Element | null {
-  for (const element of document.querySelectorAll(
-    `[data-book-glyph="${bookId}"]`,
-  )) {
-    if (element.getClientRects().length > 0) return element;
-  }
-  return null;
-}
-
 /**
  * Living Notebook book transitions (D130) for the Notes column. When another
  * book opens: Fade fades the list in, Gallery Cascade lets the first cards rise
- * one after another, and Book Morph also flies the book's glyph from its
- * Library row into the column header. Filtering by tag or status cascades the
+ * one after another, and Book Morph also grows the book's glyph in the
+ * column header. Filtering by tag or status cascades the
  * same way. Enter only, on rows already in place (Web Animations on
  * `translate` and opacity, which Motion's layout `transform` never touches),
  * so clicks and keys work at once. Not on first paint, and not on phones,
@@ -36,19 +26,22 @@ export function useBookEnterMotion({
   bookId,
   filterKey,
   ready,
+  rowIds,
   listRef,
   glyphRef,
 }: {
   bookId: string | undefined;
   filterKey: string;
   ready: boolean;
+  /** Notes now shown; rows of the last book still leaving are not counted. */
+  rowIds: string[];
   listRef: RefObject<HTMLElement | null>;
   glyphRef: RefObject<HTMLElement | null>;
 }) {
   const shown = useRef({ bookId, filterKey });
   const pending = useRef<"book" | "filter" | null>(null);
 
-  // Book Morph: measured before paint, from the Library glyph that was clicked.
+  // Before paint, so the new header and rows never show in place first.
   useLayoutEffect(() => {
     const previous = shown.current;
     if (previous.bookId === bookId && previous.filterKey === filterKey) return;
@@ -57,7 +50,7 @@ export function useBookEnterMotion({
     if (previous.bookId !== bookId) {
       if (!previous.bookId || isPhone()) return;
       pending.current = "book";
-      if (bookTransition() === "morph") morphGlyph(bookId, glyphRef.current);
+      if (bookTransition() === "morph") morphGlyph(glyphRef.current);
     } else {
       pending.current = "filter";
     }
@@ -79,14 +72,19 @@ export function useBookEnterMotion({
       });
       return;
     }
-    cascade(list);
+    cascade(list, new Set(rowIds));
+    // rowIds is read only when the list plays; a new array each render must not replay it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, bookId, filterKey, listRef]);
 }
 
 /** Gallery Cascade: the first cards rise in one after another. */
-function cascade(list: HTMLElement) {
+function cascade(list: HTMLElement, shown: Set<string>) {
   const factor = speedFactor();
-  Array.from(list.children).forEach((child, index) => {
+  const rows = Array.from(list.children).filter((child) =>
+    shown.has((child as HTMLElement).dataset.noteRow ?? ""),
+  );
+  rows.forEach((child, index) => {
     child.animate(
       [
         { opacity: 0, translate: "0 10px" },
@@ -102,21 +100,22 @@ function cascade(list: HTMLElement) {
   });
 }
 
-/** Book Morph: the header glyph starts where the Library glyph is and settles in place. */
-function morphGlyph(bookId: string, target: HTMLElement | null) {
-  const source = visibleBookGlyph(bookId);
-  if (!target || !source) return;
-  const from = source.getBoundingClientRect();
-  const to = target.getBoundingClientRect();
-  if (!to.width || !to.height) return;
-  const dx = from.left + from.width / 2 - (to.left + to.width / 2);
-  const dy = from.top + from.height / 2 - (to.top + to.height / 2);
-  const scale = from.width / to.width;
+/**
+ * Book Morph: the header glyph grows into the new book's icon where it
+ * stands, with a small overshoot. No flight from the Library row: starting
+ * there reads as the header jumping back to the old place (D130).
+ */
+function morphGlyph(target: HTMLElement | null) {
+  if (!target) return;
   target.animate(
     [
-      { translate: `${dx}px ${dy}px`, scale: `${scale}` },
-      { translate: "0 0", scale: "1" },
+      { scale: "0.4", rotate: "-20deg", opacity: 0 },
+      { scale: "1", rotate: "0deg", opacity: 1 },
     ],
-    { duration: 360 * speedFactor(), easing: EASE },
+    {
+      duration: 400 * speedFactor(),
+      easing:
+        "linear(0, 0.25 6%, 0.61 14%, 0.88 23%, 1.02 32%, 1.045 40%, 1.03 50%, 1.008 64%, 0.998 80%, 1)",
+    },
   );
 }

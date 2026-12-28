@@ -133,8 +133,9 @@ export type PageDirection = 1 | -1 | 0;
 
 /**
  * The page transition in effect for opening another note ("note") or another
- * sub-page tab ("tab"). Auto: Minimal fades, Balanced slides, Expressive slides
- * notes and flips sub-pages (D130).
+ * sub-page tab ("tab"). Auto: Minimal fades, Balanced slides, Expressive flips
+ * notes. Sub-page tabs never flip: only the page content under the still tabs
+ * moves, and pieces turning on their own edges read as broken (D130).
  */
 export function pageTransition(
   context: "note" | "tab",
@@ -142,10 +143,17 @@ export function pageTransition(
   const preset = motionPreset();
   if (preset === "disabled") return "none";
   const chosen = toPageTransition(rootData().pageTransition);
-  if (chosen !== "auto")
-    return preset === "minimal" && chosen !== "none" ? "fade" : chosen;
-  if (preset === "minimal") return "fade";
-  return preset === "expressive" && context === "tab" ? "flip" : "slide";
+  const kind =
+    chosen !== "auto"
+      ? preset === "minimal" && chosen !== "none"
+        ? "fade"
+        : chosen
+      : preset === "minimal"
+        ? "fade"
+        : preset === "expressive"
+          ? "flip"
+          : "slide";
+  return context === "tab" && kind === "flip" ? "slide" : kind;
 }
 
 /** The book transition in effect. Auto: Minimal fades, Balanced cascades, Expressive morphs (D130). */

@@ -87,7 +87,9 @@ export function usePageEnterMotion(
       direction,
     );
     if (fresh) cheerMascot();
-    if (isExpressive() && kind !== "none") inkReveal(titleRef.current);
+    if (isExpressive() && !isTab && kind !== "none") {
+      inkReveal(titleRef.current);
+    }
     // Mount only: later renders of the same note must never replay it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
