@@ -5,6 +5,14 @@ export const SLOW_MS = 8000;
 
 export type ImageLoadStatus = "loading" | "loaded" | "failed";
 
+/**
+ * Sources that loaded in this tab. A page that mounts again with the same
+ * background or cover (another page, a sub-page tab) shows it at once instead
+ * of hiding it until the browser reports a load it already has, which read as
+ * a flicker; a new image still fades in (D130).
+ */
+const loadedSrcs = new Set<string>();
+
 /** Adds a cache-busting query so Reload fetches a fresh copy (Cloudinary ignores it). */
 function withReload(url: string, attempt: number): string {
   if (!attempt) return url;
@@ -34,11 +42,15 @@ export function useImageLoad(
   const [result, setResult] = useState<{
     src: string;
     status: ImageLoadStatus;
-  } | null>(null);
+  } | null>(() => (loadedSrcs.has(src) ? { src, status: "loaded" } : null));
   const [slowSrc, setSlowSrc] = useState<string | null>(null);
   const status: ImageLoadStatus =
     result?.src === src ? result.status : "loading";
   const slow = status === "loading" && slowSrc === src;
+
+  useEffect(() => {
+    if (status === "loaded" && src) loadedSrcs.add(src);
+  }, [status, src]);
 
   useEffect(() => {
     if (!probe || !src) return;
