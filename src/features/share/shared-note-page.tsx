@@ -267,7 +267,7 @@ export function SharedNoteView({
             }}
           />
           <span className="font-semibold tracking-tight">Minotely</span>
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border bg-muted/60 px-2 py-0.5 text-[11px] text-muted-foreground">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border bg-muted/60 px-2 py-0.5 text-2xs text-muted-foreground">
             {previewBanner ? (
               <>
                 <Eye className="size-3" aria-hidden />
@@ -287,7 +287,7 @@ export function SharedNoteView({
         </div>
 
         <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
-          <span className="mr-1 hidden items-center gap-1 text-[11px] text-muted-foreground sm:inline-flex">
+          <span className="mr-1 hidden items-center gap-1 text-2xs text-muted-foreground sm:inline-flex">
             <Clock className="size-3" aria-hidden />
             {formatTimeRemaining(shared.expiresAt)}
           </span>

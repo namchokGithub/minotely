@@ -840,7 +840,7 @@ export function TableControls({ editor, container }: TableControlsProps) {
           aria-label={`Column ${colIndex + 1} actions (drag to reorder)`}
           title="Drag to reorder column · Click for actions"
           className={cn(
-            "absolute z-20 flex h-4 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border bg-background text-muted-foreground shadow-xs transition-colors duration-150 hover:border-primary/40 hover:bg-muted hover:text-foreground",
+            "absolute z-20 flex h-4 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border bg-background text-muted-foreground shadow-xs transition-colors duration-(--motion-fast) hover:border-primary/40 hover:bg-muted hover:text-foreground",
             canMoveColumns(tableNode)
               ? "cursor-grab active:cursor-grabbing"
               : "cursor-pointer",
@@ -982,7 +982,7 @@ export function TableControls({ editor, container }: TableControlsProps) {
               : "Drag to reorder row · Click for actions"
           }
           className={cn(
-            "absolute z-20 flex h-7 w-4 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border bg-background text-muted-foreground shadow-xs transition-colors duration-150 hover:border-primary/40 hover:bg-muted hover:text-foreground",
+            "absolute z-20 flex h-7 w-4 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border bg-background text-muted-foreground shadow-xs transition-colors duration-(--motion-fast) hover:border-primary/40 hover:bg-muted hover:text-foreground",
             !isHeaderRow && canDragRows
               ? "cursor-grab active:cursor-grabbing"
               : "cursor-pointer",
@@ -1085,7 +1085,7 @@ export function TableControls({ editor, container }: TableControlsProps) {
         type="button"
         aria-label="Add row"
         title="Add row"
-        className="absolute z-10 flex h-4 items-center justify-center rounded-sm border border-transparent bg-muted/60 text-muted-foreground transition-colors duration-150 hover:border-border hover:bg-muted hover:text-foreground"
+        className="absolute z-10 flex h-4 items-center justify-center rounded-sm border border-transparent bg-muted/60 text-muted-foreground transition-colors duration-(--motion-fast) hover:border-border hover:bg-muted hover:text-foreground"
         style={{
           top: tableBottom + 4,
           left: visLeft,
@@ -1101,7 +1101,7 @@ export function TableControls({ editor, container }: TableControlsProps) {
         type="button"
         aria-label="Add column"
         title="Add column"
-        className="absolute z-10 flex w-4 items-center justify-center rounded-sm border border-transparent bg-muted/60 text-muted-foreground transition-colors duration-150 hover:border-border hover:bg-muted hover:text-foreground"
+        className="absolute z-10 flex w-4 items-center justify-center rounded-sm border border-transparent bg-muted/60 text-muted-foreground transition-colors duration-(--motion-fast) hover:border-border hover:bg-muted hover:text-foreground"
         style={{
           top: tableTop,
           left: visRight + 4,

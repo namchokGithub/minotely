@@ -151,7 +151,7 @@ export function ReferenceView({
             <NoteIconView icon={note.icon} className="size-3.5 shrink-0" />
           )}
           <span className="truncate">{displayTitle || "Untitled"}</span>
-          <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground">
+          <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-3xs font-normal text-muted-foreground">
             Reference
           </span>
         </button>
@@ -275,11 +275,12 @@ export function ReferenceView({
       style={containerStyle}
       className={cn(
         "flex flex-col overflow-hidden bg-background text-foreground",
+        // Enters as a pop (floating) or from its side (split), D130.
         isFloating
-          ? "fixed z-40 rounded-xl border shadow-2xl"
+          ? "motion-pop fixed z-40 rounded-xl border shadow-2xl"
           : effectiveMode === "split-right"
-            ? "relative shrink-0 border-l"
-            : "relative shrink-0 border-t",
+            ? "motion-slide-in-end relative shrink-0 border-l"
+            : "motion-slide-in-bottom relative shrink-0 border-t",
       )}
     >
       {/* Split resize handle */}
@@ -548,7 +549,7 @@ function ReferenceBody({
           </div>
         )}
 
-        <div className="mb-1 text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
+        <div className="mb-1 text-3xs font-medium tracking-wider text-muted-foreground uppercase">
           Read-only reference
         </div>
 

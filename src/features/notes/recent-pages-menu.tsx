@@ -64,7 +64,7 @@ export function RecentPagesMenu({
         ) : (
           <button
             type="button"
-            className="flex h-9 w-full items-center gap-2 rounded-md px-2 text-sm text-muted-foreground transition-colors duration-150 outline-none hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="flex h-(--row-h) w-full items-center gap-2 rounded-item px-2 text-sm text-muted-foreground transition-colors duration-(--motion-fast) outline-none hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
           >
             <Clock className="size-4 shrink-0" />
             <span className="min-w-0 flex-1 truncate text-left">Recent</span>

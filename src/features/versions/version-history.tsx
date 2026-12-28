@@ -158,7 +158,7 @@ export function VersionHistory({
                     <button
                       type="button"
                       aria-current={version.id === selectedId}
-                      className="relative w-full rounded-lg px-2 py-1.5 text-left transition-colors duration-150 hover:bg-muted/60"
+                      className="relative w-full rounded-lg px-2 py-1.5 text-left transition-colors duration-(--motion-fast) hover:bg-muted/60"
                       onClick={() => {
                         setWentBack(false);
                         setSelectedId(version.id);

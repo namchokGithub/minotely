@@ -1,5 +1,12 @@
-import { mergeAttributes } from "@tiptap/react";
-import { Plugin, PluginKey } from "@tiptap/pm/state";
+import {
+  InputRule,
+  mergeAttributes,
+  type Editor,
+  type KeyboardShortcutCommand,
+  type Range,
+} from "@tiptap/react";
+import { Fragment } from "@tiptap/pm/model";
+import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 import {
   Details,
   DetailsContent,
@@ -39,9 +46,69 @@ const openers = new WeakMap<HTMLElement, () => void>();
  * Notion's. Open or closed is a view state on this device, kept by block id
  * like folds (D97): toggling saves nothing, syncs nothing and adds no undo
  * step. A toggle opens by itself when the cursor or a Find match goes inside.
- * `/` Toggle; Markdown `:::details`.
+ * `/` Toggle; Markdown `:::details`. With `heading` (1–3) it is a toggle
+ * heading (D119): the summary line looks like H1–H3 and is listed in the
+ * Outline.
  */
 export const ToggleBlock = Details.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      heading: {
+        default: null,
+        parseHTML: (element) =>
+          toggleHeadingLevel(element.getAttribute("data-heading")),
+        renderHTML: (attributes) =>
+          attributes.heading
+            ? { "data-heading": String(attributes.heading) }
+            : {},
+      },
+    };
+  },
+
+  addInputRules() {
+    // `# `, `## ` or `### ` at the start of a toggle's summary makes it a toggle heading.
+    return [
+      new InputRule({
+        find: /^(#{1,3})\s$/,
+        handler: ({ state, range, match }) => {
+          const $from = state.doc.resolve(range.from);
+          if ($from.parent.type.name !== "detailsSummary") return null;
+          const depth = $from.depth - 1;
+          if ($from.node(depth).type !== this.type) return null;
+          state.tr
+            .delete(range.from, range.to)
+            .setNodeAttribute($from.before(depth), "heading", match[1].length);
+        },
+      }),
+    ];
+  },
+
+  addKeyboardShortcuts() {
+    const parent = this.parent?.() ?? {};
+    const backspace: KeyboardShortcutCommand = (props) => {
+      // At the start of a toggle heading: back to a plain toggle first.
+      const { selection } = this.editor.state;
+      const { $anchor } = selection;
+      if (
+        selection.empty &&
+        $anchor.parent.type.name === "detailsSummary" &&
+        $anchor.parentOffset === 0
+      ) {
+        const depth = $anchor.depth - 1;
+        const details = $anchor.node(depth);
+        if (details.type === this.type && details.attrs.heading) {
+          return this.editor.commands.command(({ tr }) => {
+            tr.setNodeAttribute($anchor.before(depth), "heading", null);
+            return true;
+          });
+        }
+      }
+      return parent.Backspace?.(props) ?? false;
+    };
+    return { ...parent, Backspace: backspace };
+  },
+
   addNodeView() {
     return ({ editor, node, HTMLAttributes }) => {
       const openClass = this.options.openClassName;
@@ -109,6 +176,11 @@ export const ToggleBlock = Details.extend({
         update: (updated) => {
           if (updated.type !== this.type) return false;
           id = typeof updated.attrs.id === "string" ? updated.attrs.id : null;
+          if (updated.attrs.heading) {
+            dom.setAttribute("data-heading", String(updated.attrs.heading));
+          } else {
+            dom.removeAttribute("data-heading");
+          }
           return true;
         },
         destroy: () => openers.delete(dom),
@@ -138,3 +210,82 @@ export const ToggleBlock = Details.extend({
 });
 
 export const ToggleBlockParts = [ToggleBlock, DetailsSummary, DetailsContent];
+
+/** A toggle heading level (D119): 1, 2 or 3, or null for a plain toggle. */
+export function toggleHeadingLevel(value: unknown): 1 | 2 | 3 | null {
+  const level = Number(value);
+  return level === 1 || level === 2 || level === 3 ? level : null;
+}
+
+/**
+ * `/` Toggle heading 1–3 (D119). In a toggle's summary it sets the level.
+ * Otherwise the current line becomes the heading (its text moves into the
+ * summary) with an empty line inside; a line holding more than text (a
+ * mention, an equation) goes inside the toggle instead, as `/` Toggle does.
+ */
+export function insertToggleHeading(
+  editor: Editor,
+  range: Range,
+  level: 1 | 2 | 3,
+) {
+  editor
+    .chain()
+    .focus()
+    .deleteRange(range)
+    .command(({ tr, commands }) => {
+      const { $from } = tr.selection;
+      const { schema } = tr.doc.type;
+      if ($from.parent.type.name === "detailsSummary") {
+        tr.setNodeAttribute($from.before($from.depth - 1), "heading", level);
+        return true;
+      }
+      const block = $from.parent;
+      let textOnly = block.isTextblock && !block.type.spec.code;
+      block.forEach((child) => {
+        if (!child.isText) textOnly = false;
+      });
+      const at = $from.depth > 0 ? $from.depth - 1 : 0;
+      const canPlace =
+        $from.depth > 0 &&
+        $from
+          .node(at)
+          .canReplaceWith(
+            $from.index(at),
+            $from.indexAfter(at),
+            schema.nodes.details,
+          );
+      if (!textOnly || !canPlace) {
+        if (!commands.setDetails()) return false;
+        const $in = tr.selection.$from;
+        for (let depth = $in.depth; depth > 0; depth--) {
+          if ($in.node(depth).type.name !== "details") continue;
+          tr.setNodeAttribute($in.before(depth), "heading", level);
+          return true;
+        }
+        return false;
+      }
+      let summary;
+      try {
+        summary = schema.nodes.detailsSummary.createChecked(
+          null,
+          block.content,
+        );
+      } catch {
+        return false;
+      }
+      const from = $from.before();
+      const details = schema.nodes.details.create({ heading: level }, [
+        summary,
+        schema.nodes.detailsContent.create(
+          null,
+          Fragment.from(schema.nodes.paragraph.create()),
+        ),
+      ]);
+      tr.replaceWith(from, $from.after(), details);
+      tr.setSelection(
+        TextSelection.create(tr.doc, from + 2 + block.content.size),
+      );
+      return true;
+    })
+    .run();
+}

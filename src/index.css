@@ -70,6 +70,22 @@ body {
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  /* Workspace surfaces (Modern Personal Workspace, D129). */
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-brand: var(--brand);
+  --color-brand-soft: var(--brand-soft);
+  --radius-panel: 0.875rem;
+  --radius-item: 0.5rem;
+  --shadow-panel: var(--panel-shadow);
+  --shadow-paper: var(--paper-shadow);
+  --shadow-pop: var(--pop-shadow);
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-3xs: 0.625rem;
+  --text-3xs--line-height: 0.875rem;
+  --text-4xs: 0.5625rem;
+  --text-4xs--line-height: 0.75rem;
 }
 
 :root {
@@ -105,6 +121,21 @@ body {
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+  --canvas: oklch(0.945 0.006 140);
+  --surface: oklch(0.982 0.003 140);
+  --brand: oklch(0.55 0.07 152);
+  --brand-soft: oklch(0.93 0.03 152);
+  --panel-shadow:
+    0 0 0 1px oklch(0.3 0.02 140 / 0.06), 0 1px 2px oklch(0.3 0.02 140 / 0.05);
+  --paper-shadow:
+    0 0 0 1px oklch(0.3 0.02 140 / 0.05), 0 2px 4px oklch(0.3 0.02 140 / 0.04),
+    0 12px 32px -12px oklch(0.3 0.02 140 / 0.14);
+  --pop-shadow:
+    0 0 0 1px oklch(0.3 0.02 140 / 0.08),
+    0 8px 24px -6px oklch(0.3 0.02 140 / 0.18);
+  /* UI density (D129): one multiplier for row heights and gaps. */
+  --density: 1;
+  --row-h: calc(2.25rem * var(--density));
 }
 
 .dark {
@@ -133,12 +164,29 @@ body {
   --chart-5: oklch(0.269 0 0);
   --sidebar: oklch(0.205 0 0);
   --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
   --sidebar-primary-foreground: oklch(0.985 0 0);
   --sidebar-accent: oklch(0.269 0 0);
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+  --sidebar-primary: oklch(0.72 0.08 152);
+  --canvas: oklch(0.12 0.004 150);
+  --surface: oklch(0.165 0.004 150);
+  --brand: oklch(0.72 0.08 152);
+  --brand-soft: oklch(0.3 0.04 152);
+  --panel-shadow: 0 0 0 1px oklch(1 0 0 / 0.06);
+  --paper-shadow:
+    0 0 0 1px oklch(1 0 0 / 0.07), 0 12px 32px -12px oklch(0 0 0 / 0.6);
+  --pop-shadow:
+    0 0 0 1px oklch(1 0 0 / 0.1), 0 8px 24px -6px oklch(0 0 0 / 0.6);
+}
+
+/* UI density (D129). Set on <html> from the UI store. */
+:root[data-density="compact"] {
+  --density: 0.875;
+}
+:root[data-density="spacious"] {
+  --density: 1.125;
 }
 
 @layer base {
@@ -156,7 +204,7 @@ body {
 /* Tiptap editor content. Paper styles (M3) go on the editor background only. */
 @layer components {
   .minotely-editor {
-    @apply min-h-[50vh] text-base leading-7 outline-none;
+    @apply min-h-[50vh] text-base leading-7 font-normal outline-none;
     /* Long URLs and unbroken strings wrap instead of scrolling sideways. */
     overflow-wrap: anywhere;
   }
@@ -512,6 +560,36 @@ body {
   .minotely-editor ul[data-type="taskList"] > li.is-folded > div > :is(ul, ol) {
     display: none;
   }
+  /* Heading sections (D120): the same chevron left of the heading; a folded
+     heading hides the blocks of its section and shows how many. */
+  .minotely-editor .heading-foldable {
+    position: relative;
+  }
+  .minotely-editor .heading-foldable > .list-fold-toggle {
+    --fold-top: 0rem;
+    left: -1.375rem;
+  }
+  /* Phones: the page has 1rem of side space; keep the chevron on screen. */
+  @media (width < 40rem) {
+    .minotely-editor .heading-foldable > .list-fold-toggle {
+      left: -1rem;
+    }
+  }
+  .minotely-editor .heading-foldable:hover > .list-fold-toggle,
+  .minotely-editor .heading-foldable.is-folded > .list-fold-toggle {
+    opacity: 1;
+    transition-delay: 0s;
+  }
+  .minotely-editor .heading-foldable.is-folded > .list-fold-toggle svg {
+    rotate: 0deg;
+  }
+  .minotely-editor .section-folded {
+    display: none !important;
+  }
+  .minotely-editor .heading-foldable.is-folded[data-fold-count]::after {
+    @apply ml-2 inline-block rounded-full bg-muted px-1.5 align-[0.2em] text-xs leading-normal font-medium tracking-normal text-muted-foreground;
+    content: attr(data-fold-count);
+  }
   .minotely-editor li.is-folded p[data-fold-count]::after {
     @apply ml-2 inline-block rounded-full bg-muted px-1.5 align-[0.1em] text-[0.75em] leading-normal font-medium text-muted-foreground;
     content: attr(data-fold-count);
@@ -541,6 +619,22 @@ body {
   }
   .minotely-editor .tableWrapper {
     @apply my-4 overflow-x-auto;
+  }
+  /* A table under an empty list line sits on that line, beside the bullet,
+     number or checkbox (D110). The line stays in the note with no height, so
+     the caret can still reach it (↑ from the table); typing shows it again. */
+  .minotely-editor
+    :is(li, li > div)
+    > p:first-child:has(> br.ProseMirror-trailingBreak:only-child):has(
+      + .tableWrapper
+    ) {
+    @apply my-0 h-0;
+  }
+  .minotely-editor
+    :is(li, li > div)
+    > p:first-child:has(> br.ProseMirror-trailingBreak:only-child)
+    + .tableWrapper {
+    @apply mt-0;
   }
   /* Fit to page width (D110): FitTableView sets width 100% and % columns. */
   .minotely-editor table[data-fit] {
@@ -619,9 +713,9 @@ body {
   }
   .paper-lined .note-content {
     margin-left: -3.5rem;
-    margin-right: -1rem;
+    margin-right: calc(var(--paper-px) * -1);
     padding-left: 3.5rem;
-    padding-right: 1rem;
+    padding-right: var(--paper-px);
     background-image: linear-gradient(
       to bottom,
       transparent calc(var(--paper-row) - 1px),
@@ -633,9 +727,7 @@ body {
   @media (width >= 40rem) {
     .paper-lined .note-content {
       margin-left: -5rem;
-      margin-right: -1.5rem;
       padding-left: 5rem;
-      padding-right: 1.5rem;
     }
   }
   .paper-grid > div {
@@ -1122,6 +1214,44 @@ body {
   .minotely-editor .toggle-block-body > summary {
     @apply block font-medium;
   }
+  /* Toggle headings (D119): the summary line looks like H1–H3. */
+  .minotely-editor [data-type="details"][data-heading="1"] {
+    @apply mt-8;
+  }
+  .minotely-editor [data-type="details"][data-heading="2"] {
+    @apply mt-6;
+  }
+  .minotely-editor [data-type="details"][data-heading="3"] {
+    @apply mt-5;
+  }
+  .minotely-editor
+    [data-type="details"][data-heading="1"]
+    > .toggle-block-body
+    > summary {
+    @apply text-2xl font-semibold tracking-tight;
+  }
+  .minotely-editor
+    [data-type="details"][data-heading="2"]
+    > .toggle-block-body
+    > summary {
+    @apply text-xl font-semibold tracking-tight;
+  }
+  .minotely-editor
+    [data-type="details"][data-heading="3"]
+    > .toggle-block-body
+    > summary {
+    @apply text-lg font-semibold;
+  }
+  .minotely-editor
+    [data-type="details"][data-heading="1"]
+    > .toggle-block-button {
+    @apply mt-[0.375rem];
+  }
+  .minotely-editor
+    [data-type="details"]:is([data-heading="2"], [data-heading="3"])
+    > .toggle-block-button {
+    @apply mt-1;
+  }
   .minotely-editor .toggle-block-body > summary::-webkit-details-marker {
     display: none;
   }
@@ -1152,8 +1282,110 @@ body {
   .minotely-editor .note-mention-badge {
     @apply ml-1 rounded-full bg-muted px-1.5 align-[0.1em] text-[0.7em] text-muted-foreground;
   }
-  .minotely-editor .note-mention-link::before {
+  /* The page's icon instead of the link globe (a[href]::before) and the `@`. */
+  .minotely-editor a[href].note-mention-link::before {
     content: none;
+  }
+  /* `#tag` in the text (D121): drawn as a tag; the text is unchanged. */
+  .minotely-editor .hashtag {
+    @apply rounded-sm bg-primary/10 px-0.5 text-primary;
+  }
+  /* A link as a Banner card or an embed (D124). */
+  .minotely-editor
+    .link-preview.is-selected
+    :is(.link-preview-card, .link-preview-embed) {
+    @apply ring-2 ring-ring/50;
+  }
+  /* The card shows its own site icon: no link favicon before it (a[href]::before). */
+  .minotely-editor a[href].link-preview-card::before {
+    content: none;
+  }
+  .minotely-editor .link-preview-card img {
+    @apply m-0;
+  }
+
+  /* Date chip (D128): a day or a range; red while an open task is late. */
+  .minotely-editor .date-chip {
+    @apply mx-px inline-flex items-center rounded-md bg-blue-500/10 px-1.5 align-baseline text-[0.85em] font-medium whitespace-nowrap text-blue-700 dark:text-blue-300;
+    line-height: 1.5;
+  }
+  .minotely-editor[contenteditable="true"] .date-chip {
+    @apply cursor-pointer hover:bg-blue-500/20;
+  }
+  .minotely-editor .date-chip.is-past {
+    @apply bg-muted text-muted-foreground;
+  }
+  .minotely-editor li[data-checked="false"] > div > p > .date-chip.is-past {
+    @apply bg-red-500/12 text-red-700 dark:text-red-300;
+  }
+  .minotely-editor li[data-checked="true"] > div > p > .date-chip {
+    @apply bg-muted text-muted-foreground;
+  }
+  .minotely-editor .date-chip.ProseMirror-selectednode {
+    @apply ring-2 ring-ring/50;
+  }
+  .timeline-view {
+    --timeline-label: 8.5rem;
+  }
+  @media (min-width: 640px) {
+    .timeline-view {
+      --timeline-label: 14rem;
+    }
+  }
+
+  /* Embedded page (D125): read only, inside a frame. */
+  .minotely-editor .note-embed.is-selected .note-embed-frame {
+    @apply ring-2 ring-ring/50;
+  }
+  .minotely-editor .note-embed-content {
+    @apply min-h-0 p-0;
+  }
+
+  /* Footnote number after a word (D123); the number is drawn, not stored. */
+  .minotely-editor .footnote-ref {
+    @apply mx-px cursor-pointer rounded-sm px-0.5 text-[0.7em] font-semibold text-primary transition-colors duration-150 select-none hover:bg-primary/10;
+    vertical-align: super;
+    line-height: 0;
+  }
+  .minotely-editor .footnote-ref::before {
+    content: attr(data-n);
+  }
+  .minotely-editor .footnote-ref.ProseMirror-selectednode {
+    @apply bg-primary/15 outline-none;
+  }
+
+  /* Focus and Zoom in on one block (D122): a view state; the page is unchanged. */
+  .minotely-editor .focus-dimmed {
+    opacity: 0.25;
+    transition: opacity var(--motion-base) var(--ease-calm);
+  }
+  .minotely-editor .focus-dimmed:hover {
+    opacity: 0.45;
+  }
+  .minotely-editor .zoom-hidden {
+    display: none !important;
+  }
+  .minotely-editor .zoom-crumbs {
+    @apply mb-2 flex flex-wrap items-center gap-1 text-xs text-muted-foreground select-none;
+  }
+  .minotely-editor .zoom-crumb {
+    @apply max-w-60 truncate rounded px-1.5 py-0.5 transition-colors duration-150 hover:bg-muted hover:text-foreground;
+  }
+  .minotely-editor .zoom-crumbs-sep {
+    @apply text-muted-foreground/60;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .minotely-editor .focus-dimmed {
+      transition: none;
+    }
+  }
+
+  /* Markdown markers around the mark under the caret (D117): drawn, not text. */
+  .minotely-editor .mark-reveal {
+    @apply pointer-events-none font-normal text-muted-foreground/70 not-italic no-underline select-none;
+  }
+  .minotely-editor .note-mention-icon {
+    @apply mr-[0.25em] inline-block size-[1em] align-[-0.125em];
   }
 
   /* Mermaid diagrams (D107): drawn under the code on an eggshell card in Mermaid's light
@@ -1227,12 +1459,34 @@ body {
  * Cover (D83): as wide as the page, over its padding, and 4 or 6 rows tall so
  * Lined paper keeps its text on the lines (D40). Above the red margin line.
  */
+/* Page padding (D129): one source for the page and everything that bleeds to its edges. */
+.page-paper {
+  --paper-px: 1rem;
+  --paper-pt: 1.5rem;
+}
+@media (width >= 40rem) {
+  .page-paper {
+    --paper-px: 1.5rem;
+    --paper-pt: 2rem;
+  }
+}
+@media (width >= 48rem) {
+  .page-paper {
+    --paper-px: 3rem;
+    --paper-pt: 3rem;
+  }
+  /* Floating paper: the cover follows its rounded top corners. */
+  .page-paper .note-cover {
+    border-top-left-radius: 1rem;
+    border-top-right-radius: 1rem;
+  }
+}
 .note-cover {
   position: relative;
   z-index: 1;
   overflow: hidden;
   height: 8rem;
-  margin: -1.5rem -1rem 1rem;
+  margin: calc(var(--paper-pt) * -1) calc(var(--paper-px) * -1) 1rem;
 }
 .paper-lined .note-cover,
 .paper-margin .note-cover {
@@ -1241,7 +1495,7 @@ body {
 @media (width >= 40rem) {
   .note-cover {
     height: 12rem;
-    margin: -2rem -1.5rem 1.5rem;
+    margin-bottom: 1.5rem;
   }
   .paper-lined .note-cover,
   .paper-margin .note-cover {
@@ -1297,6 +1551,13 @@ body {
 /* Properties (D89): the toggle, each Status / Priority / Tags row and each
    line of tags is one row; the divider below takes one row (D40). */
 .paper-lined .note-properties-toggle {
+  height: var(--paper-row);
+}
+/* Folded properties (D129): chips wrap onto whole rows. */
+.paper-lined .note-properties-summary {
+  row-gap: 0;
+}
+.paper-lined .note-properties-summary > * {
   height: var(--paper-row);
 }
 .paper-lined .note-props > dt,

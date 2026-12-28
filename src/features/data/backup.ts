@@ -290,6 +290,60 @@ async function getSettingsCustomStatuses(
  * Secret pages, and optional local Version History (Dexie) as a v2 JSON backup.
  * Works offline from Firestore persistent cache + unsaved Dexie drafts.
  */
+/**
+ * A note as a backup entry. Secret pages keep only their sealed ciphertext,
+ * never decrypted text. A newer unsaved `draft` replaces title and content.
+ * Also used for the local copy of notes deleted forever (D126).
+ */
+export function toBackupNote(
+  n: Note,
+  draft?: {
+    title: string;
+    content: string;
+    plainText: string;
+    updatedAt: number;
+  },
+): BackupNote {
+  const shared = {
+    id: n.id,
+    bookId: n.bookId,
+    icon: n.icon,
+    ...(n.parentId ? { parentId: n.parentId } : {}),
+    tags: n.tags,
+    ...(n.status ? { status: n.status } : {}),
+    ...(n.priority ? { priority: n.priority } : {}),
+    isPinned: n.isPinned,
+    ...(n.isStarred ? { isStarred: true } : {}),
+    isLocked: n.isLocked,
+    paperStyle: n.paperStyle,
+    ...(n.background ? { background: n.background } : {}),
+    ...(n.cover ? { cover: n.cover } : {}),
+    ...(n.fontFamily ? { fontFamily: n.fontFamily } : {}),
+    order: n.order,
+    createdAt: n.createdAt.toISOString(),
+    ...(n.deletedAt ? { deletedAt: n.deletedAt.toISOString() } : {}),
+  };
+  if (n.secret) {
+    return {
+      ...shared,
+      title: "",
+      content: EMPTY_DOC,
+      plainText: "",
+      secret: { iv: n.secret.sealed.iv, data: n.secret.sealed.data },
+      updatedAt: n.updatedAt.toISOString(),
+    };
+  }
+  return {
+    ...shared,
+    title: draft ? draft.title : n.title,
+    content: draft ? draft.content : n.content,
+    plainText: draft ? draft.plainText : n.plainText,
+    updatedAt: draft
+      ? new Date(draft.updatedAt).toISOString()
+      : n.updatedAt.toISOString(),
+  };
+}
+
 export async function exportBackup(
   uid: string,
   options: ExportOptions = {
@@ -342,64 +396,19 @@ export async function exportBackup(
 
     if (isSecret && n.secret) {
       secretNotes += 1;
-      // Never write decrypted text for Secret pages: keep only the sealed ciphertext.
-      exportedNotes.push({
-        id: n.id,
-        bookId: n.bookId,
-        title: "",
-        icon: n.icon,
-        ...(n.parentId ? { parentId: n.parentId } : {}),
-        content: EMPTY_DOC,
-        plainText: "",
-        tags: n.tags,
-        ...(n.status ? { status: n.status } : {}),
-        ...(n.priority ? { priority: n.priority } : {}),
-        isPinned: n.isPinned,
-        ...(n.isStarred ? { isStarred: true } : {}),
-        isLocked: n.isLocked,
-        paperStyle: n.paperStyle,
-        ...(n.background ? { background: n.background } : {}),
-        ...(n.cover ? { cover: n.cover } : {}),
-        ...(n.fontFamily ? { fontFamily: n.fontFamily } : {}),
-        secret: { iv: n.secret.sealed.iv, data: n.secret.sealed.data },
-        order: n.order,
-        createdAt: n.createdAt.toISOString(),
-        updatedAt: n.updatedAt.toISOString(),
-        ...(n.deletedAt ? { deletedAt: n.deletedAt.toISOString() } : {}),
-      });
+      exportedNotes.push(toBackupNote(n));
       continue;
     }
 
     exportedNonSecretIds.add(n.id);
     // Merge newer unsaved Dexie draft (e.g., edits made offline) into the export.
     const draft = draftByNoteId.get(n.id);
-    const useDraft = draft && draft.updatedAt > n.updatedAt.getTime();
-
-    exportedNotes.push({
-      id: n.id,
-      bookId: n.bookId,
-      title: useDraft ? draft.title : n.title,
-      icon: n.icon,
-      ...(n.parentId ? { parentId: n.parentId } : {}),
-      content: useDraft ? draft.content : n.content,
-      plainText: useDraft ? draft.plainText : n.plainText,
-      tags: n.tags,
-      ...(n.status ? { status: n.status } : {}),
-      ...(n.priority ? { priority: n.priority } : {}),
-      isPinned: n.isPinned,
-      ...(n.isStarred ? { isStarred: true } : {}),
-      isLocked: n.isLocked,
-      paperStyle: n.paperStyle,
-      ...(n.background ? { background: n.background } : {}),
-      ...(n.cover ? { cover: n.cover } : {}),
-      ...(n.fontFamily ? { fontFamily: n.fontFamily } : {}),
-      order: n.order,
-      createdAt: n.createdAt.toISOString(),
-      updatedAt: useDraft
-        ? new Date(draft.updatedAt).toISOString()
-        : n.updatedAt.toISOString(),
-      ...(n.deletedAt ? { deletedAt: n.deletedAt.toISOString() } : {}),
-    });
+    exportedNotes.push(
+      toBackupNote(
+        n,
+        draft && draft.updatedAt > n.updatedAt.getTime() ? draft : undefined,
+      ),
+    );
   }
 
   // Only include versions for exported non-secret notes (never risk leaking secret text).

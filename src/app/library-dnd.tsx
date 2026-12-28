@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   closestCenter,
@@ -22,20 +23,14 @@ import {
 import { useUid } from "@/features/auth/auth-context";
 import { setBookOrder, useBooks } from "@/features/books/api";
 import { BookGlyph } from "@/features/books/book-glyph";
+import type { Book } from "@/features/books/types";
 import { bookDragId, type DragData } from "./dnd-ids";
-import {
-  moveBranch,
-  setNoteOrder,
-  undoMoveBranch,
-  useAllNotes,
-} from "@/features/notes/api";
-import { pulseNotesLayout } from "@/features/notes/layout-motion";
-import { sortNotes } from "@/features/notes/sort";
+import { moveBranch, undoMoveBranch, useAllNotes } from "@/features/notes/api";
+import { orderBetween, placeNote, siblingDrop } from "@/features/notes/reorder";
 import {
   bookPageRoom,
   bookPageRoomMessage,
   descendantsOf,
-  effectiveParentId,
 } from "@/features/notes/tree";
 import { notePath } from "@/lib/routes";
 import { useRouteIds } from "./use-route-ids";
@@ -70,17 +65,6 @@ function failed(message: string) {
   };
 }
 
-/** New order for an item dropped between two neighbours: one write, no renumbering. */
-function orderBetween(
-  previous?: { order: number },
-  next?: { order: number },
-): number {
-  if (previous && next) return (previous.order + next.order) / 2;
-  if (previous) return previous.order + 1;
-  if (next) return next.order - 1;
-  return 0;
-}
-
 /**
  * Drag and drop across the Library and Notes columns (M5.8): reorder books, and drop a note on a book to move
  * it. Mouse drags start after 6 px, touch drags after a 250 ms press, so clicks and scrolling still work.
@@ -91,6 +75,7 @@ export function LibraryDnd({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const { noteId: openNoteId } = useRouteIds();
   const { data: books = [] } = useBooks();
+  const queryClient = useQueryClient();
   const [dragging, setDragging] = useState<DragData | null>(null);
 
   const sensors = useSensors(
@@ -110,54 +95,12 @@ export function LibraryDnd({ children }: { children: ReactNode }) {
     if (!from || !to) return;
 
     if (from.type === "note" && to.type === "note") {
-      const note = from.note;
-      const target = to.note;
-      if (
-        note.id === target.id ||
-        note.bookId !== target.bookId ||
-        note.isPinned !== target.isPinned
-      ) {
-        return;
-      }
-      const bookNotes = (allNotes ?? []).filter(
-        (n) => n.bookId === note.bookId,
+      const drop = siblingDrop(
+        from.note,
+        to.note,
+        (allNotes ?? []).filter((n) => n.bookId === from.note.bookId),
       );
-      const parentId = effectiveParentId(note.id, bookNotes);
-      if (effectiveParentId(target.id, bookNotes) !== parentId) return;
-      const siblings = sortNotes(
-        bookNotes.filter(
-          (n) =>
-            n.isPinned === note.isPinned &&
-            effectiveParentId(n.id, bookNotes) === parentId,
-        ),
-        "custom",
-      );
-      const oldIndex = siblings.findIndex((n) => n.id === note.id);
-      const newIndex = siblings.findIndex((n) => n.id === target.id);
-      if (oldIndex < 0 || newIndex < 0 || oldIndex === newIndex) return;
-      const reordered = arrayMove(siblings, oldIndex, newIndex);
-      const order = orderBetween(
-        reordered[newIndex - 1],
-        reordered[newIndex + 1],
-      );
-      const title = note.title.trim() || "Untitled";
-      const prevOrder = note.order;
-      pulseNotesLayout();
-      setNoteOrder(uid, note.id, order)
-        .then(() =>
-          toast.success(`Moved “${title}” to position ${newIndex + 1}`, {
-            action: {
-              label: "Undo",
-              onClick: () => {
-                pulseNotesLayout();
-                setNoteOrder(uid, note.id, prevOrder).catch(
-                  failed("Undo reorder"),
-                );
-              },
-            },
-          }),
-        )
-        .catch(failed(`Could not move “${title}”`));
+      if (drop) placeNote(uid, from.note, drop);
       return;
     }
 
@@ -214,6 +157,13 @@ export function LibraryDnd({ children }: { children: ReactNode }) {
       reordered[newIndex + 1],
     );
     const book = from.book;
+    // Shown in the new place in the same render as the drop, so the row and the
+    // drop animation go straight there; the snapshot of this write follows a
+    // moment later with the same order (a failed write snaps it back).
+    queryClient.setQueryData<Book[]>(
+      ["books", uid],
+      reordered.map((b) => (b.id === book.id ? { ...b, order } : b)),
+    );
     setBookOrder(uid, book.id, order)
       .then(() =>
         toast.success(`Moved “${book.name}” to position ${newIndex + 1}`, {

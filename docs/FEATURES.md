@@ -16,6 +16,9 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
 - Books: color (preset or any color), icon, drag to reorder, live note count (up to 300 live pages per book, including sub-pages).
 - Pages: sub-pages up to 3 levels, shown as a tree in the Notes column and as Page lines in the content (click icon
   or title to open; hover Rename button to rename inline).
+- Page tabs: above the title of a page with sub-pages (or of a sub-page), the parent and its sub-pages as tabs, in
+  the Notes column's order; `+` adds a sub-page, right-click opens in a new tab or Reference View, and in Sort: Custom
+  sub-page tabs drag to reorder (same order as the Notes column). The path breadcrumb stays above them.
 - Page properties: Status (11 built-in statuses across Not started / In progress / Completed, plus up to 20 synced
   custom statuses with name, group, color and optional description), Priority (Low to Urgent) and Tags under the title;
   the status chip shows in the Notes list, with Filter by status in Notes options.
@@ -26,6 +29,8 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
   (read-only).
 - Sort: Updated, Created, A–Z, Custom (drag in List, Gallery or Grid, or Move up / Move down).
 - Recent pages: the clock button next to Trash lists the last 10 pages opened on this device.
+- Reading place: a page opens where it was left on this device (after a link, Back, or reopening the tab); a
+  `#block-…` link opens at its block instead.
 - Readable links: book and page addresses use the title plus a short id (`/books/my-book-a1b2c3/notes/…`);
   Secret pages show `secret-…` instead of the title; old links still open and move to the new address.
 - The browser tab icon follows the open page's icon.
@@ -36,6 +41,8 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
 - Page details: created, last updated, size, characters (with and without spaces).
 - Hide preview: per note or for all notes; the list shows gray lines instead of text.
 - Trash: deleted notes stay until restored or deleted forever.
+- Delete protection: Delete forever and Empty Trash give a few seconds to Undo; then a copy stays on this device for
+  30 days (Trash → "Deleted forever on this device" → Restore). The server deletes only notes already in Trash.
 
 ### Editor
 
@@ -43,20 +50,37 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
   `<!--`, ` ``` ` + language). Rich text only (D102): Markdown is for paste, import, export, copy and a read-only
   View Markdown source.
 - Headings, bulleted / numbered lists, checklists, quotes, callouts, GitHub alerts, hidden comments, tables,
-  dividers, line breaks, toggle blocks, equations, Mermaid diagrams, `@` links to other pages.
+  dividers, line breaks, toggle blocks, equations, Mermaid diagrams, `@` / `[[ ]]` links to other pages.
 - Equations (KaTeX): inline or block, from `/` Equation, `/` Inline equation, or typing `$$x$$` / `$$$x$$$`;
   click or Enter to edit in a dialog with a live preview; the LaTeX is searchable.
 - Mermaid diagrams: a code block in Mermaid draws its diagram under the code as you type, on an eggshell card; the
   code can be hidden on this device.
-- `@` links: type `@` to link another page; the link shows its live title and opens it (Ctrl/⌘+click: new tab).
+- `@` links: type `@` to link another page; the link shows the page's icon and live title (no `@`) and opens it (Ctrl/⌘+click: new tab).
   Deleted pages show faded with "Deleted"; closed Secret pages show "🔒 Secret page" and their titles are never
   stored in other notes.
+- `[[ ]]` links: `[[` opens the same menu and searches titles with spaces; typing `[[Title]]` in full links the
+  one page with that exact title (otherwise the text stays). Markdown still writes `@Title`.
+- Footnotes: select a word, then floating ⋯ / right-click → Add footnote (or `/footnote` after it) and paste a link,
+  pick a page or type a source (book, person). The word gets a number (`Xmen¹`, numbered in page order); hover shows
+  the source, a click edits it (read only: opens a link or page; Ctrl/⌘+click opens a link). "Footnotes N" in the
+  bottom bar lists them with the word each is for: jump, edit, remove. Markdown writes GitHub footnotes (`[^1]` and
+  `[^1]: source`) and reads them back; a page source comes back as text.
+- Embedded pages: `/embed page` (or `![[Title]]` alone on a line) shows another page read only and live; paste a
+  block link (⠿ → Copy link to block) on an empty line and pick Embed page for just that block (a list line with its
+  sub-lines, a heading with its section). Header with the page's icon and title, Open and Reference View; long ones
+  show more on request. Secret pages show a lock, missing ones "Page not found"; embeds go two deep and never loop.
+  Not part of this page's search, statistics or Markdown (`![[Title]]`); shared pages show only "Embedded private
+  page".
+- Backlinks: under each page, "Linked from N pages" lists the pages that link to it with `@`, `[[ ]]`, a footnote
+  or an embed, with the linking line; worked out on this device with no extra reads. Closed Secret pages are not listed.
 - Toggle blocks: `/` Toggle; a summary line with content that opens and closes. Open or closed is kept on this
   device only (never saved or synced) and opens by itself when the caret or Find goes inside.
 - Dividers: select one for a style toolbar. Solid, Dashed, Dotted, Double, Fade, Wavy, Zigzag, Decorative (an emoji or
   symbol in the middle) and Labeled (short text in the middle); color, thickness, width, alignment, spacing and
   Reset. Save up to 12 presets and set a default style for new dividers (both synced). Markdown keeps `---`
   only.
+- Clear formatting (Mod+\\, toolbar, floating ⋯, right-click): removes every inline style from the selected text or
+  blocks; links, headings and lists stay.
 - Bold, italic, underline, strikethrough, inline code, highlight, keyboard key, sub/superscript, text color, text
   font, alignment, paragraph indent (Tab / Shift+Tab), links with site favicons (globe fallback) and an edit bar
   (alias, URL, color, copy, open, remove; Ctrl/⌘+Click opens in a new tab); hover tooltips on toolbar and floating
@@ -68,6 +92,12 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
   or Mod+Alt+[ / Mod+Alt+]; a folded line shows how many lines it hides, and a folded code block shows its first
   three lines and "+N lines". Folding is a view only (this device, never saved or synced); hidden lines open when
   Find, the caret or a block link reaches them.
+- Fold heading sections: the same chevron left of an H1–H6 hides the blocks under it, up to the next heading of the
+  same or a higher level, and shows how many; same menus, shortcuts and rules as list folding.
+- Focus and Zoom in on one block (⠿ menu, Mod+Shift+. / Mod+Alt+Z): a list line with its sub-lines, a heading with
+  its section, or any block. Focus dims the rest of the page; Zoom in hides it and shows a path back
+  (← Whole page / parent lines). The bottom bar shows the mode; Esc, a tap on it, or moving the caret out of the
+  block shows the whole page. View only: not saved, synced or kept after reload.
 - Typing while scrolled away brings the caret back into view.
 - Multi-block selection: marquee drag from the background or page gutter, `Shift+Click` / `Cmd/Ctrl+Click` on `⠿`,
   or `Esc` from a multi-block text selection — drag the whole group, format text across all selected blocks
@@ -79,6 +109,9 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
   alignment, Merge cells and Split cell, Cell color for the selected cells (8 translucent colors), Table options (Header row, Header column on
   or off, Fit to page width switch that follows page width and zoom, Reset column widths) and Delete table. Drag a column's right edge to set its width (desktop; saved and
   synced; other columns keep auto-fitting). Colors and header column show in shared pages and Export HTML, not in Markdown.
+  On a list line, `/` Table or the toolbar puts the table under that line inside the same item, so the list goes on
+  after it (Markdown writes it indented under the item). On an empty list line the table sits right beside the
+  bullet, number or checkbox.
 - Columns: 2–4 side by side; they stack on phones.
 - Code blocks: syntax highlighting, language menu, Highlight.js theme per block or per device, Copy and
   Delete buttons.
@@ -161,8 +194,14 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
   100–300%) and Remove.
 - Background around the page: color or image, per note (synced) or for all notes on this device; image position
   and zoom; page opacity.
-- Page zoom 50–200% (desktop and tablet).
-- Light, Dark or System theme.
+- Page zoom 50–200% (desktop and tablet), in the note's ⋯ menu.
+- Light, Dark or System theme; Density Compact / Comfortable / Spacious (theme button at the bottom of the
+  Library).
+- Background blur 0–24px behind the page (this device).
+- Floating paper: from 768px the page is a rounded sheet on a soft panel.
+- Motion (this device): Disabled, Minimal, Balanced or Expressive; Speed Slow / Normal / Fast; Page transition
+  (Paper slide, Page flip, Paper rise, Fade, None) and Book transition (Gallery cascade, Book morph, Fade, None),
+  or Auto to follow the preset. Reduced motion in the system turns animations off.
 
 ### Data
 
@@ -171,6 +210,19 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
   never loads from Cloudinary again), equations as MathML, Mermaid diagrams as SVG, folds and toggles open, hidden
   comments left out.
 - View Markdown source: the page as Export Markdown writes it, read only, with Copy all (T menu or right-click).
+- Reading / Editor / Source: a switch at the right of the page stats bar, per page on this device. Reading is the
+  page without editing (like Lock, but not synced); Source shows the page as our own tags (`<p>`, `<h2>`, `<b>`,
+  `<callout>`, `<mention />`, …) with every attribute that differs from its default, live and read only, with
+  Copy all.
+- Date chips: `/date`, `@today` / `@tomorrow` + space, or `2026-12-27` (or `2026-12-27..2027-01-05`) + space puts a
+  day or a range in the text; click it to change the start, add or remove an end, or remove it. Today is blue, past
+  is gray, and red on an unchecked task. In Markdown they are `2026-12-27 → 2027-01-05` and come back as chips.
+- Timeline (fourth view in the switch): every bullet, numbered or task line with a date chip as a bar on a Week,
+  Month or Quarter scale, nested under its parents (a parent without a date shows the span of its lines) and the
+  headings above; a red line for today, weekends shaded, late open tasks red, done tasks gray. Drag a bar to move
+  it, drag its ends to change start or end (arrow keys, Shift+arrows for the end); the chip in the text changes and
+  Auto Save saves it. Click a line to open it in the Editor; Undated (N) lists lines without a date. Lock makes the
+  bars read only.
 - **Manual Backup (JSON Schema v2)**: export books, notes, sub-pages, formatting, metadata, custom statuses, and
   image URLs as `minotely-backup-YYYY-MM-DD.json`, with optional Trash, local Version History (this device), and
   encrypted Secret pages (kept as ciphertext, never decrypted); works offline from local cache with a partial-data
@@ -183,7 +235,11 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
 
 ### Layout and access
 
-- Desktop and tablet: 3 resizable columns; Library and Notes collapse to a rail from their titles.
+- Desktop and tablet: 3 resizable columns that float as rounded panels; Library and Notes collapse to a rail from
+  their titles.
+- **Focus mode** (Ctrl/⌘+Shift+F or the note's ⋯ menu): only the page, without the side columns and toolbars.
+- Note header: Star, Lock, History, Share, T and ⋯ (Find, Pin, Hide preview, Reference View, Zoom, Focus mode);
+  from 768px the formatting toolbar floats under the page.
 - **Quick Reference View**: open the current note or any other note in a read-only **Floating** (drag/resize),
   **Split Right**, or **Split Bottom** pane with independent scrolling, Pin (on by default), Minimize, Maximize,
   live updates, note switcher, and saved layout/size. Open from the note header, note `⋯`/right-click menu, block
@@ -214,21 +270,22 @@ Where each setting is and whether it follows you to other devices.
 
 ### This device only (browser storage)
 
-| Setting                                      | Where                                              |
-| -------------------------------------------- | -------------------------------------------------- |
-| Theme (Light / Dark / System)                | Settings                                           |
-| Page width, Code theme                       | T menu                                             |
-| Background (all notes), page opacity         | T menu → Background…                               |
-| Page zoom                                    | `− 100% +` in the note header                      |
-| Notes view (List / Gallery / Grid), sort     | Notes column ⋯                                     |
-| Hide preview (one note / all notes)          | Eye button in the note header; Data menu; Settings |
-| Spell check on/off, personal words           | Editor right-click                                 |
-| Suggestions on/off, Suggestion data          | Editor right-click; Data menu; Settings            |
-| Column widths, collapsed rails, Guide corner | Drag and click in the layout                       |
-| Document Outline mode, width, pin, groups    | Outline header controls and drag resize handle     |
-| Folded list lines, code blocks (per note)    | Chevron on the line or block; `⠿`; right-click     |
-| Version history                              | History button in the note header                  |
-| Recent pages                                 | Clock button next to Trash in the Library          |
+| Setting                                      | Where                                                  |
+| -------------------------------------------- | ------------------------------------------------------ |
+| Theme (Light / Dark / System), Density       | Library footer theme button (Theme also: Settings)     |
+| Motion preset, speed, page/book transition   | T menu → Motion; Library footer theme button; Settings |
+| Page width, Code theme                       | T menu                                                 |
+| Background (all notes), page opacity, blur   | T menu → Background…                                   |
+| Page zoom, Focus mode                        | Note header ⋯                                          |
+| Notes view (List / Gallery / Grid), sort     | Notes column view switch and ⋯, per book               |
+| Hide preview (one note / all notes)          | Note header ⋯; Data menu; Settings                     |
+| Spell check on/off, personal words           | Editor right-click                                     |
+| Suggestions on/off, Suggestion data          | Editor right-click; Data menu; Settings                |
+| Column widths, collapsed rails, Guide corner | Drag and click in the layout                           |
+| Document Outline mode, width, pin, groups    | Outline header controls and drag resize handle         |
+| Folded list lines, code blocks (per note)    | Chevron on the line or block; `⠿`; right-click         |
+| Version history                              | History button in the note header                      |
+| Recent pages                                 | Clock button next to Trash in the Library              |
 
 ### Data menu (gear at the bottom of the Library)
 
@@ -267,7 +324,10 @@ pages, Shared notes, Suggestion data, Images, Trash, app version.
 | `<br>`                                                                             | Line break inside a paragraph            |
 | `---`                                                                              | Divider                                  |
 | `$$x^2$$` in a line / `$$$x^2$$$` on its own line                                  | Inline / block equation                  |
-| `@` + part of a page title                                                         | Link to that page                        |
+| `@` or `[[` + part of a page title; `[[Exact title]]`                              | Link to that page                        |
+
+With the cursor in inline code, bold, italic, strike or highlight, its markers show around it, muted (shown only, never
+saved or copied).
 
 ### Blocks
 
@@ -275,6 +335,8 @@ pages, Shared notes, Suggestion data, Images, Trash, app version.
   columns, divider, toggle, equation, inline equation, Mermaid diagram, sub-page.
 - Equation: click it, or select it and press Enter, to edit or remove it.
 - Toggle: `/` Toggle wraps the line; ▸ opens and closes it (this device only).
+- Toggle heading: `/` Toggle heading 1–3 turns the line into an H1–H3 that opens and closes; or type `# `, `## `,
+  `### ` at the start of a toggle's summary. Backspace at its start makes it a plain toggle. Listed in the Outline.
 - `+` beside a block _(desktop)_: adds a block below (Alt/⌥ + click: above) and opens the `/` menu.
 - `⠿` beside a block _(desktop)_: drag to move; click for the block menu; `Shift+Click` selects a range,
   `Mod+Click` toggles individual blocks. Dragging from the background or page gutter draws a marquee box to select
@@ -308,6 +370,12 @@ pages, Shared notes, Suggestion data, Images, Trash, app version.
   paste as text or Markdown, spell check, suggestions, export.
 - Links: site favicon before the link (globe fallback); click for the edit bar (color, copy, open, remove); Mod+K
   adds or edits; Ctrl/⌘+Click or Alt/⌥+Enter opens in a new tab.
+- Link Banner and Media Embed: paste a link alone on an empty line and pick Link, Banner or Embed (arrows + Enter,
+  Esc keeps the link). A Banner card shows the page's title, description, picture and site (looked up once through
+  Microlink and stored in the note). Embeds: YouTube, X, Vimeo, Loom, Spotify, SoundCloud, Google Maps, Figma,
+  CodePen. Switch between link, banner and embed from the card's buttons or the link edit bar (a link alone on its
+  line). Drag the right edge to resize (double-click: full width), align left / center / right from the card's
+  buttons, and put two side by side with ⠿ → Side by side with next. Markdown and exports keep the link.
 
 ### Images
 
@@ -330,20 +398,26 @@ pages, Shared notes, Suggestion data, Images, Trash, app version.
 ### Search and suggestions
 
 - Mod+K: search titles (including unsynced edits on this device), text and `#tags` of every book; locked Secret
-  pages match by tags only.
+  pages match by tags only. A `#term` matches a tag exactly (Tags property or `#tag` written in the page); typing
+  `#` lists matching tags with their page counts.
+- `#tag` in the text (`#bug`, `#งานค้าง`, `#v2`): drawn as a tag; typing `#` and a letter suggests existing tags;
+  Ctrl/⌘+click (or a click in Reading mode or a locked page) searches for it across every book.
 - Mod+F: find and replace in the note; move between matches with `↑`/`↓` (or Enter) and close with `Esc` from
   anywhere.
 - Tab takes the gray suggestion; ↑ enters the bar of three, ←/→ move, Enter or Tab take, ↓ or Esc leave.
 
 ### Notes and pages
 
-- Sub-page: `/` Sub-page, or Add sub-page in the Notes column.
-- `@` link: type `@`, pick a page with ↑/↓ and Enter; click the link to open, Ctrl/⌘+click for a new tab.
+- Sub-page: `/` Sub-page, or Add sub-page in the Notes column. Duplicate (⋯ or right-click on a sub-page) makes a
+  "(copy)" under the same parent with a Page line at the end of the parent; not for Secret pages.
+- `@` / `[[` link: type `@` or `[[`, pick a page with ↑/↓ and Enter; click the link to open, Ctrl/⌘+click for a
+  new tab. Backlinks under the page open the pages that link to it.
 - Export: T menu or right-click → View Markdown source, Export Markdown, Export HTML, Export plain text; also Export
   Markdown / HTML in the note ⋯ menu.
 - Note ⋯ or right-click: Details, Make secret, pin, lock, move, delete, and more.
 - Editor bottom status bar: live Page Statistics (words, reading time, task progress, selection stats); click for
-  the detailed popover (Overview, Links, Images, and `+ Sub-pages`).
+  the detailed popover (Overview, Links, Images, and `+ Sub-pages`). The Images tab shows a small preview of each
+  image (the shared 240px Cloudinary thumbnail for uploads, never the full image; loaded only when the tab is open).
 - Notes column ⋯ → View: List, Gallery, Grid.
 - Clock button next to Trash: recent pages on this device.
 - History button in the note header: version history.
@@ -358,6 +432,7 @@ pages, Shared notes, Suggestion data, Images, Trash, app version.
 | Highlight                   | Mod+Shift+H                       |
 | Keyboard key                | Mod+Shift+K                       |
 | Superscript / Subscript     | Mod+. / Mod+,                     |
+| Clear formatting            | Mod+\\                            |
 | Checklist                   | Mod+Shift+9                       |
 | Code block                  | Mod+Alt+C                         |
 | Link                        | Mod+K (in the editor)             |
@@ -369,6 +444,8 @@ pages, Shared notes, Suggestion data, Images, Trash, app version.
 | Indent / outdent            | Tab / Shift+Tab                   |
 | Fold / unfold line or block | Mod+Alt+[ / Mod+Alt+]             |
 | Collapse / expand all       | Mod+Alt+Shift+[ / Mod+Alt+Shift+] |
+| Focus on block              | Mod+Shift+.                       |
+| Zoom in on block            | Mod+Alt+Z                         |
 | Accept suggestion           | Tab                               |
 
 ---

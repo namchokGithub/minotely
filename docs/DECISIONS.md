@@ -1490,7 +1490,7 @@ Markdown, copy, sync and history are unchanged.
 Typing `@` opens a menu of the newest matching pages of every book (`note-mention.ts`, same menu as `/`); Enter
 inserts an inline `mention` node (`@tiptap/extension-mention`) with the page id and a title snapshot.
 
-- The chip shows the page's live title and opens it (Ctrl/⌘+click: new tab). A page not found (deleted) shows the
+- The chip shows the page's icon (a page icon when it has none) and live title, without `@`, and opens it (Ctrl/⌘+click: new tab). A page not found (deleted) shows the
   stored title faded with "Deleted"; a closed Secret page shows "🔒 Secret page".
 - A Secret page is stored as "Secret page", never its title, so the title does not reach other notes, their search
   text or exports.
@@ -1556,6 +1556,15 @@ Table templates were dropped.
   so the table returns to them. Dragging a column edge while fitted changes the proportions. Shared pages render
   it the same; Export HTML rewrites the columns to percentages.
 
+- Tables in lists (2026-12-27): list items already allow any block after their first line. On a bullet, numbered
+  or checklist line, `/` Table and the toolbar's Insert table (`insertTableHere`) add the table under that line in
+  the same item, like an image, instead of ProseMirror's default, which split the list around it. Markdown writes
+  it indented under the item and reads it back the same.
+- A list item must start with a line (`paragraph block*`), so a table cannot be its first child. When that line is
+  empty and the table follows it, CSS gives the line no height and the table sits beside the bullet, number or
+  checkbox (also on shared pages and in Export HTML). The line stays in the note: ↑ from the table reaches it,
+  and typing shows it again. No schema change, so older builds and Markdown are unaffected.
+
 ## D111 — A note from a newer build never opens in an older one (2026-12-27)
 
 Tiptap does not drop a node or mark type it does not know: it replaces the whole document with an empty one,
@@ -1602,3 +1611,338 @@ anyone with a link could rewrite or delete the page, or publish again on it afte
   edits under it (which would show that tab a false conflict).
 - **Version cleanup (D42).** The Trash lists can come from an incomplete cache. Each note missing from them is
   now looked up on the server, and its local versions are deleted only when the server confirms it is gone.
+
+## D114 — `[[ ]]` links and Backlinks (2026-12-27)
+
+- **`[[` is a second trigger for D108 links.** It opens the same menu as `@` (titles with spaces, closed by `]`)
+  and inserts the same `mention` node, so storage, Security Rules, backups, Markdown (`@Title`) and shared pages
+  do not change. Typing `[[Title]]` in full links the one page whose title matches exactly (case ignored, not
+  this page, never a Secret page); with no match or several, the text stays. No page is created from the menu.
+- **Backlinks** (`backlinks.tsx`): under the page, the pages whose content holds a mention of it, newest first,
+  with the text of the first linking block. Worked out on this device from the notes already listened to (D33),
+  so no extra reads; only notes whose content contains the id are parsed. Sub-page lines (D50) are not counted:
+  the breadcrumb already shows the parent.
+- Closed Secret pages have no content on the device, so their links are not listed; an open Secret page lists
+  and is listed while it stays open. Backlinks are app-only: not in exports or shared pages.
+
+## D115 — Reading place per note, this device only (2026-12-27)
+
+- Each note opens where it was left on this device: after a link, Back, or reopening the tab
+  (`scroll-memory.ts`). Like folds (D97), it is a view state in localStorage (`minotely:scroll-positions`, the
+  200 latest notes by note id); never part of the note, so it never saves or syncs.
+- The place is the top block on screen (block id, D48) and how far into it, with the raw offset as a fallback,
+  so edits above it on another device do not move it. While the page settles (images, diagrams, node views)
+  it is placed again for up to 3 s, until the reader scrolls, taps or types.
+- A `#block-…` link (D48) wins over the saved place. Scrolls while the page is hidden are not saved.
+
+## D116 — Reading, Editor and Source views (2026-12-27)
+
+Narrows D102: the editor still edits only rich text, but a note can be viewed three ways, chosen by a switch in
+the page stats bar (`view-mode-switch.tsx`).
+
+- **Per note, this device only.** `view-mode.ts` keeps the mode in localStorage (`minotely:view-modes`, the 200
+  latest notes that are not on Editor); never part of the note, never synced. Lock (M5.6) stays the synced
+  read-only switch; Reading or Source makes a note read only on top of it.
+- **Reading**: the editor with `setEditable(false)`, so toolbars, block handles, title, icon and properties are
+  read only, as with Lock.
+- **Source** (`source-tags.ts`, `source-view.tsx`): the page as our own tags, read only, live (rebuilt 150 ms
+  after a change, e.g. a sync), with Copy all. Short HTML-like tags for common nodes and marks (`p`, `h1`–`h6`,
+  `ul`/`ol`/`li`, `checklist`/`task`, `quote`, `pre`, `b`, `i`, `a`, …); any other node or mark uses its stored
+  name in kebab case, so new ones show without code changes. Attributes are written with their stored names,
+  only when they differ from the schema default; block ids (D48) are left out. Text stays as typed: only `&`
+  before an entity name and `<` before a tag are encoded.
+- Source has no parser: there is no way back into the note, so storage (Tiptap JSON, D10), Auto Save and sync
+  are unchanged. Editing in Source would be its own decision.
+- In Source the editor stays mounted but hidden (its unsaved state stays); Document Outline and Find are hidden.
+
+## D117 — Markdown markers shown around the mark under the caret (2026-12-27)
+
+- With the caret inside or at the edge of inline code, bold, italic, strike or highlight, `mark-reveal.ts` draws
+  its Markdown markers (`` ` `` `**` `*` `~~` `==`) muted at both ends of that run of the mark, joined across text
+  nodes; nested marks nest their markers (`**ab *cd***`).
+- Widget decorations only: never in the note, so nothing is saved, synced, copied or exported, and the editor stays
+  rich text (D102). The markers cannot be edited; formatting is removed the usual way.
+- Not shown for a range selection, in code blocks, or when the editor is read only (Lock, Reading, Source, D116).
+  Links (the link bubble shows the URL), underline, colors, fonts, sub/superscript and equations have none.
+  Always on; no setting. The line shifts by the markers' width while the caret is in the mark.
+
+## D118 — Duplicate a sub-page from the Notes column (2026-12-27)
+
+- Duplicate in a sub-page's ⋯ and right-click menu (one MenuKit row action, D26) uses `duplicateSubPage`, the same
+  copy as duplicating its Page line with ⠿: new id, same content, icon, tags, status, priority, paper, background,
+  cover and font, title + " (copy)", same parent. Lock, pin and star are not copied.
+- Only that page: its own sub-pages are not copied, as with the Page line duplicate.
+- Nothing is shared with the source: Firestore gives the note id, the `publicId` (D93) is drawn again until it
+  differs from every loaded note's (`takenPublicIds`), and every block gets a new id (`withFreshBlockIds` in
+  `block-ids.ts`; a mention's page id is kept), so device view states keyed by block id (Mermaid code hidden)
+  are not shared. Both duplicate paths (row menu and ⠿ on a Page line) do this.
+- The parent gets a Page line at its end (`linkFromParent`: the open editor adds it, else `appendPageLink` with
+  the D32 check). The copy is not opened.
+- Disabled for Secret pages (their decrypted text would be stored plain, as D72 forbids) and when the book is
+  full. The copy is made from the synced note: edits of an open page from the last moment before Auto Save are
+  not in it.
+
+## D119 — Toggle headings (2026-12-27)
+
+- A toggle heading is a toggle block (D109) with a `heading` attribute (1–3, default none) on the `details` node,
+  rendered `data-heading`; CSS draws its summary line like H1–H3. Open or closed stays a view state on this device
+  (D109). No new node: content, Firestore and backups only gain the attribute inside the note JSON.
+- `/` Toggle heading 1–3 (`insertToggleHeading`): in a toggle's summary it sets the level; on a text line the line
+  becomes the summary and an empty line goes inside; a line with more than text (mention, equation) or where a
+  toggle cannot go is wrapped as `/` Toggle does, then given the level.
+- `# `, `## `, `### ` at the start of a summary set the level; Backspace at the start of a toggle heading first
+  removes the level, then (as before) unwraps the toggle.
+- Document Outline (D101) lists toggle headings at their summary line, with the same hierarchy as headings;
+  headings inside a toggle are listed too, and going to one opens the toggle.
+- Markdown writes `:::details {heading="2"}` and reads it back (the level comes back as text "2", which every
+  reader treats the same). Export HTML and shared pages style it from `data-heading`. A tab on an older build
+  drops the attribute when it saves the note (the text stays).
+
+## D120 — Folding heading sections (2026-12-27)
+
+- A heading (H1–H6) folds its section: the blocks after it in the same parent, up to the next heading or toggle
+  heading (D119) of the same or a higher level. Built into the D97 fold plugin (`list-fold.ts`, kind `heading`), so
+  it shares its rules: a view state per note on this device (key: the heading's block id), never saved, synced,
+  versioned or undone; ⠿ Collapse / Expand, Collapse all / Expand all and Mod+Alt+[ / ] work on headings; the caret,
+  Find or a block link reaching a hidden block opens the section.
+- A heading can fold only when its section has a block. Sections are found in every container (the page, callouts,
+  columns, toggles, list items), not across them, and not in tables.
+- Drawing: the same chevron as list lines, left of the heading (shown on hover, when folded and on touch screens;
+  closer on phones so it stays on screen), the hidden-block count after a folded heading, and `display: none` on
+  the section's blocks. Block controls move left of the chevron, as for list lines.
+- Toggle headings keep their own ▸ and are not folded this way; they only end sections.
+
+## D121 — `#tags` in the text (2026-12-27)
+
+- A `#tag` written in a page is plain text: no new node, field, rule or backup change. It is found by
+  `findInlineTags` (`notes/tags.ts`): `#` at a line start or after a space or punctuation (not inside a word, URL
+  or `&#…;`), then letters of any script (Thai marks included), digits, `_`, `-`, `/`, with at least one letter;
+  normalized like the Tags property (`normalizeTag`, lower case, 32 characters). Not in code or links.
+- A note's tags are its Tags property (D89) plus the `#tags` of its `plainText` (`tagsOfNote`), read from the
+  notes already loaded, so grouping across books and levels costs no extra reads. Content tags are not copied into
+  the Tags property; the book tag filter still uses the property only. Locked Secret pages have no text on the
+  device: only their property tags count.
+- Search (D4): a `#term` must equal one of the note's tags (no `#bugfix` for `#bug`); a plain term still matches
+  title, text and property tags as before. Typing `#…` in search lists matching tags with page counts
+  (`tagCounts`), picked with the arrows and Enter.
+- Editor: `Hashtag` (in `editorExtensions`, so shared pages and previews too) draws tags as inline decorations.
+  Ctrl/⌘+click, or any click when the editor is read only, sends `minotely:tag-search`; the signed-in layout opens
+  search with `#tag ` (`openSearch`). Shared pages have no listener. The `#` menu (`note-mention.ts`, same menu as
+  `@`) suggests existing tags after `#` and a letter, most used first; `# ` at a line start still makes a heading.
+
+## D122 — Focus and Zoom in on a block (2026-12-27)
+
+- Two view modes on one block, from the ⠿ menu or the keyboard: **Focus** (Mod+Shift+.) dims everything else to
+  25 % opacity (fades in with the motion tokens, D84; no blur: blur costs scrolling on long notes and still leaves
+  hidden text selectable); **Zoom in** (Mod+Alt+Z) hides everything else with `display: none`, like a folded section
+  (D120), and draws a path back at the top (← Whole page / parent list lines and toggles, each clickable). Not Mod+.
+  (Superscript), Mod+Alt+. (taken by common browser extensions) or Mod+Alt+F (Find and replace on macOS, D59).
+- The block is a list line with its sub-lines, a heading with its section (same rule as D120), or any other block;
+  from the keyboard: the innermost list line around the caret, else the caret's heading, else its top-level block.
+  Siblings of the block and of each block around it get the class; table cells are left alone.
+- `block-focus.ts` keeps it as plugin state only (target position mapped through edits): never saved, synced,
+  versioned or undone, and gone after reload or when the note changes. It ends on Esc (low priority, after the `/`,
+  `@` and `#` menus), the same item or shortcut again, the badge in the bottom bar (phones have no Esc), the block
+  being deleted, or the caret or selection leaving the block (a click elsewhere, arrow keys, Find, undo). Entering
+  moves the caret into the block. Reading place (D115) is not saved while zoomed in.
+
+## D123 — Footnotes (2026-12-27)
+
+- A footnote says where a word came from: a web page, another note, or free text (a book, a person). It is an
+  inline atom node `footnote` after the word (`kind` url | note | text, `href`, `noteId`, `label`), stored in the
+  note content like a mention (D108): no new field, rule or backup change. The number is not stored: a decoration
+  (`data-n`) numbers footnotes in page order, so they renumber as they move. The node adds no text (search, plain
+  text, statistics).
+- Adding: select the word, then the floating toolbar ⋯ or the right-click menu → Add footnote, or `/footnote` after
+  the word. One dialog (`footnote-dialog.tsx`) takes a pasted link (any http(s) address, `www.…` too), a page
+  title (Secret pages are not offered, like `[[ ]]`) or the typed text. A footnote to a page that later becomes
+  Secret has its title replaced with "Secret page", as mentions do.
+- Reading: the title attribute shows the source on hover. A click opens the dialog (edit, open, remove); read only
+  or Ctrl/⌘+click, a link opens in a new tab and a page opens. The "Footnotes N" button in the bottom bar, next
+  to Statistics, lists them with the words before each; picking one selects it (opening folds or zoom) and scrolls
+  to it. No list at the end of the page.
+- A footnote to a note counts as a link to it in Backlinks (D114).
+- Markdown writes GitHub footnotes, `word[^1]` and `[^1]: source` at the end (`[title](url)` or `<url>`, `@Title`
+  for a page, text as is), and reads them back; a page comes back as text (its id is not in Markdown). HTML export
+  numbers them with a CSS counter; Source view (D116) shows `<footnote kind=… >`.
+
+## D124 — Link Banner and Media Embed (2026-12-27)
+
+- A link can show as a **Banner** card or an **embedded player**: a block node `linkPreview` (`href`, `view` banner
+  | embed, `title`, `description`, `image`, `site`) stored in the note content; no new field, rule or backup change.
+  Markdown, HTML export and copies write the link (`[title](url)` or `<url>`), so Markdown brings back a link.
+- Paste: a lone http(s) link pasted on an empty top-level line becomes a link plus a small menu (Link · Banner ·
+  Embed when the site can embed); arrows and Enter pick, Esc, typing or clicking away keep the link. Elsewhere
+  paste is unchanged. Later: the card's buttons (link · banner · embed · open) and, for a link alone on its line,
+  the link edit bar.
+- Banner details come from Microlink's public API (owner's choice over a Cloud Function or no lookup): the browser
+  cannot read another site's page (CORS). Only the pasted URL is sent to `api.microlink.io`, once, when a Banner
+  without details shows in an editable note; the answer is stored in the node, so it is not asked again (failures
+  retry later; the free tier has a daily limit). Pictures are hotlinked from the site.
+- Embeds are worked out on this device from the URL (`embeds.ts`): YouTube (`youtube-nocookie.com`, start time,
+  Shorts upright), X (`platform.twitter.com/embed`, height from its resize message, dark theme), Vimeo (dnt), Loom,
+  Spotify, SoundCloud, Google Maps (no key: `output=embed`; short `maps.app.goo.gl` links cannot embed), Figma and
+  CodePen. Iframes are lazy and sandboxed (scripts, same origin, popups, presentation).
+- Size and place: drag the right edge to set a width (`width` in px; dragged to full width or double-clicked, it
+  fills the line again); ratio players scale their height, fixed-height ones (X, Spotify, SoundCloud, CodePen) only
+  their width. `align` left | center | right from the card's buttons. A cover over the player during the drag keeps
+  the iframe from taking the pointer. Side by side uses Columns (⠿ → Side by side with next, D66), not an inline
+  node: an iframe inside a line of text breaks the caret, selection and IME, and would need a second node type.
+- Fix found on the way: `extendNodeSchema` runs for every node, so the mention's and equations' `leafText` reached
+  all nodes (equations' won). Each now applies only to its own node, so imported plain text keeps `@Title`.
+
+## D125 — Embedded pages, read only (2026-12-27)
+
+- Another note, or one block of it, shows inside a note: a block node `noteEmbed` (`noteId`, `blockId`, `title`
+  snapshot) in the content; no new field, rule or backup change. The content is never copied: it is read live from
+  the notes already loaded (`useAllNotes`), so no extra reads, offline works, and it follows the other note's
+  edits. It is not this note's search text, statistics or Markdown (`![[Title]]`, Obsidian's syntax, comes back as
+  text).
+- Read only on purpose: editing in place would put two editors on one note (Auto Save, drafts and conflicts,
+  D58) and risk lost text. Open or Reference View edits it.
+- Adding: `/embed page` (a page picker; this page and Secret pages are not offered), `![[Title]]` typed alone on a
+  top-level line (exact title, like `[[ ]]`, D114), or a link to a page of this app pasted alone on an empty line
+  (Link · Embed page in the paste menu, D124). A `#block-id` in the link embeds that block: a list line with its
+  sub-lines in its own list, a heading with its section (D120), else the block. A pasted link's note id is set to
+  the note's own id once it loads, for Backlinks (embeds count as links there).
+- Drawing: a frame with the page's icon and title (open, Ctrl/⌘+click in a new tab, Reference View) and a read-only
+  editor drawn only near the screen; over about 420 px it is cut with "Show more". Secret pages (locked or open)
+  show a lock, deleted or missing ones "Page not found", a deleted block "no longer in the page". Embeds go two
+  deep, and a page already shown above (including the page itself) is not embedded again.
+- Shared pages (D96) keep only an empty `noteEmbed` ("Embedded private page"). Found on the way: a footnote to a
+  note (D123) put the note id in the shared payload; it is now shared as a text footnote with the title. Events
+  from an embedded editor (footnote clicks) are handled only by the editor they came from.
+
+## D126 — Delete protection (2026-12-27)
+
+- **Rules:** a note document can be deleted only while it is in Trash (`deletedAt != null`), or when it is already
+  gone (so Empty Trash on two devices does not fail). Restoring on another device during the Undo wait makes the
+  delete fail; the pages stay. Owner deploys the rules.
+- **Undo:** Delete forever and Empty Trash hide the notes from Trash and show an Undo toast for 8 s; only then is
+  anything deleted. Closing the tab during the wait deletes nothing. `deleteNoteForever` is gone; both use
+  `emptyTrash` (`trash/forever-delete.ts`).
+- **Local copy:** before deleting, each note's backup entry (`toBackupNote`, the same shape as Export Backup;
+  Secret pages keep only ciphertext) is stored in Dexie `deletedNotes` for 30 days, on this device only (no new
+  Firestore field or cost). Trash → "Deleted forever on this device" restores one through `restoreBackup` (copy
+  mode) into its book, or the first book if its book is gone; it comes back as a page, at the top level if its
+  parent is gone. A non-secret page gets a new id, so old `@` links to it stay broken; a Secret page keeps its id
+  (D72). If the delete fails, the copies are removed again.
+- Not done: protecting single pages from deletion, and Trash for books (deleting a book still deletes it at once,
+  its notes go to Trash).
+
+## D127 — Page tabs (2026-12-27)
+
+- Another view of sub-pages (D49), not new data: tabs come from the same live notes and order as the Notes column
+  (`pageFamily` in `notes/tree.ts`: effective parents, `sortNotes` with the current Sort, pinned first). Nothing is
+  stored; there is no "open tabs" state and no close button, unlike Obsidian, because each tab is a real page.
+- Which tabs: on a page with sub-pages, that page (first, set apart) and its sub-pages; on a sub-page without its
+  own, its parent and siblings. Grandchildren are not shown; opening a sub-page that has its own moves the tabs one
+  level down. The path breadcrumb stays above the tabs for going further up. A top-level page without sub-pages has
+  no tab bar.
+- Tabs are links (`notePath`): click opens, Ctrl/⌘+click opens a new browser tab. Radix Tabs (manual activation)
+  gives the roles and arrow-key focus; the route is the selected value.
+- Reorder: in Sort: Custom, sub-page tabs drag (dnd-kit, horizontal) with the same rule and write as the Notes
+  column (`siblingDrop` + `placeNote` in `notes/reorder.ts`, shared with `LibraryDnd`): same parent, pinned stays
+  with pinned, one `order` write with Undo. The parent tab does not move. Other sorts do not drag.
+- `+` and the tab's right-click "Add sub-page" use `useAddSubPage` (`notes/sub-pages.ts`), the same code as the
+  Notes column (page limit, Page line at the parent's end, D50). The tab menu is its own small set (new tab,
+  Reference View, Add sub-page); the full row menu stays in the Notes column.
+- Motion: the active line slides between tabs (`layoutId`, `SPRING_CALM`); neighbours make room while dragging
+  (200 ms calm curve).
+
+## D128 — Date chips and the Timeline view (2026-12-27)
+
+- **Data:** a date is an inline atom `dateChip` in the content (D10), `start` and `end` as `YYYY-MM-DD` days with no
+  time zone; `end` is null for one day and always after `start` (`toDateRange` cleans anything else). No stored
+  field, rule or backup change. Search, plain text and copy read it as `2026-12-27 → 2027-01-05`; Markdown writes the
+  same and import turns such days back into chips (not in code). Shared pages show the chip like any text.
+- **Adding:** `/date` (today, then its editor), `@today` / `@tomorrow` + space, `2026-12-27` + space, or
+  `2026-12-27..2027-01-05` + space; never in code. A click opens a small popover (start, add/remove end, remove);
+  moving the start keeps the range's length. Native date inputs, no new dependency.
+- **Colors** are drawn, not stored: today (range includes today) blue, past gray, past on an unchecked task red,
+  checked task gray. They are worked out when the chip is drawn, so a page open over midnight updates on its next
+  change.
+- **Timeline** is a fourth view after Reading / Editor / Source (D116), per page on this device. It reads the open
+  editor's document (`readTimeline` in `editor/timeline.ts`), so it is live and works offline; the editor stays
+  mounted. Rows: each list or task line with a chip in its own line, its parents (a parent without its own chip
+  shows the span of its dated lines, not draggable), and the top-level headings above them as groups; lists inside
+  callouts, toggles and columns count. Lines with no date anywhere go to "Undated (N)". Scales: Week, Month,
+  Quarter; today line, weekends shaded.
+- **Editing in Timeline:** dragging a bar moves its chip's days, its ends change start or end (arrow keys and
+  Shift+arrows do the same); one `setNodeMarkup` on the chip at drop, so Auto Save, Undo (in the Editor) and other
+  devices work as for any edit. Only the date chip changes; Timeline edits nothing else. Lock (M5.6) makes the bars
+  read only. Clicking a line opens it in the Editor view at that line.
+- Not done: a timeline across pages (would need dates on pages and reading every page's content), times of day,
+  reminders.
+
+## D129 — Modern Personal Workspace look (2026-12-28)
+
+- **Goal:** a calmer, softer workspace in the spirit of Craft, Notion and Obsidian, keeping the mascot, paper
+  styles, backgrounds and the three columns. Presentation only: no stored field, rule, backup or editor behavior
+  changes.
+- **Tokens** (`src/index.css`): `--canvas` (behind the panels), `--surface` (panels), `--brand` / `--brand-soft`
+  (a soft sage accent, the only accent; no user-picked accent), `--panel-shadow`, `--paper-shadow`,
+  `--pop-shadow`, `--radius-panel` / `--radius-item`, and `text-2xs` / `text-3xs` / `text-4xs` in place of
+  `text-[11px]` / `[10px]` / `[9px]`. Durations use the motion tokens (D84) instead of `duration-150`.
+- **Soft modular shell:** from 768px the columns float as rounded surfaces on the canvas with 8px gaps instead of
+  borders; resize handles sit in the gaps. Resize, rails, tablet auto-fold and phones are unchanged.
+- **Library:** search bar (opens the same search as Mod+K), a Library section label, Recent and Trash as a
+  Utilities group, active row in the accent, Google avatar in the footer; the theme button became a Theme and
+  Density menu.
+- **Notes:** a view switch (List / Gallery / Grid) under the header; cards are rounded with a soft shadow, an
+  accent ring when open, a 2:1 cover, and a Star quick action (shown on hover or focus; always on touch screens).
+- **Editor header:** page actions only: Save status, Star, Secret badge, Lock, History, Share, Appearance (T) and
+  a ⋯ menu with Find, Pin, Hide preview, Reference View, Zoom and Focus mode (shortcuts unchanged). From 768px the
+  formatting toolbar floats under the page, grouped Text / Style / Block / Insert; phones keep it in the header.
+  `ZoomControl` was removed; zoom lives in the ⋯ menu.
+- **Properties:** folded, set values show as chips under the title and empty ones stay behind "+ Properties".
+  Lined paper (D40) keeps each chip line one row.
+- **Floating paper:** from 768px the page is a rounded sheet with a soft shadow and room around it. Page padding
+  comes from `--paper-px` / `--paper-pt` on `.page-paper`, which the cover and Lined paper also read, so rows stay
+  on the lines. Body text is weight 400.
+- **Device settings** (UI store, not synced): Density (Compact / Comfortable / Spacious, one `--density`
+  multiplier on `<html>`, applied before first paint), Background blur (0–24px, Background dialog), view and sort
+  per book (the last choice is also the default for books without their own; widths stay one per device so
+  switching books never shifts the layout), and Focus mode (Mod+Shift+F or ⋯ menu; hides the side columns and
+  page chrome from 768px; not persisted).
+
+## D130 — Living Notebook animation system (2026-12-28)
+
+Extends D84 (same tokens, curves and tools). Feel: soft, organic and a little playful, like a notebook that is
+alive, while writing, Auto Save and navigation never wait for an animation.
+
+- **Settings** (UI store, this device, applied before first paint by `index.html` as data attributes on `<html>`
+  that `motion.css` and `src/lib/motion.ts` read): preset Disabled / Minimal / Balanced (default) / Expressive;
+  Speed Slow ×1.25 / Normal / Fast ×0.75 (`--motion-speed` scales every `--motion-*` token, and `DURATION` reads
+  the same factor); Page transition Auto / None / Fade / Paper slide / Page flip / Paper rise; Book transition
+  Auto / None / Fade / Gallery cascade / Book morph. In the T menu and the Library footer menu (Motion ▸), and phone Settings.
+- **Presets:** Disabled is the reduced-motion rule (CSS, `MotionConfig reducedMotion="always"`,
+  `prefersReducedMotion()` true). Minimal keeps fades and menu pops; anything that slides, rises or unfolds fades
+  instead, custom transitions read as Fade, and the mascot stays still. Balanced adds Paper Slide, Paper Rise,
+  Gallery Cascade, Fluid Workspace, Paper Unfold and Secret Reveal. Expressive adds Page Flip for other notes,
+  Ink Reveal, Book Morph, Paper Flutter and mascot reactions. Reduced motion in the system always wins.
+- **Signatures:** Paper Slide (another note: the sheet slides 16px in from its side of the Notes list), Page Flip
+  (another note in Expressive: a 10° turn on the spine edge; sub-page tabs never flip, they slide), Paper Rise (a page made in the last 5 s rises in once; new cards
+  rise 8px), Ink Reveal (the title is written in from the start of the line, a clip-path, once), Paper Flutter
+  (a deleted row or card tilts and drifts away), Gallery Cascade (after a book or filter change the first 8 cards
+  rise one after another), Book Morph (the Notes header glyph grows in place with a small overshoot; a flight
+  from the Library row read as the header jumping back first, measured, so it was dropped), Fluid Workspace (collapse, expand and Focus mode: the page column glides from its old place
+  with `translate`; widths never animate), Paper Unfold (Properties: scale 0.96→1 from the top edge), Reference
+  View and the docked Outline slide in from their side, the background eases opacity, color and dim, and Secret
+  Reveal adds a cover that swings shut on a page locked again while open.
+- **Rules:** enter only and never blocking: the new note, book or column is already there and takes clicks and
+  keys while it plays; no View Transition for these (it would hold clicks). Page animations use the Web
+  Animations API on `.page-paper` and the title row, outside ProseMirror, once per note mount (each note already
+  mounts its own editor), so nothing remounts, the cursor and scroll stay, and no transform stays afterwards.
+  Switching pages keeps the page shown before on screen until the next page's draft is read (after any save
+  of that page still running, D12), then swaps both in one render, so the paper and tabs never blank; the
+  editor root no longer fades in. A background or cover image already loaded in this tab shows at once when a
+  page mounts (`useImageLoad` remembers loaded sources); only a new image fades in. A sub-page tab
+  glides its content 12px in and never hides it (holding it hidden until the main thread settled showed a
+  blank for 175 ms, measured). Spell checkers are built once per account per tab, and the first spelling pass
+  waits 300 ms, so opening a page no longer spends about 80 ms on them while the page moves. Both start in a layout effect, before paint, so nothing shows in place and then jumps back. A sub-page
+  tab moves only the content under the tabs and breadcrumb, which stay still. Cascade delays count only the
+  new book's rows, not the old rows still leaving.
+  The first page of a session and phones (whose screens already slide) skip the page and book enter. Secret text
+  never fades out: it is removed at once; only the locked card animates. Motion for React keeps `transform`;
+  our Web Animations use the separate `translate` / `scale` properties, so the two never fight.

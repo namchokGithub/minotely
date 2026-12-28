@@ -240,7 +240,11 @@ service cloud.firestore {
     }
 
     match /users/{uid}/notes/{noteId} {
-      allow read, delete: if isUser(uid);
+      allow read: if isUser(uid);
+      // Delete protection (D126): only notes already in Trash are deleted for
+      // good. A missing note (deleted on another device) may be deleted again.
+      allow delete: if isUser(uid)
+        && (resource == null || resource.data.deletedAt != null);
       allow create: if isUser(uid) && validNote(request.resource.data, noteId);
       allow update: if isUser(uid) && validNote(request.resource.data, noteId) && keepsCreatedAt() && keepsPublicId();
     }

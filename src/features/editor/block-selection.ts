@@ -35,7 +35,7 @@ export const blockSelectionKey = new PluginKey<BlockSelectionState>(
   "blockSelection",
 );
 
-const KEEP_BLOCK_SELECTION = "keepBlockSelection";
+export const KEEP_BLOCK_SELECTION = "keepBlockSelection";
 const CLEAR_BLOCK_SELECTION = "clearBlockSelection";
 
 /**

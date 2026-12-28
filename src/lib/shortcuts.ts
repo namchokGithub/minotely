@@ -63,3 +63,6 @@ export function isMarkdownCopyShortcut(event: KeyboardEvent) {
     (event.code === "KeyC" || event.key.toLowerCase() === "c")
   );
 }
+
+/** Focus mode on and off (D129); handled in the app layout. */
+export const FOCUS_MODE_KEYS = "Mod+Shift+F";

@@ -131,8 +131,31 @@ export const GUIDE: GuideSection[] = [
       },
       {
         title: "Link to a page",
-        detail: "Type @ and part of a page's title, then Enter.",
-        type: "@",
+        detail:
+          "Type @ or [[ and part of a page's title, then Enter. Typing [[Title]] in full links the page with that exact title. Pages that link here are listed under the page.",
+        type: "@  [[",
+      },
+      {
+        title: "Banner or embed a link",
+        detail:
+          "Paste a link alone on an empty line, then pick Link, Banner (title, description and picture of the page) or Embed (YouTube, X, Vimeo, Loom, Spotify, SoundCloud, Google Maps, Figma, CodePen). Change it later from the buttons on the card or the link bar; drag its right edge to resize, and use ⠿ → Side by side with next for two in a row.",
+      },
+      {
+        title: "Embed another page",
+        detail:
+          "Type /embed page (or ![[Title]] on its own line) to show another page here, read only and up to date. For one block, ⠿ → Copy link to block, then paste the link on an empty line and pick Embed page. Edit it in the page itself or Reference View.",
+        type: "/embed page  ![[",
+      },
+      {
+        title: "Footnotes",
+        detail:
+          "Select a word, then ⋯ or right-click → Add footnote, and paste a link, pick a page or type a source. The word gets a number; click it to change the source. Footnotes in the bottom bar lists them all.",
+        type: "/footnote",
+      },
+      {
+        title: "See the Markdown of a mark",
+        detail:
+          "Put the cursor in inline code, bold, italic, strike or highlight: its markers (` ** * ~~ ==) show around it, muted. They are only shown, never saved or copied.",
       },
       {
         title: "Paste Markdown",
@@ -171,6 +194,23 @@ export const GUIDE: GuideSection[] = [
         keys: ["Mod+Alt+[", "Mod+Alt+]"],
       },
       {
+        title: "Back where you left off",
+        detail:
+          "A page opens where you last read it: after following a link and coming back, or after closing and reopening the tab. This device only: the note itself does not change.",
+      },
+      {
+        title: "Focus or zoom in on a block",
+        detail:
+          "⠿ → Focus dims everything but that block (a list line with its sub-lines, or a heading with its section); ⠿ → Zoom in hides the rest and shows a path back at the top. Esc, the badge in the bottom bar, or moving the caret out shows the whole page. Not saved.",
+        keys: ["Mod+Shift+.", "Mod+Alt+Z"],
+      },
+      {
+        title: "Fold a heading's section",
+        detail:
+          "Hover a heading with something under it: the chevron on its left hides everything up to the next heading of the same or a higher level and shows how many blocks. Same shortcuts, ⠿ Collapse / Expand and Collapse all as lists. This device only.",
+        keys: ["Mod+Alt+[", "Mod+Alt+]"],
+      },
+      {
         title: "Columns",
         detail:
           "/ 2, 3 or 4 columns, right-click → Columns, or drag a block by ⠿ to the left or right edge of another. Blocks in a column have their own ⠿. Backspace at the start of a column joins it to the one before. Columns stack on phones.",
@@ -194,6 +234,11 @@ export const GUIDE: GuideSection[] = [
         title: "Toggle",
         detail:
           "/ Toggle wraps the line in a toggle: a summary line and content that opens with ▸. Open or closed is kept on this device only, so it never saves or syncs. It opens by itself when the cursor or Find goes inside.",
+      },
+      {
+        title: "Toggle heading",
+        detail:
+          "/ Toggle heading 1, 2 or 3 turns the line into a heading that opens and closes, with its content inside. In a toggle's summary, type # , ## or ### at the start to make it a heading; Backspace at the start makes it a plain toggle again. Toggle headings show in the Outline.",
       },
       {
         title: "Divider presets and default",
@@ -325,8 +370,13 @@ export const GUIDE: GuideSection[] = [
       {
         title: "Search all notes",
         detail:
-          "Titles (including edits not yet synced), text and #tags of every book. Locked Secret pages match by tags only.",
+          "Titles (including edits not yet synced), text and #tags of every book. Locked Secret pages match by tags only. #bug finds that tag exactly; typing # lists tags with how many pages have them.",
         keys: ["Mod+K"],
+      },
+      {
+        title: "#tags in the text",
+        detail:
+          "Write #bug, #feature or #pending anywhere in a page to group pages across books. Typing # and a letter suggests existing tags; Ctrl/⌘+click a tag (or click it in Reading mode) to see every page with it.",
       },
       {
         title: "Find and replace in the note",
@@ -370,6 +420,11 @@ export const GUIDE: GuideSection[] = [
         title: "Sub-pages",
         detail:
           "Up to 3 levels and 300 pages per book: / Sub-page, or Add sub-page in the Notes column. Click the icon or title on a Page line to open; hover Rename to edit inline.",
+      },
+      {
+        title: "Page tabs",
+        detail:
+          "A page with sub-pages (and each sub-page) shows the parent and its sub-pages as tabs above the title, in the Notes column's order. + adds a sub-page. In Sort: Custom, drag a tab to reorder; the Notes column follows.",
       },
       {
         title: "Page properties",
@@ -455,7 +510,7 @@ export const GUIDE: GuideSection[] = [
       {
         title: "Trash",
         detail:
-          "Deleted notes stay in Trash until restored or deleted forever.",
+          "Deleted notes stay in Trash until restored or deleted forever. Delete forever can be undone for a few seconds, and a copy stays on this device for 30 days: Trash → Deleted forever on this device → Restore.",
       },
     ],
   },
@@ -472,9 +527,14 @@ export const GUIDE: GuideSection[] = [
         detail: "Default, A5, A4, Letter, A3, Full, this device.",
       },
       {
+        title: "Motion",
+        detail:
+          "T menu → Motion, or the theme button at the bottom of the Library (phones: Settings): Disabled, Minimal, Balanced or Expressive, speed, and how pages and books change. This device.",
+      },
+      {
         title: "Background…",
         detail:
-          "Color or image around the page, for this note (synced) or all notes on this device; drag the preview and zoom to choose the part of the image; page opacity.",
+          "Color or image around the page, for this note (synced) or all notes on this device; drag the preview and zoom to choose the part of the image; page opacity and background blur (this device).",
       },
       {
         title: "Cover",
@@ -505,6 +565,17 @@ export const GUIDE: GuideSection[] = [
     id: "data",
     title: "Data",
     items: [
+      {
+        title: "Reading, Editor and Source",
+        detail:
+          "The switch at the right of the bottom bar: Reading shows the page without editing, Editor is the usual page, Source shows the page as tags (every color, font, merged cell and column), read only, with Copy all, and Timeline shows dated lines on a time scale. Remembered per page on this device.",
+      },
+      {
+        title: "Dates and Timeline",
+        detail:
+          "Put a date on a line with /date, @today or @tomorrow, or type 2026-12-27 (or 2026-12-27..2027-01-05) and a space; click the chip to change it. Timeline view shows every dated bullet or task as a bar: drag it to move, drag its ends to change start or end, click a line to jump to it.",
+        type: "/date  @today",
+      },
       {
         title: "Export this page",
         detail:
@@ -539,10 +610,21 @@ export const GUIDE: GuideSection[] = [
         keys: ["Mod+.", "Mod+,"],
       },
       { title: "Keyboard key", detail: "", keys: ["Mod+Shift+K"] },
+      {
+        title: "Clear formatting",
+        detail:
+          "Removes bold, italic, colors, fonts and other inline styles from the selected text; links stay.",
+        keys: ["Mod+\\"],
+      },
       { title: "Checklist", detail: "", keys: ["Mod+Shift+9"] },
       { title: "Code block", detail: "", keys: ["Mod+Alt+C"] },
       { title: "Link", detail: "", keys: ["Mod+K"] },
       { title: "Find and replace", detail: "", keys: ["Mod+F"] },
+      {
+        title: "Focus mode",
+        detail: "Shows only the page: the side columns and toolbars hide.",
+        keys: ["Mod+Shift+F"],
+      },
       { title: "Sync now", detail: "", keys: ["Mod+S"] },
       { title: "Paste as plain text", detail: "", keys: ["Mod+Shift+V"] },
       { title: "Copy as Markdown", detail: "", keys: ["Mod+Alt+Shift+C"] },
@@ -552,6 +634,8 @@ export const GUIDE: GuideSection[] = [
         detail: "",
         keys: ["Mod+Alt+[", "Mod+Alt+]"],
       },
+      { title: "Focus on block", detail: "", keys: ["Mod+Shift+."] },
+      { title: "Zoom in on block", detail: "", keys: ["Mod+Alt+Z"] },
       {
         title: "Collapse / expand all",
         detail: "",

@@ -1,6 +1,5 @@
 import {
   collection,
-  deleteDoc,
   deleteField,
   doc,
   getDoc,
@@ -44,6 +43,7 @@ import { descendantsOf } from "./tree";
 import type { Note, NoteContentFields, PaperStyle } from "./types";
 import { toSealed } from "@/features/vault/crypto";
 import { getVaultKey } from "@/features/vault/vault-session";
+import { withFreshBlockIds } from "@/features/editor/block-ids";
 import {
   closeSecret,
   decryptNoteFields,
@@ -218,6 +218,10 @@ export function createSubPage(uid: string, parent: Note) {
   return { id: ref.id, written };
 }
 
+/** Public ids already used by `notes` (D93), so a new one never repeats them. */
+export const takenPublicIds = (notes: Note[]): ReadonlySet<string> =>
+  new Set(notes.flatMap((note) => (note.publicId ? [note.publicId] : [])));
+
 /**
  * Duplicates a sub-page as a new note document (new id) with the same content
  * and appearance under `parentId`. Returns the new id right away and the write.
@@ -228,17 +232,24 @@ export function duplicateSubPage(
   fallbackBookId: string,
   parentId: string,
   fallbackTitle = "",
+  takenPublicIds?: ReadonlySet<string>,
 ) {
   const ref = doc(notesCol(uid));
   const bookId = source?.bookId ?? fallbackBookId;
   const rawTitle = (source?.title ?? fallbackTitle).trim();
   const title = rawTitle ? `${rawTitle} (copy)`.slice(0, 200) : "";
   const written = setDoc(ref, {
-    ...newNoteData(bookId, {
-      title,
-      content: source?.content ?? EMPTY_DOC,
-      plainText: source?.plainText ?? "",
-    }),
+    ...newNoteData(
+      bookId,
+      {
+        title,
+        // New block ids (D118): the copy shares none with its source.
+        content: source ? withFreshBlockIds(source.content) : EMPTY_DOC,
+        plainText: source?.plainText ?? "",
+      },
+      undefined,
+      takenPublicIds,
+    ),
     parentId,
     tags: source?.tags ?? [],
     paperStyle: source?.paperStyle ?? "plain",
@@ -653,15 +664,10 @@ export function swapNoteOrder(
   return batch.commit();
 }
 
-export async function deleteNoteForever(uid: string, noteId: string) {
-  await deleteDoc(doc(notesCol(uid), noteId));
-  await Promise.all([
-    deleteDraft(noteId),
-    deleteVersions(noteId),
-    stopSharingForNotes(uid, [noteId]).catch(() => undefined),
-  ]);
-}
-
+/**
+ * Deletes Trash notes' documents and their local drafts, versions and share
+ * links. Called only after the Undo wait and the local copy (D126).
+ */
 export async function emptyTrash(uid: string, noteIds: string[]) {
   for (let i = 0; i < noteIds.length; i += BATCH_LIMIT) {
     const batch = writeBatch(db);

@@ -41,6 +41,27 @@ function sanitizeNode(node: JSONContent): JSONContent | null {
     return { type: "text", text: `@${label}`, marks: node.marks };
   }
 
+  // Embedded pages (D125) are private: the shared page only says one is there.
+  if (type === "noteEmbed") {
+    return {
+      type: "noteEmbed",
+      attrs: { noteId: null, blockId: null, title: "" },
+    };
+  }
+
+  // A footnote to a page (D123) keeps its title as text, never the note id.
+  if (type === "footnote" && node.attrs?.kind === "note") {
+    return {
+      type: "footnote",
+      attrs: {
+        kind: "text",
+        href: null,
+        noteId: null,
+        label: typeof node.attrs.label === "string" ? node.attrs.label : "",
+      },
+    };
+  }
+
   // Skip images still uploading or without a safe https URL.
   if (type === "image" || type === "inlineImage") {
     const src = typeof node.attrs?.src === "string" ? node.attrs.src : "";
@@ -102,7 +123,8 @@ function sanitizeNode(node: JSONContent): JSONContent | null {
 /**
  * Strips private/internal data from a Tiptap JSON string before publishing to
  * `sharedNotes/{shareToken}`: hidden comments, sub-page `pageLink` nodes, `@` mentions (as text),
- * block `id`s, internal `/books/...` links, and in-flight upload placeholders.
+ * embedded pages (only a "private page" box), note ids in footnotes, block `id`s, internal
+ * `/books/...` links, and in-flight upload placeholders.
  */
 export function sanitizeContentForShare(contentJson: string): string {
   if (!contentJson) return EMPTY_SHARED_DOC;

@@ -41,6 +41,13 @@ import {
   isLinkColor,
   openLink,
 } from "./links";
+import { BLOCK_TYPES } from "./block-ids";
+import { Hashtag } from "./hashtag";
+import { ClearFormatting } from "./clear-formatting";
+import { Footnote } from "./footnote";
+import { LinkPreview } from "./link-preview";
+import { DateChip } from "./date-chip";
+import { NoteEmbed } from "./note-embed";
 
 /**
  * ⌥Enter / Alt+Enter opens the link under the cursor in a new tab (M5.7).
@@ -122,25 +129,7 @@ const LinkShortcuts = Extension.create({
   },
 });
 
-/** Block node types that get a stable id (D48). */
-export const BLOCK_TYPES = [
-  "paragraph",
-  "heading",
-  "blockquote",
-  "callout",
-  "codeBlock",
-  "bulletList",
-  "orderedList",
-  "taskList",
-  "table",
-  "horizontalRule",
-  "pageLink",
-  "image",
-  "htmlComment",
-  "columns",
-  "blockMath",
-  "details",
-];
+export { BLOCK_TYPES };
 
 /**
  * Markdown shortcuts (# heading, - list, 1. list, [ ] task, > quote, ``` code,
@@ -220,6 +209,18 @@ export const editorExtensions = [
   ParagraphIndent,
   // Stable block ids for "Copy link to block" (D48); rendered as data-id.
   UniqueID.configure({ types: BLOCK_TYPES }),
+  // `#tag` in the text drawn as a tag (D121); nothing stored.
+  Hashtag,
+  // Ctrl/⌘+\\ clears inline formatting.
+  ClearFormatting,
+  // Footnotes: where a word came from (D123).
+  Footnote,
+  // A day or a range in the text, for the Timeline view (D128).
+  DateChip,
+  // A link as a Banner card or an embed (D124).
+  LinkPreview,
+  // Another note or one block of it, read only (D125).
+  NoteEmbed,
   Placeholder.configure({ placeholder: "Start writing…  Type / for blocks" }),
 ];
 

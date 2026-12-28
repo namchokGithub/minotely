@@ -210,7 +210,7 @@ export function PageLinkView({ node, editor, getPos }: NodeViewProps) {
             contentEditable={false}
             aria-label={`Open ${displayTitle || "Untitled"}`}
             title="Open page (Ctrl/⌘+Enter)"
-            className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground"
+            className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-(--motion-fast) hover:bg-muted hover:text-foreground"
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => {
               exiting.current = true;
@@ -278,7 +278,7 @@ export function PageLinkView({ node, editor, getPos }: NodeViewProps) {
             contentEditable={false}
             aria-label={`Open ${displayTitle || "Untitled"}`}
             title="Open page"
-            className="inline-flex min-w-0 items-center gap-1.5 rounded-md pr-1.5 text-left transition-colors duration-150 hover:bg-muted"
+            className="inline-flex min-w-0 items-center gap-1.5 rounded-md pr-1.5 text-left transition-colors duration-(--motion-fast) hover:bg-muted"
             onClick={open}
           >
             <span className="flex size-6 shrink-0 items-center justify-center text-muted-foreground">
@@ -300,7 +300,7 @@ export function PageLinkView({ node, editor, getPos }: NodeViewProps) {
               contentEditable={false}
               aria-label={`Rename ${displayTitle || "Untitled"}`}
               title="Rename page"
-              className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground opacity-100 transition-opacity duration-150 hover:bg-muted hover:text-foreground group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 [@media(hover:hover)]:opacity-0"
+              className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground opacity-100 transition-opacity duration-(--motion-fast) hover:bg-muted hover:text-foreground group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 [@media(hover:hover)]:opacity-0"
               onClick={() => {
                 setDraft(liveTitle);
                 setEditing(true);

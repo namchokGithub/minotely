@@ -13,6 +13,8 @@ import {
   Link2,
   ListTodo,
   MoreHorizontal,
+  RemoveFormatting,
+  TextQuote,
   Palette,
   Strikethrough,
   Subscript,
@@ -22,6 +24,8 @@ import {
   Type,
   Underline,
 } from "lucide-react";
+import { clearFormatting } from "./clear-formatting";
+import { requestFootnote } from "./footnote";
 import { Button } from "@/components/ui/button";
 import { HintTooltip } from "@/components/ui/tooltip";
 import {
@@ -53,6 +57,7 @@ import { BLOCK_TYPE_LIST } from "./block-types";
 import {
   getColumnAlign,
   getTableInfoAtPos,
+  insertTableHere,
   setColumnAlign,
 } from "./table-actions";
 import { Fragment } from "react";
@@ -256,9 +261,18 @@ export function EditorToolbar({
             >
               <Keyboard />
             </ToolButton>
+            <ToolButton
+              label="Clear formatting"
+              keys="Mod+\\"
+              active={false}
+              onClick={() => clearFormatting(editor)}
+            >
+              <RemoveFormatting />
+            </ToolButton>
           </>
         )}
 
+        {!inline && <ToolbarSeparator />}
         {/* Font of the selected text (D69), in both toolbars. */}
         <DropdownMenu>
           <HintTooltip label="Text font" side={inline ? "top" : "bottom"}>
@@ -457,6 +471,7 @@ export function EditorToolbar({
           </DropdownMenuContent>
         </DropdownMenu>
 
+        {!inline && <ToolbarSeparator />}
         {!inline && (
           <ToolButton
             label="Checklist"
@@ -530,9 +545,20 @@ export function EditorToolbar({
                   {shortcut("Mod+,").label}
                 </DropdownMenuShortcut>
               </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => requestFootnote(editor)}>
+                <TextQuote /> Add footnote
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => clearFormatting(editor)}>
+                <RemoveFormatting /> Clear formatting
+                <DropdownMenuShortcut>
+                  {shortcut("Mod+\\").label}
+                </DropdownMenuShortcut>
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         )}
+        {!inline && <ToolbarSeparator />}
         {!inline && (
           <>
             <ToolButton
@@ -569,11 +595,7 @@ export function EditorToolbar({
               </HintTooltip>
               <DropdownMenuContent align="start" className="w-auto min-w-44">
                 <DropdownMenuItem
-                  onSelect={() =>
-                    chain()
-                      .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
-                      .run()
-                  }
+                  onSelect={() => insertTableHere(chain()).run()}
                 >
                   Insert table
                 </DropdownMenuItem>
@@ -618,6 +640,13 @@ export function EditorToolbar({
   );
 }
 
+/** Divides the top toolbar into Text, Style, Block and Insert groups (D129). */
+function ToolbarSeparator() {
+  return (
+    <span aria-hidden="true" className="mx-1 h-4 w-px shrink-0 bg-border" />
+  );
+}
+
 function ToolButton({
   label,
   active,
@@ -643,7 +672,7 @@ function ToolButton({
       aria-label={label}
       aria-keyshortcuts={hint?.aria}
       aria-pressed={menu ? undefined : active}
-      className={cn(active && "bg-muted text-foreground", className)}
+      className={cn(active && "bg-brand-soft text-foreground", className)}
       {...props}
     />
   );

@@ -18,9 +18,12 @@ export function SecretLocked({
   noteId,
   failed,
   onUnlocked,
+  closing = false,
 }: {
   noteId: string;
   failed: boolean;
+  /** Just locked again while open here: the cover swings shut (Secret Reveal, D130). */
+  closing?: boolean;
   /** The master password was entered here (not elsewhere). */
   onUnlocked?: () => void;
 }) {
@@ -60,6 +63,7 @@ export function SecretLocked({
       icon={<Shield className="size-6 text-muted-foreground" aria-hidden />}
       title="This page is a Secret page"
       text="Enter your master password to open it."
+      closing={closing}
     >
       <UnlockForm
         vault={vault}
@@ -84,15 +88,27 @@ function Card({
   title,
   text,
   children,
+  closing = false,
 }: {
   icon: React.ReactNode;
   title: string;
   text: string;
   children?: React.ReactNode;
+  closing?: boolean;
 }) {
   return (
-    <div className="flex flex-1 items-center justify-center p-4">
-      <div className="grid w-full max-w-sm gap-4 rounded-xl border p-6 text-center">
+    <div
+      className={cn(
+        "flex flex-1 items-center justify-center p-4",
+        closing && "secret-opening",
+      )}
+    >
+      <div
+        className={cn(
+          "grid w-full max-w-sm gap-4 rounded-xl border p-6 text-center",
+          closing && "secret-closing",
+        )}
+      >
         <div className="grid justify-items-center gap-2">
           {icon}
           <h2 className="font-semibold">{title}</h2>

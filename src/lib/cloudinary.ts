@@ -117,3 +117,14 @@ export function cloudinaryIdsIn(text: string): Set<string> {
   }
   return ids;
 }
+
+/**
+ * Cloudinary thumbnail: a small cropped copy, made once per image and shared
+ * by the Images dialog and the Statistics image list. Other URLs are unchanged.
+ */
+export function thumbnail(url: string) {
+  return url.replace(
+    "/image/upload/",
+    "/image/upload/c_fill,w_240,h_240/f_auto,q_auto/",
+  );
+}

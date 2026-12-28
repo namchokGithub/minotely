@@ -680,12 +680,12 @@ export function RestoreBackupDialog({
                                       {label}
                                     </span>
                                     {isSecret && (
-                                      <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                                      <span className="rounded bg-muted px-1.5 py-0.5 text-3xs font-medium text-muted-foreground">
                                         Encrypted
                                       </span>
                                     )}
                                     {isTrashed && (
-                                      <span className="inline-flex items-center gap-0.5 rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                                      <span className="inline-flex items-center gap-0.5 rounded bg-muted px-1.5 py-0.5 text-3xs font-medium text-muted-foreground">
                                         <Trash2
                                           className="size-2.5"
                                           aria-hidden
@@ -886,7 +886,7 @@ export function RestoreBackupDialog({
               </div>
               <div className="h-1.5 overflow-hidden rounded-full bg-muted">
                 <div
-                  className="h-full bg-primary transition-all duration-200"
+                  className="h-full bg-primary transition-all duration-(--motion-base)"
                   style={{
                     width: `${Math.max(
                       10,

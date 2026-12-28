@@ -180,7 +180,7 @@ export function CoverBanner({
           </>
         ) : (
           !readOnly && (
-            <div className="pointer-events-none absolute right-2 bottom-2 flex gap-1 opacity-0 transition-opacity duration-150 group-hover/cover:pointer-events-auto group-hover/cover:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100">
+            <div className="pointer-events-none absolute right-2 bottom-2 flex gap-1 opacity-0 transition-opacity duration-(--motion-fast) group-hover/cover:pointer-events-auto group-hover/cover:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100">
               <Button variant="secondary" size="xs" onClick={change}>
                 Change
               </Button>

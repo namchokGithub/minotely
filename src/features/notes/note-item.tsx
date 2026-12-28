@@ -18,6 +18,7 @@ import {
   ChevronRight,
   CornerDownRight,
   CornerLeftUp,
+  Copy,
   FileCode,
   FileDown,
   FilePlus,
@@ -60,14 +61,14 @@ import { shortcut } from "@/lib/shortcuts";
 import { cn } from "@/lib/utils";
 import { useRouteIds } from "@/app/use-route-ids";
 import { useUid } from "@/features/auth/auth-context";
-import { usePreviewHidden, useUiStore } from "@/stores/ui-store";
+import { useNoteSort, usePreviewHidden } from "@/stores/ui-store";
 import { BookGlyph } from "@/features/books/book-glyph";
 import type { Book } from "@/features/books/types";
 import { downloadFile, toFileName } from "@/features/data/download";
 import {
-  appendPageLink,
-  createSubPage,
   deleteBranch,
+  duplicateSubPage,
+  takenPublicIds,
   isSecretClosed,
   moveBranch,
   setNoteParent,
@@ -84,7 +85,6 @@ import { usePageBackground } from "@/features/editor/page-background";
 import { BackgroundLayer, FramedImage } from "@/features/editor/framed-image";
 import { httpsUrl } from "./note-background";
 import type { Note, NoteSort, NoteView } from "./types";
-import { requestPageLink } from "./page-link-request";
 import { NoteDetailsDialog } from "./note-details-dialog";
 import { useReferenceStore } from "@/features/reference/reference-store";
 import { RemoveSecretDialog } from "./remove-secret-dialog";
@@ -98,6 +98,7 @@ import {
   moveIntoTargets,
 } from "./tree";
 import { NoteIconView } from "./note-icon-view";
+import { linkFromParent, parentWriteFailed, useAddSubPage } from "./sub-pages";
 import { PriorityFlag, StatusChip } from "./status-chip";
 
 const dateFormat = new Intl.DateTimeFormat(undefined, {
@@ -214,9 +215,8 @@ export function NoteItem({
 
   // Sub-pages (D49): structure is read from all live notes.
   const { data: allNotes = [] } = useAllNotes();
-  const noteSort = useUiStore((state) => state.noteSort);
-  const collapsedNotes = useUiStore((state) => state.collapsedNotes);
-  const toggleNoteCollapsed = useUiStore((state) => state.toggleNoteCollapsed);
+  const noteSort = useNoteSort(note.bookId);
+  const addSubPageUnder = useAddSubPage();
   // Counted only while the delete dialog is open; the list can be long.
   const subPageCount = deleteOpen ? descendantsOf(note.id, allNotes).length : 0;
 
@@ -241,50 +241,43 @@ export function NoteItem({
     }
   };
 
-  const parentWriteFailed = (action: string) => (error: unknown) => {
-    console.error(`${action} failed`, error);
-    toast.error(
-      `Could not ${action.toLowerCase()}. If this keeps happening, the Security Rules may need publishing.`,
-    );
-  };
+  const addSubPage = () => addSubPageUnder(note);
 
-  /** A Page line for `child` at the end of `parent` (D50); the open editor adds it if it is open. */
-  const linkFromParent = (
-    parent: Note,
-    child: Pick<Note, "id" | "bookId" | "title"> & { secret?: Note["secret"] },
-  ) => {
-    if (
-      parent.isLocked ||
-      isSecretClosed(parent) ||
-      requestPageLink(parent.id, child.id)
-    ) {
-      return;
-    }
-    appendPageLink(uid, parent, child).catch((error: unknown) =>
-      console.error("Adding the Page line failed", error),
-    );
-  };
-
-  const addSubPage = () => {
+  /**
+   * A copy of this sub-page (D118): same content and look, " (copy)" title,
+   * under the same parent, with a Page line at the end of the parent. Only this
+   * page, not its own sub-pages. Not for Secret pages: their text would be
+   * stored unencrypted.
+   */
+  const duplicate = () => {
+    const parent = note.parentId
+      ? allNotes.find((n) => n.id === note.parentId)
+      : undefined;
+    if (!parent || note.secret) return;
     if (bookPageRoom(note.bookId, allNotes) === 0) {
       toast.error(BOOK_PAGE_LIMIT_MESSAGE);
       return;
     }
     if (!allowAction("create", CREATE_GAP_MS)) return;
-    const { id, written } = createSubPage(uid, note);
-    // If the parent is currently open, add the Page line before navigating so
-    // unmount flushes both unsynced edits and the new link in one transaction.
-    const linkedInEditor =
-      !note.isLocked && !isSecretClosed(note) && requestPageLink(note.id, id);
+    const {
+      id,
+      bookId,
+      title: copyTitle,
+      written,
+    } = duplicateSubPage(
+      uid,
+      note,
+      note.bookId,
+      parent.id,
+      "",
+      takenPublicIds(allNotes),
+    );
     written
       .then(() => {
-        if (!linkedInEditor) {
-          linkFromParent(note, { id, bookId: note.bookId, title: "" });
-        }
+        linkFromParent(uid, parent, { id, bookId, title: copyTitle });
+        toast.success("Duplicated");
       })
-      .catch(parentWriteFailed("Add sub-page"));
-    if (collapsedNotes.includes(note.id)) toggleNoteCollapsed(note.id);
-    navigate(`/books/${note.bookId}/notes/${id}`);
+      .catch(parentWriteFailed("Duplicate"));
   };
 
   const exportMarkdown = async () => {
@@ -427,6 +420,16 @@ export function NoteItem({
       >
         <FilePlus /> Add sub-page
       </k.Item>
+      {note.parentId && (
+        <k.Item
+          disabled={
+            note.secret !== null || bookPageRoom(note.bookId, allNotes) === 0
+          }
+          onSelect={duplicate}
+        >
+          <Copy /> Duplicate
+        </k.Item>
+      )}
       <k.Sub>
         <k.SubTrigger>
           <CornerDownRight /> Move into…
@@ -441,7 +444,7 @@ export function NoteItem({
             onPick={(parentId) => {
               const parent = allNotes.find((n) => n.id === parentId);
               setNoteParent(uid, note.id, parentId)
-                .then(() => parent && linkFromParent(parent, note))
+                .then(() => parent && linkFromParent(uid, parent, note))
                 .catch(parentWriteFailed("Move into"));
             }}
           />
@@ -524,6 +527,8 @@ export function NoteItem({
     <AppContextMenu label={`Actions for ${title}`} menu={menuItems(contextKit)}>
       <motion.li
         ref={setItemRef}
+        // Where this note sits in the list, for the page enter direction (D130).
+        data-note-row={note.id}
         custom={rowMotion}
         variants={ROW_VARIANTS}
         // Position only: a resized card snaps to its size, so its text never stretches.
@@ -552,7 +557,7 @@ export function NoteItem({
                 : `Collapse sub-pages of ${title}`
             }
             title={collapsed ? "Expand sub-pages" : "Collapse sub-pages"}
-            className="absolute top-2 left-[calc(var(--indent)+0.375rem)] z-10 flex size-5 items-center justify-center rounded text-muted-foreground transition-colors duration-150 outline-none hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="absolute top-2 left-[calc(var(--indent)+0.375rem)] z-10 flex size-5 items-center justify-center rounded text-muted-foreground transition-colors duration-(--motion-fast) outline-none hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
             onClick={(event) => {
               event.stopPropagation();
               onToggle?.();
@@ -572,19 +577,22 @@ export function NoteItem({
             {...listeners}
             className={({ isActive }) =>
               cn(
-                "flex h-full touch-manipulation select-none [-webkit-touch-callout:none] flex-col overflow-hidden rounded-lg border bg-background transition-colors duration-150 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50",
-                isActive && "border-foreground/30 bg-muted",
+                // Editorial card (D129): soft surface, accent ring when open.
+                "relative flex h-full touch-manipulation select-none [-webkit-touch-callout:none] flex-col overflow-hidden rounded-xl bg-background shadow-panel transition-[box-shadow,background-color] duration-(--motion-fast) outline-none hover:shadow-pop focus-visible:ring-2 focus-visible:ring-ring/50",
+                // Drawn inside the card, over the cover: an outer ring is cut off by the scrolling list.
+                isActive &&
+                  "after:pointer-events-none after:absolute after:inset-0 after:z-10 after:rounded-[inherit] after:ring-2 after:ring-brand/70 after:ring-inset",
               )
             }
           >
             {view === "gallery" && <NoteCover note={note} />}
-            <span className="grid min-w-0 flex-1 content-start gap-1 p-3">
+            <span className="grid min-w-0 flex-1 content-start gap-1.5 p-3.5">
               {view === "grid" && (
                 <span className="h-6 text-lg leading-6">
                   <NoteIconView icon={note.icon} />
                 </span>
               )}
-              <span className="flex min-w-0 items-center gap-1.5 pr-6 text-sm font-medium">
+              <span className="flex min-w-0 items-center gap-1.5 pr-12 text-sm leading-5 font-semibold">
                 <StatusIcons note={note} />
                 <span className={view === "grid" ? "line-clamp-2" : "truncate"}>
                   {title}
@@ -598,7 +606,7 @@ export function NoteItem({
               {cardSnippet && (
                 <span
                   className={cn(
-                    "text-xs break-words text-muted-foreground",
+                    "text-xs leading-relaxed break-words text-muted-foreground",
                     view === "gallery" ? "line-clamp-3" : "line-clamp-2",
                   )}
                 >
@@ -610,7 +618,7 @@ export function NoteItem({
                   {note.tags.map((tag) => `#${tag}`).join(" ")}
                 </span>
               )}
-              <span className="mt-auto flex min-w-0 items-center gap-1.5 pt-1 text-xs text-muted-foreground">
+              <span className="mt-auto flex min-w-0 items-center gap-1.5 pt-1.5 text-2xs text-muted-foreground/80">
                 <PageProperties note={note} />
                 <span className="truncate">
                   {dateFormat.format(note.updatedAt)}
@@ -629,8 +637,8 @@ export function NoteItem({
             {...listeners}
             className={({ isActive }) =>
               cn(
-                "grid touch-manipulation select-none [-webkit-touch-callout:none] grid-cols-[minmax(0,1fr)] gap-0.5 rounded-md py-2 pr-9 pl-[calc(0.75rem+var(--indent)+var(--toggle))] transition-colors duration-150 hover:bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
-                isActive && "bg-muted",
+                "grid touch-manipulation select-none [-webkit-touch-callout:none] grid-cols-[minmax(0,1fr)] gap-0.5 rounded-item py-[calc(0.5rem*var(--density))] pr-9 pl-[calc(0.75rem+var(--indent)+var(--toggle))] transition-colors duration-(--motion-fast) hover:bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                isActive && "bg-brand-soft hover:bg-brand-soft",
               )
             }
           >
@@ -668,6 +676,33 @@ export function NoteItem({
           </NavLink>
         )}
 
+        {/* Quick action (D129): star from the card; always shown on touch screens. */}
+        {card && (
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            aria-label={
+              note.isStarred ? "Remove from Starred" : "Add to Starred"
+            }
+            aria-pressed={note.isStarred}
+            title={note.isStarred ? "Remove from Starred" : "Add to Starred"}
+            onClick={() => {
+              if (!allowAction(`star:${note.id}`, TOGGLE_GAP_MS)) return;
+              pulseNotesLayout();
+              setNoteStarred(uid, note.id, !note.isStarred).catch(
+                logError("Star note"),
+              );
+            }}
+            className={cn(
+              "absolute top-2 right-8 bg-background/80 backdrop-blur-sm group-hover:opacity-100 hover:bg-background focus-visible:opacity-100",
+              !note.isStarred && "[@media(hover:hover)]:opacity-0",
+            )}
+          >
+            <Star
+              className={cn(note.isStarred && "fill-amber-400 text-amber-400")}
+            />
+          </Button>
+        )}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
@@ -812,7 +847,7 @@ function NoteCover({ note }: { note: Note }) {
   const background = note.background ?? deviceBackground;
   const bgImage = httpsUrl(background.imageUrl);
   return (
-    <span className="relative block aspect-[16/7] min-h-20 max-h-32 shrink-0 overflow-hidden bg-muted">
+    <span className="relative block aspect-[2/1] shrink-0 overflow-hidden bg-muted">
       {note.cover ? (
         <FramedImage url={note.cover.imageUrl} frame={note.cover} />
       ) : bgImage ? (

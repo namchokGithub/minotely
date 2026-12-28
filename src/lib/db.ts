@@ -41,10 +41,28 @@ export type WordStat = {
 /** Versions kept per note and kind; the oldest is dropped first (D42). */
 export const MAX_VERSIONS_PER_KIND = 10;
 
+/**
+ * A note deleted forever, kept on this device (D126) so it can come back: its
+ * backup entry (`toBackupNote`) as JSON. Secret pages keep only ciphertext.
+ */
+export type DeletedNote = {
+  noteId: string;
+  uid: string;
+  title: string;
+  bookId: string;
+  /** When it was deleted forever (ms). */
+  deletedAt: number;
+  backup: string;
+};
+
+/** How long a note deleted forever stays restorable on this device. */
+export const DELETED_KEEP_MS = 30 * 24 * 60 * 60 * 1000;
+
 const localDb = new Dexie("minotely") as Dexie & {
   drafts: EntityTable<NoteDraft, "noteId">;
   versions: EntityTable<NoteVersion, "id">;
   wordStats: Dexie.Table<WordStat, [string, string]>;
+  deletedNotes: EntityTable<DeletedNote, "noteId">;
 };
 
 localDb.version(1).stores({ drafts: "noteId, uid" });
@@ -56,6 +74,12 @@ localDb.version(3).stores({
   drafts: "noteId, uid",
   versions: "++id, noteId, uid",
   wordStats: "[uid+word], uid",
+});
+localDb.version(4).stores({
+  drafts: "noteId, uid",
+  versions: "++id, noteId, uid",
+  wordStats: "[uid+word], uid",
+  deletedNotes: "noteId, uid, deletedAt",
 });
 
 export function getDraft(noteId: string) {
@@ -200,4 +224,20 @@ export function deleteWordStats(uid: string, words: string[]) {
 
 export function clearWordStats(uid: string) {
   return localDb.wordStats.where("uid").equals(uid).delete();
+}
+
+export function putDeletedNotes(notes: DeletedNote[]) {
+  return localDb.deletedNotes.bulkPut(notes);
+}
+
+/** This user's notes deleted forever on this device, newest first; older than 30 days are dropped. */
+export async function listDeletedNotes(uid: string): Promise<DeletedNote[]> {
+  const cutoff = Date.now() - DELETED_KEEP_MS;
+  await localDb.deletedNotes.where("deletedAt").below(cutoff).delete();
+  const notes = await localDb.deletedNotes.where("uid").equals(uid).toArray();
+  return notes.sort((a, b) => b.deletedAt - a.deletedAt);
+}
+
+export function removeDeletedNote(noteId: string) {
+  return localDb.deletedNotes.delete(noteId);
 }
