@@ -42,8 +42,11 @@ function randomGreeting(current?: Greeting): Greeting {
  */
 const BUTTON_SIZE = 150;
 const SIDE_GAP = 16;
-/** Gap from the bottom; phones keep the bottom menu clear when it shows. */
-const BOTTOM_GAP = 20;
+/**
+ * Gap from the bottom: clear of the page's statistics bar and view switch
+ * (Reading / Editor / Source / Timeline); phones keep the bottom menu clear when it shows.
+ */
+const BOTTOM_GAP = 48;
 const BOTTOM_NAV_GAP = 88;
 /** Top corners sit below the header row (its buttons stay reachable). */
 const TOP_GAP = 64;
