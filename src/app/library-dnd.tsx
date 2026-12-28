@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   closestCenter,
@@ -22,6 +23,7 @@ import {
 import { useUid } from "@/features/auth/auth-context";
 import { setBookOrder, useBooks } from "@/features/books/api";
 import { BookGlyph } from "@/features/books/book-glyph";
+import type { Book } from "@/features/books/types";
 import { bookDragId, type DragData } from "./dnd-ids";
 import { moveBranch, undoMoveBranch, useAllNotes } from "@/features/notes/api";
 import { orderBetween, placeNote, siblingDrop } from "@/features/notes/reorder";
@@ -73,6 +75,7 @@ export function LibraryDnd({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const { noteId: openNoteId } = useRouteIds();
   const { data: books = [] } = useBooks();
+  const queryClient = useQueryClient();
   const [dragging, setDragging] = useState<DragData | null>(null);
 
   const sensors = useSensors(
@@ -154,6 +157,13 @@ export function LibraryDnd({ children }: { children: ReactNode }) {
       reordered[newIndex + 1],
     );
     const book = from.book;
+    // Shown in the new place in the same render as the drop, so the row and the
+    // drop animation go straight there; the snapshot of this write follows a
+    // moment later with the same order (a failed write snaps it back).
+    queryClient.setQueryData<Book[]>(
+      ["books", uid],
+      reordered.map((b) => (b.id === book.id ? { ...b, order } : b)),
+    );
     setBookOrder(uid, book.id, order)
       .then(() =>
         toast.success(`Moved “${book.name}” to position ${newIndex + 1}`, {
