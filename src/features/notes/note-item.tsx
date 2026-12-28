@@ -578,8 +578,10 @@ export function NoteItem({
             className={({ isActive }) =>
               cn(
                 // Editorial card (D129): soft surface, accent ring when open.
-                "flex h-full touch-manipulation select-none [-webkit-touch-callout:none] flex-col overflow-hidden rounded-xl bg-background shadow-panel transition-[box-shadow,background-color] duration-(--motion-fast) outline-none hover:shadow-pop focus-visible:ring-2 focus-visible:ring-ring/50",
-                isActive && "ring-2 ring-brand/70 hover:shadow-panel",
+                "relative flex h-full touch-manipulation select-none [-webkit-touch-callout:none] flex-col overflow-hidden rounded-xl bg-background shadow-panel transition-[box-shadow,background-color] duration-(--motion-fast) outline-none hover:shadow-pop focus-visible:ring-2 focus-visible:ring-ring/50",
+                // Drawn inside the card, over the cover: an outer ring is cut off by the scrolling list.
+                isActive &&
+                  "after:pointer-events-none after:absolute after:inset-0 after:z-10 after:rounded-[inherit] after:ring-2 after:ring-brand/70 after:ring-inset",
               )
             }
           >
