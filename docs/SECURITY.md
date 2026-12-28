@@ -19,6 +19,9 @@ and D112 (public links), D111 (newer-build notes) in `docs/DECISIONS.md`.
   block ids, upload ids, owner or note ids; `@` links as plain text). Anyone may get it by exact token until it
   expires (at most 30 days); it can never be listed. Only the account that first published a token can write it,
   and a stopped token can never be published again. Secret pages cannot be shared.
+- **Delete protection (D126):** a note can be deleted for good only while it is in Trash (`deletedAt` set), so
+  a bug or a stray request cannot delete a page in use. Delete forever waits for Undo and keeps a copy on the
+  device first.
 - **Images (D76–D79):** uploads go to Cloudinary with an unsigned upload preset; the browser never has the API
   secret. Image records allow only `deleteRequestedAt` to change; deletion runs in the image-cleanup workflow.
 - **Page content:** links are limited to safe URL schemes, Mermaid runs with `securityLevel: "strict"`, KaTeX
@@ -38,6 +41,8 @@ Publish `firestore.rules` first. Use Authenticated requests with the provider `g
 | Create note with `paperStyle: "wood"`                                                               | Deny     |
 | Create book with `color: "red; x"`                                                                  | Deny     |
 | Update note changing `createdAt`                                                                    | Deny     |
+| Delete own note with `deletedAt: null`                                                              | Deny     |
+| Delete own note with `deletedAt` set (in Trash)                                                     | Allow    |
 | Write `users/<own uid>/preferences/other`                                                           | Deny     |
 | Write `users/<own uid>/somethingElse/x`                                                             | Deny     |
 | Create `users/<own uid>/shares/<token>` alone (no `shareTokens/<token>` in the same batch)          | Deny     |

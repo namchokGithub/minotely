@@ -6,12 +6,44 @@ Plan: `docs/PLAN.md`. Statuses: `Todo`, `In progress`, `Blocked`, `Done`.
 
 Every item not `Done`. Keep in sync with the sections below.
 
-No open work. All M6 and M7 items were tested by the owner and their Security Rules published (2026-12-27).
+All M6 and M7 items were tested by the owner and their Security Rules published (2026-12-27). Open: M8.1–M8.17,
+done in code and waiting for the owner's manual test; M8.13 also needs `firebase deploy --only firestore:rules`.
 
 ## Notes
 
 - No open work. M4.4: first release deployed from GitHub Actions on push to `production` (2026-11-02, D31).
 - M1–M4.3 were verified manually by the owner against the real Firebase project (2026-11-02).
+
+### M8 — Linking, reading and safety (2026-12-27)
+
+Owner requests after M7. Each is done in code (type-check, lint and build pass) and waits for the owner's manual
+test in the app.
+
+- M8.1 (D113; owner test pending): drafts across tabs and closed notes; version cleanup checks the server first.
+- M8.2 (D114; owner test pending): `[[ ]]` links to pages and Backlinks under each page.
+- M8.3 (D115; owner test pending): reading place per note, this device only.
+- M8.4 (D116; owner test pending): Reading, Editor and Source views.
+- M8.5 (D117; owner test pending): Markdown markers shown around the mark under the caret.
+- M8.6 (D118; owner test pending): Duplicate a sub-page from the Notes column.
+- M8.7 (D119, D120; owner test pending): toggle headings and folding heading sections.
+- M8.8 (D121; owner test pending): `#tags` in the text, `#` suggestions, Mod+click searches the tag.
+- M8.9 (D122; owner test pending): Focus (dim the rest) and Zoom in (hide the rest) on a block.
+- M8.10 (D123; owner test pending): footnotes to a link, a page or text, with the Footnotes popover; Clear
+  formatting (Mod+\\); Statistics image previews.
+- M8.11 (D124; owner test pending): pasted links as link, banner card or media embed (YouTube, X, Vimeo, Loom,
+  Spotify, SoundCloud, Google Maps, Figma, CodePen), resize and align.
+- M8.12 (D125; owner test pending): embedded pages or blocks, read only and live; shared pages keep no note ids.
+- M8.13 (D126; owner test pending, rules deploy pending): delete protection: rules delete only Trash notes, Undo
+  before Delete forever, 30-day copy on this device.
+- M8.14 (D127; owner test pending): page tabs for sub-pages, drag reorder in Sort: Custom.
+- M8.15 (D128; owner test pending): date chips (`/date`, `@today`, typed days and ranges) and the Timeline view
+  (fourth view), bars drag to change the chips.
+- M8.16 (D129; owner test pending): Modern Personal Workspace look: floating panels and paper, Library search bar
+  and sections, editorial note cards, page actions and a floating formatting bar, property chips, Density,
+  Background blur, view and sort per book, Focus mode.
+- M8.17 (D130; owner test pending): Living Notebook animations: presets (Disabled / Minimal / Balanced /
+  Expressive), speed, custom page and book transitions; Paper Slide, Page Flip, Paper Rise, Ink Reveal, Paper
+  Flutter, Gallery Cascade, Book Morph, Fluid Workspace, Paper Unfold, Secret Reveal, mascot reactions.
 
 ### M7 — Notion-like editing (2026-11-15)
 

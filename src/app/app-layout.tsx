@@ -8,17 +8,25 @@ import {
 } from "react";
 import { Navigate } from "react-router";
 import { MotionConfig } from "motion/react";
-import { DURATION, EASE_CALM } from "@/lib/motion";
+import { BASE_DURATION, EASE_CALM, SPEED_FACTOR } from "@/lib/motion";
 import { PANEL_RAIL_WIDTH } from "@/components/panel-rail";
 import { Spinner } from "@/components/spinner";
 import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
 import { useMediaQuery, useViewportWidth } from "@/lib/use-media-query";
-import { isSaveShortcut, shortcutKey } from "@/lib/shortcuts";
+import {
+  FOCUS_MODE_KEYS,
+  isSaveShortcut,
+  shortcut,
+  shortcutKey,
+} from "@/lib/shortcuts";
+import { Minimize2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { BooksPanel } from "@/features/books/books-panel";
 import { NotesPanel } from "@/features/notes/notes-panel";
 import { SearchDialog } from "@/features/search/search-dialog";
 import { useUiStore } from "@/stores/ui-store";
+import { TAG_SEARCH_EVENT } from "@/features/notes/tags";
 import { VaultDialogHost } from "@/features/vault/vault-dialog";
 import { ImagesDialogHost } from "@/features/images/images-host";
 import { SharedNotesDialogHost } from "@/features/share/shared-notes-host";
@@ -32,6 +40,7 @@ import { BottomNav } from "./bottom-nav";
 import { LibraryDnd } from "./library-dnd";
 import { fitWidths, LIBRARY_WIDTH, NOTES_WIDTH } from "./panel-sizes";
 import { ResizeHandle } from "./resize-handle";
+import { useFluidWorkspace } from "./fluid-workspace";
 import { useRouteIds } from "./use-route-ids";
 import { useLastOpened } from "./use-last-opened";
 import { useCanonicalUrl } from "./use-canonical-url";
@@ -182,7 +191,47 @@ export function AppLayout() {
   }, []);
 
   const booksSidebarOpen = useUiStore((state) => state.booksSidebarOpen);
+  // Focus mode (D129): only the page, from 768px; phones already show one screen.
+  const focusModeOn = useUiStore((state) => state.focusMode);
+  const setFocusMode = useUiStore((state) => state.setFocusMode);
+  const focusMode = focusModeOn && !isMobile && Boolean(noteId);
+  // Fluid Workspace (D130): the page column glides when columns change.
+  const mainRef = useRef<HTMLElement>(null);
+  useFluidWorkspace(mainRef, !isMobile);
+  // UI density (D129): one CSS multiplier on <html>.
+  const density = useUiStore((state) => state.density);
+  useEffect(() => {
+    document.documentElement.dataset.density = density;
+  }, [density]);
+  // Motion settings (D130): data attributes on <html> that motion.css and
+  // src/lib/motion.ts read; index.html sets them before first paint.
+  const motionPresetSetting = useUiStore((state) => state.motionPreset);
+  const motionSpeed = useUiStore((state) => state.motionSpeed);
+  const pageTransitionSetting = useUiStore((state) => state.pageTransition);
+  const bookTransitionSetting = useUiStore((state) => state.bookTransition);
+  useEffect(() => {
+    const data = document.documentElement.dataset;
+    data.motion = motionPresetSetting;
+    data.motionSpeed = motionSpeed;
+    data.pageTransition = pageTransitionSetting;
+    data.bookTransition = bookTransitionSetting;
+  }, [
+    motionPresetSetting,
+    motionSpeed,
+    pageTransitionSetting,
+    bookTransitionSetting,
+  ]);
   const setSearchOpen = useUiStore((state) => state.setSearchOpen);
+  const openSearch = useUiStore((state) => state.openSearch);
+  // A clicked `#tag` in a page opens search for it (D121).
+  useEffect(() => {
+    const onTag = (event: Event) => {
+      const tag = (event as CustomEvent<unknown>).detail;
+      if (typeof tag === "string" && tag) openSearch(`#${tag} `);
+    };
+    window.addEventListener(TAG_SEARCH_EVENT, onTag);
+    return () => window.removeEventListener(TAG_SEARCH_EVENT, onTag);
+  }, [openSearch]);
   const isTablet = useMediaQuery(
     "(min-width: 768px) and (max-width: 1023.98px)",
   );
@@ -200,7 +249,8 @@ export function AppLayout() {
   const widths = fitWidths(
     libraryWidth,
     notesWidth,
-    viewport,
+    // Canvas padding and gaps between the floating panels (D129).
+    viewport >= 768 ? viewport - 32 : viewport,
     !libraryCollapsed,
     !notesCollapsed,
     PANEL_RAIL_WIDTH,
@@ -225,6 +275,17 @@ export function AppLayout() {
         event.preventDefault();
         setSearchOpen(true);
       }
+      // Focus mode on and off (D129).
+      if (
+        (event.metaKey || event.ctrlKey) &&
+        event.shiftKey &&
+        !event.altKey &&
+        shortcutKey(event) === "f"
+      ) {
+        event.preventDefault();
+        const ui = useUiStore.getState();
+        ui.setFocusMode(!ui.focusMode);
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -237,12 +298,17 @@ export function AppLayout() {
     // Motion system (D84): one calm default for every Motion animation; reduced
     // motion turns movement off and keeps fades.
     <MotionConfig
-      reducedMotion="user"
-      transition={{ duration: DURATION.base, ease: EASE_CALM }}
+      // The Disabled preset (D130) turns movement off like reduced motion.
+      reducedMotion={motionPresetSetting === "disabled" ? "always" : "user"}
+      transition={{
+        duration: BASE_DURATION.base * SPEED_FACTOR[motionSpeed],
+        ease: EASE_CALM,
+      }}
     >
       <div
         className={cn(
-          "flex h-dvh overflow-hidden",
+          // Soft modular workspace (D129): panels float as rounded surfaces on the canvas from 768px.
+          "flex h-dvh overflow-hidden md:gap-2 md:bg-canvas md:p-2",
           showBottomNav && "pb-14 md:pb-0",
           resizing && "cursor-col-resize select-none",
         )}
@@ -265,12 +331,13 @@ export function AppLayout() {
             id="books-sidebar"
             aria-label="Library"
             className={cn(
-              "w-full flex-col overflow-hidden md:flex md:shrink-0 md:border-r",
+              "w-full flex-col overflow-hidden md:flex md:shrink-0 md:rounded-panel md:bg-surface md:shadow-panel",
               !resizing &&
                 "md:transition-[width] md:duration-(--motion-slow) md:ease-(--ease-calm)",
               mobileScreen === "books" ? "flex" : "hidden",
               screenClass("books"),
               libraryCollapsed ? "md:w-12" : "md:w-(--library-w)",
+              focusMode && "md:hidden",
             )}
           >
             <div
@@ -282,7 +349,7 @@ export function AppLayout() {
               <BooksPanel />
             </div>
           </aside>
-          {!libraryCollapsed && (
+          {!libraryCollapsed && !focusMode && (
             <ResizeHandle
               label="Resize Library"
               controls="books-sidebar"
@@ -299,12 +366,13 @@ export function AppLayout() {
             id="notes-column"
             aria-label={isTrash ? "Trash" : isStarred ? "Starred" : "Notes"}
             className={cn(
-              "w-full flex-col overflow-hidden md:flex md:shrink-0 md:border-r",
+              "w-full flex-col overflow-hidden md:flex md:shrink-0 md:rounded-panel md:bg-surface md:shadow-panel",
               !resizing &&
                 "md:transition-[width] md:duration-(--motion-slow) md:ease-(--ease-calm)",
               mobileScreen === "notes" ? "flex" : "hidden",
               screenClass("notes"),
               notesCollapsed ? "md:w-12" : "md:w-(--notes-w)",
+              focusMode && "md:hidden",
             )}
           >
             <div
@@ -338,7 +406,7 @@ export function AppLayout() {
               )}
             </div>
           </section>
-          {!notesCollapsed && (
+          {!notesCollapsed && !focusMode && (
             <ResizeHandle
               label="Resize Notes"
               controls="notes-column"
@@ -353,10 +421,11 @@ export function AppLayout() {
         </LibraryDnd>
 
         <main
+          ref={mainRef}
           id="editor"
           tabIndex={-1}
           className={cn(
-            "min-w-0 flex-1 overflow-hidden md:flex",
+            "min-w-0 flex-1 overflow-hidden md:flex md:rounded-panel md:bg-surface md:shadow-panel",
             effectiveRefMode === "split-right" ? "flex-row" : "flex-col",
             mobileScreen === "editor" ? "flex" : "hidden",
             screenClass("editor"),
@@ -418,6 +487,18 @@ export function AppLayout() {
           />
         )}
 
+        {focusMode && (
+          <Button
+            variant="secondary"
+            size="sm"
+            className="motion-fade fixed top-4 right-4 z-40 shadow-pop"
+            aria-keyshortcuts={shortcut(FOCUS_MODE_KEYS).aria}
+            title={`Exit focus mode (${shortcut(FOCUS_MODE_KEYS).label})`}
+            onClick={() => setFocusMode(false)}
+          >
+            <Minimize2 /> Exit focus
+          </Button>
+        )}
         <SearchDialog />
         {/* Guide (D71): what the app can do, bottom right on every screen. */}
         <Suspense fallback={null}>

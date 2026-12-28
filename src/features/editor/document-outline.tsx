@@ -157,6 +157,25 @@ export function DocumentOutline({
       const found: OutlineHeading[] = [];
       let index = 0;
       e.state.doc.descendants((node, pos) => {
+        // A toggle heading (D119) is listed at its summary line; its content is walked too.
+        const toggleLevel =
+          node.type.name === "details" ? Number(node.attrs.heading) || 0 : 0;
+        if (toggleLevel && node.firstChild) {
+          const text = node.firstChild.textContent.trim();
+          if (text) {
+            found.push({
+              key:
+                typeof node.attrs.id === "string" && node.attrs.id
+                  ? node.attrs.id
+                  : `h-${index}`,
+              level: toggleLevel,
+              text,
+              pos: pos + 1,
+            });
+            index += 1;
+          }
+          return true;
+        }
         if (node.type.name !== "heading") return true;
         const text = node.textContent.trim();
         if (text) {
@@ -316,7 +335,7 @@ export function DocumentOutline({
           Outline
         </span>
         <span
-          className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-muted-foreground"
+          className="rounded bg-muted px-1.5 py-0.5 text-3xs font-medium tabular-nums text-muted-foreground"
           title="Reading progress"
         >
           {progress}%
@@ -526,7 +545,7 @@ export function DocumentOutline({
                   <motion.span
                     layoutId={`toc-active-${panelMode}`}
                     aria-hidden="true"
-                    className="absolute inset-y-1 left-0.5 w-0.5 rounded-full bg-foreground"
+                    className="absolute inset-y-1 left-0.5 w-0.5 rounded-full bg-brand"
                     transition={SPRING_PLAYFUL}
                   />
                 )}
@@ -574,7 +593,7 @@ export function DocumentOutline({
                 >
                   <span className="line-clamp-2 break-words">{entry.text}</span>
                   {trimmedQuery && entry.parentTitle && (
-                    <span className="mt-0.5 block truncate text-[10px] font-normal text-muted-foreground/80">
+                    <span className="mt-0.5 block truncate text-3xs font-normal text-muted-foreground/80">
                       in {entry.parentTitle}
                     </span>
                   )}
@@ -637,7 +656,7 @@ export function DocumentOutline({
             <List className="size-4" aria-hidden />
           </button>
           <span
-            className="mt-2 text-[10px] font-medium tabular-nums text-muted-foreground"
+            className="mt-2 text-3xs font-medium tabular-nums text-muted-foreground"
             title="Reading progress"
           >
             {progress}%
@@ -652,7 +671,8 @@ export function DocumentOutline({
         aria-label="Document Outline"
         style={{ width }}
         className={cn(
-          "relative z-10 flex h-full shrink-0 flex-col border-l bg-background/80 backdrop-blur-md dark:bg-popover/80",
+          // Docked: slides in from the end when opened (D130).
+          "motion-slide-in-end relative z-10 flex h-full shrink-0 flex-col border-l bg-background/80 backdrop-blur-md dark:bg-popover/80",
           resizing && "select-none",
         )}
       >
@@ -750,9 +770,7 @@ export function DocumentOutline({
             aria-hidden="true"
             className={cn(
               "h-0.5 rounded-full transition-colors duration-(--motion-base) ease-(--ease-calm)",
-              index === activeIndex
-                ? "bg-foreground/80"
-                : "bg-muted-foreground/45",
+              index === activeIndex ? "bg-brand" : "bg-muted-foreground/45",
               BAR_WIDTH[heading.level] ?? "w-1.5",
             )}
           />

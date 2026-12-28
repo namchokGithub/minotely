@@ -319,8 +319,26 @@ function PageOpacity() {
   const id = useId();
   const pageOpacity = useUiStore((state) => state.pageOpacity);
   const setPageOpacity = useUiStore((state) => state.setPageOpacity);
+  const backgroundBlur = useUiStore((state) => state.backgroundBlur);
+  const setBackgroundBlur = useUiStore((state) => state.setBackgroundBlur);
   return (
     <div className="grid gap-1 border-t pt-3">
+      {/* Adaptive background (D129): blur the image behind the page, this device. */}
+      <label htmlFor={`${id}-blur`} className="flex justify-between gap-3">
+        Background blur (this device)
+        <span className="text-xs text-muted-foreground">
+          {backgroundBlur}px
+        </span>
+      </label>
+      <input
+        id={`${id}-blur`}
+        type="range"
+        min={0}
+        max={24}
+        value={backgroundBlur}
+        className="mb-2 w-full accent-primary"
+        onChange={(event) => setBackgroundBlur(Number(event.target.value))}
+      />
       <label htmlFor={`${id}-page`} className="flex justify-between gap-3">
         Page opacity (this device)
         <span className="text-xs text-muted-foreground">{pageOpacity}%</span>

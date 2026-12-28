@@ -176,23 +176,47 @@ function readPersonalWords(uid: string, language: Language): Set<string> {
   }
 }
 
-/** Decorations are editor-only state; refreshing them does not change the saved note. */
-export async function startNoteSpellcheck(editor: Editor, uid: string) {
+async function buildSpells(uid: string) {
   const [{ default: createSpell }, english, thai] = await Promise.all([
     import("nspell"),
     loadDictionary("en"),
     loadDictionary("th"),
   ]);
+  const spells = { en: createSpell(english), th: createSpell(thai) };
+  for (const language of ["en", "th"] as const) {
+    for (const word of readPersonalWords(uid, language)) {
+      spells[language].add(word);
+    }
+  }
+  return spells;
+}
+
+/**
+ * Checkers per account, built once per tab and shared by every page: building
+ * both took about 80 ms on each page open, right while the page enter
+ * animation played (measured, D130). Words added later go into the shared one.
+ */
+const spellsByUid = new Map<string, ReturnType<typeof buildSpells>>();
+
+function spellsFor(uid: string) {
+  let spells = spellsByUid.get(uid);
+  if (!spells) {
+    spells = buildSpells(uid);
+    spellsByUid.set(uid, spells);
+    spells.catch(() => spellsByUid.delete(uid));
+  }
+  return spells;
+}
+
+/** Decorations are editor-only state; refreshing them does not change the saved note. */
+export async function startNoteSpellcheck(editor: Editor, uid: string) {
+  const spells = await spellsFor(uid);
   if (editor.isDestroyed) return null;
 
-  const spells = { en: createSpell(english), th: createSpell(thai) };
   const personalWords = {
     en: readPersonalWords(uid, "en"),
     th: readPersonalWords(uid, "th"),
   };
-  for (const language of ["en", "th"] as const) {
-    for (const word of personalWords[language]) spells[language].add(word);
-  }
   const ignored = { en: new Set<string>(), th: new Set<string>() };
   const thaiSegmenter = new Intl.Segmenter("th", { granularity: "word" });
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -216,7 +240,8 @@ export async function startNoteSpellcheck(editor: Editor, uid: string) {
     timer = setTimeout(check, 300);
   };
   editor.on("update", schedule);
-  if (storage.enabled) check();
+  // The first pass waits like a typing pause, after the page has opened.
+  schedule();
 
   return {
     setEnabled(enabled: boolean) {

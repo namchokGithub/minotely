@@ -23,7 +23,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { cloudinaryIdsIn } from "@/lib/cloudinary";
+import { cloudinaryIdsIn, thumbnail } from "@/lib/cloudinary";
 import { formatSize } from "@/lib/format-size";
 import { cn } from "@/lib/utils";
 import { useUid } from "@/features/auth/auth-context";
@@ -54,14 +54,6 @@ const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 
 type Filter = "all" | "used" | "unused";
 type Sort = "newest" | "largest";
-
-/** Cloudinary thumbnail: a small cropped copy, made once per image. */
-function thumbnail(url: string) {
-  return url.replace(
-    "/image/upload/",
-    "/image/upload/c_fill,w_240,h_240/f_auto,q_auto/",
-  );
-}
 
 /** Grid cards or a list with small thumbnails; kept on this device. */
 type ImagesView = "grid" | "list";
@@ -586,7 +578,7 @@ function Segmented<T extends string>({
           aria-label={option.title}
           onClick={() => onChange(option.value)}
           className={cn(
-            "rounded-md px-2.5 py-1 text-xs transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+            "rounded-md px-2.5 py-1 text-xs transition-colors duration-(--motion-fast) outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
             value === option.value
               ? "bg-background shadow-sm"
               : "text-muted-foreground hover:text-foreground",

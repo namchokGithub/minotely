@@ -6,12 +6,14 @@
  * editor never animates while writing.
  */
 :root {
+  /* Speed setting (D130): Slow 1.25, Normal 1, Fast 0.75; scales every duration. */
+  --motion-speed: 1;
   /* Speeds: hover and small state changes, most enter/exit, larger moves. */
-  --motion-fast: 120ms;
-  --motion-base: 180ms;
-  --motion-slow: 240ms;
-  /* Signature moments only (unlock, icon pop). */
-  --motion-signature: 400ms;
+  --motion-fast: calc(120ms * var(--motion-speed));
+  --motion-base: calc(180ms * var(--motion-speed));
+  --motion-slow: calc(240ms * var(--motion-speed));
+  /* Signature moments only (unlock, icon pop, page flip). */
+  --motion-signature: calc(400ms * var(--motion-speed));
 
   /* Calm: quick start, long soft landing. Used for nearly everything. */
   --ease-calm: cubic-bezier(0.22, 1, 0.36, 1);
@@ -30,6 +32,39 @@
     0.998 80%,
     1
   );
+}
+
+:root[data-motion-speed="slow"] {
+  --motion-speed: 1.25;
+}
+:root[data-motion-speed="fast"] {
+  --motion-speed: 0.75;
+}
+
+/*
+ * Animation presets (D130), set on <html> by the motion settings. Disabled is
+ * the same as reduced motion: everything changes at once. Minimal keeps fades
+ * and menu pops only, so anything that slides or rises just fades.
+ */
+:root[data-motion="disabled"] *,
+:root[data-motion="disabled"] ::before,
+:root[data-motion="disabled"] ::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+:root[data-motion="minimal"]
+  :is(
+    .motion-rise,
+    .motion-slide-forward,
+    .motion-slide-back,
+    .motion-unfold,
+    .motion-slide-in-end,
+    .motion-slide-in-bottom,
+    .secret-closing
+  ) {
+  animation-name: motion-fade-in;
 }
 
 @keyframes motion-pop-in {
@@ -137,6 +172,37 @@
   animation: motion-slide-from-start var(--motion-slow) var(--ease-calm)
     backwards;
 }
+/*
+ * Living Notebook (D130). Paper Unfold: a panel that opens below its header
+ * (Properties, the Outline) unfolds from its top edge; no height animation.
+ */
+@keyframes motion-unfold-in {
+  from {
+    opacity: 0;
+    scale: 1 0.96;
+    translate: 0 -4px;
+  }
+}
+.motion-unfold {
+  transform-origin: top;
+  animation: motion-unfold-in var(--motion-base) var(--ease-calm) backwards;
+}
+/* A side pane that arrives from the end (Reference View on the right). */
+.motion-slide-in-end {
+  animation: motion-slide-from-end var(--motion-slow) var(--ease-calm) backwards;
+}
+/* A pane that arrives from below (Reference View at the bottom). */
+@keyframes motion-slide-from-bottom {
+  from {
+    opacity: 0;
+    translate: 0 24px;
+  }
+}
+.motion-slide-in-bottom {
+  animation: motion-slide-from-bottom var(--motion-slow) var(--ease-calm)
+    backwards;
+}
+
 /* Conflict (D32): the side not chosen fades while the dialog closes. */
 .conflict-diff[data-choice="mine"] .diff-removed,
 .conflict-diff[data-choice="other"] .diff-added {
@@ -160,6 +226,22 @@
   transform-origin: left center;
   backface-visibility: hidden;
   animation: secret-cover-open var(--motion-signature) var(--ease-exit) forwards;
+}
+/* Secret page locked again here (D130): the page is already gone; the cover swings shut. */
+@keyframes secret-cover-close {
+  from {
+    transform: rotateY(-100deg);
+    opacity: 0;
+  }
+  60% {
+    opacity: 1;
+  }
+}
+.secret-closing {
+  transform-origin: left center;
+  backface-visibility: hidden;
+  animation: secret-cover-close var(--motion-signature) var(--ease-calm)
+    backwards;
 }
 /* A small icon that changes state (pin, sync status). */
 .motion-icon-pop {

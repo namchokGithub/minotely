@@ -73,10 +73,11 @@ const isMath = (node: PMNode) =>
  * search text.
  */
 const mathParts = {
-  extendNodeSchema() {
-    return {
-      leafText: (node: PMNode) => node.attrs.latex ?? "",
-    };
+  // Tiptap asks every extension about every node: only equations get this.
+  extendNodeSchema(extension: { name: string }) {
+    return extension.name === "blockMath" || extension.name === "inlineMath"
+      ? { leafText: (node: PMNode) => String(node.attrs.latex ?? "") }
+      : {};
   },
 };
 

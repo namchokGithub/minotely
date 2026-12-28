@@ -16,7 +16,9 @@ import { DURATION, EASE_CALM, prefersReducedMotion } from "@/lib/motion";
  * undone. A list item can fold when it has a nested list; its key is its first
  * paragraph's block id (D48), since list items have no id of their own. A code
  * block can fold when it has more than `PREVIEW_LINES` lines; its key is its
- * own block id.
+ * own block id. A heading folds its section (D120): the blocks after it in the
+ * same parent, up to the next heading (or toggle heading) of the same or a
+ * higher level; its key is its own block id.
  */
 
 const LIST_TYPES = new Set(["bulletList", "orderedList", "taskList"]);
@@ -28,11 +30,11 @@ const PREVIEW_LINES = 3;
 const MAX_FOLDS = 500;
 
 type FoldItem = {
-  /** A list item hides its nested lists; a code block, its lines after the preview. */
-  kind: "list" | "code";
+  /** A list item hides its nested lists; a code block, its lines after the preview; a heading, its section. */
+  kind: "list" | "code" | "heading";
   /** Position before the list item or code block. */
   pos: number;
-  /** List items (all depths) or code lines hidden when it is folded. */
+  /** List items (all depths), code lines or section blocks hidden when it is folded. */
   hidden: number;
 };
 
@@ -91,6 +93,48 @@ function previewEnd(node: PMNode) {
  * The fold key of a list item with a nested list or of a code block with
  * hidden lines; null for anything else.
  */
+/** A heading's level, or a toggle heading's (D119); 0 for other blocks. */
+function sectionLevel(node: PMNode): number {
+  if (node.type.name === "heading") return Number(node.attrs.level) || 1;
+  if (node.type.name === "details") return Number(node.attrs.heading) || 0;
+  return 0;
+}
+
+/** Headings among `parent`'s children with at least one block in their section. */
+function addSections(
+  parent: PMNode,
+  start: number,
+  items: Map<string, FoldItem>,
+) {
+  const children: { node: PMNode; pos: number }[] = [];
+  parent.forEach((node, offset) =>
+    children.push({ node, pos: start + offset }),
+  );
+  children.forEach(({ node, pos }, index) => {
+    if (node.type.name !== "heading") return;
+    const key = idOf(node);
+    if (!key || items.has(key)) return;
+    const level = sectionLevel(node);
+    let hidden = 0;
+    for (let next = index + 1; next < children.length; next++) {
+      const nextLevel = sectionLevel(children[next].node);
+      if (nextLevel && nextLevel <= level) break;
+      hidden++;
+    }
+    if (hidden > 0) items.set(key, { kind: "heading", pos, hidden });
+  });
+}
+
+/**
+ * The fold key of a block in `state`: a list line with nested lines, a long
+ * code block, or a heading with a section; null when it cannot fold.
+ */
+export function foldableKey(state: EditorState, node: PMNode): string | null {
+  if (node.type.name !== "heading") return foldKeyOf(node);
+  const key = idOf(node);
+  return key && listFoldKey.getState(state)?.items.has(key) ? key : null;
+}
+
 export function foldKeyOf(node: PMNode): string | null {
   if (node.type.name === CODE_TYPE) {
     return codeLines(node) > PREVIEW_LINES ? idOf(node) : null;
@@ -134,6 +178,7 @@ function countItems(node: PMNode) {
 
 function collectItems(doc: PMNode): Map<string, FoldItem> {
   const items = new Map<string, FoldItem>();
+  addSections(doc, 0, items);
   doc.descendants((node, pos) => {
     if (node.type.name === CODE_TYPE) {
       const key = idOf(node);
@@ -144,6 +189,9 @@ function collectItems(doc: PMNode): Map<string, FoldItem> {
       return false;
     }
     if (node.isTextblock) return false;
+    if (node.type.name !== "table" && node.type.name !== "tableRow") {
+      addSections(node, pos + 1, items);
+    }
     const key = foldKeyOf(node);
     if (key && !items.has(key)) {
       let hidden = 0;
@@ -191,6 +239,30 @@ function hidersOf($pos: ResolvedPos, folded: ReadonlySet<string>) {
       hiders.push({ key, end: $pos.start(depth) + 1 + line });
     }
   }
+  // Blocks in a folded heading's section, at any depth (D120).
+  for (let depth = 1; depth <= $pos.depth; depth++) {
+    const parent = $pos.node(depth - 1);
+    const index = $pos.index(depth - 1);
+    const start = $pos.start(depth - 1);
+    let lowest = Infinity;
+    let offset = 0;
+    const before: { node: PMNode; pos: number }[] = [];
+    for (let i = 0; i < index; i++) {
+      const child = parent.child(i);
+      before.push({ node: child, pos: start + offset });
+      offset += child.nodeSize;
+    }
+    for (let i = before.length - 1; i >= 0 && lowest > 1; i--) {
+      const { node, pos } = before[i];
+      const level = sectionLevel(node);
+      if (!level || level >= lowest) continue;
+      lowest = level;
+      const key = node.type.name === "heading" ? idOf(node) : null;
+      if (key && folded.has(key)) {
+        hiders.push({ key, end: pos + 1 + node.content.size });
+      }
+    }
+  }
   const code = $pos.parent;
   const key = code.type.name === CODE_TYPE ? idOf(code) : null;
   if (key && folded.has(key)) {
@@ -234,7 +306,8 @@ function itemsAtCursor(state: EditorState) {
   const { $head } = state.selection;
   const keys: string[] = [];
   for (let depth = $head.depth; depth > 0; depth--) {
-    const key = foldKeyOf($head.node(depth));
+    const node = $head.node(depth);
+    const key = node.type.name === "heading" ? idOf(node) : foldKeyOf(node);
     if (key) keys.push(key);
   }
   return keys;
@@ -244,7 +317,9 @@ function itemsAtCursor(state: EditorState) {
 export function foldAtCursor(state: EditorState) {
   const fold = listFoldKey.getState(state);
   if (!fold) return null;
-  const key = itemsAtCursor(state).find((k) => !fold.folded.has(k));
+  const key = itemsAtCursor(state).find(
+    (k) => fold.items.has(k) && !fold.folded.has(k),
+  );
   if (!key) return null;
   return foldTransaction(state, new Set([...fold.folded, key]));
 }
@@ -344,13 +419,21 @@ const CHEVRON =
 function labelToggle(button: HTMLElement, fold: FoldState) {
   const key = button.dataset.foldId ?? "";
   const folded = fold.folded.has(key);
-  const hidden = fold.items.get(key)?.hidden ?? 0;
+  const item = fold.items.get(key);
+  const hidden = item?.hidden ?? 0;
+  const section = item?.kind === "heading";
+  const what = section ? "section" : "list";
+  const unit = section
+    ? hidden === 1
+      ? "block"
+      : "blocks"
+    : hidden === 1
+      ? "item"
+      : "items";
   button.setAttribute("aria-expanded", String(!folded));
   button.setAttribute(
     "aria-label",
-    folded
-      ? `Expand list (${hidden} hidden ${hidden === 1 ? "item" : "items"})`
-      : "Collapse list",
+    folded ? `Expand ${what} (${hidden} hidden ${unit})` : `Collapse ${what}`,
   );
 }
 
@@ -439,6 +522,36 @@ function buildDecorations(
             class: "code-folded",
           }),
         );
+      }
+      continue;
+    }
+    if (item.kind === "heading") {
+      decorations.push(
+        Decoration.node(item.pos, item.pos + node.nodeSize, {
+          class: isFoldedItem
+            ? "heading-foldable is-folded"
+            : "heading-foldable",
+          ...(isFoldedItem ? { "data-fold-count": String(item.hidden) } : {}),
+        }),
+        Decoration.widget(item.pos + 1, toggleWidget(key), {
+          side: -1,
+          ignoreSelection: true,
+          key: `fold-${key}`,
+        }),
+      );
+      if (isFoldedItem) {
+        // The section's blocks are hidden by CSS; the document is unchanged.
+        let pos = item.pos + node.nodeSize;
+        for (let i = 0; i < item.hidden; i++) {
+          const block = doc.nodeAt(pos);
+          if (!block) break;
+          decorations.push(
+            Decoration.node(pos, pos + block.nodeSize, {
+              class: "section-folded",
+            }),
+          );
+          pos += block.nodeSize;
+        }
       }
       continue;
     }

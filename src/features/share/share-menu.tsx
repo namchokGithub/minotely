@@ -276,12 +276,12 @@ export function ShareMenu({ note, liveTitle, getLiveContent }: ShareMenuProps) {
                 <Globe className="size-3.5 text-muted-foreground" aria-hidden />
                 {active ? "Public link active" : "Share note"}
               </div>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">
+              <p className="mt-0.5 text-2xs text-muted-foreground">
                 Anyone with the link can view read-only without signing in.
               </p>
             </div>
             {active && share && (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-400">
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-3xs font-medium text-emerald-700 dark:text-emerald-400">
                 <Clock className="size-2.5" aria-hidden />
                 {formatTimeRemaining(share.expiresAt)}
               </span>
@@ -289,14 +289,14 @@ export function ShareMenu({ note, liveTitle, getLiveContent }: ShareMenuProps) {
           </div>
 
           {expired && share && (
-            <div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-800 dark:text-amber-300">
+            <div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-2xs text-amber-800 dark:text-amber-300">
               The previous share link expired. Create a new link to share again.
             </div>
           )}
 
           {/* Mode selector */}
           <div className="space-y-1">
-            <div className="text-[11px] font-medium text-muted-foreground">
+            <div className="text-2xs font-medium text-muted-foreground">
               Share mode
             </div>
             <div className="grid grid-cols-2 gap-1.5">
@@ -330,7 +330,7 @@ export function ShareMenu({ note, liveTitle, getLiveContent }: ShareMenuProps) {
                     )}
                   >
                     <div className="font-medium">{option.title}</div>
-                    <div className="text-[10px] text-muted-foreground">
+                    <div className="text-3xs text-muted-foreground">
                       {option.desc}
                     </div>
                   </button>
@@ -341,11 +341,11 @@ export function ShareMenu({ note, liveTitle, getLiveContent }: ShareMenuProps) {
 
           {/* Expiration selector (no permanent links) */}
           <div className="space-y-1">
-            <div className="flex items-center justify-between text-[11px]">
+            <div className="flex items-center justify-between text-2xs">
               <span className="font-medium text-muted-foreground">
                 Expires in
               </span>
-              <span className="text-[10px] text-muted-foreground">
+              <span className="text-3xs text-muted-foreground">
                 Max 30 days
               </span>
             </div>
@@ -357,7 +357,7 @@ export function ShareMenu({ note, liveTitle, getLiveContent }: ShareMenuProps) {
                   disabled={busy}
                   onClick={() => void handleChangeExpiry(preset.id)}
                   className={cn(
-                    "rounded-md border py-1 text-center text-[11px] transition-colors",
+                    "rounded-md border py-1 text-center text-2xs transition-colors",
                     expiry === preset.id
                       ? "border-primary bg-primary/10 font-medium text-foreground"
                       : "border-border text-muted-foreground hover:bg-muted/50 hover:text-foreground",
@@ -373,7 +373,7 @@ export function ShareMenu({ note, liveTitle, getLiveContent }: ShareMenuProps) {
             <>
               {/* Share URL + Copy */}
               <div className="flex items-center gap-1.5 rounded-md border bg-muted/40 px-2 py-1.5">
-                <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-foreground">
+                <span className="min-w-0 flex-1 truncate font-mono text-2xs text-foreground">
                   {shareUrl(share.token)}
                 </span>
                 <Button
@@ -435,7 +435,7 @@ export function ShareMenu({ note, liveTitle, getLiveContent }: ShareMenuProps) {
             </>
           ) : (
             <>
-              <div className="flex items-start gap-1.5 rounded-md bg-muted/40 px-2.5 py-2 text-[11px] text-muted-foreground">
+              <div className="flex items-start gap-1.5 rounded-md bg-muted/40 px-2.5 py-2 text-2xs text-muted-foreground">
                 <ShieldCheck className="mt-0.5 size-3.5 shrink-0" aria-hidden />
                 <span>
                   Only this page is shared. Hidden comments, sub-pages, tags,

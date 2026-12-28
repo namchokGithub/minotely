@@ -90,7 +90,7 @@ function OrnamentSwatch({ mark }: { mark: string }) {
   return (
     <span
       aria-hidden="true"
-      className="ml-auto flex w-16 items-center gap-1 text-[0.625rem] leading-none text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border"
+      className="ml-auto flex w-16 items-center gap-1 text-3xs leading-none text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border"
     >
       {mark}
     </span>

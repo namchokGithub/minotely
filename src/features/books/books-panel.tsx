@@ -40,6 +40,10 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { allowAction, TOGGLE_GAP_MS } from "@/lib/action-gate";
@@ -51,7 +55,12 @@ import { useAuth, useUid } from "@/features/auth/auth-context";
 import { DataMenu } from "@/features/data/data-menu";
 import { useAllNotes } from "@/features/notes/api";
 import { RecentPagesMenu } from "@/features/notes/recent-pages-menu";
-import { useUiStore, type ThemePreference } from "@/stores/ui-store";
+import { MotionMenuSub } from "@/features/settings/motion-menu";
+import {
+  useUiStore,
+  type Density,
+  type ThemePreference,
+} from "@/stores/ui-store";
 import {
   createBook,
   deleteBook,
@@ -63,12 +72,17 @@ import { BookDialog } from "./book-dialog";
 import { BookGlyph } from "./book-glyph";
 import type { Book } from "./types";
 
-const NEXT_THEME: Record<ThemePreference, ThemePreference> = {
-  system: "light",
-  light: "dark",
-  dark: "system",
-};
 const THEME_ICON = { system: Monitor, light: Sun, dark: Moon };
+const THEME_LABELS: Record<ThemePreference, string> = {
+  system: "System",
+  light: "Light",
+  dark: "Dark",
+};
+const DENSITY_LABELS: Record<Density, string> = {
+  compact: "Compact",
+  comfortable: "Comfortable",
+  spacious: "Spacious",
+};
 
 export function BooksPanel() {
   const uid = useUid();
@@ -119,7 +133,7 @@ export function BooksPanel() {
           hint={`Expand Library · ${APP_VERSION}`}
           controls="books-sidebar"
           onExpand={toggleCollapsed}
-          className="bg-sidebar text-sidebar-foreground"
+          className="bg-sidebar text-sidebar-foreground md:bg-transparent"
           after={
             <BookRailLinks
               books={books ?? []}
@@ -134,12 +148,12 @@ export function BooksPanel() {
       <div
         className={cn(
           // Fades in again when the column expands (D84).
-          "motion-fade flex h-full flex-col bg-sidebar text-sidebar-foreground",
+          "motion-fade flex h-full flex-col bg-sidebar text-sidebar-foreground md:bg-transparent",
           // Collapsed (D44): the rail above replaces the panel on 768px and up; phones keep the panel.
           collapsed && "md:hidden",
         )}
       >
-        <header className="flex h-14 items-center gap-2 px-2">
+        <header className="flex h-14 items-center gap-2 px-3">
           <h2 className="min-w-0 flex-1 font-semibold">
             {/* The title collapses the column on 768px and up; on phones it is plain text. */}
             <button
@@ -147,23 +161,13 @@ export function BooksPanel() {
               title="Collapse Library"
               aria-expanded={true}
               aria-controls="books-sidebar"
-              className="pointer-events-none flex max-w-full items-center gap-2 rounded-lg px-2 py-1 text-left transition-colors duration-150 outline-none hover:bg-sidebar-accent focus-visible:ring-3 focus-visible:ring-ring/50 md:pointer-events-auto"
+              className="pointer-events-none flex max-w-full items-center gap-2 rounded-lg px-2 py-1 text-left transition-colors duration-(--motion-fast) outline-none hover:bg-sidebar-accent focus-visible:ring-3 focus-visible:ring-ring/50 md:pointer-events-auto"
               onClick={toggleCollapsed}
             >
               {logo}
               <span className="truncate">Minotely</span>
             </button>
           </h2>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Search"
-            aria-keyshortcuts={shortcut("Mod+K").aria}
-            title={`Search (${shortcut("Mod+K").label})`}
-            onClick={() => setSearchOpen(true)}
-          >
-            <Search />
-          </Button>
           <Button
             variant="ghost"
             size="icon-sm"
@@ -175,7 +179,24 @@ export function BooksPanel() {
           </Button>
         </header>
 
-        <nav className="flex-1 overflow-y-auto px-2 pb-2" aria-label="Books">
+        {/* Search bar (D129): opens the same search as Mod+K. */}
+        <div className="px-3 pb-3">
+          <button
+            type="button"
+            aria-keyshortcuts={shortcut("Mod+K").aria}
+            onClick={() => setSearchOpen(true)}
+            className="flex h-8 w-full items-center gap-2 rounded-item bg-sidebar-accent/70 px-2.5 text-sm text-muted-foreground transition-colors duration-(--motion-fast) outline-none hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+          >
+            <Search className="size-3.5 shrink-0" aria-hidden />
+            <span className="flex-1 text-left">Search</span>
+            <kbd className="rounded-sm bg-background/80 px-1.5 font-sans text-2xs text-muted-foreground shadow-xs">
+              {shortcut("Mod+K").label}
+            </kbd>
+          </button>
+        </div>
+
+        <nav className="flex-1 overflow-y-auto px-3 pb-2" aria-label="Books">
+          <SectionLabel>Library</SectionLabel>
           <StarredLink count={starredCount} />
           {isPending ? (
             <PanelMessage>
@@ -202,13 +223,17 @@ export function BooksPanel() {
           )}
         </nav>
 
-        <div className="space-y-0.5 px-2 pb-2">
+        <div
+          className="space-y-0.5 px-3 pb-2"
+          role="group"
+          aria-label="Utilities"
+        >
           <RecentPagesMenu />
           <NavLink
             to="/trash"
             className={({ isActive }) =>
               cn(
-                "flex h-9 items-center gap-2 rounded-md px-2 text-sm text-muted-foreground transition-colors duration-150 hover:bg-sidebar-accent hover:text-sidebar-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                "flex h-(--row-h) items-center gap-2 rounded-item px-2 text-sm text-muted-foreground transition-colors duration-(--motion-fast) hover:bg-sidebar-accent hover:text-sidebar-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
                 isActive &&
                   "bg-sidebar-accent font-medium text-sidebar-foreground",
               )
@@ -245,7 +270,7 @@ function ActiveIndicator({ id }: { id: string }) {
     <motion.span
       layoutId={id}
       aria-hidden="true"
-      className="absolute inset-0 -z-10 rounded-md bg-sidebar-accent"
+      className="absolute inset-0 -z-10 rounded-item bg-brand-soft"
       transition={SPRING_PLAYFUL}
     />
   );
@@ -348,7 +373,7 @@ function StarredLink({ count }: { count: number | undefined }) {
       to="/starred"
       className={({ isActive }) =>
         cn(
-          "relative isolate mb-0.5 flex h-9 items-center gap-2 rounded-md px-2 pr-9 text-sm transition-colors duration-(--motion-fast) outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring/50",
+          "relative isolate mb-0.5 flex h-(--row-h) items-center gap-2 rounded-item px-2 pr-9 text-sm transition-colors duration-(--motion-fast) outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring/50",
           isActive && "font-medium",
         )
       }
@@ -467,7 +492,7 @@ function BookItem({ book, previous, next, noteCount }: BookItemProps) {
           transition,
         }}
         className={cn(
-          "group relative rounded-md",
+          "group relative rounded-item",
           isDragging && "opacity-40",
           noteOver && "ring-2 ring-primary/60",
         )}
@@ -478,7 +503,7 @@ function BookItem({ book, previous, next, noteCount }: BookItemProps) {
           {...listeners}
           className={({ isActive }) =>
             cn(
-              "relative isolate flex h-9 touch-manipulation items-center select-none [-webkit-touch-callout:none] gap-2 rounded-md px-2 pr-9 text-sm transition-colors duration-(--motion-fast) hover:bg-sidebar-accent outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+              "relative isolate flex h-(--row-h) touch-manipulation items-center select-none [-webkit-touch-callout:none] gap-2 rounded-item px-2 pr-9 text-sm transition-colors duration-(--motion-fast) hover:bg-sidebar-accent outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
               isActive && "font-medium",
             )
           }
@@ -506,7 +531,7 @@ function BookItem({ book, previous, next, noteCount }: BookItemProps) {
               variant="ghost"
               size="icon-xs"
               aria-label={`Actions for ${book.name}`}
-              className="absolute top-1.5 right-1.5 opacity-100 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 [@media(hover:hover)]:opacity-0"
+              className="absolute top-1/2 right-1.5 -translate-y-1/2 opacity-100 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 [@media(hover:hover)]:opacity-0"
             >
               <MoreHorizontal />
             </Button>
@@ -552,29 +577,74 @@ function PanelFooter() {
   const { user, signOut } = useAuth();
   const theme = useUiStore((state) => state.theme);
   const setTheme = useUiStore((state) => state.setTheme);
+  const density = useUiStore((state) => state.density);
+  const setDensity = useUiStore((state) => state.setDensity);
   const ThemeIcon = THEME_ICON[theme];
 
   return (
-    <footer className="flex items-center gap-1 border-t px-3 py-2">
+    <footer className="flex items-center gap-1 px-3 py-2.5">
+      <Avatar
+        photoURL={user?.photoURL}
+        name={user?.displayName ?? user?.email}
+      />
       <span className="grid min-w-0 flex-1 text-xs text-muted-foreground">
         <span className="truncate">{user?.email}</span>
         {/* Which deploy is running (D54). */}
         <span
-          className="truncate text-[0.6875rem] text-muted-foreground/70"
+          className="truncate text-2xs text-muted-foreground/70"
           title={APP_VERSION_TITLE}
         >
           {APP_VERSION}
         </span>
       </span>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-label={`Theme: ${theme}`}
-        title={`Theme: ${theme}`}
-        onClick={() => setTheme(NEXT_THEME[theme])}
-      >
-        <ThemeIcon />
-      </Button>
+      {/* Theme and UI density (D129) and motion (D130), this device. */}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`Appearance: ${THEME_LABELS[theme]}, ${DENSITY_LABELS[density]}`}
+            title="Theme, density and motion"
+          >
+            <ThemeIcon />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" side="top" className="min-w-44">
+          <DropdownMenuLabel className="text-xs text-muted-foreground">
+            Theme
+          </DropdownMenuLabel>
+          <DropdownMenuRadioGroup
+            value={theme}
+            onValueChange={(value) => setTheme(value as ThemePreference)}
+          >
+            {(Object.keys(THEME_LABELS) as ThemePreference[]).map((key) => {
+              const Icon = THEME_ICON[key];
+              return (
+                <DropdownMenuRadioItem key={key} value={key}>
+                  <Icon /> {THEME_LABELS[key]}
+                </DropdownMenuRadioItem>
+              );
+            })}
+          </DropdownMenuRadioGroup>
+          <DropdownMenuSeparator />
+          <DropdownMenuLabel className="text-xs text-muted-foreground">
+            Density
+          </DropdownMenuLabel>
+          <DropdownMenuRadioGroup
+            value={density}
+            onValueChange={(value) => setDensity(value as Density)}
+          >
+            {(Object.keys(DENSITY_LABELS) as Density[]).map((key) => (
+              <DropdownMenuRadioItem key={key} value={key}>
+                {DENSITY_LABELS[key]}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+          <DropdownMenuSeparator />
+          {/* Animation preset, speed and transitions (D130). */}
+          <MotionMenuSub />
+        </DropdownMenuContent>
+      </DropdownMenu>
       <DataMenu />
       <Button
         variant="ghost"
@@ -586,6 +656,44 @@ function PanelFooter() {
         <LogOut />
       </Button>
     </footer>
+  );
+}
+
+/** Profile picture from the Google account, or its first letter (D129). */
+function Avatar({
+  photoURL,
+  name,
+}: {
+  photoURL: string | null | undefined;
+  name: string | null | undefined;
+}) {
+  const [failed, setFailed] = useState(false);
+  if (photoURL && !failed) {
+    return (
+      <img
+        src={photoURL}
+        alt=""
+        referrerPolicy="no-referrer"
+        className="size-7 shrink-0 rounded-full"
+        onError={() => setFailed(true)}
+      />
+    );
+  }
+  return (
+    <span
+      aria-hidden
+      className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-medium text-foreground uppercase"
+    >
+      {name?.trim().charAt(0) ?? "?"}
+    </span>
+  );
+}
+
+function SectionLabel({ children }: { children: ReactNode }) {
+  return (
+    <h3 className="px-2 pt-1 pb-1.5 text-3xs font-medium tracking-wider text-muted-foreground uppercase">
+      {children}
+    </h3>
   );
 }
 

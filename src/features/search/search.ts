@@ -1,15 +1,43 @@
 import type { Note } from "@/features/notes/types";
+import { inlineTagsOf, normalizeTag } from "@/features/notes/tags";
 
 export type SearchResult = { note: Note; snippet: string };
 
 const SNIPPET_RADIUS = 40;
 
+/** A note's tags: its Tags property and the `#tags` in its text (D121); a locked Secret page has only the property. */
+export function tagsOfNote(note: Note): Set<string> {
+  const locked = Boolean(note.secret && note.secret.status !== "open");
+  return new Set([
+    ...note.tags,
+    ...(locked ? [] : inlineTagsOf(note.plainText)),
+  ]);
+}
+
+/** Every tag in `notes` with how many notes have it, most used first, then A–Z. */
+export function tagCounts(notes: Note[]): { tag: string; count: number }[] {
+  const counts = new Map<string, number>();
+  for (const note of notes) {
+    for (const tag of tagsOfNote(note)) {
+      counts.set(tag, (counts.get(tag) ?? 0) + 1);
+    }
+  }
+  return [...counts]
+    .map(([tag, count]) => ({ tag, count }))
+    .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
+}
+
 /**
  * Client-side search (D4). Every whitespace-separated term must appear in the
- * title, content, or tags. Title matches rank first, then most recently updated.
+ * title, content, or tags; a `#term` must be one of the note's tags exactly
+ * (Tags property or `#tag` in the text, D121). Title matches rank first, then
+ * most recently updated.
  */
 export function searchNotes(notes: Note[], input: string, limit = 50) {
-  const terms = input.toLowerCase().split(/\s+/).filter(Boolean);
+  const terms = input
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((term) => term && term !== "#");
   if (terms.length === 0) return [];
 
   const results: (SearchResult & { titleHit: boolean })[] = [];
@@ -19,11 +47,15 @@ export function searchNotes(notes: Note[], input: string, limit = 50) {
     const title = lockedSecret ? "" : note.title.toLowerCase();
     const text = lockedSecret ? "" : note.plainText.toLowerCase();
     const tags = note.tags.join(" ").toLowerCase();
+    let noteTags: Set<string> | null = null;
     const matches = terms.every((t) => {
-      const tagTerm = t.replace(/^#/, "");
+      if (t.startsWith("#")) {
+        noteTags ??= tagsOfNote(note);
+        return noteTags.has(normalizeTag(t));
+      }
       return (
         (!lockedSecret && (title.includes(t) || text.includes(t))) ||
-        (tagTerm.length > 0 && tags.includes(tagTerm))
+        tags.includes(t)
       );
     });
     if (!matches) continue;

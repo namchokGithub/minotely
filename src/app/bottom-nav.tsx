@@ -31,7 +31,7 @@ export function BottomNav({ active }: { active: Tab | null }) {
           to={href}
           aria-current={active === id ? "page" : undefined}
           className={cn(
-            "flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] text-muted-foreground transition-colors duration-150 outline-none focus-visible:bg-muted",
+            "flex flex-1 flex-col items-center justify-center gap-0.5 text-2xs text-muted-foreground transition-colors duration-(--motion-fast) outline-none focus-visible:bg-muted",
             active === id && "font-medium text-foreground",
           )}
         >

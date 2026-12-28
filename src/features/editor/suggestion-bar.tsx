@@ -69,7 +69,7 @@ export function SuggestionBar({ editor }: { editor: Editor }) {
           aria-selected={suggestion.active === index}
           tabIndex={-1}
           className={cn(
-            "rounded px-2.5 py-0.5 whitespace-nowrap transition-colors duration-150 hover:bg-muted",
+            "rounded px-2.5 py-0.5 whitespace-nowrap transition-colors duration-(--motion-fast) hover:bg-muted",
             suggestion.active === index &&
               "bg-primary text-primary-foreground hover:bg-primary",
           )}

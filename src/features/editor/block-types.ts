@@ -1,4 +1,5 @@
 import type { ChainedCommands, Editor, Range } from "@tiptap/react";
+import { insertTableHere } from "./table-actions";
 import {
   CheckSquare,
   Code2,
@@ -156,7 +157,7 @@ export const BLOCK_TYPE_LIST: BlockType[] = [
     keywords: ["grid", "rows", "columns"],
     icon: TableIcon,
     turnInto: false,
-    apply: (c) => c.insertTable({ rows: 3, cols: 3, withHeaderRow: true }),
+    apply: insertTableHere,
   },
   {
     id: "image",

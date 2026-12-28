@@ -11,6 +11,8 @@ import { editorFocusScope } from "./bubble-focus";
 import { BubbleMenu } from "@tiptap/react/menus";
 import { CellSelection } from "@tiptap/pm/tables";
 import {
+  PanelTop,
+  Play,
   Check,
   Copy,
   ExternalLink,
@@ -18,6 +20,8 @@ import {
   Palette,
   Trash2,
 } from "lucide-react";
+import { embedFor } from "./embeds";
+import { linkLineAt, linkLineToPreview } from "./link-preview";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -293,6 +297,10 @@ function LinkForm({ editor, link }: { editor: Editor; link: LinkInfo }) {
     editor.chain().focus().setTextSelection(range).unsetLink().run();
   };
 
+  // A link alone on its line can show as a Banner or an embed (D124).
+  const line = linkLineAt(editor, link.from, link.to);
+  const embed = line !== null ? embedFor(link.href) : null;
+
   const onKeyDown = (
     event: KeyboardEvent<HTMLInputElement>,
     save: () => void,
@@ -401,6 +409,30 @@ function LinkForm({ editor, link }: { editor: Editor; link: LinkInfo }) {
           <ExternalLink />
         </Button>
       </HintTooltip>
+      {line !== null && (
+        <HintTooltip label="Show as banner" side="top">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Show as banner"
+            onClick={() => linkLineToPreview(editor, line, link.href, "banner")}
+          >
+            <PanelTop />
+          </Button>
+        </HintTooltip>
+      )}
+      {line !== null && embed && (
+        <HintTooltip label={`Embed ${embed.provider}`} side="top">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`Embed ${embed.provider}`}
+            onClick={() => linkLineToPreview(editor, line, link.href, "embed")}
+          >
+            <Play />
+          </Button>
+        </HintTooltip>
+      )}
       <HintTooltip label="Remove link" side="top">
         <Button
           variant="ghost"

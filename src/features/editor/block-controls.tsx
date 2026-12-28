@@ -16,6 +16,8 @@ import {
   ArrowUpToLine,
   Check,
   ChevronsDownUp,
+  Focus,
+  ZoomIn,
   ChevronsUpDown,
   Columns2,
   Copy,
@@ -48,6 +50,7 @@ import { plainTextOf } from "@/features/data/markdown";
 import {
   NoteConflictError,
   duplicateSubPage,
+  takenPublicIds,
   isSecretClosed,
   saveNoteContent,
   useAllNotes,
@@ -89,7 +92,13 @@ import {
 import { parseContent } from "./extensions";
 import { IMAGE_ALIGNS } from "./image";
 import { withoutUploads } from "./image-upload";
-import { foldKeyOf, isFolded, toggleFold } from "./list-fold";
+import { foldableKey, isFolded, toggleFold } from "./list-fold";
+import {
+  blockFocusKey,
+  runFocus,
+  setFocus,
+  type FocusMode,
+} from "./block-focus";
 import { cssZoom } from "./page-zoom";
 import { NoteIconView } from "@/features/notes/note-icon-view";
 
@@ -150,6 +159,7 @@ function cloneNodesForDuplicate(
         ctx.bookId,
         parentId,
         fallbackTitle,
+        takenPublicIds(ctx.allNotes),
       );
       created.written.catch((error: unknown) =>
         reportWriteError("Duplicate sub-page", error),
@@ -299,7 +309,10 @@ export function BlockControls({
         const rect = hit.dom.getBoundingClientRect();
         const marker =
           (hit.node.type.name === "listItem" ? MARKER_WIDTH : 0) +
-          (isListItem(hit.node) && foldKeyOf(hit.node) ? FOLD_WIDTH : 0);
+          ((isListItem(hit.node) || hit.node.type.name === "heading") &&
+          foldableKey(view.state, hit.node)
+            ? FOLD_WIDTH
+            : 0);
         const inColumn = hit.column !== null;
         const width = inColumn ? HANDLE_WIDTH : CONTROLS_WIDTH;
         found = {
@@ -638,7 +651,7 @@ export function BlockControls({
               type="button"
               aria-label="Add block below (Alt/⌥ + click: above)"
               title="Add block below · Alt/⌥ + click: above"
-              className="flex size-6 items-center justify-center rounded-md text-muted-foreground/70 transition-colors duration-150 hover:bg-muted hover:text-foreground"
+              className="flex size-6 items-center justify-center rounded-md text-muted-foreground/70 transition-colors duration-(--motion-fast) hover:bg-muted hover:text-foreground"
               onClick={(event) => addBlock(event.altKey)}
             >
               <Plus className="size-4" />
@@ -663,7 +676,7 @@ export function BlockControls({
               title={`Drag to move · Click for actions · Shift/${modLabel}+click to select multiple`}
               aria-haspopup="menu"
               aria-expanded={menuOpen}
-              className="relative flex size-6 cursor-grab items-center justify-center rounded-md text-muted-foreground/70 transition-colors duration-150 hover:bg-muted hover:text-foreground active:cursor-grabbing"
+              className="relative flex size-6 cursor-grab items-center justify-center rounded-md text-muted-foreground/70 transition-colors duration-(--motion-fast) hover:bg-muted hover:text-foreground active:cursor-grabbing"
               onDragStart={startDrag}
               onClick={handleGripClick}
             >
@@ -1172,8 +1185,19 @@ function BlockActionMenu({
 
   // A list line with nested lines, or a code block of more than three lines,
   // folds (D97); a view state, never saved.
-  const foldKey = foldKeyOf(node);
+  const foldKey = foldableKey(editor.state, node);
   const folded = foldKey !== null && isFolded(editor.state, foldKey);
+  // Focus / Zoom in on this block (D122); the same item again shows the page.
+  const focusTarget = blockFocusKey.getState(editor.state)?.target;
+  const focusedHere = focusTarget?.pos === pos ? focusTarget.mode : null;
+  const focusOn = (mode: FocusMode) => {
+    if (!stillThere()) return;
+    runFocus(editor, (state) => setFocus(state, mode, pos));
+    // After the menu hands focus back, so Esc and typing reach the page.
+    requestAnimationFrame(() => {
+      if (!editor.isDestroyed) editor.view.focus();
+    });
+  };
 
   const copyLink = async () => {
     // List lines have no id of their own; their first paragraph has one.
@@ -1429,6 +1453,18 @@ function BlockActionMenu({
           </DropdownMenuShortcut>
         </DropdownMenuItem>
       )}
+      <DropdownMenuItem onSelect={() => focusOn("focus")}>
+        <Focus /> {focusedHere === "focus" ? "Exit focus" : "Focus"}
+        <DropdownMenuShortcut>
+          {shortcut("Mod+Shift+.").label}
+        </DropdownMenuShortcut>
+      </DropdownMenuItem>
+      <DropdownMenuItem onSelect={() => focusOn("zoom")}>
+        <ZoomIn /> {focusedHere === "zoom" ? "Zoom out" : "Zoom in"}
+        <DropdownMenuShortcut>
+          {shortcut("Mod+Alt+Z").label}
+        </DropdownMenuShortcut>
+      </DropdownMenuItem>
       <DropdownMenuItem onSelect={() => void copyLink()}>
         <Link2 /> Copy link to block
       </DropdownMenuItem>

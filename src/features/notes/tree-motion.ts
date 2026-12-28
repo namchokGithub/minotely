@@ -3,6 +3,8 @@ import {
   DURATION,
   EASE_CALM,
   EASE_EXIT,
+  isExpressive,
+  motionPreset,
   STAGGER,
   STAGGER_MAX,
 } from "@/lib/motion";
@@ -17,6 +19,10 @@ import {
  * Cards (Gallery, Grid) have their own variants: they fade and shrink instead
  * of folding, and always end at their natural height, so switching from List
  * (whose rows fold) never leaves a card clipped.
+ *
+ * Living Notebook (D130): cards rise a little as they arrive (Paper Rise,
+ * not in Minimal), and in Expressive a row or card that leaves tilts and
+ * drifts away like a loose sheet (Paper Flutter).
  */
 export type RowMotion = { animate: boolean; order: number; card?: boolean };
 
@@ -32,33 +38,65 @@ const enter = ({ animate, order }: RowMotion) =>
       }
     : still;
 
+/** A leaving sheet takes a little longer than a plain exit, still under 240 ms. */
+const flutter = ({ animate }: RowMotion) =>
+  animate ? { duration: DURATION.slow, ease: EASE_CALM } : still;
+
+const ROW_CLOSED = (motion: RowMotion) => ({
+  height: 0,
+  opacity: 0,
+  scale: 1,
+  overflow: "hidden",
+  transition: leave(motion),
+});
+
 export const ROW_VARIANTS: Variants = {
-  closed: (motion: RowMotion) => ({
-    height: 0,
-    opacity: 0,
-    scale: 1,
-    overflow: "hidden",
-    transition: leave(motion),
-  }),
+  closed: ROW_CLOSED,
   open: (motion: RowMotion) => ({
     height: "auto",
     opacity: 1,
     scale: 1,
+    x: 0,
+    rotate: 0,
     transitionEnd: { overflow: "visible" },
     transition: enter(motion),
   }),
+  gone: (motion: RowMotion) =>
+    isExpressive()
+      ? {
+          height: 0,
+          opacity: 0,
+          x: 24,
+          rotate: 1.5,
+          overflow: "hidden",
+          transition: flutter(motion),
+        }
+      : ROW_CLOSED(motion),
   cardClosed: (motion: RowMotion) => ({
     opacity: 0,
     scale: 0.96,
+    y: motionPreset() === "minimal" ? 0 : 8,
     transition: leave(motion),
   }),
   cardOpen: (motion: RowMotion) => ({
     height: "auto",
     opacity: 1,
     scale: 1,
+    y: 0,
+    rotate: 0,
     overflow: "visible",
     transition: { ...enter(motion), height: still },
   }),
+  cardGone: (motion: RowMotion) =>
+    isExpressive()
+      ? {
+          opacity: 0,
+          scale: 0.92,
+          y: -12,
+          rotate: -5,
+          transition: flutter(motion),
+        }
+      : { opacity: 0, scale: 0.96, transition: leave(motion) },
 };
 
 /** Variant names for a row in this view. */
@@ -67,8 +105,8 @@ export const rowStates = (card: boolean | undefined) =>
     ? ({
         initial: "cardClosed",
         animate: "cardOpen",
-        exit: "cardClosed",
+        exit: "cardGone",
       } as const)
-    : ({ initial: "closed", animate: "open", exit: "closed" } as const);
+    : ({ initial: "closed", animate: "open", exit: "gone" } as const);
 
 export const STILL_ROW: RowMotion = { animate: false, order: 0 };

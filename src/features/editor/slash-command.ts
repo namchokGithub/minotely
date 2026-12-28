@@ -2,10 +2,16 @@ import { Extension, type Editor, type Range } from "@tiptap/react";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import Suggestion from "@tiptap/suggestion";
 import {
+  Heading1,
+  Heading2,
+  Heading3,
   SquareChevronRight,
   Code2,
   Radical,
   Sigma,
+  Superscript,
+  SquareStack,
+  CalendarDays,
   Workflow,
   type LucideIcon,
 } from "lucide-react";
@@ -17,6 +23,10 @@ import {
 } from "./block-types";
 import { CODE_LANGUAGES } from "./code-languages";
 import { insertMath } from "./math";
+import { requestFootnote } from "./footnote";
+import { insertDateChip } from "./date-chip";
+import { requestNoteEmbed } from "./note-embed";
+import { insertToggleHeading } from "./toggle-block";
 
 /** One entry of the `/` or Markdown trigger menu: a block type, or an action such as Sub-page (D48, D49). */
 export type SlashItem = {
@@ -49,6 +59,15 @@ const STATIC_ITEMS: SlashItem[] = [
     run: (editor, range) =>
       editor.chain().focus().deleteRange(range).setDetails().run(),
   },
+  ...([1, 2, 3] as const).map((level) => ({
+    id: `toggle-heading-${level}`,
+    label: `Toggle heading ${level}`,
+    keywords: ["toggle", "heading", `h${level}`, "collapse", "fold", "section"],
+    icon: [Heading1, Heading2, Heading3][level - 1],
+    // The line becomes a heading that opens and closes (D119).
+    run: (editor: Editor, range: Range) =>
+      insertToggleHeading(editor, range, level),
+  })),
   {
     id: "math-block",
     label: "Equation",
@@ -64,6 +83,42 @@ const STATIC_ITEMS: SlashItem[] = [
     icon: Radical,
     hint: "$$",
     run: (editor, range) => void insertMath(editor, range, "inline"),
+  },
+  {
+    id: "footnote",
+    label: "Footnote",
+    keywords: ["footnote", "source", "reference", "cite", "citation", "ref"],
+    icon: Superscript,
+    hint: "[^1]",
+    // Where the text before the caret came from (D123); the dialog picks it.
+    run: (editor, range) => {
+      editor.chain().focus().deleteRange(range).run();
+      requestFootnote(editor);
+    },
+  },
+  {
+    id: "date",
+    label: "Date",
+    keywords: ["date", "day", "due", "deadline", "when", "timeline", "@today"],
+    icon: CalendarDays,
+    hint: "@today",
+    // A day or a range for the Timeline view (D128); its editor opens.
+    run: (editor, range) => {
+      editor.chain().focus().deleteRange(range).run();
+      insertDateChip(editor);
+    },
+  },
+  {
+    id: "embed-page",
+    label: "Embed page",
+    keywords: ["embed", "page", "note", "transclude", "include", "![["],
+    icon: SquareStack,
+    hint: "![[",
+    // Another page shown read only here (D125); the dialog picks it.
+    run: (editor, range) => {
+      editor.chain().focus().deleteRange(range).run();
+      requestNoteEmbed(editor);
+    },
   },
   {
     id: "mermaid",
@@ -242,14 +297,16 @@ function matchMarkdownTrigger(text: string): SlashItem[] | null {
 
 /** What the `/` or Markdown trigger menu shows; null when it is closed (D48). */
 export type SlashMenuState = {
-  /** `/` menu, start-of-line Markdown trigger, or `@` note mention (D108). */
-  source: "slash" | "markdown" | "mention";
+  /** `/` menu, start-of-line Markdown trigger, `@` note mention (D108) or `#` tag (D121). */
+  source: "slash" | "markdown" | "mention" | "tag";
   items: SlashItem[];
   selected: number;
   /** Where the typed trigger text is, in viewport coordinates. */
   rect: DOMRect | null;
   pick: (item: SlashItem) => void;
 } | null;
+
+export type MentionTarget = { id: string; label: string };
 
 /**
  * Tiny store between the ProseMirror plugin and the React menu, one per editor
@@ -269,11 +326,28 @@ export class SlashMenuStore {
   /** `@` menu entries for the typed text (D108), set by the note editor. */
   private mentions: (query: string) => SlashItem[] = () => [];
 
-  setMentions(mentions: (query: string) => SlashItem[]) {
+  /** The one page titled exactly `title`, for a typed `[[title]]` (D114). */
+  private exactMention: (title: string) => MentionTarget | null = () => null;
+
+  setMentions(
+    mentions: (query: string) => SlashItem[],
+    exact: (title: string) => MentionTarget | null,
+  ) {
     this.mentions = mentions;
+    this.exactMention = exact;
   }
 
   getMentions = (query: string) => this.mentions(query);
+
+  /** `#` menu entries: existing tags for the typed text (D121), set by the note editor. */
+  private tags: (query: string) => SlashItem[] = () => [];
+
+  setTags(tags: (query: string) => SlashItem[]) {
+    this.tags = tags;
+  }
+
+  getTags = (query: string) => this.tags(query);
+  findMention = (title: string) => this.exactMention(title);
   private listeners = new Set<() => void>();
 
   get = () => this.state;
