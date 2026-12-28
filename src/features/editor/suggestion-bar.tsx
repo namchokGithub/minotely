@@ -21,7 +21,8 @@ export function SuggestionBar({ editor }: { editor: Editor }) {
   const suggestion = useEditorState({
     editor,
     selector: ({ editor: e }) =>
-      e.isEditable && e.view.hasFocus()
+      // No view before mount and after unmount: Tiptap throws on `view` then.
+      !e.isDestroyed && e.isEditable && e.view.hasFocus()
         ? (ghostSuggestKey.getState(e.state)?.suggestion ?? null)
         : null,
   });
