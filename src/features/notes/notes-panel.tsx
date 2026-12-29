@@ -687,7 +687,7 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
               view.value === "gallery" &&
                 "grid-cols-[repeat(auto-fill,minmax(min(13rem,100%),1fr))] gap-3",
               view.value === "grid" &&
-                "grid-cols-[repeat(auto-fill,minmax(min(8rem,100%),1fr))] gap-2.5",
+                "grid-cols-[repeat(auto-fill,minmax(min(10.5rem,100%),1fr))] gap-3",
             )}
           >
             <AnimatePresence
@@ -784,8 +784,8 @@ const VIRTUALIZE_THRESHOLD = 40;
 
 function columnsForWidth(view: NoteView, width: number): number {
   if (view === "list" || width <= 0) return 1;
-  const minCol = view === "gallery" ? 208 : 128;
-  const gap = view === "gallery" ? 12 : 10;
+  const minCol = view === "gallery" ? 208 : 168;
+  const gap = 12;
   return Math.max(1, Math.floor((width + gap) / (minCol + gap)));
 }
 
@@ -818,8 +818,8 @@ function VirtualizedNotesList({
     return () => observer.disconnect();
   }, [scrollRef, view]);
 
-  const gap = view === "gallery" ? 12 : view === "grid" ? 10 : 4;
-  const estimateSize = view === "gallery" ? 220 : view === "grid" ? 116 : 72;
+  const gap = view === "list" ? 4 : 12;
+  const estimateSize = view === "gallery" ? 220 : view === "grid" ? 168 : 72;
   const rowCount = Math.ceil(rows.length / columns);
 
   const virtualizer = useVirtualizer({

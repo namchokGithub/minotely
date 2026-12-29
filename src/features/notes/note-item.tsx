@@ -18,12 +18,14 @@ import {
   ArrowUp,
   Check,
   ChevronRight,
+  Clock,
   CornerDownRight,
   CornerLeftUp,
   Copy,
   FileCode,
   FileDown,
   FilePlus,
+  Files,
   FolderInput,
   Info,
   LayoutGrid,
@@ -671,8 +673,10 @@ export function NoteItem({
             {...listeners}
             className={({ isActive }) =>
               cn(
-                // Editorial card (D129): soft surface, accent ring when open.
-                "relative flex h-full touch-manipulation select-none [-webkit-touch-callout:none] flex-col overflow-hidden rounded-xl bg-background shadow-panel transition-[box-shadow,background-color] duration-(--motion-fast) outline-none hover:shadow-pop focus-visible:ring-2 focus-visible:ring-ring/50",
+                // Editorial card (D129): soft surface, subtle hover lift on Grid tiles, accent ring when open.
+                "relative flex h-full touch-manipulation select-none [-webkit-touch-callout:none] flex-col overflow-hidden rounded-xl bg-background shadow-panel transition-[box-shadow,background-color,transform] duration-(--motion-fast) ease-(--ease-calm) outline-none hover:shadow-pop focus-visible:ring-2 focus-visible:ring-ring/50",
+                view === "grid" &&
+                  "hover:-translate-y-px motion-reduce:hover:translate-y-0",
                 // Drawn inside the card, over the cover: an outer ring is cut off by the scrolling list.
                 isActive &&
                   "after:pointer-events-none after:absolute after:inset-0 after:z-10 after:rounded-[inherit] after:ring-2 after:ring-brand/70 after:ring-inset",
@@ -689,13 +693,19 @@ export function NoteItem({
               )}
             >
               {view === "grid" && (
-                <span className="h-6 text-lg leading-6">
-                  <NoteIconView icon={note.icon} />
+                <span className="flex items-center gap-2 pr-12 pb-0.5">
+                  <span
+                    aria-hidden="true"
+                    className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted/65 text-base leading-none text-muted-foreground"
+                  >
+                    <NoteIconView icon={note.icon} />
+                  </span>
                 </span>
               )}
               <span
                 className={cn(
-                  "flex min-w-0 items-center gap-1.5 pr-12 font-semibold tracking-[-0.01em] text-foreground",
+                  "flex min-w-0 items-center gap-1.5 font-semibold tracking-[-0.01em] text-foreground",
+                  view !== "grid" && "pr-12",
                   view === "gallery" && cardSize === "featured"
                     ? "text-[0.9375rem] leading-snug"
                     : view === "gallery" && cardSize === "compact"
@@ -736,13 +746,20 @@ export function NoteItem({
                   {cardSnippet}
                 </span>
               )}
-              {view === "gallery" &&
-                note.tags.length > 0 &&
+              {view === "grid" &&
+                (note.status ||
+                  note.priority === "high" ||
+                  note.priority === "urgent") && (
+                  <span className="flex flex-wrap items-center gap-1 pt-0.5">
+                    <PageProperties note={note} />
+                  </span>
+                )}
+              {note.tags.length > 0 &&
                 !previewHidden &&
                 !isSecretClosed(note) && (
                   <CardTagChips
                     tags={note.tags}
-                    max={MAX_VISIBLE_TAGS[cardSize]}
+                    max={view === "grid" ? 2 : MAX_VISIBLE_TAGS[cardSize]}
                   />
                 )}
               {view === "gallery" ? (
@@ -773,18 +790,24 @@ export function NoteItem({
                   </span>
                 </span>
               ) : (
-                <span className="mt-auto flex min-w-0 items-center gap-1.5 pt-1.5 text-2xs text-muted-foreground/80">
-                  <PageProperties note={note} />
-                  <time
-                    dateTime={note.updatedAt.toISOString()}
-                    title={dateFormat.format(note.updatedAt)}
-                    className="truncate tabular-nums"
-                  >
-                    {formatRelativeDate(note.updatedAt)}
-                  </time>
+                <span className="mt-auto flex min-w-0 items-center justify-between gap-2 border-t border-border/50 pt-2 text-2xs text-muted-foreground/85">
+                  <span className="flex min-w-0 items-center gap-1">
+                    <Clock className="size-3 shrink-0 opacity-70" aria-hidden />
+                    <time
+                      dateTime={note.updatedAt.toISOString()}
+                      title={dateFormat.format(note.updatedAt)}
+                      className="truncate tabular-nums"
+                    >
+                      {formatRelativeDate(note.updatedAt)}
+                    </time>
+                  </span>
                   {childCount > 0 && (
-                    <span className="shrink-0">
-                      · {childCount} sub-page{childCount > 1 ? "s" : ""}
+                    <span
+                      title={`${childCount} sub-page${childCount > 1 ? "s" : ""}`}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-full bg-muted/80 px-1.5 py-px text-3xs font-medium text-muted-foreground tabular-nums"
+                    >
+                      <Files className="size-2.5 opacity-75" aria-hidden />
+                      {childCount}
                     </span>
                   )}
                 </span>
