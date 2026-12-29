@@ -78,8 +78,13 @@ export default function ImagesDialog({ onClose }: { onClose: () => void }) {
     () => [...(live.data ?? []), ...(trash.data ?? [])],
     [live.data, trash.data],
   );
-  // Locked Secret pages cannot be read here (D72).
-  const lockedSecrets = notes.filter(isSecretClosed).length;
+  // Locked Secret pages cannot be read here (D72); hide images tied to them
+  // so locked page media is never exposed or misclassified as unused.
+  const lockedSecretIds = useMemo(
+    () => new Set(notes.filter(isSecretClosed).map((n) => n.id)),
+    [notes],
+  );
+  const lockedSecrets = lockedSecretIds.size;
 
   /**
    * Notes that hold each image, by image id. Each note is read once for its
@@ -106,7 +111,16 @@ export default function ImagesDialog({ onClose }: { onClose: () => void }) {
     return map;
   }, [images.data, notes]);
 
-  const all = images.data ?? [];
+  const all = useMemo(
+    () =>
+      (images.data ?? []).filter((image) => {
+        if (image.noteId && lockedSecretIds.has(image.noteId)) return false;
+        const refs = usedIn.get(image.id);
+        if (refs?.some((note) => lockedSecretIds.has(note.id))) return false;
+        return true;
+      }),
+    [images.data, lockedSecretIds, usedIn],
+  );
   const used = (image: UploadedImage) =>
     (usedIn.get(image.id)?.length ?? 0) > 0;
   const totalBytes = all.reduce((sum, image) => sum + image.bytes, 0);
@@ -443,6 +457,8 @@ function Thumbnail({
           src={load.src}
           alt=""
           loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
           // A cached image may finish before React listens.
           ref={(img) => {
             if (state === "loading" && img?.complete && img.naturalWidth > 0)

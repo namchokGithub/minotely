@@ -47,7 +47,7 @@ export function CoverBanner({
   const surface = useRef<HTMLDivElement>(null);
   const pendingMenuAction = useRef<"change" | "reposition" | null>(null);
   const repositioning = draft !== null;
-  const load = useImageLoad(shown.imageUrl, { probe: true });
+  const load = useImageLoad(shown.imageUrl);
   useEffect(() => {
     if (autoReposition) onAutoRepositionHandled?.();
   }, [autoReposition, onAutoRepositionHandled]);
@@ -126,6 +126,11 @@ export function CoverBanner({
         <FramedImage
           url={load.src}
           frame={shown}
+          width={1280}
+          loading="eager"
+          fetchPriority="high"
+          onLoad={load.onLoad}
+          onError={load.onError}
           className={cn(
             "transition-opacity duration-(--motion-slow) ease-(--ease-calm)",
             load.status !== "loaded" && "opacity-0",

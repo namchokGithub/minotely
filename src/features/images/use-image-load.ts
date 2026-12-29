@@ -53,9 +53,10 @@ export function useImageLoad(
   }, [status, src]);
 
   useEffect(() => {
-    if (!probe || !src) return;
+    if (!probe || !src || status === "loaded") return;
     let live = true;
     const image = new Image();
+    image.referrerPolicy = "no-referrer";
     image.onload = () => live && setResult({ src, status: "loaded" });
     image.onerror = () => live && setResult({ src, status: "failed" });
     image.src = src;
@@ -64,7 +65,7 @@ export function useImageLoad(
       image.onload = null;
       image.onerror = null;
     };
-  }, [probe, src]);
+  }, [probe, src, status]);
 
   useEffect(() => {
     if (status !== "loading" || !src) return;

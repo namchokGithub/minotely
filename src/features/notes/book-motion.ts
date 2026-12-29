@@ -161,9 +161,9 @@ function cascade(
 ): Animation[] {
   const factor = speedFactor();
   const bounds = scroller?.getBoundingClientRect();
-  const allRows = Array.from(list.children).filter((child) =>
-    shown.has((child as HTMLElement).dataset.noteRow ?? ""),
-  );
+  const allRows = Array.from(
+    list.querySelectorAll<HTMLElement>("[data-note-row]"),
+  ).filter((child) => shown.has(child.dataset.noteRow ?? ""));
   // Only stagger cards inside the scroll viewport so reopening a scrolled book
   // animates the visible cards immediately without waiting for off-screen rows.
   const rows =

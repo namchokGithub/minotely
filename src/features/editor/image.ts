@@ -1,3 +1,4 @@
+import { cloudinarySrcSet, cloudinaryUrl } from "@/lib/cloudinary";
 import { prefersReducedMotion } from "@/lib/motion";
 import { SLOW_MS } from "@/features/images/use-image-load";
 import Image from "@tiptap/extension-image";
@@ -39,7 +40,12 @@ function expires(url: string) {
 function isImage(url: string): Promise<boolean> {
   return new Promise((resolve) => {
     const probe = new window.Image();
-    const timer = setTimeout(() => resolve(false), PROBE_TIMEOUT_MS);
+    const timer = setTimeout(() => {
+      probe.onload = null;
+      probe.onerror = null;
+      probe.src = "";
+      resolve(false);
+    }, PROBE_TIMEOUT_MS);
     probe.referrerPolicy = "no-referrer";
     probe.onload = () => {
       clearTimeout(timer);
@@ -153,7 +159,7 @@ const imageFrames = new Plugin({
   view: (view) => {
     const containers = () =>
       view.dom.querySelectorAll<HTMLElement>(
-        '[data-resize-container][data-node="image"]',
+        '[data-resize-container][data-node="image"], [data-resize-container][data-node="inlineImage"]',
       );
 
     const fitRows = () => {
@@ -277,7 +283,9 @@ const imageFrames = new Plugin({
     observeAll();
 
     return {
-      update: observeAll,
+      update: (nextView, prevState) => {
+        if (nextView.state.doc !== prevState.doc) observeAll();
+      },
       destroy: () => {
         sizes.disconnect();
         inView.disconnect();
@@ -329,6 +337,29 @@ export const NoteImage = Image.extend<
             ? { "data-upload": attributes.uploadState }
             : {},
       },
+      // Intrinsic dimensions stored on upload to reserve aspect-ratio before load (zero CLS).
+      naturalWidth: {
+        default: null,
+        parseHTML: (el) => {
+          const n = Number(el.getAttribute("data-natural-width"));
+          return Number.isFinite(n) && n > 0 ? n : null;
+        },
+        renderHTML: (attrs) =>
+          attrs.naturalWidth
+            ? { "data-natural-width": String(attrs.naturalWidth) }
+            : {},
+      },
+      naturalHeight: {
+        default: null,
+        parseHTML: (el) => {
+          const n = Number(el.getAttribute("data-natural-height"));
+          return Number.isFinite(n) && n > 0 ? n : null;
+        },
+        renderHTML: (attrs) =>
+          attrs.naturalHeight
+            ? { "data-natural-height": String(attrs.naturalHeight) }
+            : {},
+      },
       // Left, center or right in the page (D55); not kept in Markdown.
       align: {
         default: "left",
@@ -343,6 +374,36 @@ export const NoteImage = Image.extend<
       },
     };
   },
+  renderHTML({ HTMLAttributes }) {
+    const rawSrc =
+      typeof HTMLAttributes.src === "string" ? HTMLAttributes.src : "";
+    const srcSet = rawSrc ? cloudinarySrcSet(rawSrc) : undefined;
+    const nw = Number(HTMLAttributes["data-natural-width"]);
+    const nh = Number(HTMLAttributes["data-natural-height"]);
+    const aspectStyle =
+      Number.isFinite(nw) && nw > 0 && Number.isFinite(nh) && nh > 0
+        ? `aspect-ratio: ${nw} / ${nh};`
+        : undefined;
+    const existingStyle =
+      typeof HTMLAttributes.style === "string" ? HTMLAttributes.style : "";
+    return [
+      "img",
+      {
+        ...this.options.HTMLAttributes,
+        ...HTMLAttributes,
+        ...(srcSet
+          ? {
+              src: cloudinaryUrl(rawSrc, 1280),
+              srcset: srcSet,
+              sizes: "(max-width: 768px) 92vw, 720px",
+            }
+          : {}),
+        ...(aspectStyle
+          ? { style: `${existingStyle} ${aspectStyle}`.trim() }
+          : {}),
+      },
+    ];
+  },
   addProseMirrorPlugins() {
     return [
       ...(this.parent?.() ?? []),
@@ -353,7 +414,11 @@ export const NoteImage = Image.extend<
   },
 }).configure({
   // Hotlinked images: send no Referer, which some sites require.
-  HTMLAttributes: { referrerpolicy: "no-referrer", loading: "lazy" },
+  HTMLAttributes: {
+    referrerpolicy: "no-referrer",
+    loading: "lazy",
+    decoding: "async",
+  },
   resize: {
     enabled: true,
     directions: ["left", "right", "bottom-left", "bottom-right"],

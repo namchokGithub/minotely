@@ -50,14 +50,17 @@ export const uploadStorage = (editor: Editor) =>
   (editor.storage as unknown as { image: ImageUploadStorage }).image;
 
 type Upload = {
-  file: File;
-  /** The compressed file, kept for a retry. */
+  /** Original file; cleared once upload completes so large buffers do not linger. */
+  file?: File;
+  /** The compressed file, kept for a retry and cleared on completion. */
   ready?: File;
   blobUrl: string;
   uid: string;
   noteId: string;
   state: "uploading" | "failed" | "done";
   url?: string;
+  width?: number;
+  height?: number;
   /** Replace image: the link the block had before, kept in what is saved until the upload ends. */
   replaces?: string;
 };
@@ -177,6 +180,7 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 function preload(url: string) {
   return new Promise<void>((resolve) => {
     const img = new window.Image();
+    img.referrerPolicy = "no-referrer";
     img.onload = img.onerror = () => resolve();
     img.src = url;
   });
@@ -189,6 +193,8 @@ async function runUpload(view: EditorView, id: string) {
   setUploadState(view, id, "uploading");
   try {
     if (!upload.ready) {
+      if (!upload.file)
+        throw new Error("Upload source file is no longer available.");
       // Loaded on first upload: the compressor stays out of the main bundle.
       const { compressImage } = await import("./image-compress");
       upload.ready = await compressImage(upload.file);
@@ -203,6 +209,8 @@ async function runUpload(view: EditorView, id: string) {
       try {
         const result = await uploadImage(upload.ready, upload.uid);
         upload.url = result.secureUrl;
+        upload.width = result.width;
+        upload.height = result.height;
         // Registry for cleanup and storage use (D77); the image works without it.
         registerImage(upload.uid, {
           publicId: result.publicId,
@@ -234,9 +242,12 @@ async function runUpload(view: EditorView, id: string) {
     console.error("Image upload failed", error);
     upload.state = "failed";
     setUploadState(view, id, "failed");
-    // Removed from the page by the user: nothing to report. A closed note
-    // still gets the message, and Retry adds the image to it when done.
-    if (!view.isDestroyed && !findUpload(view.state.doc, id)) return;
+    // Removed from the page by the user: release the blob URL and file buffers.
+    if (!view.isDestroyed && !findUpload(view.state.doc, id)) {
+      URL.revokeObjectURL(upload.blobUrl);
+      uploads.delete(id);
+      return;
+    }
     toast.error(
       error instanceof UploadRejectedError
         ? `Image not uploaded: ${error.message}`
@@ -269,8 +280,12 @@ export const IMAGE_APPEND_EVENT = "minotely:append-image";
 function finish(view: EditorView, id: string) {
   const upload = uploads.get(id);
   if (!upload?.url) return;
+  // Release File buffers immediately; only `url` is needed if the user hits Undo.
+  upload.file = undefined;
+  upload.ready = undefined;
   if (view.isDestroyed) {
     URL.revokeObjectURL(upload.blobUrl);
+    uploads.delete(id);
     const detail: ImageAppendRequest = {
       noteId: upload.noteId,
       src: upload.url,
@@ -306,6 +321,12 @@ function finish(view: EditorView, id: string) {
     view.state.tr.setNodeMarkup(found.pos, undefined, {
       ...found.node.attrs,
       src: upload.url,
+      ...(upload.width && !found.node.attrs.naturalWidth
+        ? { naturalWidth: upload.width }
+        : {}),
+      ...(upload.height && !found.node.attrs.naturalHeight
+        ? { naturalHeight: upload.height }
+        : {}),
       uploadId: null,
       uploadState: null,
       uploadReplaces: null,
@@ -330,8 +351,10 @@ export function imageUploadPlugin(storage: ImageUploadStorage) {
     appendTransaction: (transactions, _old, state) => {
       if (!transactions.some((tr) => tr.docChanged)) return null;
       let tr = null;
+      const presentIds = new Set<string>();
       state.doc.descendants((node, pos) => {
         const id = isImageType(node.type.name) ? node.attrs.uploadId : null;
+        if (typeof id === "string") presentIds.add(id);
         const upload = id ? uploads.get(id) : undefined;
         if (upload?.state === "done" && upload.url) {
           tr ??= state.tr;
@@ -345,8 +368,30 @@ export function imageUploadPlugin(storage: ImageUploadStorage) {
         }
         return true;
       });
+      // Release blob URLs for failed uploads whose blocks were deleted from the doc.
+      for (const [id, upload] of uploads) {
+        if (
+          upload.noteId === storage.noteId &&
+          upload.state === "failed" &&
+          !presentIds.has(id)
+        ) {
+          URL.revokeObjectURL(upload.blobUrl);
+          uploads.delete(id);
+        }
+      }
       return tr;
     },
+    view: () => ({
+      destroy: () => {
+        // Release failed uploads left behind when closing a note.
+        for (const [id, upload] of uploads) {
+          if (upload.noteId === storage.noteId && upload.state === "failed") {
+            URL.revokeObjectURL(upload.blobUrl);
+            uploads.delete(id);
+          }
+        }
+      },
+    }),
     props: {
       handlePaste: (view, event) => {
         const files = Array.from(event.clipboardData?.files ?? []);

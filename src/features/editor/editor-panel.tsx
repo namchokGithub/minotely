@@ -498,9 +498,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
       : note.background;
   const shownBackground = noteBackground ?? deviceBackground;
   const backgroundImage = httpsUrl(shownBackground.imageUrl);
-  const backgroundLoad = useImageLoad(backgroundImage ?? "", {
-    probe: backgroundImage !== null,
-  });
+  const backgroundLoad = useImageLoad(backgroundImage ?? "");
   const pendingBackground = useRef<{
     timer: ReturnType<typeof setTimeout>;
     value: PageBackground | null;
@@ -1387,9 +1385,12 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
         <BackgroundLayer
           background={shownBackground}
           blur={backgroundBlur}
+          loading="eager"
           load={{
             src: backgroundLoad.src,
             loaded: backgroundLoad.status === "loaded",
+            onLoad: backgroundLoad.onLoad,
+            onError: backgroundLoad.onError,
           }}
         />
         {/* Right-click on the background around the page: the appearance menu (D26, D43). */}

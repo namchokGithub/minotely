@@ -723,34 +723,40 @@ export function NoteItem({
           </DropdownMenuContent>
         </DropdownMenu>
 
-        <NoteDetailsDialog
-          note={note}
-          open={detailsOpen}
-          onOpenChange={setDetailsOpen}
-        />
-        <RemoveSecretDialog
-          note={note}
-          open={removeSecretOpen}
-          onOpenChange={setRemoveSecretOpen}
-        />
-        <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Delete “{title}”?</AlertDialogTitle>
-              <AlertDialogDescription>
-                {subPageCount > 0
-                  ? `The note and its ${subPageCount} sub-page(s) move to Trash.`
-                  : "The note moves to Trash."}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction variant="destructive" onClick={handleDelete}>
-                Delete
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        {detailsOpen && (
+          <NoteDetailsDialog
+            note={note}
+            open={detailsOpen}
+            onOpenChange={setDetailsOpen}
+          />
+        )}
+        {removeSecretOpen && (
+          <RemoveSecretDialog
+            note={note}
+            open={removeSecretOpen}
+            onOpenChange={setRemoveSecretOpen}
+          />
+        )}
+        {deleteOpen && (
+          <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete “{title}”?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  {subPageCount > 0
+                    ? `The note and its ${subPageCount} sub-page(s) move to Trash.`
+                    : "The note moves to Trash."}
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction variant="destructive" onClick={handleDelete}>
+                  Delete
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        )}
       </motion.li>
     </AppContextMenu>
   );
@@ -844,16 +850,23 @@ function StatusIcons({ note }: { note: Note }) {
  */
 function NoteCover({ note }: { note: Note }) {
   const deviceBackground = usePageBackground(useUid());
+  if (isSecretClosed(note)) {
+    return (
+      <span className="relative flex aspect-[2/1] shrink-0 items-center justify-center overflow-hidden bg-muted text-muted-foreground/50">
+        <Lock className="size-5" aria-hidden="true" />
+      </span>
+    );
+  }
   const background = note.background ?? deviceBackground;
   const bgImage = httpsUrl(background.imageUrl);
   return (
     <span className="relative block aspect-[2/1] shrink-0 overflow-hidden bg-muted">
       {note.cover ? (
-        <FramedImage url={note.cover.imageUrl} frame={note.cover} />
+        <FramedImage url={note.cover.imageUrl} frame={note.cover} width={640} />
       ) : bgImage ? (
-        <FramedImage url={bgImage} frame={background} />
+        <FramedImage url={bgImage} frame={background} width={640} />
       ) : (
-        <BackgroundLayer background={background} />
+        <BackgroundLayer background={background} width={640} />
       )}
       {note.icon && (
         <span

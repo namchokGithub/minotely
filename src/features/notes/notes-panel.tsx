@@ -1,4 +1,12 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import { AnimatePresence } from "motion/react";
 import { toast } from "sonner";
 import { useNotesLayoutMotion, withNotesLayout } from "./layout-motion";
@@ -207,6 +215,7 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
   };
 
   // Book and filter transitions (D130).
+  const scrollRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const glyphRef = useRef<HTMLSpanElement>(null);
   const titleRef = useRef<HTMLSpanElement>(null);
@@ -221,6 +230,53 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
     glyphRef,
     titleRef,
   });
+
+  // Pre-group siblings in O(N) once per render instead of filtering per row (O(N^2)).
+  const siblingsByKey = useMemo(() => {
+    const map = new Map<string, TreeNode[]>();
+    for (const row of rows) {
+      const key = `${row.depth}:${effectiveParentId(row.note.id, bookNotes) ?? ""}`;
+      const bucket = map.get(key);
+      if (bucket) bucket.push(row);
+      else map.set(key, [row]);
+    }
+    return map;
+  }, [rows, bookNotes]);
+
+  const renderNoteItem = (row: TreeNode, index: number) => {
+    const { note } = row;
+    const canReorder = noteSort === "custom";
+    const sibling = (other: TreeNode | undefined) =>
+      canReorder && other?.note.isPinned === note.isPinned
+        ? other?.note
+        : undefined;
+    const key = `${row.depth}:${effectiveParentId(note.id, bookNotes) ?? ""}`;
+    const siblings = siblingsByKey.get(key) ?? [];
+    const at = siblings.indexOf(row);
+    return (
+      <NoteItem
+        key={note.id}
+        view={view.value}
+        note={note}
+        books={books ?? []}
+        previous={sibling(siblings[at - 1])}
+        next={sibling(siblings[at + 1])}
+        showReorder={canReorder}
+        depth={row.depth}
+        childCount={row.children.length}
+        collapsed={collapsedNotes.includes(note.id)}
+        onToggle={() => toggleTree(note.id)}
+        reserveToggle={hasTree}
+        path={flatFilter ? pathOf(note.id, bookNotes) : []}
+        rowMotion={{
+          animate: treeMotion !== null || layoutMotion,
+          order: Math.max(0, index - toggledIndex - 1),
+          card: cards,
+        }}
+        layout={layoutMotion}
+      />
+    );
+  };
 
   const titleIcon = book ? (
     <BookGlyph icon={book.icon} color={book.color} />
@@ -477,6 +533,7 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
       )}
 
       <div
+        ref={scrollRef}
         data-panel-scroll={bookId ?? ""}
         className="flex-1 overflow-y-auto px-3 pb-3 [scrollbar-width:none]"
       >
@@ -504,6 +561,15 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
           <PanelMessage>
             {flatFilter ? "No notes match this filter." : "No notes yet."}
           </PanelMessage>
+        ) : rows.length >= VIRTUALIZE_THRESHOLD ? (
+          <VirtualizedNotesList
+            key={`${bookId ?? ""}:${view.value}`}
+            rows={rows}
+            view={view.value}
+            scrollRef={scrollRef}
+            listRef={listRef}
+            renderItem={renderNoteItem}
+          />
         ) : (
           <ul
             key={bookId}
@@ -526,51 +592,96 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
                 card: cards,
               }}
             >
-              {rows.map((row, index) => {
-                const { note } = row;
-                const canReorder = noteSort === "custom";
-                // Move up / down only among siblings with the same pin state.
-                const sibling = (other: TreeNode | undefined) =>
-                  canReorder && other?.note.isPinned === note.isPinned
-                    ? other?.note
-                    : undefined;
-                const siblings = rows.filter(
-                  (other) =>
-                    other.depth === row.depth &&
-                    effectiveParentId(other.note.id, bookNotes) ===
-                      effectiveParentId(note.id, bookNotes),
-                );
-                const at = siblings.indexOf(row);
-                return (
-                  <NoteItem
-                    key={note.id}
-                    view={view.value}
-                    note={note}
-                    books={books ?? []}
-                    previous={sibling(siblings[at - 1])}
-                    next={sibling(siblings[at + 1])}
-                    showReorder={canReorder}
-                    depth={row.depth}
-                    childCount={row.children.length}
-                    collapsed={collapsedNotes.includes(note.id)}
-                    onToggle={() => toggleTree(note.id)}
-                    reserveToggle={hasTree}
-                    path={flatFilter ? pathOf(note.id, bookNotes) : []}
-                    rowMotion={{
-                      animate: treeMotion !== null || layoutMotion,
-                      order: Math.max(0, index - toggledIndex - 1),
-                      card: cards,
-                    }}
-                    layout={layoutMotion}
-                  />
-                );
-              })}
+              {rows.map((row, index) => renderNoteItem(row, index))}
             </AnimatePresence>
           </ul>
         )}
       </div>
       <MessageDialog message={message} onClose={() => setMessage(null)} />
     </div>
+  );
+}
+
+/** Virtualize large books so DOM, image fetches, and 3D fold compositing stay bounded. */
+const VIRTUALIZE_THRESHOLD = 40;
+
+function columnsForWidth(view: NoteView, width: number): number {
+  if (view === "list" || width <= 0) return 1;
+  const minCol = view === "gallery" ? 208 : 128;
+  const gap = view === "gallery" ? 12 : 10;
+  return Math.max(1, Math.floor((width + gap) / (minCol + gap)));
+}
+
+function VirtualizedNotesList({
+  rows,
+  view,
+  scrollRef,
+  listRef,
+  renderItem,
+}: {
+  rows: TreeNode[];
+  view: NoteView;
+  scrollRef: RefObject<HTMLDivElement | null>;
+  listRef: RefObject<HTMLUListElement | null>;
+  renderItem: (row: TreeNode, index: number) => ReactNode;
+}) {
+  const [columns, setColumns] = useState(1);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const update = () => {
+      // Subtract horizontal padding (px-3 = 24px).
+      const inner = Math.max(0, el.clientWidth - 24);
+      setColumns(columnsForWidth(view, inner));
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [scrollRef, view]);
+
+  const gap = view === "gallery" ? 12 : view === "grid" ? 10 : 2;
+  const estimateSize = view === "gallery" ? 220 : view === "grid" ? 116 : 56;
+  const rowCount = Math.ceil(rows.length / columns);
+
+  const virtualizer = useVirtualizer({
+    count: rowCount,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => estimateSize,
+    overscan: 4,
+    gap,
+  });
+
+  const virtualRows = virtualizer.getVirtualItems();
+
+  return (
+    <ul
+      ref={listRef}
+      style={{ height: `${virtualizer.getTotalSize()}px` }}
+      className="relative w-full"
+    >
+      {virtualRows.map((vRow) => {
+        const start = vRow.index * columns;
+        const slice = rows.slice(start, start + columns);
+        return (
+          <div
+            key={vRow.key}
+            data-index={vRow.index}
+            ref={virtualizer.measureElement}
+            style={{
+              transform: `translateY(${vRow.start}px)`,
+              gridTemplateColumns:
+                columns > 1 ? `repeat(${columns}, minmax(0, 1fr))` : undefined,
+              gap: columns > 1 ? `${gap}px` : undefined,
+            }}
+            className="absolute top-0 left-0 grid w-full"
+          >
+            {slice.map((row, offset) => renderItem(row, start + offset))}
+          </div>
+        );
+      })}
+    </ul>
   );
 }
 
