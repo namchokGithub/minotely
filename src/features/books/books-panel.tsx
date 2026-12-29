@@ -4,13 +4,8 @@ import { CSS } from "@dnd-kit/utilities";
 import { bookDragId, type DragData } from "@/app/dnd-ids";
 import { Spinner } from "@/components/spinner";
 import { NavLink, useMatch, useNavigate } from "react-router";
-import { motion } from "motion/react";
-import {
-  DURATION,
-  EASE_CALM,
-  motionPreset,
-  SPRING_PLAYFUL,
-} from "@/lib/motion";
+import { LayoutGroup, motion } from "motion/react";
+import { DURATION, EASE_CALM, motionPreset } from "@/lib/motion";
 import { useBookRowSlide, withBooksLayout } from "./book-layout";
 import { useRouteIds } from "@/app/use-route-ids";
 import {
@@ -222,64 +217,66 @@ export function BooksPanel() {
           </button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto px-3 pb-2" aria-label="Books">
-          <SectionLabel>Library</SectionLabel>
-          <StarredLink count={starredCount} />
-          {isPending ? (
-            <PanelMessage>
-              <Spinner />
-            </PanelMessage>
-          ) : isError ? (
-            <PanelMessage>Could not load books.</PanelMessage>
-          ) : books.length === 0 ? (
-            <PanelMessage>No books yet.</PanelMessage>
-          ) : (
-            <ul className="grid gap-0.5">
-              {books.map((book, index) => (
-                <BookItem
-                  key={book.id}
-                  book={book}
-                  previous={books[index - 1]}
-                  next={books[index + 1]}
-                  noteCount={
-                    allNotes ? (noteCounts.get(book.id) ?? 0) : undefined
-                  }
-                />
-              ))}
-            </ul>
-          )}
-        </nav>
-
-        <div
-          className="space-y-0.5 px-3 pb-2"
-          role="group"
-          aria-label="Utilities"
-        >
-          <RecentPagesMenu />
-          <NavLink
-            to="/trash"
-            onClick={(event) => handleLibraryNavClick(event, isTrash)}
-            className={({ isActive }) =>
-              cn(
-                "relative isolate flex h-(--row-h) items-center gap-2 rounded-item px-2 text-sm text-muted-foreground transition-colors duration-(--motion-fast) hover:bg-sidebar-accent hover:text-sidebar-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
-                isActive && "font-medium text-sidebar-foreground",
-              )
-            }
-          >
-            {({ isActive }) => (
-              <>
-                {isActive && <ActiveIndicator id="book-active" />}
-                <span
-                  data-active-book-glyph={isActive ? "true" : undefined}
-                  className="inline-flex shrink-0"
-                >
-                  <Trash2 className="size-4" />
-                </span>
-                Trash
-              </>
+        <LayoutGroup id="library-list">
+          <nav className="flex-1 overflow-y-auto px-3 pb-2" aria-label="Books">
+            <SectionLabel>Library</SectionLabel>
+            <StarredLink count={starredCount} />
+            {isPending ? (
+              <PanelMessage>
+                <Spinner />
+              </PanelMessage>
+            ) : isError ? (
+              <PanelMessage>Could not load books.</PanelMessage>
+            ) : books.length === 0 ? (
+              <PanelMessage>No books yet.</PanelMessage>
+            ) : (
+              <ul className="grid gap-0.5">
+                {books.map((book, index) => (
+                  <BookItem
+                    key={book.id}
+                    book={book}
+                    previous={books[index - 1]}
+                    next={books[index + 1]}
+                    noteCount={
+                      allNotes ? (noteCounts.get(book.id) ?? 0) : undefined
+                    }
+                  />
+                ))}
+              </ul>
             )}
-          </NavLink>
-        </div>
+          </nav>
+
+          <div
+            className="space-y-0.5 px-3 pb-2"
+            role="group"
+            aria-label="Utilities"
+          >
+            <RecentPagesMenu />
+            <NavLink
+              to="/trash"
+              onClick={(event) => handleLibraryNavClick(event, isTrash)}
+              className={({ isActive }) =>
+                cn(
+                  "relative isolate flex h-(--row-h) items-center gap-2 rounded-item px-2 text-sm text-muted-foreground transition-colors duration-(--motion-fast) hover:bg-sidebar-accent hover:text-sidebar-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                  isActive && "font-medium text-sidebar-foreground",
+                )
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  {isActive && <ActiveIndicator id="book-active" />}
+                  <span
+                    data-active-book-glyph={isActive ? "true" : undefined}
+                    className="inline-flex shrink-0"
+                  >
+                    <Trash2 className="size-4" />
+                  </span>
+                  Trash
+                </>
+              )}
+            </NavLink>
+          </div>
+        </LayoutGroup>
 
         <PanelFooter />
 
@@ -303,12 +300,20 @@ const railLinkClass = ({ isActive }: { isActive: boolean }) =>
  * The selected book's highlight (D84): one shared element that slides from the
  * old row to the new one. `id` keeps the full list and the rail apart.
  */
+/** Fluid magnetic spring for the active Book indicator pill. */
+const INDICATOR_SPRING = {
+  type: "spring",
+  stiffness: 400,
+  damping: 32,
+  mass: 0.85,
+} as const;
+
 function ActiveIndicator({ id }: { id: string }) {
   const preset = motionPreset();
   const transition =
     preset === "minimal"
       ? { duration: DURATION.fast, ease: EASE_CALM }
-      : SPRING_PLAYFUL;
+      : INDICATOR_SPRING;
   return (
     <motion.span
       layoutId={id}
@@ -337,7 +342,7 @@ function BookRailLinks({
   const isStarred = Boolean(useMatch("/starred"));
   const isTrash = Boolean(useMatch("/trash"));
   return (
-    <>
+    <LayoutGroup id="library-rail">
       <nav
         aria-label="Books"
         className="flex min-h-0 w-full flex-1 flex-col items-center gap-0.5 overflow-y-auto pb-2"
@@ -415,7 +420,7 @@ function BookRailLinks({
           <DataMenu side="right" />
         </div>
       </div>
-    </>
+    </LayoutGroup>
   );
 }
 

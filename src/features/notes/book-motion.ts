@@ -4,14 +4,16 @@ import {
   bookTransition,
   prefersReducedMotion,
   speedFactor,
-  STAGGER,
 } from "@/lib/motion";
 
 /** Cards after this many arrive together, so a long book is never slow to show. */
 const CASCADE_MAX = 8;
-const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+/** Smooth expo-out deceleration for fluid wave entrances. */
+const EASE_FLUID = "cubic-bezier(0.16, 1, 0.3, 1)";
 const SPRING_EASE =
   "linear(0, 0.25 6%, 0.61 14%, 0.88 23%, 1.02 32%, 1.045 40%, 1.03 50%, 1.008 64%, 0.998 80%, 1)";
+/** Tighter per-card stagger (ms) so visible cards move as one continuous wave. */
+const WAVE_STAGGER_MS = 18;
 
 const isPhone = () => window.matchMedia("(max-width: 767.98px)").matches;
 
@@ -119,37 +121,45 @@ export function useBookEnterMotion({
   // before paint, so cards never show in place first and then jump back.
   useLayoutEffect(() => {
     if (!ready || !panelOpen || !pending.current) return;
-    const { direction } = pending.current;
+    const { reason, direction } = pending.current;
     pending.current = null;
     const list = listRef.current;
     if (!list) return;
+
+    const scroller = list.closest<HTMLElement>("[data-panel-scroll]");
+    if (reason === "book" && scroller) {
+      // Switching to another book starts cleanly at the top before measuring
+      // which cards are in view.
+      scroller.scrollTop = 0;
+    } else if (reason === "reopen") {
+      restorePanelScroll(scroller);
+    }
+
     const kind = bookTransition();
     if (kind === "none") return;
     if (kind === "fade") {
       const anim = list.animate([{ opacity: 0 }, { opacity: 1 }], {
-        duration: 160 * speedFactor(),
-        easing: EASE,
+        duration: 180 * speedFactor(),
+        easing: EASE_FLUID,
       });
       runningRef.current.push(anim);
       return;
     }
-    const anims = cascade(list, new Set(rowIds), direction);
+    const anims = cascade(list, scroller, new Set(rowIds), direction);
     runningRef.current.push(...anims);
     // rowIds is read only when the list plays; a new array each render must not replay it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, bookId, filterKey, panelOpen, listRef]);
 }
 
-/** Directional Slide + Gallery Cascade: visible cards glide in one after another. */
+/** Directional Slide + Gallery Cascade: visible cards glide in as a soft wave. */
 function cascade(
   list: HTMLElement,
+  scroller: HTMLElement | null,
   shown: Set<string>,
   direction: BookDirection,
 ): Animation[] {
   const factor = speedFactor();
-  const scroller = list.closest<HTMLElement>("[data-panel-scroll]");
-  // Restore saved scroll position before measuring which cards are in view.
-  restorePanelScroll(scroller);
   const bounds = scroller?.getBoundingClientRect();
   const allRows = Array.from(list.children).filter((child) =>
     shown.has((child as HTMLElement).dataset.noteRow ?? ""),
@@ -164,24 +174,24 @@ function cascade(
         })
       : allRows;
 
-  const offset = direction * 12;
+  const offset = direction * 10;
   return rows.map((child, index) =>
     child.animate(
       [
-        { opacity: 0, translate: `0 ${offset}px` },
-        { opacity: 1, translate: "0 0" },
+        { opacity: 0, translate: `0 ${offset}px`, scale: "0.985" },
+        { opacity: 1, translate: "0 0", scale: "1" },
       ],
       {
-        duration: 220 * factor,
-        delay: Math.min(index, CASCADE_MAX) * STAGGER * 1000 * 1.25 * factor,
-        easing: EASE,
+        duration: 280 * factor,
+        delay: Math.min(index, CASCADE_MAX) * WAVE_STAGGER_MS * factor,
+        easing: EASE_FLUID,
         fill: "backwards",
       },
     ),
   );
 }
 
-/** Soft header crossfade (with a tiny directional nudge when direction !== 0). */
+/** Soft header crossfade (with a gentle directional nudge when direction !== 0). */
 function crossfadeHeader(
   target: HTMLElement | null,
   direction: BookDirection | 0,
@@ -191,12 +201,12 @@ function crossfadeHeader(
     direction === 0
       ? [{ opacity: 0 }, { opacity: 1 }]
       : [
-          { opacity: 0, translate: `0 ${direction * 5}px` },
+          { opacity: 0, translate: `0 ${direction * 6}px` },
           { opacity: 1, translate: "0 0" },
         ];
   return target.animate(keyframes, {
-    duration: 180 * speedFactor(),
-    easing: EASE,
+    duration: 220 * speedFactor(),
+    easing: EASE_FLUID,
   });
 }
 
@@ -209,11 +219,11 @@ function morphGlyph(target: HTMLElement | null): Animation | null {
   if (!target) return null;
   return target.animate(
     [
-      { scale: "0.45", rotate: "-18deg", opacity: 0 },
+      { scale: "0.5", rotate: "-14deg", opacity: 0 },
       { scale: "1", rotate: "0deg", opacity: 1 },
     ],
     {
-      duration: 360 * speedFactor(),
+      duration: 340 * speedFactor(),
       easing: SPRING_EASE,
     },
   );

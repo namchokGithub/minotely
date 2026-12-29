@@ -506,6 +506,7 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
           </PanelMessage>
         ) : (
           <ul
+            key={bookId}
             ref={listRef}
             className={cn(
               "grid",
