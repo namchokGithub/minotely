@@ -196,9 +196,11 @@ export function AppLayout() {
   const focusModeOn = useUiStore((state) => state.focusMode);
   const setFocusMode = useUiStore((state) => state.setFocusMode);
   const focusMode = focusModeOn && !isMobile && Boolean(noteId);
-  // Fluid Workspace (D130): the page column glides when columns change.
+  // Fluid Workspace (D130): panels to the right glide when columns change.
+  const libraryRef = useRef<HTMLElement>(null);
+  const notesRef = useRef<HTMLElement>(null);
   const mainRef = useRef<HTMLElement>(null);
-  useFluidWorkspace(mainRef, !isMobile);
+  useFluidWorkspace([notesRef, mainRef], !isMobile);
   // UI density (D129): one CSS multiplier on <html>.
   const density = useUiStore((state) => state.density);
   useEffect(() => {
@@ -240,8 +242,6 @@ export function AppLayout() {
   const libraryCollapsed = !booksSidebarOpen;
   const notesCollapsed = !useUiStore((state) => state.notesPanelOpen);
   const setBooksSidebarOpen = useUiStore((state) => state.setBooksSidebarOpen);
-  const libraryRef = useRef<HTMLElement>(null);
-  const notesRef = useRef<HTMLElement>(null);
   const { closing: notesClosing, closingStyle: notesClosingStyle } =
     useBookPanelFold({
       panelRef: notesRef,
@@ -343,8 +343,6 @@ export function AppLayout() {
             aria-label="Library"
             className={cn(
               "w-full flex-col overflow-hidden md:relative md:z-20 md:flex md:shrink-0 md:rounded-panel md:bg-surface md:shadow-panel",
-              !resizing &&
-                "md:transition-[width] md:duration-(--motion-slow) md:ease-(--ease-calm)",
               mobileScreen === "books" ? "flex" : "hidden",
               screenClass("books"),
               libraryCollapsed ? "md:w-12" : "md:w-(--library-w)",
