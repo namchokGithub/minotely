@@ -23,6 +23,7 @@ import {
   MoreHorizontal,
   NotebookText,
   Plus,
+  Sparkles,
   Tag,
   X,
 } from "lucide-react";
@@ -45,7 +46,12 @@ import {
 import { useUid } from "@/features/auth/auth-context";
 import { useBooks } from "@/features/books/api";
 import { BookGlyph } from "@/features/books/book-glyph";
-import { useNoteSort, useNoteView, useUiStore } from "@/stores/ui-store";
+import {
+  useGalleryMode,
+  useNoteSort,
+  useNoteView,
+  useUiStore,
+} from "@/stores/ui-store";
 import { useRouteIds } from "@/app/use-route-ids";
 import { createNote, importNotes, useNotes } from "./api";
 import { useBookEnterMotion } from "./book-motion";
@@ -72,6 +78,16 @@ import {
   type NoteStatus,
 } from "./note-properties";
 import { StatusChip } from "./status-chip";
+import {
+  distributeMasonryColumns,
+  estimateCardHeight,
+  GALLERY_MODES,
+  GALLERY_MODE_LABELS,
+  resolveGallerySizes,
+  type CardSize,
+  type GalleryMode,
+} from "./gallery-layout";
+import { readActivitySnapshot } from "./note-activity";
 
 const SORT_LABELS: Record<NoteSort, string> = {
   updated: "Last updated",
@@ -92,14 +108,18 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
   const navigate = useNavigate();
   const notesPanelOpen = useUiStore((state) => state.notesPanelOpen);
   const toggleCollapsed = useUiStore((state) => state.toggleNotesPanel);
-  // View and sort are remembered per book (D129).
+  // View, sort, and gallery layout mode are remembered per book (D129).
   const noteSort = useNoteSort(bookId);
   const storedView = useNoteView(bookId);
+  const galleryMode = useGalleryMode(bookId);
+  const cardSizes = useUiStore((state) => state.cardSizes);
   const setBookLayout = useUiStore((state) => state.setBookLayout);
   const setNoteSort = (sort: NoteSort) =>
     bookId && setBookLayout(bookId, { sort });
   const setNoteView = (view: NoteView) =>
     bookId && setBookLayout(bookId, { view });
+  const setGalleryMode = (mode: GalleryMode) =>
+    bookId && setBookLayout(bookId, { galleryMode: mode });
   const view = VIEWS.find((v) => v.value === storedView) ?? VIEWS[0];
   const cards = view.value !== "list";
   const markdownInput = useRef<HTMLInputElement>(null);
@@ -231,6 +251,28 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
     titleRef,
   });
 
+  // Snapshot access frequency once per book session so cards stay stable while
+  // browsing notes in the same book and update cleanly on book switch / reload.
+  const activitySnapshot = useMemo(
+    () => readActivitySnapshot(uid),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [uid, bookId, galleryMode],
+  );
+  const resolvedCardSizes = useMemo(
+    () =>
+      view.value === "gallery"
+        ? resolveGallerySizes(
+            visible,
+            galleryMode,
+            activitySnapshot.activity,
+            cardSizes,
+            activitySnapshot.now,
+          )
+        : new Map(),
+    [view.value, visible, galleryMode, activitySnapshot, cardSizes],
+  );
+  const adaptiveGallery = view.value === "gallery" && galleryMode !== "uniform";
+
   // Pre-group siblings in O(N) once per render instead of filtering per row (O(N^2)).
   const siblingsByKey = useMemo(() => {
     const map = new Map<string, TreeNode[]>();
@@ -268,6 +310,8 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
         onToggle={() => toggleTree(note.id)}
         reserveToggle={hasTree}
         path={flatFilter ? pathOf(note.id, bookNotes) : []}
+        cardSize={resolvedCardSizes.get(note.id) ?? "standard"}
+        manualCardSize={cardSizes[note.id]}
         rowMotion={{
           animate: treeMotion !== null || layoutMotion,
           order: Math.max(0, index - toggledIndex - 1),
@@ -366,6 +410,29 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
                     </DropdownMenuRadioGroup>
                   </DropdownMenuSubContent>
                 </DropdownMenuSub>
+                {view.value === "gallery" && (
+                  <DropdownMenuSub>
+                    <DropdownMenuSubTrigger>
+                      <Sparkles /> Layout: {GALLERY_MODE_LABELS[galleryMode]}
+                    </DropdownMenuSubTrigger>
+                    <DropdownMenuSubContent>
+                      <DropdownMenuRadioGroup
+                        value={galleryMode}
+                        onValueChange={(value) =>
+                          withNotesLayout(() =>
+                            setGalleryMode(value as GalleryMode),
+                          )
+                        }
+                      >
+                        {GALLERY_MODES.map((mode) => (
+                          <DropdownMenuRadioItem key={mode} value={mode}>
+                            {GALLERY_MODE_LABELS[mode]}
+                          </DropdownMenuRadioItem>
+                        ))}
+                      </DropdownMenuRadioGroup>
+                    </DropdownMenuSubContent>
+                  </DropdownMenuSub>
+                )}
                 <DropdownMenuSub>
                   <DropdownMenuSubTrigger disabled={tags.length === 0}>
                     <Tag /> Filter by tag
@@ -506,6 +573,37 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
             {flatFilter ? "Filtered" : "All notes"} ·{" "}
             <span className="tabular-nums">{visible.length}</span>
           </span>
+          {view.value === "gallery" && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  aria-label={`Gallery layout: ${GALLERY_MODE_LABELS[galleryMode]}`}
+                  title={`Gallery layout: ${GALLERY_MODE_LABELS[galleryMode]}`}
+                  className="inline-flex h-8 items-center gap-1 rounded-item bg-muted/70 px-2 text-2xs font-medium text-muted-foreground transition-colors duration-(--motion-fast) outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+                >
+                  <Sparkles className="size-3 shrink-0" />
+                  <span className="truncate">
+                    {GALLERY_MODE_LABELS[galleryMode]}
+                  </span>
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-auto min-w-40">
+                <DropdownMenuRadioGroup
+                  value={galleryMode}
+                  onValueChange={(value) =>
+                    withNotesLayout(() => setGalleryMode(value as GalleryMode))
+                  }
+                >
+                  {GALLERY_MODES.map((mode) => (
+                    <DropdownMenuRadioItem key={mode} value={mode}>
+                      {GALLERY_MODE_LABELS[mode]}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
           <div
             role="group"
             aria-label="View"
@@ -535,7 +633,7 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
       <div
         ref={scrollRef}
         data-panel-scroll={bookId ?? ""}
-        className="flex-1 overflow-y-auto px-3 pb-3 [scrollbar-width:none]"
+        className="@container flex-1 overflow-y-auto px-3 pb-3 [scrollbar-width:none]"
       >
         {!bookId ? (
           <PanelMessage>
@@ -561,6 +659,15 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
           <PanelMessage>
             {flatFilter ? "No notes match this filter." : "No notes yet."}
           </PanelMessage>
+        ) : adaptiveGallery ? (
+          <MasonryGallery
+            key={bookId}
+            rows={rows}
+            sizes={resolvedCardSizes}
+            scrollRef={scrollRef}
+            listRef={listRef}
+            renderItem={renderNoteItem}
+          />
         ) : rows.length >= VIRTUALIZE_THRESHOLD ? (
           <VirtualizedNotesList
             key={`${bookId ?? ""}:${view.value}`}
@@ -577,7 +684,6 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
             className={cn(
               "grid",
               view.value === "list" && "gap-0.5",
-              // Gallery: as many columns as fit; one in the default column width.
               view.value === "gallery" &&
                 "grid-cols-[repeat(auto-fill,minmax(min(13rem,100%),1fr))] gap-3",
               view.value === "grid" &&
@@ -599,6 +705,77 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
       </div>
       <MessageDialog message={message} onClose={() => setMessage(null)} />
     </div>
+  );
+}
+
+/**
+ * True Balanced Masonry using Shortest-Column Placement:
+ * Measures the gallery scroll container width, computes responsive column count,
+ * and distributes cards into the shortest column so variable-height cards pack
+ * tightly with consistent column widths and zero row-based empty voids.
+ */
+function MasonryGallery({
+  rows,
+  sizes,
+  scrollRef,
+  listRef,
+  renderItem,
+}: {
+  rows: TreeNode[];
+  sizes: Map<string, CardSize>;
+  scrollRef: RefObject<HTMLDivElement | null>;
+  listRef: RefObject<HTMLUListElement | null>;
+  renderItem: (row: TreeNode, index: number) => ReactNode;
+}) {
+  const [innerWidth, setInnerWidth] = useState(0);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const update = () => setInnerWidth(Math.max(0, el.clientWidth - 24));
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [scrollRef]);
+
+  const gap = 12;
+  const columns = columnsForWidth("gallery", innerWidth);
+  const colWidth =
+    columns > 0 && innerWidth > 0
+      ? (innerWidth - gap * (columns - 1)) / columns
+      : 240;
+
+  const buckets = useMemo(
+    () =>
+      distributeMasonryColumns(
+        rows,
+        columns,
+        (row) =>
+          estimateCardHeight(
+            row.note,
+            sizes.get(row.note.id) ?? "standard",
+            colWidth,
+          ),
+        gap,
+      ),
+    [rows, columns, sizes, colWidth],
+  );
+
+  return (
+    <ul
+      ref={listRef}
+      style={{
+        gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
+      }}
+      className="grid items-start gap-3"
+    >
+      {buckets.map((bucket, colIdx) => (
+        <div key={colIdx} className="flex min-w-0 flex-col gap-3">
+          {bucket.map(({ item, index }) => renderItem(item, index))}
+        </div>
+      ))}
+    </ul>
   );
 }
 

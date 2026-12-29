@@ -1,6 +1,12 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { NoteSort, NoteView } from "@/features/notes/types";
+import {
+  toCardSize,
+  toGalleryMode,
+  type CardSize,
+  type GalleryMode,
+} from "@/features/notes/gallery-layout";
 import { clamp, LIBRARY_WIDTH, NOTES_WIDTH } from "@/app/panel-sizes";
 import { isPageWidth, type PageWidth } from "@/features/editor/page-width";
 import { toCodeTheme, type CodeTheme } from "@/features/editor/code-theme";
@@ -43,8 +49,12 @@ export type Density = "compact" | "comfortable" | "spacious";
 
 const DENSITIES: Density[] = ["compact", "comfortable", "spacious"];
 
-/** View and sort remembered for one book, this device (D129). */
-export type BookLayout = { view?: NoteView; sort?: NoteSort };
+/** View, sort, and gallery layout remembered for one book, this device (D129). */
+export type BookLayout = {
+  view?: NoteView;
+  sort?: NoteSort;
+  galleryMode?: GalleryMode;
+};
 
 const toNoteView = (value: unknown): NoteView =>
   value === "gallery" || value === "grid" ? value : "list";
@@ -64,6 +74,10 @@ type UiState = {
   noteSort: NoteSort;
   /** List, Gallery or Grid in the Notes column, this device (D75). */
   noteView: NoteView;
+  /** Default Gallery layout mode across books, this device. */
+  galleryMode: GalleryMode;
+  /** Per-note manual card size overrides in Gallery view, this device. */
+  cardSizes: Record<string, CardSize>;
   /** Page column width preset for all notes, this device only (D45). */
   pageWidth: PageWidth;
   /** Page zoom in percent for all notes, this device only (D81). */
@@ -113,6 +127,8 @@ type UiState = {
   setNotesPanelOpen: (notesPanelOpen: boolean) => void;
   setNoteSort: (noteSort: NoteSort) => void;
   setNoteView: (noteView: NoteView) => void;
+  setGalleryMode: (galleryMode: GalleryMode) => void;
+  setCardSize: (noteId: string, size: CardSize | null) => void;
   setBookLayout: (bookId: string, layout: BookLayout) => void;
   setDensity: (density: Density) => void;
   setBackgroundBlur: (blur: number) => void;
@@ -150,6 +166,8 @@ export const useUiStore = create<UiState>()(
       notesPanelOpen: true,
       noteSort: "updated",
       noteView: "list",
+      galleryMode: "smart",
+      cardSizes: {},
       pageWidth: "default",
       pageOpacity: 100,
       pageZoom: 100,
@@ -182,10 +200,22 @@ export const useUiStore = create<UiState>()(
       setNotesPanelOpen: (notesPanelOpen) => set({ notesPanelOpen }),
       setNoteSort: (noteSort) => set({ noteSort }),
       setNoteView: (noteView) => set({ noteView: toNoteView(noteView) }),
+      setGalleryMode: (galleryMode) =>
+        set({ galleryMode: toGalleryMode(galleryMode) }),
+      setCardSize: (noteId, size) =>
+        set((state) => {
+          const valid = size ? toCardSize(size) : undefined;
+          const next = { ...state.cardSizes };
+          if (valid) next[noteId] = valid;
+          else delete next[noteId];
+          return { cardSizes: next };
+        }),
       // The last choice also becomes the default for books without their own.
       setBookLayout: (bookId, layout) =>
         set((state) => {
           const view = layout.view && toNoteView(layout.view);
+          const galleryMode =
+            layout.galleryMode && toGalleryMode(layout.galleryMode);
           return {
             bookLayouts: {
               ...state.bookLayouts,
@@ -193,10 +223,12 @@ export const useUiStore = create<UiState>()(
                 ...state.bookLayouts[bookId],
                 ...(view && { view }),
                 ...(layout.sort && { sort: layout.sort }),
+                ...(galleryMode && { galleryMode }),
               },
             },
             ...(view && { noteView: view }),
             ...(layout.sort && { noteSort: layout.sort }),
+            ...(galleryMode && { galleryMode }),
           };
         }),
       setDensity: (density) =>
@@ -263,6 +295,7 @@ export const useUiStore = create<UiState>()(
           lastOpened: null,
           hiddenPreviews: [],
           collapsedNotes: [],
+          cardSizes: {},
           searchOpen: false,
         }),
     }),
@@ -275,6 +308,8 @@ export const useUiStore = create<UiState>()(
         notesPanelOpen: state.notesPanelOpen,
         noteSort: state.noteSort,
         noteView: state.noteView,
+        galleryMode: state.galleryMode,
+        cardSizes: state.cardSizes,
         pageWidth: state.pageWidth,
         pageOpacity: state.pageOpacity,
         pageZoom: state.pageZoom,
@@ -320,4 +355,12 @@ export const useNoteSort = (bookId: string | undefined) =>
 export const useNoteView = (bookId: string | undefined) =>
   useUiStore(
     (state) => (bookId && state.bookLayouts?.[bookId]?.view) || state.noteView,
+  );
+
+/** The Gallery layout mode for a book: its own, else the device default. */
+export const useGalleryMode = (bookId: string | undefined): GalleryMode =>
+  useUiStore((state) =>
+    toGalleryMode(
+      (bookId && state.bookLayouts?.[bookId]?.galleryMode) || state.galleryMode,
+    ),
   );

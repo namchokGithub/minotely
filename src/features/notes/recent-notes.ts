@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { recordNoteAccess } from "./note-activity";
 
 export const MAX_RECENT_NOTES = 10;
 
@@ -70,6 +71,7 @@ export function recordRecentNote(uid: string, bookId: string, noteId: string) {
   if (!uid || !bookId || !noteId) return;
   const prev = readEntries(uid);
   if (prev[0]?.noteId === noteId && prev[0]?.bookId === bookId) return;
+  recordNoteAccess(uid, noteId);
   const next: RecentNoteEntry[] = [
     { noteId, bookId, visitedAt: Date.now() },
     ...prev.filter((e) => e.noteId !== noteId),

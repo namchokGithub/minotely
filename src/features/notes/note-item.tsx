@@ -11,10 +11,12 @@ import {
   STILL_ROW,
   type RowMotion,
 } from "./tree-motion";
-import { pulseNotesLayout } from "./layout-motion";
+import { pulseNotesLayout, withNotesLayout } from "./layout-motion";
+import { CARD_SIZES, CARD_SIZE_LABELS, type CardSize } from "./gallery-layout";
 import {
   ArrowDown,
   ArrowUp,
+  Check,
   ChevronRight,
   CornerDownRight,
   CornerLeftUp,
@@ -24,6 +26,7 @@ import {
   FilePlus,
   FolderInput,
   Info,
+  LayoutGrid,
   Lock,
   LockOpen,
   MoreHorizontal,
@@ -61,7 +64,7 @@ import { shortcut } from "@/lib/shortcuts";
 import { cn } from "@/lib/utils";
 import { useRouteIds } from "@/app/use-route-ids";
 import { useUid } from "@/features/auth/auth-context";
-import { useNoteSort, usePreviewHidden } from "@/stores/ui-store";
+import { useNoteSort, usePreviewHidden, useUiStore } from "@/stores/ui-store";
 import { BookGlyph } from "@/features/books/book-glyph";
 import type { Book } from "@/features/books/types";
 import { downloadFile, toFileName } from "@/features/data/download";
@@ -135,6 +138,10 @@ type NoteItemProps = {
   rowMotion?: RowMotion;
   /** Slide to a new place (pin, sort, view, reorder) while the list asks for it (D84). */
   layout?: boolean;
+  /** Resolved size tier in Gallery view (Adaptive Smart Masonry / Bento). */
+  cardSize?: CardSize;
+  /** Explicit user size override for this card, if set. */
+  manualCardSize?: CardSize;
 };
 
 export function NoteItem({
@@ -153,10 +160,13 @@ export function NoteItem({
   context,
   rowMotion = STILL_ROW,
   layout = false,
+  cardSize = "standard",
+  manualCardSize,
 }: NoteItemProps) {
   const uid = useUid();
   const navigate = useNavigate();
   const { noteId: activeNoteId } = useRouteIds();
+  const setCardSize = useUiStore((state) => state.setCardSize);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [removeSecretOpen, setRemoveSecretOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -517,6 +527,43 @@ export function NoteItem({
         <Info /> Details
       </k.Item>
       <k.Separator />
+      {view === "gallery" && (
+        <k.Sub>
+          <k.SubTrigger>
+            <LayoutGrid /> Card size
+          </k.SubTrigger>
+          <k.SubContent>
+            <k.Item
+              onSelect={() => withNotesLayout(() => setCardSize(note.id, null))}
+            >
+              <Check
+                className={cn(
+                  "size-3.5",
+                  manualCardSize ? "opacity-0" : "opacity-100",
+                )}
+              />
+              Auto
+            </k.Item>
+            <k.Separator />
+            {CARD_SIZES.map((size) => (
+              <k.Item
+                key={size}
+                onSelect={() =>
+                  withNotesLayout(() => setCardSize(note.id, size))
+                }
+              >
+                <Check
+                  className={cn(
+                    "size-3.5",
+                    manualCardSize === size ? "opacity-100" : "opacity-0",
+                  )}
+                />
+                {CARD_SIZE_LABELS[size]}
+              </k.Item>
+            ))}
+          </k.SubContent>
+        </k.Sub>
+      )}
       <k.Item variant="destructive" onSelect={() => setDeleteOpen(true)}>
         <Trash2 /> Delete
       </k.Item>
@@ -585,16 +632,37 @@ export function NoteItem({
               )
             }
           >
-            {view === "gallery" && <NoteCover note={note} />}
-            <span className="grid min-w-0 flex-1 content-start gap-1.5 p-3.5">
+            {view === "gallery" && (
+              <NoteCover note={note} cardSize={cardSize} />
+            )}
+            <span
+              className={cn(
+                "grid min-w-0 flex-1 content-start gap-1.5",
+                view === "gallery" && cardSize === "compact" ? "p-3" : "p-3.5",
+              )}
+            >
               {view === "grid" && (
                 <span className="h-6 text-lg leading-6">
                   <NoteIconView icon={note.icon} />
                 </span>
               )}
-              <span className="flex min-w-0 items-center gap-1.5 pr-12 text-sm leading-5 font-semibold">
+              <span
+                className={cn(
+                  "flex min-w-0 items-center gap-1.5 pr-12 font-semibold",
+                  view === "gallery" && cardSize === "featured"
+                    ? "text-[0.9375rem] leading-snug"
+                    : "text-sm leading-5",
+                )}
+              >
                 <StatusIcons note={note} />
-                <span className={view === "grid" ? "line-clamp-2" : "truncate"}>
+                <span
+                  className={
+                    view === "grid" ||
+                    (view === "gallery" && cardSize === "featured")
+                      ? "line-clamp-2"
+                      : "truncate"
+                  }
+                >
                   {title}
                 </span>
               </span>
@@ -607,7 +675,13 @@ export function NoteItem({
                 <span
                   className={cn(
                     "text-xs leading-relaxed break-words text-muted-foreground",
-                    view === "gallery" ? "line-clamp-3" : "line-clamp-2",
+                    view === "gallery"
+                      ? cardSize === "compact"
+                        ? "line-clamp-1"
+                        : cardSize === "featured"
+                          ? "line-clamp-3"
+                          : "line-clamp-2"
+                      : "line-clamp-2",
                   )}
                 >
                   {cardSnippet}
@@ -848,7 +922,19 @@ function StatusIcons({ note }: { note: Note }) {
  * Gallery cover (D75, D83): the note's cover, else its own background, else
  * this device's default, else a plain tint; each with its position and zoom.
  */
-function NoteCover({ note }: { note: Note }) {
+const COVER_ASPECT: Record<CardSize, string> = {
+  compact: "aspect-[3/1]",
+  standard: "aspect-[2/1]",
+  featured: "aspect-[4/3]",
+};
+
+function NoteCover({
+  note,
+  cardSize = "standard",
+}: {
+  note: Note;
+  cardSize?: CardSize;
+}) {
   const deviceBackground = usePageBackground(useUid());
   if (isSecretClosed(note)) {
     return (
@@ -859,8 +945,17 @@ function NoteCover({ note }: { note: Note }) {
   }
   const background = note.background ?? deviceBackground;
   const bgImage = httpsUrl(background.imageUrl);
+  // Compact text-only notes skip empty cover boxes so cards pack tightly.
+  if (cardSize === "compact" && !note.cover && !bgImage && !background.color) {
+    return null;
+  }
   return (
-    <span className="relative block aspect-[2/1] shrink-0 overflow-hidden bg-muted">
+    <span
+      className={cn(
+        "relative block shrink-0 overflow-hidden bg-muted",
+        COVER_ASPECT[cardSize],
+      )}
+    >
       {note.cover ? (
         <FramedImage url={note.cover.imageUrl} frame={note.cover} width={640} />
       ) : bgImage ? (
@@ -871,7 +966,10 @@ function NoteCover({ note }: { note: Note }) {
       {note.icon && (
         <span
           aria-hidden="true"
-          className="absolute bottom-1.5 left-2.5 flex size-9 items-center justify-center rounded-full bg-background text-xl leading-none shadow-xs ring-1 ring-border/50"
+          className={cn(
+            "absolute bottom-1.5 left-2.5 flex items-center justify-center rounded-full bg-background leading-none shadow-xs ring-1 ring-border/50",
+            cardSize === "compact" ? "size-7 text-base" : "size-9 text-xl",
+          )}
         >
           <NoteIconView icon={note.icon} />
         </span>
