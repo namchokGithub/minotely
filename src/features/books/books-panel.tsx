@@ -1,9 +1,9 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type MouseEvent, type ReactNode } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { bookDragId, type DragData } from "@/app/dnd-ids";
 import { Spinner } from "@/components/spinner";
-import { NavLink, useNavigate } from "react-router";
+import { NavLink, useMatch, useNavigate } from "react-router";
 import { motion } from "motion/react";
 import { SPRING_PLAYFUL } from "@/lib/motion";
 import { useBookRowSlide, withBooksLayout } from "./book-layout";
@@ -84,9 +84,29 @@ const DENSITY_LABELS: Record<Density, string> = {
   spacious: "Spacious",
 };
 
+const isDesktop = () =>
+  typeof window !== "undefined" &&
+  window.matchMedia("(min-width: 768px)").matches;
+
+/**
+ * On desktop/tablet, clicking the already-active Book, Starred, or Trash row
+ * toggles the second panel without navigating away from the open note;
+ * clicking an inactive row switches to it and ensures the second panel opens.
+ */
+function handleLibraryNavClick(event: MouseEvent, isActive: boolean) {
+  if (!isDesktop()) return;
+  if (isActive) {
+    event.preventDefault();
+    useUiStore.getState().toggleNotesPanel();
+  } else {
+    useUiStore.getState().setNotesPanelOpen(true);
+  }
+}
+
 export function BooksPanel() {
   const uid = useUid();
   const navigate = useNavigate();
+  const isTrash = Boolean(useMatch("/trash"));
   const { data: books, isPending, isError } = useBooks();
   const [createOpen, setCreateOpen] = useState(false);
   const setSearchOpen = useUiStore((state) => state.setSearchOpen);
@@ -233,7 +253,7 @@ export function BooksPanel() {
           <RecentPagesMenu />
           <NavLink
             to="/trash"
-            onClick={openNotesPanel}
+            onClick={(event) => handleLibraryNavClick(event, isTrash)}
             className={({ isActive }) =>
               cn(
                 "flex h-(--row-h) items-center gap-2 rounded-item px-2 text-sm text-muted-foreground transition-colors duration-(--motion-fast) hover:bg-sidebar-accent hover:text-sidebar-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
@@ -303,7 +323,9 @@ function BookRailLinks({
   noteCounts: Map<string, number>;
   starredCount: number;
 }) {
-  const openNotesPanel = () => useUiStore.getState().setNotesPanelOpen(true);
+  const { bookId: activeBookId } = useRouteIds();
+  const isStarred = Boolean(useMatch("/starred"));
+  const isTrash = Boolean(useMatch("/trash"));
   return (
     <>
       <nav
@@ -314,7 +336,7 @@ function BookRailLinks({
           to="/starred"
           title="Starred"
           aria-label={`Starred, ${starredCount} ${starredCount === 1 ? "note" : "notes"}`}
-          onClick={openNotesPanel}
+          onClick={(event) => handleLibraryNavClick(event, isStarred)}
           className={railLinkClass}
         >
           {({ isActive }) => (
@@ -338,7 +360,9 @@ function BookRailLinks({
               to={bookPath(book)}
               title={name}
               aria-label={`${name}, ${count} ${count === 1 ? "note" : "notes"}`}
-              onClick={openNotesPanel}
+              onClick={(event) =>
+                handleLibraryNavClick(event, activeBookId === book.id)
+              }
               className={railLinkClass}
             >
               {({ isActive }) => (
@@ -362,7 +386,7 @@ function BookRailLinks({
           to="/trash"
           title="Trash"
           aria-label="Trash"
-          onClick={openNotesPanel}
+          onClick={(event) => handleLibraryNavClick(event, isTrash)}
           className={railLinkClass}
         >
           {({ isActive }) => (
@@ -400,10 +424,11 @@ function StarGlyph() {
  * it cannot be edited, moved or dropped on.
  */
 function StarredLink({ count }: { count: number | undefined }) {
+  const isStarred = Boolean(useMatch("/starred"));
   return (
     <NavLink
       to="/starred"
-      onClick={() => useUiStore.getState().setNotesPanelOpen(true)}
+      onClick={(event) => handleLibraryNavClick(event, isStarred)}
       className={({ isActive }) =>
         cn(
           "relative isolate mb-0.5 flex h-(--row-h) items-center gap-2 rounded-item px-2 pr-9 text-sm transition-colors duration-(--motion-fast) outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring/50",
@@ -537,7 +562,9 @@ function BookItem({ book, previous, next, noteCount }: BookItemProps) {
       >
         <NavLink
           to={bookPath(book)}
-          onClick={() => useUiStore.getState().setNotesPanelOpen(true)}
+          onClick={(event) =>
+            handleLibraryNavClick(event, activeBookId === book.id)
+          }
           // Drag from the row; keyboard and screen-reader users reorder from the ⋯ menu.
           {...listeners}
           className={({ isActive }) =>
