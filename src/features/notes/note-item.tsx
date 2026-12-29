@@ -613,9 +613,7 @@ export function NoteItem({
         data-note-row={note.id}
         custom={rowMotion}
         variants={ROW_VARIANTS}
-        // Position only: a resized card snaps to its size, so its text never stretches.
-        // Shared layoutId during the brief layout-motion window lets Masonry cards glide across columns.
-        layoutId={layout && !isDragging ? `note-${note.id}` : undefined}
+        // Position only: never use layoutId here, which stretches cards across List/Grid/Gallery switches.
         layout={layout && !isDragging ? "position" : false}
         transition={{ layout: SPRING_CALM }}
         {...rowStates(rowMotion.card)}

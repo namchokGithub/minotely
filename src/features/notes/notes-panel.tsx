@@ -8,7 +8,7 @@ import {
   type RefObject,
 } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { AnimatePresence, LayoutGroup } from "motion/react";
+import { AnimatePresence } from "motion/react";
 import { toast } from "sonner";
 import { useNotesLayoutMotion, withNotesLayout } from "./layout-motion";
 import { Spinner } from "@/components/spinner";
@@ -240,6 +240,23 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
   const listRef = useRef<HTMLUListElement>(null);
   const glyphRef = useRef<HTMLSpanElement>(null);
   const titleRef = useRef<HTMLSpanElement>(null);
+
+  // Measure the persistent scroll container once here so MasonryGallery and
+  // VirtualizedNotesList always get the real width on render 1 (no 1-column
+  // flash and no broken book-switch cascade).
+  const [scrollInnerWidth, setScrollInnerWidth] = useState(0);
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const update = () => {
+      const next = readScrollInnerWidth(el);
+      setScrollInnerWidth((prev) => (prev === next ? prev : next));
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   useBookEnterMotion({
     bookId,
     bookIndex,
@@ -668,7 +685,7 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
             key={bookId}
             rows={rows}
             sizes={resolvedCardSizes}
-            scrollRef={scrollRef}
+            innerWidth={scrollInnerWidth}
             listRef={listRef}
             renderItem={renderNoteItem}
           />
@@ -677,6 +694,7 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
             key={`${bookId ?? ""}:${view.value}`}
             rows={rows}
             view={view.value}
+            innerWidth={scrollInnerWidth}
             scrollRef={scrollRef}
             listRef={listRef}
             renderItem={renderNoteItem}
@@ -718,38 +736,23 @@ function readScrollInnerWidth(el: HTMLElement | null): number {
 
 /**
  * True Balanced Masonry using Shortest-Column Placement:
- * Measures the gallery scroll container width synchronously before first paint
- * (avoiding a 1-column flash), computes responsive column count, and
- * distributes cards into the shortest column with consistent widths and gaps.
+ * Uses `innerWidth` measured by the persistent parent scroll container so the
+ * right column count renders on frame 1 with zero 1-column flash and zero
+ * mid-cascade remounts.
  */
 function MasonryGallery({
   rows,
   sizes,
-  scrollRef,
+  innerWidth,
   listRef,
   renderItem,
 }: {
   rows: TreeNode[];
   sizes: Map<string, CardSize>;
-  scrollRef: RefObject<HTMLDivElement | null>;
+  innerWidth: number;
   listRef: RefObject<HTMLUListElement | null>;
   renderItem: (row: TreeNode, index: number) => ReactNode;
 }) {
-  const [innerWidth, setInnerWidth] = useState(0);
-
-  useLayoutEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const update = () => {
-      const next = readScrollInnerWidth(el);
-      setInnerWidth((prev) => (prev === next ? prev : next));
-    };
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [scrollRef]);
-
   const gap = 12;
   const columns = columnsForWidth("gallery", innerWidth);
   const colWidth =
@@ -774,23 +777,19 @@ function MasonryGallery({
   );
 
   return (
-    <LayoutGroup>
-      <ul
-        ref={listRef}
-        style={{
-          gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
-        }}
-        className="grid items-start gap-3"
-      >
-        {buckets.map((bucket, colIdx) => (
-          <div key={colIdx} className="flex min-w-0 flex-col gap-3">
-            <AnimatePresence initial={false}>
-              {bucket.map(({ item, index }) => renderItem(item, index))}
-            </AnimatePresence>
-          </div>
-        ))}
-      </ul>
-    </LayoutGroup>
+    <ul
+      ref={listRef}
+      style={{
+        gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
+      }}
+      className="grid items-start gap-3"
+    >
+      {buckets.map((bucket, colIdx) => (
+        <div key={colIdx} className="flex min-w-0 flex-col gap-3">
+          {bucket.map(({ item, index }) => renderItem(item, index))}
+        </div>
+      ))}
+    </ul>
   );
 }
 
@@ -807,30 +806,19 @@ function columnsForWidth(view: NoteView, width: number): number {
 function VirtualizedNotesList({
   rows,
   view,
+  innerWidth,
   scrollRef,
   listRef,
   renderItem,
 }: {
   rows: TreeNode[];
   view: NoteView;
+  innerWidth: number;
   scrollRef: RefObject<HTMLDivElement | null>;
   listRef: RefObject<HTMLUListElement | null>;
   renderItem: (row: TreeNode, index: number) => ReactNode;
 }) {
-  const [columns, setColumns] = useState(1);
-
-  useLayoutEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const update = () => {
-      const next = columnsForWidth(view, readScrollInnerWidth(el));
-      setColumns((prev) => (prev === next ? prev : next));
-    };
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [scrollRef, view]);
+  const columns = columnsForWidth(view, innerWidth);
 
   const gap = view === "list" ? 4 : 12;
   const estimateSize = view === "gallery" ? 220 : view === "grid" ? 168 : 72;
