@@ -10,7 +10,11 @@ import {
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { AnimatePresence } from "motion/react";
 import { toast } from "sonner";
-import { useNotesLayoutMotion, withNotesLayout } from "./layout-motion";
+import {
+  useNotesFlip,
+  withNotesLayout,
+  withNotesViewTransition,
+} from "./layout-motion";
 import { Spinner } from "@/components/spinner";
 import { Link, useNavigate } from "react-router";
 import {
@@ -183,7 +187,7 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
   const visible = rows.map((row) => row.note);
   const toggledIndex = rows.findIndex((row) => row.note.id === treeMotion);
   // Rows slide to new places only right after the user acts (D84).
-  const layoutMotion = useNotesLayoutMotion();
+  // WAAPI FLIP handles sort/pin/reorder/card-size; no Motion layout tracking needed here.
   const hasTree =
     !flatFilter &&
     !cards &&
@@ -276,32 +280,31 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [uid, bookId, galleryMode],
   );
-  const resolvedCardSizes = useMemo(
-    () =>
-      view.value === "gallery"
-        ? resolveGallerySizes(
-            visible,
-            galleryMode,
-            activitySnapshot.activity,
-            cardSizes,
-            activitySnapshot.now,
-          )
-        : new Map(),
-    [view.value, visible, galleryMode, activitySnapshot, cardSizes],
-  );
+  const resolvedCardSizes =
+    view.value === "gallery"
+      ? resolveGallerySizes(
+          visible,
+          galleryMode,
+          activitySnapshot.activity,
+          cardSizes,
+          activitySnapshot.now,
+        )
+      : new Map();
   const adaptiveGallery = view.value === "gallery" && galleryMode !== "uniform";
 
+  // WAAPI Position-Only FLIP (sort, pin, reorder, card size) and Soft View Wave
+  // (List / Grid / Gallery and Gallery mode switches).
+  const flipKey = `${view.value}|${galleryMode}|${noteSort}|${rows.map((r) => `${r.note.id}:${resolvedCardSizes.get(r.note.id) ?? ""}`).join(",")}`;
+  useNotesFlip(listRef, flipKey);
+
   // Pre-group siblings in O(N) once per render instead of filtering per row (O(N^2)).
-  const siblingsByKey = useMemo(() => {
-    const map = new Map<string, TreeNode[]>();
-    for (const row of rows) {
-      const key = `${row.depth}:${effectiveParentId(row.note.id, bookNotes) ?? ""}`;
-      const bucket = map.get(key);
-      if (bucket) bucket.push(row);
-      else map.set(key, [row]);
-    }
-    return map;
-  }, [rows, bookNotes]);
+  const siblingsByKey = new Map<string, TreeNode[]>();
+  for (const row of rows) {
+    const key = `${row.depth}:${effectiveParentId(row.note.id, bookNotes) ?? ""}`;
+    const bucket = siblingsByKey.get(key);
+    if (bucket) bucket.push(row);
+    else siblingsByKey.set(key, [row]);
+  }
 
   const renderNoteItem = (row: TreeNode, index: number) => {
     const { note } = row;
@@ -338,7 +341,7 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
             treeMotion !== null ? Math.max(0, index - toggledIndex - 1) : 0,
           card: cards,
         }}
-        layout={layoutMotion}
+        layout={false}
       />
     );
   };
@@ -420,7 +423,9 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
                     <DropdownMenuRadioGroup
                       value={view.value}
                       onValueChange={(value) =>
-                        withNotesLayout(() => setNoteView(value as NoteView))
+                        withNotesViewTransition(() =>
+                          setNoteView(value as NoteView),
+                        )
                       }
                     >
                       {VIEWS.map((v) => (
@@ -440,7 +445,7 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
                       <DropdownMenuRadioGroup
                         value={galleryMode}
                         onValueChange={(value) =>
-                          withNotesLayout(() =>
+                          withNotesViewTransition(() =>
                             setGalleryMode(value as GalleryMode),
                           )
                         }
@@ -613,7 +618,9 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
                 <DropdownMenuRadioGroup
                   value={galleryMode}
                   onValueChange={(value) =>
-                    withNotesLayout(() => setGalleryMode(value as GalleryMode))
+                    withNotesViewTransition(() =>
+                      setGalleryMode(value as GalleryMode),
+                    )
                   }
                 >
                   {GALLERY_MODES.map((mode) => (
@@ -637,7 +644,9 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
                 aria-label={v.label}
                 aria-pressed={view.value === v.value}
                 title={v.label}
-                onClick={() => withNotesLayout(() => setNoteView(v.value))}
+                onClick={() =>
+                  withNotesViewTransition(() => setNoteView(v.value))
+                }
                 className={cn(
                   "flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors duration-(--motion-fast) outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 [&_svg]:size-3.5",
                   view.value === v.value &&
