@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 import { restorePanelScroll } from "@/app/book-panel-fold";
 import {
   bookTransition,
@@ -10,29 +10,37 @@ import {
 /** Cards after this many arrive together, so a long book is never slow to show. */
 const CASCADE_MAX = 8;
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+const SPRING_EASE =
+  "linear(0, 0.25 6%, 0.61 14%, 0.88 23%, 1.02 32%, 1.045 40%, 1.03 50%, 1.008 64%, 0.998 80%, 1)";
 
 const isPhone = () => window.matchMedia("(max-width: 767.98px)").matches;
 
+type BookDirection = 1 | -1;
+
 /**
- * Living Notebook book transitions (D130) for the Notes column. When another
- * book opens: Fade fades the list in, Gallery Cascade lets the first cards rise
- * one after another, and Book Morph also grows the book's glyph in the
- * column header. Filtering by tag or status cascades the
- * same way. Enter only, on rows already in place (Web Animations on
- * `translate` and opacity, which Motion's layout `transform` never touches),
- * so clicks and keys work at once. Not on first paint, and not on phones,
- * where the whole Notes screen already slides in.
+ * Living Notebook book transitions (D130) for the Notes column:
+ * - Crossfades the Book header (with a soft directional nudge on Balanced /
+ *   Expressive, plus glyph morph on Expressive).
+ * - Slides and cascades visible Note Cards in the direction of sidebar
+ *   navigation (moving down the Library list slides content gently upward;
+ *   moving up slides gently downward).
+ * - Cancels in-flight WAAPI animations on rapid switching so transitions stay
+ *   responsive, enter-only, and never block clicks or typing.
  */
 export function useBookEnterMotion({
   bookId,
+  bookIndex = -1,
   filterKey,
   panelOpen = true,
   ready,
   rowIds,
   listRef,
   glyphRef,
+  titleRef,
 }: {
   bookId: string | undefined;
+  /** Index of the active book in the Library sidebar, for directional slide. */
+  bookIndex?: number;
   filterKey: string;
   panelOpen?: boolean;
   ready: boolean;
@@ -40,9 +48,21 @@ export function useBookEnterMotion({
   rowIds: string[];
   listRef: RefObject<HTMLElement | null>;
   glyphRef: RefObject<HTMLElement | null>;
+  titleRef?: RefObject<HTMLElement | null>;
 }) {
-  const shown = useRef({ bookId, filterKey, panelOpen });
-  const pending = useRef<"book" | "filter" | "reopen" | null>(null);
+  const shown = useRef({ bookId, bookIndex, filterKey, panelOpen });
+  const pending = useRef<{
+    reason: "book" | "filter" | "reopen";
+    direction: BookDirection;
+  } | null>(null);
+  const runningRef = useRef<Animation[]>([]);
+
+  const cancelRunning = () => {
+    for (const anim of runningRef.current) anim.cancel();
+    runningRef.current = [];
+  };
+
+  useEffect(() => cancelRunning, []);
 
   // Before paint, so the new header and rows never show in place first.
   useLayoutEffect(() => {
@@ -53,48 +73,79 @@ export function useBookEnterMotion({
       previous.filterKey === filterKey &&
       !reopened
     ) {
-      shown.current = { bookId, filterKey, panelOpen };
+      shown.current = { bookId, bookIndex, filterKey, panelOpen };
       return;
     }
-    shown.current = { bookId, filterKey, panelOpen };
+
+    const direction: BookDirection =
+      previous.bookIndex >= 0 &&
+      bookIndex >= 0 &&
+      bookIndex < previous.bookIndex
+        ? -1
+        : 1;
+    shown.current = { bookId, bookIndex, filterKey, panelOpen };
+
     if (!bookId || !panelOpen || prefersReducedMotion()) return;
+    const kind = bookTransition();
+    if (kind === "none") return;
+
     if (reopened) {
       if (isPhone()) return;
-      pending.current = "reopen";
-      if (bookTransition() === "morph") morphGlyph(glyphRef.current);
+      pending.current = { reason: "reopen", direction: 1 };
+      if (kind === "morph") {
+        const anim = morphGlyph(glyphRef.current);
+        if (anim) runningRef.current.push(anim);
+      }
     } else if (previous.bookId !== bookId) {
       if (!previous.bookId || isPhone()) return;
-      pending.current = "book";
-      if (bookTransition() === "morph") morphGlyph(glyphRef.current);
+      cancelRunning();
+      pending.current = { reason: "book", direction };
+      const titleAnim = crossfadeHeader(
+        titleRef?.current ?? null,
+        kind === "fade" ? 0 : direction,
+      );
+      if (titleAnim) runningRef.current.push(titleAnim);
+      const glyphAnim =
+        kind === "morph"
+          ? morphGlyph(glyphRef.current)
+          : crossfadeHeader(glyphRef.current, 0);
+      if (glyphAnim) runningRef.current.push(glyphAnim);
     } else {
-      pending.current = "filter";
+      pending.current = { reason: "filter", direction: 1 };
     }
-  }, [bookId, filterKey, panelOpen, glyphRef]);
+  }, [bookId, bookIndex, filterKey, panelOpen, glyphRef, titleRef]);
 
   // The list plays once its rows are there (a book's notes may still be loading),
   // before paint, so cards never show in place first and then jump back.
   useLayoutEffect(() => {
     if (!ready || !panelOpen || !pending.current) return;
+    const { direction } = pending.current;
     pending.current = null;
     const list = listRef.current;
     if (!list) return;
     const kind = bookTransition();
     if (kind === "none") return;
     if (kind === "fade") {
-      list.animate([{ opacity: 0 }, { opacity: 1 }], {
-        duration: 180 * speedFactor(),
+      const anim = list.animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration: 160 * speedFactor(),
         easing: EASE,
       });
+      runningRef.current.push(anim);
       return;
     }
-    cascade(list, new Set(rowIds));
+    const anims = cascade(list, new Set(rowIds), direction);
+    runningRef.current.push(...anims);
     // rowIds is read only when the list plays; a new array each render must not replay it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, bookId, filterKey, panelOpen, listRef]);
 }
 
-/** Gallery Cascade: visible cards rise in one after another. */
-function cascade(list: HTMLElement, shown: Set<string>) {
+/** Directional Slide + Gallery Cascade: visible cards glide in one after another. */
+function cascade(
+  list: HTMLElement,
+  shown: Set<string>,
+  direction: BookDirection,
+): Animation[] {
   const factor = speedFactor();
   const scroller = list.closest<HTMLElement>("[data-panel-scroll]");
   // Restore saved scroll position before measuring which cards are in view.
@@ -112,19 +163,40 @@ function cascade(list: HTMLElement, shown: Set<string>) {
           return rect.bottom > bounds.top && rect.top < bounds.bottom;
         })
       : allRows;
-  rows.forEach((child, index) => {
+
+  const offset = direction * 12;
+  return rows.map((child, index) =>
     child.animate(
       [
-        { opacity: 0, translate: "0 10px" },
+        { opacity: 0, translate: `0 ${offset}px` },
         { opacity: 1, translate: "0 0" },
       ],
       {
-        duration: 240 * factor,
-        delay: Math.min(index, CASCADE_MAX) * STAGGER * 1000 * 1.5 * factor,
+        duration: 220 * factor,
+        delay: Math.min(index, CASCADE_MAX) * STAGGER * 1000 * 1.25 * factor,
         easing: EASE,
         fill: "backwards",
       },
-    );
+    ),
+  );
+}
+
+/** Soft header crossfade (with a tiny directional nudge when direction !== 0). */
+function crossfadeHeader(
+  target: HTMLElement | null,
+  direction: BookDirection | 0,
+): Animation | null {
+  if (!target) return null;
+  const keyframes: Keyframe[] =
+    direction === 0
+      ? [{ opacity: 0 }, { opacity: 1 }]
+      : [
+          { opacity: 0, translate: `0 ${direction * 5}px` },
+          { opacity: 1, translate: "0 0" },
+        ];
+  return target.animate(keyframes, {
+    duration: 180 * speedFactor(),
+    easing: EASE,
   });
 }
 
@@ -133,17 +205,16 @@ function cascade(list: HTMLElement, shown: Set<string>) {
  * stands, with a small overshoot. No flight from the Library row: starting
  * there reads as the header jumping back to the old place (D130).
  */
-function morphGlyph(target: HTMLElement | null) {
-  if (!target) return;
-  target.animate(
+function morphGlyph(target: HTMLElement | null): Animation | null {
+  if (!target) return null;
+  return target.animate(
     [
-      { scale: "0.4", rotate: "-20deg", opacity: 0 },
+      { scale: "0.45", rotate: "-18deg", opacity: 0 },
       { scale: "1", rotate: "0deg", opacity: 1 },
     ],
     {
-      duration: 400 * speedFactor(),
-      easing:
-        "linear(0, 0.25 6%, 0.61 14%, 0.88 23%, 1.02 32%, 1.045 40%, 1.03 50%, 1.008 64%, 0.998 80%, 1)",
+      duration: 360 * speedFactor(),
+      easing: SPRING_EASE,
     },
   );
 }

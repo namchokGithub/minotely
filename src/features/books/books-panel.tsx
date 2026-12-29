@@ -5,7 +5,12 @@ import { bookDragId, type DragData } from "@/app/dnd-ids";
 import { Spinner } from "@/components/spinner";
 import { NavLink, useMatch, useNavigate } from "react-router";
 import { motion } from "motion/react";
-import { SPRING_PLAYFUL } from "@/lib/motion";
+import {
+  DURATION,
+  EASE_CALM,
+  motionPreset,
+  SPRING_PLAYFUL,
+} from "@/lib/motion";
 import { useBookRowSlide, withBooksLayout } from "./book-layout";
 import { useRouteIds } from "@/app/use-route-ids";
 import {
@@ -256,14 +261,14 @@ export function BooksPanel() {
             onClick={(event) => handleLibraryNavClick(event, isTrash)}
             className={({ isActive }) =>
               cn(
-                "flex h-(--row-h) items-center gap-2 rounded-item px-2 text-sm text-muted-foreground transition-colors duration-(--motion-fast) hover:bg-sidebar-accent hover:text-sidebar-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
-                isActive &&
-                  "bg-sidebar-accent font-medium text-sidebar-foreground",
+                "relative isolate flex h-(--row-h) items-center gap-2 rounded-item px-2 text-sm text-muted-foreground transition-colors duration-(--motion-fast) hover:bg-sidebar-accent hover:text-sidebar-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                isActive && "font-medium text-sidebar-foreground",
               )
             }
           >
             {({ isActive }) => (
               <>
+                {isActive && <ActiveIndicator id="book-active" />}
                 <span
                   data-active-book-glyph={isActive ? "true" : undefined}
                   className="inline-flex shrink-0"
@@ -299,12 +304,17 @@ const railLinkClass = ({ isActive }: { isActive: boolean }) =>
  * old row to the new one. `id` keeps the full list and the rail apart.
  */
 function ActiveIndicator({ id }: { id: string }) {
+  const preset = motionPreset();
+  const transition =
+    preset === "minimal"
+      ? { duration: DURATION.fast, ease: EASE_CALM }
+      : SPRING_PLAYFUL;
   return (
     <motion.span
       layoutId={id}
       aria-hidden="true"
       className="absolute inset-0 -z-10 rounded-item bg-brand-soft"
-      transition={SPRING_PLAYFUL}
+      transition={transition}
     />
   );
 }

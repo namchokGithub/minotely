@@ -109,7 +109,8 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
   const flatFilter = Boolean(tagFilter || statusFilter);
 
   const { data: books } = useBooks();
-  const book = books?.find((b) => b.id === bookId);
+  const bookIndex = books ? books.findIndex((b) => b.id === bookId) : -1;
+  const book = bookIndex >= 0 ? books?.[bookIndex] : undefined;
   const notes = useNotes(bookId);
   const tags = collectTags(notes.data ?? []);
   const collapsedNotes = useUiStore((state) => state.collapsedNotes);
@@ -208,14 +209,17 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
   // Book and filter transitions (D130).
   const listRef = useRef<HTMLUListElement>(null);
   const glyphRef = useRef<HTMLSpanElement>(null);
+  const titleRef = useRef<HTMLSpanElement>(null);
   useBookEnterMotion({
     bookId,
+    bookIndex,
     filterKey: `${tagFilter ?? ""}|${statusFilter ?? ""}`,
     panelOpen: notesPanelOpen,
     ready: !notes.isPending && visible.length > 0,
     rowIds: visible.map((note) => note.id),
     listRef,
     glyphRef,
+    titleRef,
   });
 
   const titleIcon = book ? (
@@ -248,7 +252,9 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
                 {titleIcon}
               </span>
             )}
-            <span className="truncate">{book?.name ?? "Notes"}</span>
+            <span ref={titleRef} className="truncate">
+              {book?.name ?? "Notes"}
+            </span>
           </button>
         </h2>
 
