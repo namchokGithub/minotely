@@ -614,9 +614,12 @@ export function NoteItem({
         custom={rowMotion}
         variants={ROW_VARIANTS}
         // Position only: a resized card snaps to its size, so its text never stretches.
+        // Shared layoutId during the brief layout-motion window lets Masonry cards glide across columns.
+        layoutId={layout && !isDragging ? `note-${note.id}` : undefined}
         layout={layout && !isDragging ? "position" : false}
         transition={{ layout: SPRING_CALM }}
         {...rowStates(rowMotion.card)}
+        initial={rowMotion.animate ? rowStates(rowMotion.card).initial : false}
         className={cn(
           "group relative min-w-0",
           isDragging && "opacity-40",
@@ -674,7 +677,7 @@ export function NoteItem({
             className={({ isActive }) =>
               cn(
                 // Editorial card (D129): soft surface, subtle hover lift on Grid tiles, accent ring when open.
-                "relative flex h-full touch-manipulation select-none [-webkit-touch-callout:none] flex-col overflow-hidden rounded-xl bg-background shadow-panel transition-[box-shadow,background-color,transform] duration-(--motion-fast) ease-(--ease-calm) outline-none hover:shadow-pop focus-visible:ring-2 focus-visible:ring-ring/50",
+                "relative flex h-full touch-manipulation select-none [-webkit-touch-callout:none] flex-col overflow-hidden rounded-xl bg-background shadow-panel transition-[box-shadow,background-color,translate] duration-(--motion-fast) ease-(--ease-calm) outline-none hover:shadow-pop focus-visible:ring-2 focus-visible:ring-ring/50",
                 view === "grid" &&
                   "hover:-translate-y-px motion-reduce:hover:translate-y-0",
                 // Drawn inside the card, over the cover: an outer ring is cut off by the scrolling list.

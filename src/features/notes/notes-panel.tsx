@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -7,7 +8,7 @@ import {
   type RefObject,
 } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { AnimatePresence } from "motion/react";
+import { AnimatePresence, LayoutGroup } from "motion/react";
 import { toast } from "sonner";
 import { useNotesLayoutMotion, withNotesLayout } from "./layout-motion";
 import { Spinner } from "@/components/spinner";
@@ -313,8 +314,11 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
         cardSize={resolvedCardSizes.get(note.id) ?? "standard"}
         manualCardSize={cardSizes[note.id]}
         rowMotion={{
-          animate: treeMotion !== null || layoutMotion,
-          order: Math.max(0, index - toggledIndex - 1),
+          // Enter/exit variants only for sub-page tree expand/collapse — never
+          // replay entrance animations during layout/sort/view recalculation.
+          animate: treeMotion !== null,
+          order:
+            treeMotion !== null ? Math.max(0, index - toggledIndex - 1) : 0,
           card: cards,
         }}
         layout={layoutMotion}
@@ -693,7 +697,7 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
             <AnimatePresence
               initial={false}
               custom={{
-                animate: treeMotion !== null || layoutMotion,
+                animate: treeMotion !== null,
                 order: 0,
                 card: cards,
               }}
@@ -708,11 +712,15 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
   );
 }
 
+function readScrollInnerWidth(el: HTMLElement | null): number {
+  return el ? Math.max(0, el.clientWidth - 24) : 0;
+}
+
 /**
  * True Balanced Masonry using Shortest-Column Placement:
- * Measures the gallery scroll container width, computes responsive column count,
- * and distributes cards into the shortest column so variable-height cards pack
- * tightly with consistent column widths and zero row-based empty voids.
+ * Measures the gallery scroll container width synchronously before first paint
+ * (avoiding a 1-column flash), computes responsive column count, and
+ * distributes cards into the shortest column with consistent widths and gaps.
  */
 function MasonryGallery({
   rows,
@@ -729,10 +737,13 @@ function MasonryGallery({
 }) {
   const [innerWidth, setInnerWidth] = useState(0);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
-    const update = () => setInnerWidth(Math.max(0, el.clientWidth - 24));
+    const update = () => {
+      const next = readScrollInnerWidth(el);
+      setInnerWidth((prev) => (prev === next ? prev : next));
+    };
     update();
     const observer = new ResizeObserver(update);
     observer.observe(el);
@@ -763,19 +774,23 @@ function MasonryGallery({
   );
 
   return (
-    <ul
-      ref={listRef}
-      style={{
-        gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
-      }}
-      className="grid items-start gap-3"
-    >
-      {buckets.map((bucket, colIdx) => (
-        <div key={colIdx} className="flex min-w-0 flex-col gap-3">
-          {bucket.map(({ item, index }) => renderItem(item, index))}
-        </div>
-      ))}
-    </ul>
+    <LayoutGroup>
+      <ul
+        ref={listRef}
+        style={{
+          gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
+        }}
+        className="grid items-start gap-3"
+      >
+        {buckets.map((bucket, colIdx) => (
+          <div key={colIdx} className="flex min-w-0 flex-col gap-3">
+            <AnimatePresence initial={false}>
+              {bucket.map(({ item, index }) => renderItem(item, index))}
+            </AnimatePresence>
+          </div>
+        ))}
+      </ul>
+    </LayoutGroup>
   );
 }
 
@@ -804,13 +819,12 @@ function VirtualizedNotesList({
 }) {
   const [columns, setColumns] = useState(1);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
     const update = () => {
-      // Subtract horizontal padding (px-3 = 24px).
-      const inner = Math.max(0, el.clientWidth - 24);
-      setColumns(columnsForWidth(view, inner));
+      const next = columnsForWidth(view, readScrollInnerWidth(el));
+      setColumns((prev) => (prev === next ? prev : next));
     };
     update();
     const observer = new ResizeObserver(update);

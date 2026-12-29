@@ -164,18 +164,26 @@ function cascade(
   const allRows = Array.from(
     list.querySelectorAll<HTMLElement>("[data-note-row]"),
   ).filter((child) => shown.has(child.dataset.noteRow ?? ""));
-  // Only stagger cards inside the scroll viewport so reopening a scrolled book
-  // animates the visible cards immediately without waiting for off-screen rows.
-  const rows =
+  // Only stagger cards inside the scroll viewport, sorted in visual reading
+  // order (top-to-bottom, left-to-right) so Masonry columns wave cleanly across
+  // rows rather than down column 0 then jumping back to the top of column 1.
+  const visible =
     bounds && bounds.height > 0
-      ? allRows.filter((child) => {
-          const rect = child.getBoundingClientRect();
-          return rect.bottom > bounds.top && rect.top < bounds.bottom;
-        })
+      ? allRows
+          .map((child) => ({ child, rect: child.getBoundingClientRect() }))
+          .filter(
+            ({ rect }) => rect.bottom > bounds.top && rect.top < bounds.bottom,
+          )
+          .sort(
+            (a, b) =>
+              Math.round(a.rect.top / 40) - Math.round(b.rect.top / 40) ||
+              a.rect.left - b.rect.left,
+          )
+          .map(({ child }) => child)
       : allRows;
 
   const offset = direction * 10;
-  return rows.map((child, index) =>
+  return visible.map((child, index) =>
     child.animate(
       [
         { opacity: 0, translate: `0 ${offset}px`, scale: "0.985" },
