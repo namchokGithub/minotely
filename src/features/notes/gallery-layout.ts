@@ -94,8 +94,8 @@ export function estimateCardHeight(
       ? 0
       : Math.min(maxLines, Math.max(1, Math.ceil(textLen / 42)));
   const snippetH = snippetLines * 19;
-  const tagsH = !locked && note.tags.length > 0 ? 18 : 0;
-  const metaH = 22;
+  const tagsH = !locked && note.tags.length > 0 ? 24 : 0;
+  const metaH = 28;
 
   return coverH + padding + titleH + snippetH + tagsH + metaH;
 }

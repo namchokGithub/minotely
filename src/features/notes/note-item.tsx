@@ -109,6 +109,39 @@ const dateFormat = new Intl.DateTimeFormat(undefined, {
   timeStyle: "short",
 });
 
+const shortDateFormat = new Intl.DateTimeFormat(undefined, {
+  month: "short",
+  day: "numeric",
+});
+
+const shortDateYearFormat = new Intl.DateTimeFormat(undefined, {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+});
+
+/** Compact relative timestamp for Gallery cards; full timestamp lives in `title`. */
+function formatRelativeDate(date: Date): string {
+  const now = new Date();
+  const diffSec = Math.round((now.getTime() - date.getTime()) / 1000);
+  if (diffSec < 45) return "Just now";
+  const diffMin = Math.round(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.round(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  const diffDay = Math.round(diffHr / 24);
+  if (diffDay < 7) return `${diffDay}d ago`;
+  return date.getFullYear() === now.getFullYear()
+    ? shortDateFormat.format(date)
+    : shortDateYearFormat.format(date);
+}
+
+const MAX_VISIBLE_TAGS: Record<CardSize, number> = {
+  compact: 2,
+  standard: 3,
+  featured: 4,
+};
+
 function logError(action: string) {
   return (error: unknown) => reportWriteError(action, error);
 }
@@ -637,7 +670,7 @@ export function NoteItem({
             )}
             <span
               className={cn(
-                "grid min-w-0 flex-1 content-start gap-1.5",
+                "flex min-w-0 flex-1 flex-col gap-1.5",
                 view === "gallery" && cardSize === "compact" ? "p-3" : "p-3.5",
               )}
             >
@@ -648,17 +681,19 @@ export function NoteItem({
               )}
               <span
                 className={cn(
-                  "flex min-w-0 items-center gap-1.5 pr-12 font-semibold",
+                  "flex min-w-0 items-center gap-1.5 pr-12 font-semibold tracking-[-0.01em] text-foreground",
                   view === "gallery" && cardSize === "featured"
                     ? "text-[0.9375rem] leading-snug"
-                    : "text-sm leading-5",
+                    : view === "gallery" && cardSize === "compact"
+                      ? "text-[0.8125rem] leading-snug"
+                      : "text-sm leading-snug",
                 )}
               >
                 <StatusIcons note={note} />
                 <span
                   className={
                     view === "grid" ||
-                    (view === "gallery" && cardSize === "featured")
+                    (view === "gallery" && cardSize !== "compact")
                       ? "line-clamp-2"
                       : "truncate"
                   }
@@ -667,14 +702,14 @@ export function NoteItem({
                 </span>
               </span>
               {pathText && (
-                <span className="truncate text-xs text-muted-foreground">
+                <span className="truncate text-2xs text-muted-foreground/85">
                   {pathText}
                 </span>
               )}
               {cardSnippet && (
                 <span
                   className={cn(
-                    "text-xs leading-relaxed break-words text-muted-foreground",
+                    "text-xs leading-[1.55] break-words text-muted-foreground/90",
                     view === "gallery"
                       ? cardSize === "compact"
                         ? "line-clamp-1"
@@ -687,22 +722,59 @@ export function NoteItem({
                   {cardSnippet}
                 </span>
               )}
-              {view === "gallery" && note.tags.length > 0 && !previewHidden && (
-                <span className="truncate text-xs text-muted-foreground">
-                  {note.tags.map((tag) => `#${tag}`).join(" ")}
+              {view === "gallery" &&
+                note.tags.length > 0 &&
+                !previewHidden &&
+                !isSecretClosed(note) && (
+                  <CardTagChips
+                    tags={note.tags}
+                    max={MAX_VISIBLE_TAGS[cardSize]}
+                  />
+                )}
+              {view === "gallery" ? (
+                <span className="mt-auto flex min-w-0 items-center gap-1.5 border-t border-border/50 pt-2 text-2xs text-muted-foreground/85">
+                  {(note.status ||
+                    note.priority === "high" ||
+                    note.priority === "urgent") && (
+                    <span className="flex shrink-0 items-center gap-1">
+                      <PageProperties note={note} />
+                    </span>
+                  )}
+                  <span className="ml-auto flex min-w-0 items-center gap-1.5">
+                    <time
+                      dateTime={note.updatedAt.toISOString()}
+                      title={dateFormat.format(note.updatedAt)}
+                      className="truncate tabular-nums"
+                    >
+                      {formatRelativeDate(note.updatedAt)}
+                    </time>
+                    {childCount > 0 && (
+                      <span
+                        title={`${childCount} sub-page${childCount > 1 ? "s" : ""}`}
+                        className="shrink-0 rounded-full bg-muted/80 px-1.5 py-px text-3xs font-medium text-muted-foreground tabular-nums"
+                      >
+                        +{childCount} sub
+                      </span>
+                    )}
+                  </span>
+                </span>
+              ) : (
+                <span className="mt-auto flex min-w-0 items-center gap-1.5 pt-1.5 text-2xs text-muted-foreground/80">
+                  <PageProperties note={note} />
+                  <time
+                    dateTime={note.updatedAt.toISOString()}
+                    title={dateFormat.format(note.updatedAt)}
+                    className="truncate tabular-nums"
+                  >
+                    {formatRelativeDate(note.updatedAt)}
+                  </time>
+                  {childCount > 0 && (
+                    <span className="shrink-0">
+                      · {childCount} sub-page{childCount > 1 ? "s" : ""}
+                    </span>
+                  )}
                 </span>
               )}
-              <span className="mt-auto flex min-w-0 items-center gap-1.5 pt-1.5 text-2xs text-muted-foreground/80">
-                <PageProperties note={note} />
-                <span className="truncate">
-                  {dateFormat.format(note.updatedAt)}
-                </span>
-                {childCount > 0 && (
-                  <span className="shrink-0">
-                    · {childCount} sub-page{childCount > 1 ? "s" : ""}
-                  </span>
-                )}
-              </span>
             </span>
           </NavLink>
         ) : (
@@ -871,6 +943,35 @@ function MoveIntoItems({
         </k.Item>
       ))}
     </>
+  );
+}
+
+/** Subtle rounded tag chips with a +N overflow pill for Gallery cards. */
+function CardTagChips({ tags, max }: { tags: string[]; max: number }) {
+  const shown = tags.slice(0, max);
+  const overflow = tags.length - shown.length;
+  return (
+    <span className="flex flex-wrap items-center gap-1 pt-0.5">
+      {shown.map((tag) => (
+        <span
+          key={tag}
+          className="inline-flex max-w-28 items-center truncate rounded-full bg-muted/80 px-2 py-0.5 text-2xs font-medium text-muted-foreground"
+        >
+          {tag}
+        </span>
+      ))}
+      {overflow > 0 && (
+        <span
+          title={tags
+            .slice(max)
+            .map((t) => `#${t}`)
+            .join(", ")}
+          className="inline-flex items-center rounded-full bg-muted/60 px-1.5 py-0.5 text-2xs font-medium text-muted-foreground/85 tabular-nums"
+        >
+          +{overflow}
+        </span>
+      )}
+    </span>
   );
 }
 
