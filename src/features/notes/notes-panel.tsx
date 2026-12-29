@@ -19,7 +19,6 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { PanelRail } from "@/components/panel-rail";
 import { allowAction, CREATE_GAP_MS } from "@/lib/action-gate";
 import { cn } from "@/lib/utils";
 import { MessageDialog, type Message } from "@/components/message-dialog";
@@ -83,7 +82,6 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
   const uid = useUid();
   const { customStatuses } = useSettings();
   const navigate = useNavigate();
-  const collapsed = !useUiStore((state) => state.notesPanelOpen);
   const toggleCollapsed = useUiStore((state) => state.toggleNotesPanel);
   // View and sort are remembered per book (D129).
   const noteSort = useNoteSort(bookId);
@@ -225,361 +223,342 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
   );
 
   return (
-    <>
-      {collapsed && (
-        <PanelRail
-          label="Expand notes list"
-          controls="notes-column"
-          onExpand={toggleCollapsed}
-        >
-          {titleIcon}
-        </PanelRail>
-      )}
-      {/* Collapsed (D44): the rail above replaces the panel on 768px and up; phones keep the panel. */}
-      <div
-        className={cn(
-          "motion-fade flex h-full flex-col",
-          collapsed && "md:hidden",
-        )}
-      >
-        <header className="flex h-14 items-center gap-1 px-3">
-          <Button variant="ghost" size="icon-sm" asChild className="md:hidden">
-            <Link to="/" aria-label="Back to books">
-              <ChevronLeft />
-            </Link>
-          </Button>
+    <div className="motion-fade flex h-full flex-col">
+      <header className="flex h-14 items-center gap-1 px-3">
+        <Button variant="ghost" size="icon-sm" asChild className="md:hidden">
+          <Link to="/" aria-label="Back to books">
+            <ChevronLeft />
+          </Link>
+        </Button>
 
-          <h2 className="min-w-0 flex-1 font-semibold">
-            {/* The title collapses the column on 768px and up; on phones it is plain text. */}
-            <button
-              type="button"
-              title="Collapse notes list"
-              aria-expanded={true}
-              aria-controls="notes-column"
-              className="pointer-events-none flex max-w-full items-center gap-2 rounded-lg px-2 py-1 text-left transition-colors duration-(--motion-fast) outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 md:pointer-events-auto"
-              onClick={toggleCollapsed}
-            >
-              {book && (
-                <span ref={glyphRef} className="inline-flex">
-                  {titleIcon}
-                </span>
-              )}
-              <span className="truncate">{book?.name ?? "Notes"}</span>
-            </button>
-          </h2>
-
-          {book && (
-            <>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label="Notes options"
-                    title="Notes options"
-                  >
-                    <MoreHorizontal />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-auto min-w-44">
-                  <DropdownMenuSub>
-                    <DropdownMenuSubTrigger>
-                      <ArrowUpDown /> Sort: {SORT_LABELS[noteSort]}
-                    </DropdownMenuSubTrigger>
-                    <DropdownMenuSubContent>
-                      <DropdownMenuRadioGroup
-                        value={noteSort}
-                        onValueChange={(value) =>
-                          withNotesLayout(() => setNoteSort(value as NoteSort))
-                        }
-                      >
-                        {(Object.keys(SORT_LABELS) as NoteSort[]).map((key) => (
-                          <DropdownMenuRadioItem key={key} value={key}>
-                            {SORT_LABELS[key]}
-                          </DropdownMenuRadioItem>
-                        ))}
-                      </DropdownMenuRadioGroup>
-                    </DropdownMenuSubContent>
-                  </DropdownMenuSub>
-                  <DropdownMenuSub>
-                    <DropdownMenuSubTrigger>
-                      {view.icon} View: {view.label}
-                    </DropdownMenuSubTrigger>
-                    <DropdownMenuSubContent>
-                      <DropdownMenuRadioGroup
-                        value={view.value}
-                        onValueChange={(value) =>
-                          withNotesLayout(() => setNoteView(value as NoteView))
-                        }
-                      >
-                        {VIEWS.map((v) => (
-                          <DropdownMenuRadioItem key={v.value} value={v.value}>
-                            {v.label}
-                          </DropdownMenuRadioItem>
-                        ))}
-                      </DropdownMenuRadioGroup>
-                    </DropdownMenuSubContent>
-                  </DropdownMenuSub>
-                  <DropdownMenuSub>
-                    <DropdownMenuSubTrigger disabled={tags.length === 0}>
-                      <Tag /> Filter by tag
-                    </DropdownMenuSubTrigger>
-                    <DropdownMenuSubContent className="max-h-72 overflow-y-auto">
-                      <DropdownMenuRadioGroup
-                        value={tagFilter ?? ""}
-                        onValueChange={(tag) =>
-                          setFilter(tag ? { bookId, tag } : undefined)
-                        }
-                      >
-                        <DropdownMenuRadioItem value="">
-                          All notes
-                        </DropdownMenuRadioItem>
-                        {tags.map((tag) => (
-                          <DropdownMenuRadioItem key={tag} value={tag}>
-                            #{tag}
-                          </DropdownMenuRadioItem>
-                        ))}
-                      </DropdownMenuRadioGroup>
-                    </DropdownMenuSubContent>
-                  </DropdownMenuSub>
-                  <DropdownMenuSub>
-                    <DropdownMenuSubTrigger>
-                      <CircleDot /> Filter by status
-                    </DropdownMenuSubTrigger>
-                    <DropdownMenuSubContent className="max-h-80 overflow-y-auto">
-                      <DropdownMenuRadioGroup
-                        value={statusFilter ?? ""}
-                        onValueChange={(status) =>
-                          setStatusPick(
-                            status
-                              ? { bookId, status: status as NoteStatus }
-                              : undefined,
-                          )
-                        }
-                      >
-                        <DropdownMenuRadioItem value="">
-                          All notes
-                        </DropdownMenuRadioItem>
-                        {NOTE_STATUSES.map((status) => (
-                          <DropdownMenuRadioItem key={status} value={status}>
-                            <StatusChip status={status} size="sm" />
-                          </DropdownMenuRadioItem>
-                        ))}
-                        {customStatuses.length > 0 && (
-                          <>
-                            <DropdownMenuSeparator />
-                            {customStatuses.map((item) => {
-                              const key = customStatusKey(item.id);
-                              return (
-                                <DropdownMenuRadioItem key={key} value={key}>
-                                  <StatusChip status={key} size="sm" />
-                                </DropdownMenuRadioItem>
-                              );
-                            })}
-                          </>
-                        )}
-                      </DropdownMenuRadioGroup>
-                    </DropdownMenuSubContent>
-                  </DropdownMenuSub>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    onSelect={() => markdownInput.current?.click()}
-                  >
-                    <FileUp /> Import Markdown…
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label="New note"
-                title={
-                  bookNotes.length >= MAX_PAGES_PER_BOOK
-                    ? BOOK_PAGE_LIMIT_MESSAGE
-                    : "New note"
-                }
-                disabled={bookNotes.length >= MAX_PAGES_PER_BOOK}
-                onClick={() => {
-                  if (bookNotes.length >= MAX_PAGES_PER_BOOK) {
-                    toast.error(BOOK_PAGE_LIMIT_MESSAGE);
-                    return;
-                  }
-                  if (!allowAction("create", CREATE_GAP_MS)) return;
-                  navigate(
-                    `/books/${book.id}/notes/${createNote(uid, book.id)}`,
-                  );
-                }}
-              >
-                <Plus />
-              </Button>
-              <input
-                ref={markdownInput}
-                type="file"
-                accept=".md,.markdown,.txt,text/markdown,text/plain"
-                multiple
-                hidden
-                onChange={(event) => {
-                  // Copy first: clearing the input empties the live FileList.
-                  const files = Array.from(event.target.files ?? []);
-                  event.target.value = "";
-                  if (files.length) void importMarkdown(files);
-                }}
-              />
-            </>
-          )}
-        </header>
-
-        {flatFilter && (
-          <div className="flex flex-wrap gap-1.5 px-3 pb-2">
-            {tagFilter && (
-              <button
-                type="button"
-                onClick={() => setFilter(undefined)}
-                className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs transition-colors duration-(--motion-fast) hover:bg-muted/70"
-                aria-label={`Clear tag filter #${tagFilter}`}
-              >
-                #{tagFilter} <X className="size-3" />
-              </button>
+        <h2 className="min-w-0 flex-1 font-semibold">
+          {/* The title collapses the column on 768px and up; on phones it is plain text. */}
+          <button
+            type="button"
+            title="Collapse notes list"
+            aria-expanded={true}
+            aria-controls="notes-column"
+            className="pointer-events-none flex max-w-full items-center gap-2 rounded-lg px-2 py-1 text-left transition-colors duration-(--motion-fast) outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 md:pointer-events-auto"
+            onClick={toggleCollapsed}
+          >
+            {book && (
+              <span ref={glyphRef} className="inline-flex">
+                {titleIcon}
+              </span>
             )}
-            {statusFilter && (
-              <button
-                type="button"
-                onClick={() => setStatusPick(undefined)}
-                className="inline-flex items-center gap-1 rounded-full text-xs transition-opacity duration-(--motion-fast) hover:opacity-80"
-                aria-label={`Clear status filter ${statusInfoOf(statusFilter, customStatuses).label}`}
-              >
-                <StatusChip status={statusFilter} size="sm" />
-                <X className="size-3 text-muted-foreground" />
-              </button>
-            )}
-          </div>
-        )}
+            <span className="truncate">{book?.name ?? "Notes"}</span>
+          </button>
+        </h2>
 
         {book && (
-          // View switch (D129): the same choice as Notes options > View, one tap away.
-          <div className="flex items-center gap-2 px-3 pb-2">
-            <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
-              {flatFilter ? "Filtered" : "All notes"} ·{" "}
-              <span className="tabular-nums">{visible.length}</span>
-            </span>
-            <div
-              role="group"
-              aria-label="View"
-              className="flex items-center gap-0.5 rounded-item bg-muted/70 p-0.5"
-            >
-              {VIEWS.map((v) => (
-                <button
-                  key={v.value}
-                  type="button"
-                  aria-label={v.label}
-                  aria-pressed={view.value === v.value}
-                  title={v.label}
-                  onClick={() => withNotesLayout(() => setNoteView(v.value))}
-                  className={cn(
-                    "flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors duration-(--motion-fast) outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 [&_svg]:size-3.5",
-                    view.value === v.value &&
-                      "bg-background text-foreground shadow-xs",
-                  )}
+          <>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Notes options"
+                  title="Notes options"
                 >
-                  {v.icon}
-                </button>
-              ))}
-            </div>
-          </div>
+                  <MoreHorizontal />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-auto min-w-44">
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger>
+                    <ArrowUpDown /> Sort: {SORT_LABELS[noteSort]}
+                  </DropdownMenuSubTrigger>
+                  <DropdownMenuSubContent>
+                    <DropdownMenuRadioGroup
+                      value={noteSort}
+                      onValueChange={(value) =>
+                        withNotesLayout(() => setNoteSort(value as NoteSort))
+                      }
+                    >
+                      {(Object.keys(SORT_LABELS) as NoteSort[]).map((key) => (
+                        <DropdownMenuRadioItem key={key} value={key}>
+                          {SORT_LABELS[key]}
+                        </DropdownMenuRadioItem>
+                      ))}
+                    </DropdownMenuRadioGroup>
+                  </DropdownMenuSubContent>
+                </DropdownMenuSub>
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger>
+                    {view.icon} View: {view.label}
+                  </DropdownMenuSubTrigger>
+                  <DropdownMenuSubContent>
+                    <DropdownMenuRadioGroup
+                      value={view.value}
+                      onValueChange={(value) =>
+                        withNotesLayout(() => setNoteView(value as NoteView))
+                      }
+                    >
+                      {VIEWS.map((v) => (
+                        <DropdownMenuRadioItem key={v.value} value={v.value}>
+                          {v.label}
+                        </DropdownMenuRadioItem>
+                      ))}
+                    </DropdownMenuRadioGroup>
+                  </DropdownMenuSubContent>
+                </DropdownMenuSub>
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger disabled={tags.length === 0}>
+                    <Tag /> Filter by tag
+                  </DropdownMenuSubTrigger>
+                  <DropdownMenuSubContent className="max-h-72 overflow-y-auto">
+                    <DropdownMenuRadioGroup
+                      value={tagFilter ?? ""}
+                      onValueChange={(tag) =>
+                        setFilter(tag ? { bookId, tag } : undefined)
+                      }
+                    >
+                      <DropdownMenuRadioItem value="">
+                        All notes
+                      </DropdownMenuRadioItem>
+                      {tags.map((tag) => (
+                        <DropdownMenuRadioItem key={tag} value={tag}>
+                          #{tag}
+                        </DropdownMenuRadioItem>
+                      ))}
+                    </DropdownMenuRadioGroup>
+                  </DropdownMenuSubContent>
+                </DropdownMenuSub>
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger>
+                    <CircleDot /> Filter by status
+                  </DropdownMenuSubTrigger>
+                  <DropdownMenuSubContent className="max-h-80 overflow-y-auto">
+                    <DropdownMenuRadioGroup
+                      value={statusFilter ?? ""}
+                      onValueChange={(status) =>
+                        setStatusPick(
+                          status
+                            ? { bookId, status: status as NoteStatus }
+                            : undefined,
+                        )
+                      }
+                    >
+                      <DropdownMenuRadioItem value="">
+                        All notes
+                      </DropdownMenuRadioItem>
+                      {NOTE_STATUSES.map((status) => (
+                        <DropdownMenuRadioItem key={status} value={status}>
+                          <StatusChip status={status} size="sm" />
+                        </DropdownMenuRadioItem>
+                      ))}
+                      {customStatuses.length > 0 && (
+                        <>
+                          <DropdownMenuSeparator />
+                          {customStatuses.map((item) => {
+                            const key = customStatusKey(item.id);
+                            return (
+                              <DropdownMenuRadioItem key={key} value={key}>
+                                <StatusChip status={key} size="sm" />
+                              </DropdownMenuRadioItem>
+                            );
+                          })}
+                        </>
+                      )}
+                    </DropdownMenuRadioGroup>
+                  </DropdownMenuSubContent>
+                </DropdownMenuSub>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onSelect={() => markdownInput.current?.click()}
+                >
+                  <FileUp /> Import Markdown…
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="New note"
+              title={
+                bookNotes.length >= MAX_PAGES_PER_BOOK
+                  ? BOOK_PAGE_LIMIT_MESSAGE
+                  : "New note"
+              }
+              disabled={bookNotes.length >= MAX_PAGES_PER_BOOK}
+              onClick={() => {
+                if (bookNotes.length >= MAX_PAGES_PER_BOOK) {
+                  toast.error(BOOK_PAGE_LIMIT_MESSAGE);
+                  return;
+                }
+                if (!allowAction("create", CREATE_GAP_MS)) return;
+                navigate(`/books/${book.id}/notes/${createNote(uid, book.id)}`);
+              }}
+            >
+              <Plus />
+            </Button>
+            <input
+              ref={markdownInput}
+              type="file"
+              accept=".md,.markdown,.txt,text/markdown,text/plain"
+              multiple
+              hidden
+              onChange={(event) => {
+                // Copy first: clearing the input empties the live FileList.
+                const files = Array.from(event.target.files ?? []);
+                event.target.value = "";
+                if (files.length) void importMarkdown(files);
+              }}
+            />
+          </>
         )}
+      </header>
 
-        <div className="flex-1 overflow-y-auto px-3 pb-3 [scrollbar-width:none]">
-          {!bookId ? (
-            <PanelMessage>
-              <span className="grid justify-items-center gap-2">
-                Select a book.
-                <Link
-                  to="/"
-                  className="inline-flex h-10 items-center rounded-md px-4 text-foreground underline underline-offset-4 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 md:hidden"
-                >
-                  Browse books
-                </Link>
-              </span>
-            </PanelMessage>
-          ) : books && !book ? (
-            <PanelMessage>Book not found.</PanelMessage>
-          ) : notes.isPending ? (
-            <PanelMessage>
-              <Spinner />
-            </PanelMessage>
-          ) : notes.isError ? (
-            <PanelMessage>Could not load notes.</PanelMessage>
-          ) : visible.length === 0 ? (
-            <PanelMessage>
-              {flatFilter ? "No notes match this filter." : "No notes yet."}
-            </PanelMessage>
-          ) : (
-            <ul
-              ref={listRef}
-              className={cn(
-                "grid",
-                view.value === "list" && "gap-0.5",
-                // Gallery: as many columns as fit; one in the default column width.
-                view.value === "gallery" &&
-                  "grid-cols-[repeat(auto-fill,minmax(min(13rem,100%),1fr))] gap-3",
-                view.value === "grid" &&
-                  "grid-cols-[repeat(auto-fill,minmax(min(8rem,100%),1fr))] gap-2.5",
-              )}
+      {flatFilter && (
+        <div className="flex flex-wrap gap-1.5 px-3 pb-2">
+          {tagFilter && (
+            <button
+              type="button"
+              onClick={() => setFilter(undefined)}
+              className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs transition-colors duration-(--motion-fast) hover:bg-muted/70"
+              aria-label={`Clear tag filter #${tagFilter}`}
             >
-              <AnimatePresence
-                initial={false}
-                custom={{
-                  animate: treeMotion !== null || layoutMotion,
-                  order: 0,
-                  card: cards,
-                }}
-              >
-                {rows.map((row, index) => {
-                  const { note } = row;
-                  const canReorder = noteSort === "custom";
-                  // Move up / down only among siblings with the same pin state.
-                  const sibling = (other: TreeNode | undefined) =>
-                    canReorder && other?.note.isPinned === note.isPinned
-                      ? other?.note
-                      : undefined;
-                  const siblings = rows.filter(
-                    (other) =>
-                      other.depth === row.depth &&
-                      effectiveParentId(other.note.id, bookNotes) ===
-                        effectiveParentId(note.id, bookNotes),
-                  );
-                  const at = siblings.indexOf(row);
-                  return (
-                    <NoteItem
-                      key={note.id}
-                      view={view.value}
-                      note={note}
-                      books={books ?? []}
-                      previous={sibling(siblings[at - 1])}
-                      next={sibling(siblings[at + 1])}
-                      showReorder={canReorder}
-                      depth={row.depth}
-                      childCount={row.children.length}
-                      collapsed={collapsedNotes.includes(note.id)}
-                      onToggle={() => toggleTree(note.id)}
-                      reserveToggle={hasTree}
-                      path={flatFilter ? pathOf(note.id, bookNotes) : []}
-                      rowMotion={{
-                        animate: treeMotion !== null || layoutMotion,
-                        order: Math.max(0, index - toggledIndex - 1),
-                        card: cards,
-                      }}
-                      layout={layoutMotion}
-                    />
-                  );
-                })}
-              </AnimatePresence>
-            </ul>
+              #{tagFilter} <X className="size-3" />
+            </button>
+          )}
+          {statusFilter && (
+            <button
+              type="button"
+              onClick={() => setStatusPick(undefined)}
+              className="inline-flex items-center gap-1 rounded-full text-xs transition-opacity duration-(--motion-fast) hover:opacity-80"
+              aria-label={`Clear status filter ${statusInfoOf(statusFilter, customStatuses).label}`}
+            >
+              <StatusChip status={statusFilter} size="sm" />
+              <X className="size-3 text-muted-foreground" />
+            </button>
           )}
         </div>
-        <MessageDialog message={message} onClose={() => setMessage(null)} />
+      )}
+
+      {book && (
+        // View switch (D129): the same choice as Notes options > View, one tap away.
+        <div className="flex items-center gap-2 px-3 pb-2">
+          <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+            {flatFilter ? "Filtered" : "All notes"} ·{" "}
+            <span className="tabular-nums">{visible.length}</span>
+          </span>
+          <div
+            role="group"
+            aria-label="View"
+            className="flex items-center gap-0.5 rounded-item bg-muted/70 p-0.5"
+          >
+            {VIEWS.map((v) => (
+              <button
+                key={v.value}
+                type="button"
+                aria-label={v.label}
+                aria-pressed={view.value === v.value}
+                title={v.label}
+                onClick={() => withNotesLayout(() => setNoteView(v.value))}
+                className={cn(
+                  "flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors duration-(--motion-fast) outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 [&_svg]:size-3.5",
+                  view.value === v.value &&
+                    "bg-background text-foreground shadow-xs",
+                )}
+              >
+                {v.icon}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="flex-1 overflow-y-auto px-3 pb-3 [scrollbar-width:none]">
+        {!bookId ? (
+          <PanelMessage>
+            <span className="grid justify-items-center gap-2">
+              Select a book.
+              <Link
+                to="/"
+                className="inline-flex h-10 items-center rounded-md px-4 text-foreground underline underline-offset-4 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 md:hidden"
+              >
+                Browse books
+              </Link>
+            </span>
+          </PanelMessage>
+        ) : books && !book ? (
+          <PanelMessage>Book not found.</PanelMessage>
+        ) : notes.isPending ? (
+          <PanelMessage>
+            <Spinner />
+          </PanelMessage>
+        ) : notes.isError ? (
+          <PanelMessage>Could not load notes.</PanelMessage>
+        ) : visible.length === 0 ? (
+          <PanelMessage>
+            {flatFilter ? "No notes match this filter." : "No notes yet."}
+          </PanelMessage>
+        ) : (
+          <ul
+            ref={listRef}
+            className={cn(
+              "grid",
+              view.value === "list" && "gap-0.5",
+              // Gallery: as many columns as fit; one in the default column width.
+              view.value === "gallery" &&
+                "grid-cols-[repeat(auto-fill,minmax(min(13rem,100%),1fr))] gap-3",
+              view.value === "grid" &&
+                "grid-cols-[repeat(auto-fill,minmax(min(8rem,100%),1fr))] gap-2.5",
+            )}
+          >
+            <AnimatePresence
+              initial={false}
+              custom={{
+                animate: treeMotion !== null || layoutMotion,
+                order: 0,
+                card: cards,
+              }}
+            >
+              {rows.map((row, index) => {
+                const { note } = row;
+                const canReorder = noteSort === "custom";
+                // Move up / down only among siblings with the same pin state.
+                const sibling = (other: TreeNode | undefined) =>
+                  canReorder && other?.note.isPinned === note.isPinned
+                    ? other?.note
+                    : undefined;
+                const siblings = rows.filter(
+                  (other) =>
+                    other.depth === row.depth &&
+                    effectiveParentId(other.note.id, bookNotes) ===
+                      effectiveParentId(note.id, bookNotes),
+                );
+                const at = siblings.indexOf(row);
+                return (
+                  <NoteItem
+                    key={note.id}
+                    view={view.value}
+                    note={note}
+                    books={books ?? []}
+                    previous={sibling(siblings[at - 1])}
+                    next={sibling(siblings[at + 1])}
+                    showReorder={canReorder}
+                    depth={row.depth}
+                    childCount={row.children.length}
+                    collapsed={collapsedNotes.includes(note.id)}
+                    onToggle={() => toggleTree(note.id)}
+                    reserveToggle={hasTree}
+                    path={flatFilter ? pathOf(note.id, bookNotes) : []}
+                    rowMotion={{
+                      animate: treeMotion !== null || layoutMotion,
+                      order: Math.max(0, index - toggledIndex - 1),
+                      card: cards,
+                    }}
+                    layout={layoutMotion}
+                  />
+                );
+              })}
+            </AnimatePresence>
+          </ul>
+        )}
       </div>
-    </>
+      <MessageDialog message={message} onClose={() => setMessage(null)} />
+    </div>
   );
 }
 

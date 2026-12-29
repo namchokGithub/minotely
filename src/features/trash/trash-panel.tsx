@@ -12,9 +12,7 @@ import { ChevronLeft, MoreHorizontal, RotateCcw, Trash2 } from "lucide-react";
 import { AppContextMenu } from "@/components/app-context-menu";
 import { contextKit, dropdownKit, type MenuKit } from "@/components/menu-kit";
 import { Button } from "@/components/ui/button";
-import { PanelRail } from "@/components/panel-rail";
 import { reportWriteError } from "@/lib/firestore-error";
-import { cn } from "@/lib/utils";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -67,7 +65,6 @@ export function TrashPanel() {
   const { data: liveNotes } = useAllNotes();
   const { data: books } = useBooks();
   const [emptyOpen, setEmptyOpen] = useState(false);
-  const collapsed = !useUiStore((state) => state.notesPanelOpen);
   const toggleCollapsed = useUiStore((state) => state.toggleNotesPanel);
   // Notes waiting out their Undo (D126) are already gone from the list.
   const pending = usePendingForeverDeletes();
@@ -91,101 +88,89 @@ export function TrashPanel() {
   }, [uid, liveNotes, trashNotes]);
 
   return (
-    <>
-      {collapsed && (
-        <PanelRail
-          label="Expand Trash"
-          controls="notes-column"
-          onExpand={toggleCollapsed}
-        >
-          <Trash2 />
-        </PanelRail>
-      )}
-      {/* Collapsed (D44): the rail above replaces the panel on 768px and up; phones keep the panel. */}
-      <div className={cn("flex h-full flex-col", collapsed && "md:hidden")}>
-        <header className="flex h-14 items-center gap-1 px-2">
-          <Button variant="ghost" size="icon-sm" asChild className="md:hidden">
-            <Link to="/" aria-label="Back to books">
-              <ChevronLeft />
-            </Link>
-          </Button>
-          <h2 className="min-w-0 flex-1 font-semibold">
-            {/* The title collapses the column on 768px and up; on phones it is plain text. */}
-            <button
-              type="button"
-              title="Collapse Trash"
-              aria-expanded={true}
-              aria-controls="notes-column"
-              className="pointer-events-none flex max-w-full items-center gap-2 rounded-lg px-2 py-1 text-left transition-colors duration-(--motion-fast) outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 md:pointer-events-auto"
-              onClick={toggleCollapsed}
-            >
-              <Trash2 className="size-4" />
-              <span className="truncate">Trash</span>
-            </button>
-          </h2>
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={sorted.length === 0}
-            onClick={() => setEmptyOpen(true)}
+    <div className="flex h-full flex-col">
+      <header className="flex h-14 items-center gap-1 px-2">
+        <Button variant="ghost" size="icon-sm" asChild className="md:hidden">
+          <Link to="/" aria-label="Back to books">
+            <ChevronLeft />
+          </Link>
+        </Button>
+        <h2 className="min-w-0 flex-1 font-semibold">
+          {/* The title collapses the column on 768px and up; on phones it is plain text. */}
+          <button
+            type="button"
+            title="Collapse Trash"
+            aria-expanded={true}
+            aria-controls="notes-column"
+            className="pointer-events-none flex max-w-full items-center gap-2 rounded-lg px-2 py-1 text-left transition-colors duration-(--motion-fast) outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 md:pointer-events-auto"
+            onClick={toggleCollapsed}
           >
-            Empty
-          </Button>
-        </header>
+            <Trash2 className="size-4" />
+            <span className="truncate">Trash</span>
+          </button>
+        </h2>
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={sorted.length === 0}
+          onClick={() => setEmptyOpen(true)}
+        >
+          Empty
+        </Button>
+      </header>
 
-        <div className="flex-1 overflow-y-auto px-2 pb-2">
-          {notes.isPending ? (
-            <PanelMessage>
-              <Spinner />
-            </PanelMessage>
-          ) : notes.isError ? (
-            <PanelMessage>Could not load Trash.</PanelMessage>
-          ) : (
-            <>
-              <ul className="grid gap-0.5">
-                {/* Restored and deleted rows fold away, including the last row (D84). */}
-                <AnimatePresence initial={false} custom={TRASH_ROW}>
-                  {sorted.map((note) => (
-                    <TrashItem
-                      key={note.id}
-                      note={note}
-                      books={books ?? []}
-                      trashNotes={notes.data ?? []}
-                      liveNotes={liveNotes ?? []}
-                    />
-                  ))}
-                </AnimatePresence>
-              </ul>
-              {sorted.length === 0 && (
-                <PanelMessage>Trash is empty.</PanelMessage>
-              )}
-              <DeletedOnDevice books={books ?? []} />
-            </>
-          )}
-        </div>
-
-        <AlertDialog open={emptyOpen} onOpenChange={setEmptyOpen}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Empty Trash?</AlertDialogTitle>
-              <AlertDialogDescription>
-                {sorted.length} note(s) will be deleted forever. You can undo
-                for a few seconds, and a copy stays on this device for 30 days.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction
-                variant="destructive"
-                onClick={() => deleteForeverLater(uid, sorted)}
-              >
-                Delete forever
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+      <div className="flex-1 overflow-y-auto px-2 pb-2">
+        {notes.isPending ? (
+          <PanelMessage>
+            <Spinner />
+          </PanelMessage>
+        ) : notes.isError ? (
+          <PanelMessage>Could not load Trash.</PanelMessage>
+        ) : (
+          <>
+            <ul className="grid gap-0.5">
+              {/* Restored and deleted rows fold away, including the last row (D84). */}
+              <AnimatePresence initial={false} custom={TRASH_ROW}>
+                {sorted.map((note) => (
+                  <TrashItem
+                    key={note.id}
+                    note={note}
+                    books={books ?? []}
+                    trashNotes={notes.data ?? []}
+                    liveNotes={liveNotes ?? []}
+                  />
+                ))}
+              </AnimatePresence>
+            </ul>
+            {sorted.length === 0 && (
+              <PanelMessage>Trash is empty.</PanelMessage>
+            )}
+            <DeletedOnDevice books={books ?? []} />
+          </>
+        )}
       </div>
-    </>
+
+      <AlertDialog open={emptyOpen} onOpenChange={setEmptyOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Empty Trash?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {sorted.length} note(s) will be deleted forever. You can undo for
+              a few seconds, and a copy stays on this device for 30 days.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={() => deleteForeverLater(uid, sorted)}
+            >
+              Delete forever
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
   );
 }
 

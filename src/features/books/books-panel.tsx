@@ -92,6 +92,7 @@ export function BooksPanel() {
   const setSearchOpen = useUiStore((state) => state.setSearchOpen);
   const collapsed = !useUiStore((state) => state.booksSidebarOpen);
   const toggleCollapsed = useUiStore((state) => state.toggleBooksSidebar);
+  const openNotesPanel = () => useUiStore.getState().setNotesPanelOpen(true);
   // Note count per book (D29): counted from the live list of notes outside Trash.
   const { data: allNotes } = useAllNotes();
   const noteCounts = useMemo(() => {
@@ -111,6 +112,7 @@ export function BooksPanel() {
         .map((b) => b.publicId)
         .filter((id): id is string => Boolean(id)),
     );
+    openNotesPanel();
     navigate(`/books/${createBook(uid, input, order, taken)}`);
   };
 
@@ -231,6 +233,7 @@ export function BooksPanel() {
           <RecentPagesMenu />
           <NavLink
             to="/trash"
+            onClick={openNotesPanel}
             className={({ isActive }) =>
               cn(
                 "flex h-(--row-h) items-center gap-2 rounded-item px-2 text-sm text-muted-foreground transition-colors duration-(--motion-fast) hover:bg-sidebar-accent hover:text-sidebar-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
@@ -290,6 +293,7 @@ function BookRailLinks({
   noteCounts: Map<string, number>;
   starredCount: number;
 }) {
+  const openNotesPanel = () => useUiStore.getState().setNotesPanelOpen(true);
   return (
     <>
       <nav
@@ -300,6 +304,7 @@ function BookRailLinks({
           to="/starred"
           title="Starred"
           aria-label={`Starred, ${starredCount} ${starredCount === 1 ? "note" : "notes"}`}
+          onClick={openNotesPanel}
           className={railLinkClass}
         >
           {({ isActive }) => (
@@ -318,6 +323,7 @@ function BookRailLinks({
               to={bookPath(book)}
               title={name}
               aria-label={`${name}, ${count} ${count === 1 ? "note" : "notes"}`}
+              onClick={openNotesPanel}
               className={railLinkClass}
             >
               {({ isActive }) => (
@@ -336,6 +342,7 @@ function BookRailLinks({
           to="/trash"
           title="Trash"
           aria-label="Trash"
+          onClick={openNotesPanel}
           className={railLinkClass}
         >
           {({ isActive }) => (
@@ -371,6 +378,7 @@ function StarredLink({ count }: { count: number | undefined }) {
   return (
     <NavLink
       to="/starred"
+      onClick={() => useUiStore.getState().setNotesPanelOpen(true)}
       className={({ isActive }) =>
         cn(
           "relative isolate mb-0.5 flex h-(--row-h) items-center gap-2 rounded-item px-2 pr-9 text-sm transition-colors duration-(--motion-fast) outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring/50",
@@ -499,6 +507,7 @@ function BookItem({ book, previous, next, noteCount }: BookItemProps) {
       >
         <NavLink
           to={bookPath(book)}
+          onClick={() => useUiStore.getState().setNotesPanelOpen(true)}
           // Drag from the row; keyboard and screen-reader users reorder from the ⋯ menu.
           {...listeners}
           className={({ isActive }) =>

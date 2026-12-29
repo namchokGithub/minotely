@@ -59,7 +59,7 @@ type UiState = {
   theme: ThemePreference;
   /** Library column expanded; collapsed it is a narrow rail (768px and up, D44). */
   booksSidebarOpen: boolean;
-  /** Notes column expanded; collapsed it is a narrow rail (768px and up, D44). */
+  /** Notes column expanded; collapsed it is hidden on 768px and up until a book is selected. */
   notesPanelOpen: boolean;
   noteSort: NoteSort;
   /** List, Gallery or Grid in the Notes column, this device (D75). */
@@ -110,6 +110,7 @@ type UiState = {
   toggleBooksSidebar: () => void;
   setBooksSidebarOpen: (booksSidebarOpen: boolean) => void;
   toggleNotesPanel: () => void;
+  setNotesPanelOpen: (notesPanelOpen: boolean) => void;
   setNoteSort: (noteSort: NoteSort) => void;
   setNoteView: (noteView: NoteView) => void;
   setBookLayout: (bookId: string, layout: BookLayout) => void;
@@ -178,6 +179,7 @@ export const useUiStore = create<UiState>()(
         set((state) => ({ booksSidebarOpen: !state.booksSidebarOpen })),
       toggleNotesPanel: () =>
         set((state) => ({ notesPanelOpen: !state.notesPanelOpen })),
+      setNotesPanelOpen: (notesPanelOpen) => set({ notesPanelOpen }),
       setNoteSort: (noteSort) => set({ noteSort }),
       setNoteView: (noteView) => set({ noteView: toNoteView(noteView) }),
       // The last choice also becomes the default for books without their own.

@@ -371,16 +371,11 @@ export function AppLayout() {
                 "md:transition-[width] md:duration-(--motion-slow) md:ease-(--ease-calm)",
               mobileScreen === "notes" ? "flex" : "hidden",
               screenClass("notes"),
-              notesCollapsed ? "md:w-12" : "md:w-(--notes-w)",
-              focusMode && "md:hidden",
+              "md:w-(--notes-w)",
+              (notesCollapsed || focusMode) && "md:hidden",
             )}
           >
-            <div
-              className={cn(
-                "h-full w-full",
-                notesCollapsed ? "md:w-12" : "md:w-(--notes-w)",
-              )}
-            >
+            <div className="h-full w-full md:w-(--notes-w)">
               {isTrash ? (
                 <Suspense
                   fallback={
