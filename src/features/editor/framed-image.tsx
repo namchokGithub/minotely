@@ -1,4 +1,4 @@
-import { useId, type CSSProperties } from "react";
+import { useEffect, useId, useRef, type CSSProperties } from "react";
 import { cloudinaryUrl, type CloudinaryWidth } from "@/lib/cloudinary";
 import { cn } from "@/lib/utils";
 import {
@@ -36,9 +36,14 @@ export function FramedImage({
   onLoad?: () => void;
   onError?: () => void;
 }) {
+  const imgRef = useRef<HTMLImageElement>(null);
   const safe = httpsUrl(url);
+  const src = safe ? cloudinaryUrl(safe, width) : "";
+  useEffect(() => {
+    const img = imgRef.current;
+    if (src && onLoad && img?.complete && img.naturalWidth > 0) onLoad();
+  }, [src, onLoad]);
   if (!safe) return null;
-  const src = cloudinaryUrl(safe, width);
   const origin = `${frame.x}% ${frame.y}%`;
   return (
     <span
@@ -46,6 +51,7 @@ export function FramedImage({
       className={cn("absolute inset-0 overflow-hidden", className)}
     >
       <img
+        ref={imgRef}
         key={src}
         src={src}
         alt=""
@@ -54,9 +60,6 @@ export function FramedImage({
         fetchPriority={fetchPriority}
         referrerPolicy="no-referrer"
         draggable={false}
-        ref={(img) => {
-          if (onLoad && img?.complete && img.naturalWidth > 0) onLoad();
-        }}
         onLoad={onLoad}
         onError={onError}
         className="absolute inset-0 size-full object-cover"

@@ -90,9 +90,22 @@ export function useImageLoad(
     };
   }, [status, src, box]);
 
-  const onLoad = useCallback(() => setResult({ src, status: "loaded" }), [src]);
+  const onLoad = useCallback(
+    () =>
+      setResult((prev) =>
+        prev?.src === src && prev.status === "loaded"
+          ? prev
+          : { src, status: "loaded" },
+      ),
+    [src],
+  );
   const onError = useCallback(
-    () => setResult({ src, status: "failed" }),
+    () =>
+      setResult((prev) =>
+        prev?.src === src && prev.status === "failed"
+          ? prev
+          : { src, status: "failed" },
+      ),
     [src],
   );
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
