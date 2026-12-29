@@ -683,7 +683,7 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
             ref={listRef}
             className={cn(
               "grid",
-              view.value === "list" && "gap-0.5",
+              view.value === "list" && "gap-[calc(0.25rem*var(--density))]",
               view.value === "gallery" &&
                 "grid-cols-[repeat(auto-fill,minmax(min(13rem,100%),1fr))] gap-3",
               view.value === "grid" &&
@@ -818,8 +818,8 @@ function VirtualizedNotesList({
     return () => observer.disconnect();
   }, [scrollRef, view]);
 
-  const gap = view === "gallery" ? 12 : view === "grid" ? 10 : 2;
-  const estimateSize = view === "gallery" ? 220 : view === "grid" ? 116 : 56;
+  const gap = view === "gallery" ? 12 : view === "grid" ? 10 : 4;
+  const estimateSize = view === "gallery" ? 220 : view === "grid" ? 116 : 72;
   const rowCount = Math.ceil(rows.length / columns);
 
   const virtualizer = useVirtualizer({

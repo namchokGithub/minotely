@@ -627,6 +627,20 @@ export function NoteItem({
           } as CSSProperties
         }
       >
+        {!card && depth > 1 && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 left-0"
+          >
+            {Array.from({ length: depth - 1 }, (_, level) => (
+              <span
+                key={level}
+                style={{ left: `${14 + level * 16}px` }}
+                className="absolute inset-y-0 w-px bg-border/65"
+              />
+            ))}
+          </span>
+        )}
         {!card && childCount > 0 && (
           <button
             type="button"
@@ -637,7 +651,7 @@ export function NoteItem({
                 : `Collapse sub-pages of ${title}`
             }
             title={collapsed ? "Expand sub-pages" : "Collapse sub-pages"}
-            className="absolute top-2 left-[calc(var(--indent)+0.375rem)] z-10 flex size-5 items-center justify-center rounded text-muted-foreground transition-colors duration-(--motion-fast) outline-none hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="absolute top-[calc(0.55rem*var(--density)+0.0625rem)] left-[calc(var(--indent)+0.5rem)] z-10 flex size-5 items-center justify-center rounded-md text-muted-foreground transition-colors duration-(--motion-fast) outline-none hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
             onClick={(event) => {
               event.stopPropagation();
               onToggle?.();
@@ -783,39 +797,61 @@ export function NoteItem({
             {...listeners}
             className={({ isActive }) =>
               cn(
-                "grid touch-manipulation select-none [-webkit-touch-callout:none] grid-cols-[minmax(0,1fr)] gap-0.5 rounded-item py-[calc(0.5rem*var(--density))] pr-9 pl-[calc(0.75rem+var(--indent)+var(--toggle))] transition-colors duration-(--motion-fast) hover:bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
-                isActive && "bg-brand-soft hover:bg-brand-soft",
+                "flex touch-manipulation select-none [-webkit-touch-callout:none] flex-col gap-[calc(0.25rem*var(--density))] rounded-xl py-[calc(0.55rem*var(--density))] pr-9 pl-[calc(0.75rem+var(--indent)+var(--toggle))] transition-[background-color,box-shadow] duration-(--motion-fast) ease-(--ease-calm) outline-none hover:bg-background/75 hover:shadow-xs focus-visible:ring-2 focus-visible:ring-ring/50 dark:hover:bg-background/50",
+                isActive &&
+                  "bg-brand-soft/85 shadow-xs ring-1 ring-brand/25 ring-inset hover:bg-brand-soft/90 dark:hover:bg-brand-soft/90",
               )
             }
           >
-            <span className="flex min-w-0 items-center gap-1.5 text-sm font-medium">
+            <span className="flex min-w-0 items-center gap-1.5 text-sm leading-snug font-semibold tracking-[-0.01em] text-foreground">
               <StatusIcons note={note} />
               <NoteIconView icon={note.icon} className="shrink-0" />
               <span className="truncate">{title}</span>
               {collapsed && childCount > 0 && (
-                <span className="shrink-0 text-xs font-normal text-muted-foreground">
-                  {childCount}
+                <span
+                  title={`${childCount} hidden sub-page${childCount > 1 ? "s" : ""}`}
+                  className="shrink-0 rounded-full bg-muted/85 px-1.5 py-px text-3xs font-medium text-muted-foreground tabular-nums"
+                >
+                  +{childCount}
                 </span>
               )}
             </span>
             {pathText && (
-              <span className="truncate text-xs text-muted-foreground">
+              <span className="truncate text-2xs text-muted-foreground/80">
                 {pathText}
               </span>
             )}
             {snippet && (
-              <span className="truncate text-xs text-muted-foreground">
+              <span className="line-clamp-1 text-xs leading-relaxed text-muted-foreground/85">
                 {snippet}
               </span>
             )}
-            <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-              <PageProperties note={note} />
-              <span className="shrink-0">
-                {dateFormat.format(note.updatedAt)}
-              </span>
-              {note.tags.length > 0 && !previewHidden && (
-                <span className="truncate">
-                  {note.tags.map((tag) => `#${tag}`).join(" ")}
+            {note.tags.length > 0 &&
+              !previewHidden &&
+              !isSecretClosed(note) && (
+                <CardTagChips tags={note.tags} max={3} />
+              )}
+            <span className="flex min-w-0 items-center gap-1.5 pt-0.5 text-2xs text-muted-foreground/80">
+              {(note.status ||
+                note.priority === "high" ||
+                note.priority === "urgent") && (
+                <span className="flex shrink-0 items-center gap-1">
+                  <PageProperties note={note} />
+                </span>
+              )}
+              <time
+                dateTime={note.updatedAt.toISOString()}
+                title={dateFormat.format(note.updatedAt)}
+                className="truncate tabular-nums"
+              >
+                {formatRelativeDate(note.updatedAt)}
+              </time>
+              {childCount > 0 && !collapsed && (
+                <span
+                  title={`${childCount} sub-page${childCount > 1 ? "s" : ""}`}
+                  className="shrink-0 rounded-full bg-muted/75 px-1.5 py-px text-3xs font-medium text-muted-foreground tabular-nums"
+                >
+                  {childCount} sub
                 </span>
               )}
             </span>
