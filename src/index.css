@@ -608,17 +608,25 @@ body {
   }
   /* Tables auto-fit content and scroll inside .tableWrapper when wider than the page (D85). */
   .minotely-editor table {
-    @apply w-auto min-w-full table-auto border-collapse text-sm;
+    --table-bg: color-mix(in oklch, var(--background) 90%, transparent);
+    --table-header-bg: color-mix(in oklch, var(--foreground) 5.5%, transparent);
+    --table-border: color-mix(in oklch, var(--foreground) 15%, transparent);
+    @apply w-auto min-w-full table-auto border-collapse overflow-hidden rounded-md text-sm;
+    border-style: hidden;
+    background-color: var(--table-bg);
+    box-shadow: 0 0 0 1px var(--table-border);
   }
   .minotely-editor th,
   .minotely-editor td {
     @apply relative min-w-24 border px-2 py-1.5 align-top;
+    border-color: var(--table-border);
   }
   .minotely-editor th {
-    @apply bg-muted text-left font-semibold;
+    @apply text-left font-semibold;
+    background-color: var(--table-header-bg);
   }
   .minotely-editor .tableWrapper {
-    @apply my-4 overflow-x-auto;
+    @apply my-4 overflow-x-auto p-px;
   }
   /* A table under an empty list line sits on that line, beside the bullet,
      number or checkbox (D110). The line stays in the note with no height, so
@@ -1666,10 +1674,14 @@ body {
   box-shadow: inset 0 0 0 1px color-mix(in oklab, currentColor 30%, transparent);
 }
 /* Tables: borders drawn as shadows so they add no height; each text line is one row. */
+.paper-lined .minotely-editor .tableWrapper {
+  padding: 0;
+}
 .paper-lined .minotely-editor table {
+  border-radius: 0;
   box-shadow:
-    inset 1px 0 0 var(--border),
-    inset 0 1px 0 var(--border);
+    inset 1px 0 0 var(--table-border),
+    inset 0 1px 0 var(--table-border);
 }
 .paper-lined .minotely-editor th,
 .paper-lined .minotely-editor td {
@@ -1677,8 +1689,8 @@ body {
   padding-block: 0;
   line-height: var(--paper-row);
   box-shadow:
-    inset -1px 0 0 var(--border),
-    inset 0 -1px 0 var(--border);
+    inset -1px 0 0 var(--table-border),
+    inset 0 -1px 0 var(--table-border);
 }
 
 /* Motion system (D84, app/motion.css); switched off for reduced-motion users. */
