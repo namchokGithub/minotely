@@ -1946,3 +1946,16 @@ alive, while writing, Auto Save and navigation never wait for an animation.
   The first page of a session and phones (whose screens already slide) skip the page and book enter. Secret text
   never fades out: it is removed at once; only the locked card animates. Motion for React keeps `transform`;
   our Web Animations use the separate `translate` / `scale` properties, so the two never fight.
+
+## D131 — Image delivery, caching, and offline Service Worker (2026-12-30)
+
+- **Shared Cloudinary width buckets (`src/lib/cloudinary.ts`)**: Delivery URLs use fixed responsive buckets (`320`, `640`, `1280`, `1920`) with `f_auto,q_auto,c_limit` so Browser HTTP Cache and Cloudinary CDN share cache keys across Editor, Gallery, Reference View, and Shared Page. Stored Firestore URLs remain the raw `secure_url`.
+- **Native `<img>` over CSS `background-image`**: `FramedImage` (`src/features/editor/framed-image.tsx`) renders a native `<img>` (`object-cover`, `loading`, `decoding="async"`, `fetchPriority`, `referrerPolicy="no-referrer"`) so `CoverBanner` and `BackgroundLayer` receive `onLoad`/`onError` directly without redundant `new Image()` probes.
+- **Single-layer offline image cache (`public/sw.js`, `src/lib/image-cache-sw.ts`)**: Rather than duplicating image blobs in Dexie, a lightweight production-only Service Worker intercepts only `GET https://res.cloudinary.com/.../image/upload/...` (never HTML, app bundles, Auth, or Firestore) with Cache-First and 150-entry LRU eviction. It bypasses `?reload=`, pauses caching while an unlocked Secret Page is open, evicts by `publicId` when images are deleted, and clears on vault lock or sign-out.
+- **Secret Page image privacy**: Locked Secret Pages hide covers/backgrounds in Gallery cards (`NoteCover`) and omit images tied to locked Secret Pages in `ImagesDialog`.
+
+## D132 — Balanced Shortest-Column Masonry and WAAPI Position-Only FLIP (2026-12-30)
+
+- **Shortest-Column Placement (`src/features/notes/gallery-layout.ts`, `MasonryGallery`)**: Row-based CSS Grid leaves vertical voids under shorter cards when card heights vary. `MasonryGallery` measures the persistent scroll container width in `NotesPanel` (avoiding a 1-column flash on mount) and distributes cards into equal-width vertical columns using deterministic height estimates from 3 constrained card tiers (`compact`, `standard`, `featured`).
+- **Normalized usage-based sizing**: Smart Masonry scores notes per book from local access frequency (`src/features/notes/note-activity.ts`), recency, recent edits, and starred/pinned state—normalized within each book and snapshotted once per book session so card positions remain stable while browsing. Locked Secret Pages never expose content-derived heights.
+- **WAAPI Position-Only FLIP + Soft View Wave (`src/features/notes/layout-motion.ts`)**: Using Framer Motion `layoutId` across List / Grid / Gallery views stretched cards and cover images. In-place moves (sort, pin, reorder, card size) now use WAAPI `translate(dx, dy) -> 0` (which glides cards cleanly across Masonry columns without scaling), while view and Gallery mode switches play a soft visual-order wave respecting `motionPreset()`, `speedFactor()`, and `prefers-reduced-motion`.

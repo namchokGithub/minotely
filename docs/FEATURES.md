@@ -35,9 +35,8 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
   Secret pages show `secret-…` instead of the title; old links still open and move to the new address.
 - The browser tab icon follows the open page's icon.
 - Move notes to another book by drag and drop or the block / note menu.
-- Notes column views: **List** (with last-updated time), **Gallery**, **Grid** (2 columns); Gallery cards show the
-  note's cover, else its background image at full clarity, with a theme-colored circular icon badge and sub-page
-  count.
+- Notes column views: **List** (Soft Editorial cards with vertical tree guides for nested sub-pages, rounded tag chips with `+N` overflow, semantic status badges, and relative timestamps with full-date tooltips), **Gallery** (per-book **Uniform**, **Masonry**, **Smart Masonry**, or **Manual** layout using Shortest-Column Placement with **Compact**, **Standard**, and **Featured** card sizes ranked by local usage frequency/recency, plus manual Card size overrides; locked Secret pages show a neutral lock placeholder), and **Grid** (Soft Tile Grid with adaptive columns, equal row heights, separated status badges, tag chips, and relative timestamps). Large books (40+ notes) virtualize automatically in List, Grid, and Uniform Gallery.
+- Collapsible side columns: clicking the Library title folds Library to a narrow icon rail; clicking the Notes column title (or clicking the already-active Book, Starred, or Trash row in Library) hides the Notes column completely with a Book Fold + Magnetic Snap animation and reopens it when a book is selected.
 - Page details: created, last updated, size, characters (with and without spaces).
 - Hide preview: per note or for all notes; the list shows gray lines instead of text.
 - Trash: deleted notes stay until restored or deleted forever.
