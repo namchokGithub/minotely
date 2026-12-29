@@ -15,6 +15,7 @@ export function useFluidWorkspace(
   enabled: boolean,
 ) {
   const before = useRef<number | null>(null);
+  const animRef = useRef<Animation | null>(null);
 
   useEffect(
     () =>
@@ -38,13 +39,22 @@ export function useFluidWorkspace(
     before.current = null;
     const main = mainRef.current;
     if (from === null || !main || !enabled) return;
+    animRef.current?.cancel();
+    animRef.current = null;
     const preset = motionPreset();
     if (preset === "disabled" || preset === "minimal") return;
     const dx = from - main.getBoundingClientRect().left;
     if (Math.abs(dx) < 1) return;
-    main.animate([{ translate: `${dx}px 0` }, { translate: "0 0" }], {
-      duration: 240 * speedFactor(),
-      easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-    });
+    const anim = main.animate(
+      [{ translate: `${dx}px 0` }, { translate: "0 0" }],
+      {
+        duration: 240 * speedFactor(),
+        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+      },
+    );
+    animRef.current = anim;
+    anim.onfinish = () => {
+      if (animRef.current === anim) animRef.current = null;
+    };
   });
 }

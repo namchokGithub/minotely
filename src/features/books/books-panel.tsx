@@ -242,7 +242,17 @@ export function BooksPanel() {
               )
             }
           >
-            <Trash2 className="size-4" /> Trash
+            {({ isActive }) => (
+              <>
+                <span
+                  data-active-book-glyph={isActive ? "true" : undefined}
+                  className="inline-flex shrink-0"
+                >
+                  <Trash2 className="size-4" />
+                </span>
+                Trash
+              </>
+            )}
           </NavLink>
         </div>
 
@@ -310,7 +320,12 @@ function BookRailLinks({
           {({ isActive }) => (
             <>
               {isActive && <ActiveIndicator id="book-rail-active" />}
-              <StarGlyph />
+              <span
+                data-active-book-glyph={isActive ? "true" : undefined}
+                className="inline-flex shrink-0"
+              >
+                <StarGlyph />
+              </span>
             </>
           )}
         </NavLink>
@@ -329,7 +344,12 @@ function BookRailLinks({
               {({ isActive }) => (
                 <>
                   {isActive && <ActiveIndicator id="book-rail-active" />}
-                  <BookGlyph icon={book.icon} color={book.color} />
+                  <span
+                    data-active-book-glyph={isActive ? "true" : undefined}
+                    className="inline-flex shrink-0"
+                  >
+                    <BookGlyph icon={book.icon} color={book.color} />
+                  </span>
                 </>
               )}
             </NavLink>
@@ -348,7 +368,12 @@ function BookRailLinks({
           {({ isActive }) => (
             <>
               {isActive && <ActiveIndicator id="book-rail-active" />}
-              <Trash2 className="size-4" />
+              <span
+                data-active-book-glyph={isActive ? "true" : undefined}
+                className="inline-flex shrink-0"
+              >
+                <Trash2 className="size-4" />
+              </span>
             </>
           )}
         </NavLink>
@@ -389,7 +414,12 @@ function StarredLink({ count }: { count: number | undefined }) {
       {({ isActive }) => (
         <>
           {isActive && <ActiveIndicator id="book-active" />}
-          <StarGlyph />
+          <span
+            data-active-book-glyph={isActive ? "true" : undefined}
+            className="inline-flex shrink-0"
+          >
+            <StarGlyph />
+          </span>
           <span className="truncate">Starred</span>
           {count !== undefined && (
             <span className="ml-auto shrink-0 text-xs text-muted-foreground tabular-nums">
@@ -520,7 +550,12 @@ function BookItem({ book, previous, next, noteCount }: BookItemProps) {
           {({ isActive }) => (
             <>
               {isActive && <ActiveIndicator id="book-active" />}
-              <BookGlyph icon={book.icon} color={book.color} />
+              <span
+                data-active-book-glyph={isActive ? "true" : undefined}
+                className="inline-flex shrink-0"
+              >
+                <BookGlyph icon={book.icon} color={book.color} />
+              </span>
               <span className="truncate">{book.name}</span>
               {noteCount !== undefined && (
                 <span className="ml-auto shrink-0 text-xs text-muted-foreground tabular-nums">

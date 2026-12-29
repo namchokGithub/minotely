@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
+import { restorePanelScroll } from "@/app/book-panel-fold";
 import {
   bookTransition,
   prefersReducedMotion,
@@ -25,6 +26,7 @@ const isPhone = () => window.matchMedia("(max-width: 767.98px)").matches;
 export function useBookEnterMotion({
   bookId,
   filterKey,
+  panelOpen = true,
   ready,
   rowIds,
   listRef,
@@ -32,34 +34,47 @@ export function useBookEnterMotion({
 }: {
   bookId: string | undefined;
   filterKey: string;
+  panelOpen?: boolean;
   ready: boolean;
   /** Notes now shown; rows of the last book still leaving are not counted. */
   rowIds: string[];
   listRef: RefObject<HTMLElement | null>;
   glyphRef: RefObject<HTMLElement | null>;
 }) {
-  const shown = useRef({ bookId, filterKey });
-  const pending = useRef<"book" | "filter" | null>(null);
+  const shown = useRef({ bookId, filterKey, panelOpen });
+  const pending = useRef<"book" | "filter" | "reopen" | null>(null);
 
   // Before paint, so the new header and rows never show in place first.
   useLayoutEffect(() => {
     const previous = shown.current;
-    if (previous.bookId === bookId && previous.filterKey === filterKey) return;
-    shown.current = { bookId, filterKey };
-    if (!bookId || prefersReducedMotion()) return;
-    if (previous.bookId !== bookId) {
+    const reopened = !previous.panelOpen && panelOpen;
+    if (
+      previous.bookId === bookId &&
+      previous.filterKey === filterKey &&
+      !reopened
+    ) {
+      shown.current = { bookId, filterKey, panelOpen };
+      return;
+    }
+    shown.current = { bookId, filterKey, panelOpen };
+    if (!bookId || !panelOpen || prefersReducedMotion()) return;
+    if (reopened) {
+      if (isPhone()) return;
+      pending.current = "reopen";
+      if (bookTransition() === "morph") morphGlyph(glyphRef.current);
+    } else if (previous.bookId !== bookId) {
       if (!previous.bookId || isPhone()) return;
       pending.current = "book";
       if (bookTransition() === "morph") morphGlyph(glyphRef.current);
     } else {
       pending.current = "filter";
     }
-  }, [bookId, filterKey, glyphRef]);
+  }, [bookId, filterKey, panelOpen, glyphRef]);
 
   // The list plays once its rows are there (a book's notes may still be loading),
   // before paint, so cards never show in place first and then jump back.
   useLayoutEffect(() => {
-    if (!ready || !pending.current) return;
+    if (!ready || !panelOpen || !pending.current) return;
     pending.current = null;
     const list = listRef.current;
     if (!list) return;
@@ -75,15 +90,28 @@ export function useBookEnterMotion({
     cascade(list, new Set(rowIds));
     // rowIds is read only when the list plays; a new array each render must not replay it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, bookId, filterKey, listRef]);
+  }, [ready, bookId, filterKey, panelOpen, listRef]);
 }
 
-/** Gallery Cascade: the first cards rise in one after another. */
+/** Gallery Cascade: visible cards rise in one after another. */
 function cascade(list: HTMLElement, shown: Set<string>) {
   const factor = speedFactor();
-  const rows = Array.from(list.children).filter((child) =>
+  const scroller = list.closest<HTMLElement>("[data-panel-scroll]");
+  // Restore saved scroll position before measuring which cards are in view.
+  restorePanelScroll(scroller);
+  const bounds = scroller?.getBoundingClientRect();
+  const allRows = Array.from(list.children).filter((child) =>
     shown.has((child as HTMLElement).dataset.noteRow ?? ""),
   );
+  // Only stagger cards inside the scroll viewport so reopening a scrolled book
+  // animates the visible cards immediately without waiting for off-screen rows.
+  const rows =
+    bounds && bounds.height > 0
+      ? allRows.filter((child) => {
+          const rect = child.getBoundingClientRect();
+          return rect.bottom > bounds.top && rect.top < bounds.bottom;
+        })
+      : allRows;
   rows.forEach((child, index) => {
     child.animate(
       [

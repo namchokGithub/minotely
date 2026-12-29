@@ -82,6 +82,7 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
   const uid = useUid();
   const { customStatuses } = useSettings();
   const navigate = useNavigate();
+  const notesPanelOpen = useUiStore((state) => state.notesPanelOpen);
   const toggleCollapsed = useUiStore((state) => state.toggleNotesPanel);
   // View and sort are remembered per book (D129).
   const noteSort = useNoteSort(bookId);
@@ -210,6 +211,7 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
   useBookEnterMotion({
     bookId,
     filterKey: `${tagFilter ?? ""}|${statusFilter ?? ""}`,
+    panelOpen: notesPanelOpen,
     ready: !notes.isPending && visible.length > 0,
     rowIds: visible.map((note) => note.id),
     listRef,
@@ -223,7 +225,7 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
   );
 
   return (
-    <div className="motion-fade flex h-full flex-col">
+    <div className="flex h-full flex-col">
       <header className="flex h-14 items-center gap-1 px-3">
         <Button variant="ghost" size="icon-sm" asChild className="md:hidden">
           <Link to="/" aria-label="Back to books">
@@ -468,7 +470,10 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto px-3 pb-3 [scrollbar-width:none]">
+      <div
+        data-panel-scroll={bookId ?? ""}
+        className="flex-1 overflow-y-auto px-3 pb-3 [scrollbar-width:none]"
+      >
         {!bookId ? (
           <PanelMessage>
             <span className="grid justify-items-center gap-2">

@@ -50,7 +50,7 @@ export function StarredPanel() {
   const icon = <Star className="size-4 fill-amber-400 text-amber-400" />;
 
   return (
-    <div className="motion-fade flex h-full flex-col">
+    <div className="flex h-full flex-col">
       <header className="flex h-14 items-center gap-1 px-2">
         <Button variant="ghost" size="icon-sm" asChild className="md:hidden">
           <Link to="/" aria-label="Back to books">
@@ -73,7 +73,10 @@ export function StarredPanel() {
         </h2>
       </header>
 
-      <div className="flex-1 overflow-y-auto px-2 pb-2">
+      <div
+        data-panel-scroll="starred"
+        className="flex-1 overflow-y-auto px-2 pb-2"
+      >
         {notes.isPending ? (
           <PanelMessage>
             <Spinner />

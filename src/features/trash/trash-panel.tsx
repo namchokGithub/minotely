@@ -119,7 +119,10 @@ export function TrashPanel() {
         </Button>
       </header>
 
-      <div className="flex-1 overflow-y-auto px-2 pb-2">
+      <div
+        data-panel-scroll="trash"
+        className="flex-1 overflow-y-auto px-2 pb-2"
+      >
         {notes.isPending ? (
           <PanelMessage>
             <Spinner />

@@ -40,6 +40,7 @@ import { BottomNav } from "./bottom-nav";
 import { LibraryDnd } from "./library-dnd";
 import { fitWidths, LIBRARY_WIDTH, NOTES_WIDTH } from "./panel-sizes";
 import { ResizeHandle } from "./resize-handle";
+import { useBookPanelFold } from "./book-panel-fold";
 import { useFluidWorkspace } from "./fluid-workspace";
 import { useRouteIds } from "./use-route-ids";
 import { useLastOpened } from "./use-last-opened";
@@ -235,10 +236,19 @@ export function AppLayout() {
   const isTablet = useMediaQuery(
     "(min-width: 768px) and (max-width: 1023.98px)",
   );
-  // Collapsed columns are a rail on 768px and up; the `md:` classes keep phones unaffected (D44).
+  // Collapsed columns: Library folds to a rail; Notes hides completely on 768px and up.
   const libraryCollapsed = !booksSidebarOpen;
   const notesCollapsed = !useUiStore((state) => state.notesPanelOpen);
   const setBooksSidebarOpen = useUiStore((state) => state.setBooksSidebarOpen);
+  const libraryRef = useRef<HTMLElement>(null);
+  const notesRef = useRef<HTMLElement>(null);
+  const { closing: notesClosing, closingStyle: notesClosingStyle } =
+    useBookPanelFold({
+      panelRef: notesRef,
+      libraryRef,
+      open: !notesCollapsed,
+      enabled: !isMobile && !focusMode,
+    });
 
   // Resizable columns (M5.4, D25): saved widths, fitted so the editor keeps its minimum.
   const libraryWidth = useUiStore((state) => state.libraryWidth);
@@ -308,7 +318,7 @@ export function AppLayout() {
       <div
         className={cn(
           // Soft modular workspace (D129): panels float as rounded surfaces on the canvas from 768px.
-          "flex h-dvh overflow-hidden md:gap-2 md:bg-canvas md:p-2",
+          "relative flex h-dvh overflow-hidden md:gap-2 md:bg-canvas md:p-2",
           showBottomNav && "pb-14 md:pb-0",
           resizing && "cursor-col-resize select-none",
         )}
@@ -328,10 +338,11 @@ export function AppLayout() {
         </a>
         <LibraryDnd>
           <aside
+            ref={libraryRef}
             id="books-sidebar"
             aria-label="Library"
             className={cn(
-              "w-full flex-col overflow-hidden md:flex md:shrink-0 md:rounded-panel md:bg-surface md:shadow-panel",
+              "w-full flex-col overflow-hidden md:relative md:z-20 md:flex md:shrink-0 md:rounded-panel md:bg-surface md:shadow-panel",
               !resizing &&
                 "md:transition-[width] md:duration-(--motion-slow) md:ease-(--ease-calm)",
               mobileScreen === "books" ? "flex" : "hidden",
@@ -363,19 +374,27 @@ export function AppLayout() {
           )}
 
           <section
+            ref={notesRef}
             id="notes-column"
             aria-label={isTrash ? "Trash" : isStarred ? "Starred" : "Notes"}
+            aria-hidden={notesClosing || undefined}
+            style={notesClosingStyle}
             className={cn(
               "w-full flex-col overflow-hidden md:flex md:shrink-0 md:rounded-panel md:bg-surface md:shadow-panel",
-              !resizing &&
-                "md:transition-[width] md:duration-(--motion-slow) md:ease-(--ease-calm)",
               mobileScreen === "notes" ? "flex" : "hidden",
               screenClass("notes"),
-              "md:w-(--notes-w)",
-              (notesCollapsed || focusMode) && "md:hidden",
+              !notesClosing && "md:w-(--notes-w)",
+              notesClosing &&
+                "md:pointer-events-none md:absolute md:top-2 md:bottom-2 md:z-0",
+              ((notesCollapsed && !notesClosing) || focusMode) && "md:hidden",
             )}
           >
-            <div className="h-full w-full md:w-(--notes-w)">
+            <div
+              className={cn(
+                "h-full w-full",
+                !notesClosing && "md:w-(--notes-w)",
+              )}
+            >
               {isTrash ? (
                 <Suspense
                   fallback={
@@ -420,7 +439,7 @@ export function AppLayout() {
           id="editor"
           tabIndex={-1}
           className={cn(
-            "min-w-0 flex-1 overflow-hidden md:flex md:rounded-panel md:bg-surface md:shadow-panel",
+            "min-w-0 flex-1 overflow-hidden md:relative md:z-10 md:flex md:rounded-panel md:bg-surface md:shadow-panel",
             effectiveRefMode === "split-right" ? "flex-row" : "flex-col",
             mobileScreen === "editor" ? "flex" : "hidden",
             screenClass("editor"),
