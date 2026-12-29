@@ -24,6 +24,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { cloudinaryIdsIn, thumbnail } from "@/lib/cloudinary";
+import { evictCachedImages } from "@/lib/image-cache-sw";
 import { formatSize } from "@/lib/format-size";
 import { cn } from "@/lib/utils";
 import { useUid } from "@/features/auth/auth-context";
@@ -156,6 +157,7 @@ export default function ImagesDialog({ onClose }: { onClose: () => void }) {
         uid,
         list.map((image) => image.id),
       );
+      evictCachedImages(list.map((image) => image.publicId));
     } catch (error) {
       console.error("Asking to delete the image failed", error);
       toast.error(

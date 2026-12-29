@@ -10,6 +10,7 @@ import {
 } from "firebase/auth";
 import { auth, googleProvider } from "@/lib/firebase";
 import { clearAllLocalEdits } from "@/features/notes/local-edits";
+import { clearImageCache } from "@/lib/image-cache-sw";
 import { lockVault } from "@/features/vault/vault-session";
 import { useUiStore } from "@/stores/ui-store";
 import { AuthContext, type AuthStatus } from "./auth-context";
@@ -28,6 +29,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const clearAccountSession = useCallback(() => {
     lockVault();
+    clearImageCache();
     clearAllLocalEdits();
     queryClient.clear();
     useUiStore.getState().clearAccountUi();

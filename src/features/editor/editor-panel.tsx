@@ -84,6 +84,7 @@ import { httpsUrl } from "@/features/notes/note-background";
 import { CoverBanner } from "./cover-banner";
 import { askCoverUrl } from "./cover-request";
 import { withViewTransition } from "@/lib/motion";
+import { setImageCachePaused } from "@/lib/image-cache-sw";
 import type { NoteCover } from "@/features/notes/note-cover";
 import { PAGE_WIDTHS } from "./page-width";
 import { useNoteSort, usePreviewHidden, useUiStore } from "@/stores/ui-store";
@@ -867,6 +868,14 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
       suggestionsEnabled && editable && finePointer,
     );
   }, [editor, suggestionsEnabled, editable]);
+
+  // Never write Secret page images into the offline Service Worker cache.
+  const isSecretNote = note.secret !== null;
+  useEffect(() => {
+    if (!isSecretNote) return;
+    setImageCachePaused(true);
+    return () => setImageCachePaused(false);
+  }, [isSecretNote]);
 
   // Suggestions from every note on this device (D62): this note's book ranks
   // higher; the first time, every loaded note is counted while the browser is idle.
