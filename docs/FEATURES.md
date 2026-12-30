@@ -201,6 +201,9 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
 - Motion (this device): Disabled, Minimal, Balanced or Expressive; Speed Slow / Normal / Fast; Page transition
   (Paper slide, Page flip, Paper rise, Fade, None) and Book transition (Gallery cascade, Book morph, Fade, None),
   or Auto to follow the preset. Reduced motion in the system turns animations off.
+- Theme color (this device): Default, Adaptive Cover (the open note's cover), Adaptive Background (its background),
+  or Custom color (6 muted presets or any color); falls back to the book's color, then Sage. Color intensity
+  Subtle / Balanced / Vivid; Surface tint None / Soft / Rich. Colors glide when they change.
 
 ### Data
 
@@ -269,22 +272,23 @@ Where each setting is and whether it follows you to other devices.
 
 ### This device only (browser storage)
 
-| Setting                                      | Where                                                  |
-| -------------------------------------------- | ------------------------------------------------------ |
-| Theme (Light / Dark / System), Density       | Library footer theme button (Theme also: Settings)     |
-| Motion preset, speed, page/book transition   | T menu → Motion; Library footer theme button; Settings |
-| Page width, Code theme                       | T menu                                                 |
-| Background (all notes), page opacity, blur   | T menu → Background…                                   |
-| Page zoom, Focus mode                        | Note header ⋯                                          |
-| Notes view (List / Gallery / Grid), sort     | Notes column view switch and ⋯, per book               |
-| Hide preview (one note / all notes)          | Note header ⋯; Data menu; Settings                     |
-| Spell check on/off, personal words           | Editor right-click                                     |
-| Suggestions on/off, Suggestion data          | Editor right-click; Data menu; Settings                |
-| Column widths, collapsed rails, Guide corner | Drag and click in the layout                           |
-| Document Outline mode, width, pin, groups    | Outline header controls and drag resize handle         |
-| Folded list lines, code blocks (per note)    | Chevron on the line or block; `⠿`; right-click         |
-| Version history                              | History button in the note header                      |
-| Recent pages                                 | Clock button next to Trash in the Library              |
+| Setting                                      | Where                                                       |
+| -------------------------------------------- | ----------------------------------------------------------- |
+| Theme (Light / Dark / System), Density       | Library footer theme button (Theme also: Settings)          |
+| Motion preset, speed, page/book transition   | T menu → Motion; Library footer theme button; Settings      |
+| Theme color, intensity, surface tint         | T menu → Theme color; Library footer theme button; Settings |
+| Page width, Code theme                       | T menu                                                      |
+| Background (all notes), page opacity, blur   | T menu → Background…                                        |
+| Page zoom, Focus mode                        | Note header ⋯                                               |
+| Notes view (List / Gallery / Grid), sort     | Notes column view switch and ⋯, per book                    |
+| Hide preview (one note / all notes)          | Note header ⋯; Data menu; Settings                          |
+| Spell check on/off, personal words           | Editor right-click                                          |
+| Suggestions on/off, Suggestion data          | Editor right-click; Data menu; Settings                     |
+| Column widths, collapsed rails, Guide corner | Drag and click in the layout                                |
+| Document Outline mode, width, pin, groups    | Outline header controls and drag resize handle              |
+| Folded list lines, code blocks (per note)    | Chevron on the line or block; `⠿`; right-click              |
+| Version history                              | History button in the note header                           |
+| Recent pages                                 | Clock button next to Trash in the Library                   |
 
 ### Data menu (gear at the bottom of the Library)
 

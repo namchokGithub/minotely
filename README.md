@@ -46,6 +46,8 @@ Detailed features, settings and guide: `docs/FEATURES.md`. How to use each tool:
   bar, property chips, Density and background blur.
 - **Living Notebook motion** — animation presets (Disabled, Minimal, Balanced, Expressive), speed, and page and
   book transitions such as Paper Slide, Page Flip and Gallery Cascade.
+- **Adaptive theme color** — the accent follows the open note's cover or background, its book's color, or a chosen
+  color, muted and checked for contrast, with intensity and surface tint settings.
 - **Dates and Timeline** — date chips (a day or a range) on any line, and a Timeline view of the page's dated bullets
   and tasks (Week, Month, Quarter) where bars drag to change the dates.
 - **Images** — block images and flowing inline images (`/ Inline image`, Block ↔ Inline toggle) by https link or

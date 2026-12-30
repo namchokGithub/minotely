@@ -64,6 +64,7 @@ import { DataMenu } from "@/features/data/data-menu";
 import { useAllNotes } from "@/features/notes/api";
 import { RecentPagesMenu } from "@/features/notes/recent-pages-menu";
 import { MotionMenuSub } from "@/features/settings/motion-menu";
+import { ThemeColorMenuSub } from "@/features/settings/theme-color-menu";
 import {
   useUiStore,
   type Density,
@@ -723,6 +724,7 @@ function PanelFooter() {
           </DropdownMenuRadioGroup>
           <DropdownMenuSeparator />
           {/* Animation preset, speed and transitions (D130). */}
+          <ThemeColorMenuSub />
           <MotionMenuSub />
         </DropdownMenuContent>
       </DropdownMenu>

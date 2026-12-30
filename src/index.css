@@ -120,18 +120,30 @@ body {
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
-  --canvas: oklch(0.945 0.006 140);
-  --surface: oklch(0.982 0.003 140);
-  --brand: oklch(0.55 0.07 152);
-  --brand-soft: oklch(0.93 0.03 152);
+  /*
+   * Adaptive theme (D133): the accent hue, its chroma scale, and how much the
+   * workspace surfaces take on that hue. Set on <html> by useApplyTheme; the
+   * tones (L) below stay fixed per mode, which keeps contrast for every hue.
+   */
+  --theme-h: 152;
+  --theme-c: 1;
+  --surface-tint: 1;
+  --tint-h: calc(var(--theme-h) - 12);
+  --tint-c: calc(0.02 * var(--surface-tint));
+  --canvas: oklch(0.945 calc(0.006 * var(--surface-tint)) var(--tint-h));
+  --surface: oklch(0.982 calc(0.003 * var(--surface-tint)) var(--tint-h));
+  --brand: oklch(0.55 calc(0.07 * var(--theme-c)) var(--theme-h));
+  --brand-soft: oklch(0.93 calc(0.03 * var(--theme-c)) var(--theme-h));
   --panel-shadow:
-    0 0 0 1px oklch(0.3 0.02 140 / 0.06), 0 1px 2px oklch(0.3 0.02 140 / 0.05);
+    0 0 0 1px oklch(0.3 var(--tint-c) var(--tint-h) / 0.06),
+    0 1px 2px oklch(0.3 var(--tint-c) var(--tint-h) / 0.05);
   --paper-shadow:
-    0 0 0 1px oklch(0.3 0.02 140 / 0.05), 0 2px 4px oklch(0.3 0.02 140 / 0.04),
-    0 12px 32px -12px oklch(0.3 0.02 140 / 0.14);
+    0 0 0 1px oklch(0.3 var(--tint-c) var(--tint-h) / 0.05),
+    0 2px 4px oklch(0.3 var(--tint-c) var(--tint-h) / 0.04),
+    0 12px 32px -12px oklch(0.3 var(--tint-c) var(--tint-h) / 0.14);
   --pop-shadow:
-    0 0 0 1px oklch(0.3 0.02 140 / 0.08),
-    0 8px 24px -6px oklch(0.3 0.02 140 / 0.18);
+    0 0 0 1px oklch(0.3 var(--tint-c) var(--tint-h) / 0.08),
+    0 8px 24px -6px oklch(0.3 var(--tint-c) var(--tint-h) / 0.18);
   /* Callout & GitHub Alert muted semantic tokens (Soft Editorial). */
   --callout-default-bg: oklch(0.968 0.004 100);
   --callout-default-border: oklch(0.74 0.012 100);
@@ -187,11 +199,15 @@ body {
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
-  --sidebar-primary: oklch(0.72 0.08 152);
-  --canvas: oklch(0.12 0.004 150);
-  --surface: oklch(0.165 0.004 150);
-  --brand: oklch(0.72 0.08 152);
-  --brand-soft: oklch(0.3 0.04 152);
+  --sidebar-primary: var(--brand);
+  --canvas: oklch(
+    0.12 calc(0.004 * var(--surface-tint)) calc(var(--theme-h) - 2)
+  );
+  --surface: oklch(
+    0.165 calc(0.004 * var(--surface-tint)) calc(var(--theme-h) - 2)
+  );
+  --brand: oklch(0.72 calc(0.08 * var(--theme-c)) var(--theme-h));
+  --brand-soft: oklch(0.3 calc(0.04 * var(--theme-c)) var(--theme-h));
   --panel-shadow: 0 0 0 1px oklch(1 0 0 / 0.06);
   --paper-shadow:
     0 0 0 1px oklch(1 0 0 / 0.07), 0 12px 32px -12px oklch(0 0 0 / 0.6);
@@ -216,6 +232,23 @@ body {
   --callout-caution-bg: oklch(0.208 0.024 16);
   --callout-caution-border: oklch(0.58 0.09 16);
   --callout-caution-accent: oklch(0.78 0.09 16);
+}
+
+/* Registered so the accent and tint glide between themes (D133). */
+@property --theme-h {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 152;
+}
+@property --theme-c {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+@property --surface-tint {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
 }
 
 /* UI density (D129). Set on <html> from the UI store. */

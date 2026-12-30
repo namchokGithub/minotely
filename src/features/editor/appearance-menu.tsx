@@ -26,6 +26,7 @@ import {
 } from "@/features/settings/fonts";
 import { useUiStore } from "@/stores/ui-store";
 import { MotionMenuSub } from "@/features/settings/motion-menu";
+import { ThemeColorMenuSub } from "@/features/settings/theme-color-menu";
 import { PAGE_WIDTHS, type PageWidth } from "./page-width";
 import { CODE_THEMES, toCodeTheme, type CodeTheme } from "./code-theme";
 import { LINK_COLORS, toLinkColor, type LinkColor } from "./links";
@@ -306,6 +307,7 @@ export function AppearanceMenu({
         />
         {/* Motion (D130), also here where page appearance is set. */}
         <DropdownMenuSeparator />
+        <ThemeColorMenuSub />
         <MotionMenuSub />
       </DropdownMenuContent>
     </DropdownMenu>

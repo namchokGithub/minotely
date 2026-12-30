@@ -31,6 +31,18 @@
         if (ui.pageTransition) data.pageTransition = ui.pageTransition;
         if (ui.bookTransition) data.bookTransition = ui.bookTransition;
       } catch (e) {}
+      try {
+        // Adaptive theme accent (D133) as last shown, so colors do not jump.
+        var vars = JSON.parse(localStorage.getItem("minotely-theme-vars"));
+        for (var name in vars) {
+          if (/^--(theme-h|theme-c|surface-tint)$/.test(name)) {
+            document.documentElement.style.setProperty(
+              name,
+              String(vars[name]),
+            );
+          }
+        }
+      } catch (e) {}
       if (
         theme === "dark" ||
         (theme !== "light" &&

@@ -532,6 +532,11 @@ export const GUIDE: GuideSection[] = [
           "T menu → Motion, or the theme button at the bottom of the Library (phones: Settings): Disabled, Minimal, Balanced or Expressive, speed, and how pages and books change. This device.",
       },
       {
+        title: "Theme color",
+        detail:
+          "T menu → Theme color, or the theme button at the bottom of the Library (phones: Settings): Default, Adaptive Cover or Adaptive Background (colors from the open note's cover or background, else its book's color), or Custom color with presets. Intensity and surface tint. This device.",
+      },
+      {
         title: "Background…",
         detail:
           "Color or image around the page, for this note (synced) or all notes on this device; drag the preview and zoom to choose the part of the image; page opacity and background blur (this device).",

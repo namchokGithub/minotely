@@ -11,6 +11,16 @@ import { clamp, LIBRARY_WIDTH, NOTES_WIDTH } from "@/app/panel-sizes";
 import { isPageWidth, type PageWidth } from "@/features/editor/page-width";
 import { toCodeTheme, type CodeTheme } from "@/features/editor/code-theme";
 import {
+  DEFAULT_ACCENT,
+  toAccentColor,
+  toSurfaceTint,
+  toThemeIntensity,
+  toThemeMode,
+  type SurfaceTint,
+  type ThemeIntensity,
+  type ThemeMode,
+} from "@/lib/theme-color";
+import {
   DEFAULT_LINK_COLOR,
   toLinkColor,
   type LinkColor,
@@ -111,6 +121,12 @@ type UiState = {
   codeTheme: CodeTheme;
   /** Default link highlight/underline color, this device only (D87). */
   linkColor: LinkColor;
+  /** Adaptive theme (D133), this device: where the accent comes from, and how strong. */
+  themeMode: ThemeMode;
+  /** Preset id or custom `#rrggbb`; used by Custom color mode. */
+  accentColor: string;
+  themeIntensity: ThemeIntensity;
+  surfaceTint: SurfaceTint;
   /** Per-book view and sort; a book without one uses noteView / noteSort (D129). */
   bookLayouts: Record<string, BookLayout>;
   density: Density;
@@ -168,6 +184,10 @@ type UiState = {
   toggleProperties: () => void;
   setCodeTheme: (codeTheme: CodeTheme) => void;
   setLinkColor: (linkColor: LinkColor) => void;
+  setThemeMode: (themeMode: ThemeMode) => void;
+  setAccentColor: (accentColor: string) => void;
+  setThemeIntensity: (themeIntensity: ThemeIntensity) => void;
+  setSurfaceTint: (surfaceTint: SurfaceTint) => void;
   toggleNoteCollapsed: (noteId: string) => void;
   setSearchOpen: (searchOpen: boolean) => void;
   /** Opens search with `query` typed in (D121). */
@@ -204,6 +224,10 @@ export const useUiStore = create<UiState>()(
       propertiesExpanded: false,
       codeTheme: "auto",
       linkColor: DEFAULT_LINK_COLOR,
+      themeMode: "default",
+      accentColor: DEFAULT_ACCENT,
+      themeIntensity: "balanced",
+      surfaceTint: "soft",
       collapsedNotes: [],
       bookLayouts: {},
       density: "comfortable",
@@ -316,6 +340,13 @@ export const useUiStore = create<UiState>()(
         })),
       setCodeTheme: (codeTheme) => set({ codeTheme: toCodeTheme(codeTheme) }),
       setLinkColor: (linkColor) => set({ linkColor: toLinkColor(linkColor) }),
+      setThemeMode: (themeMode) => set({ themeMode: toThemeMode(themeMode) }),
+      setAccentColor: (accentColor) =>
+        set({ accentColor: toAccentColor(accentColor) }),
+      setThemeIntensity: (themeIntensity) =>
+        set({ themeIntensity: toThemeIntensity(themeIntensity) }),
+      setSurfaceTint: (surfaceTint) =>
+        set({ surfaceTint: toSurfaceTint(surfaceTint) }),
       setBooksSidebarOpen: (booksSidebarOpen) => set({ booksSidebarOpen }),
       setSearchOpen: (searchOpen) =>
         set(searchOpen ? { searchOpen } : { searchOpen, searchQuery: "" }),
@@ -362,6 +393,10 @@ export const useUiStore = create<UiState>()(
         propertiesExpanded: state.propertiesExpanded,
         codeTheme: state.codeTheme,
         linkColor: state.linkColor,
+        themeMode: state.themeMode,
+        accentColor: state.accentColor,
+        themeIntensity: state.themeIntensity,
+        surfaceTint: state.surfaceTint,
         collapsedNotes: state.collapsedNotes,
         bookLayouts: state.bookLayouts,
         density: state.density,

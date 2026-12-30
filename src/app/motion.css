@@ -34,6 +34,16 @@
   );
 }
 
+/* Theme colors glide (D133); reduced motion and Disabled change at once. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="disabled"]) {
+    transition:
+      --theme-h calc(300ms * var(--motion-speed)) var(--ease-calm),
+      --theme-c calc(300ms * var(--motion-speed)) var(--ease-calm),
+      --surface-tint calc(300ms * var(--motion-speed)) var(--ease-calm);
+  }
+}
+
 :root[data-motion-speed="slow"] {
   --motion-speed: 1.25;
 }
