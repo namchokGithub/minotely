@@ -1,23 +1,17 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { Search, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { X } from "lucide-react";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { useMediaQuery } from "@/lib/use-media-query";
-import { shortcut } from "@/lib/shortcuts";
 import { cn } from "@/lib/utils";
 import { toGuideCorner, useUiStore, type GuideCorner } from "@/stores/ui-store";
-import {
-  GUIDE,
-  GREETINGS,
-  type GuidePreview,
-  type GuideSection,
-} from "./guide-content";
-import { GUIDE_LOGO, GuideMascot } from "./guide-mascot";
+import { GREETINGS } from "./guide-content";
+import { GuideHelpCenter } from "./guide-center";
+import { GuideMascot } from "./guide-mascot";
 import { MASCOT_CHEER_EVENT } from "./mascot-cheer";
 import { EASE_CALM_CSS, speedFactor } from "@/lib/motion";
 
@@ -91,7 +85,12 @@ function useViewportSize() {
  * (touch: hold first) and snaps to the nearest corner, kept on this device.
  */
 export function GuideButton({ aboveBottomNav }: { aboveBottomNav: boolean }) {
-  const [open, setOpen] = useState(false);
+  const open = useUiStore((state) => state.guideOpen);
+  const setOpen = useUiStore((state) => state.setGuideOpen);
+  const mode = useUiStore((state) => state.guideMode);
+  const canDock = useMediaQuery("(min-width: 1024px)");
+  const isDockedDesktop = mode === "docked" && canDock;
+  const effectiveDialogMode = mode === "full" ? "full" : "floating";
   // Mascot reaction (D130, Expressive): a little hop for a new page or an unlock.
   const mascotRef = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -364,302 +363,44 @@ export function GuideButton({ aboveBottomNav }: { aboveBottomNav: boolean }) {
           </span>
         </button>
       </div>
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open && !isDockedDesktop} onOpenChange={setOpen}>
         <DialogContent
+          showCloseButton={false}
           className={cn(
-            "flex flex-col gap-3 p-0",
-            // Phones: a sheet from the bottom. Wider: a panel in the button's corner.
-            "top-auto bottom-0 left-0 h-[85dvh] max-w-full translate-x-0 translate-y-0 rounded-b-none sm:max-w-full",
-            "md:h-[min(560px,calc(100dvh-2rem))] md:w-[380px] md:max-w-[380px] md:rounded-xl",
-            panelCorner,
+            "flex flex-col gap-0 overflow-hidden p-0",
+            effectiveDialogMode === "full"
+              ? "top-auto bottom-0 left-0 h-[88dvh] max-w-full translate-x-0 translate-y-0 rounded-b-none sm:max-w-full md:top-1/2 md:bottom-auto md:left-1/2 md:h-[min(720px,calc(100dvh-3rem))] md:w-[min(1020px,calc(100vw-3rem))] md:max-w-[1020px] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-2xl"
+              : cn(
+                  // Phones: a sheet from the bottom. Wider: a floating panel in the mascot's corner.
+                  "top-auto bottom-0 left-0 h-[85dvh] max-w-full translate-x-0 translate-y-0 rounded-b-none sm:max-w-full",
+                  "md:h-[min(620px,calc(100dvh-2rem))] md:w-[400px] md:max-w-[400px] md:rounded-2xl",
+                  panelCorner,
+                ),
           )}
         >
-          <GuidePanel />
+          <DialogTitle className="sr-only">Minotely Guide</DialogTitle>
+          <DialogDescription className="sr-only">
+            Interactive Help Center for Minotely features, tools, and shortcuts.
+          </DialogDescription>
+          <GuideHelpCenter
+            mode={effectiveDialogMode}
+            onClose={() => setOpen(false)}
+          />
         </DialogContent>
       </Dialog>
     </>
   );
 }
 
-function GuidePanel() {
-  const [query, setQuery] = useState("");
-  const isPhone = useMediaQuery("(max-width: 767.98px)");
-  const sections = useMemo(() => filterGuide(query, isPhone), [query, isPhone]);
-  const searching = query.trim() !== "";
-  // The logo was dragged to another corner (D71).
-  const moved = useUiStore(
-    (state) => toGuideCorner(state.guideCorner) !== "bottom-right",
-  );
-  const setGuideCorner = useUiStore((state) => state.setGuideCorner);
-
+/** Docked Side Panel rendered beside the Editor on wide viewports (>= 1024px). */
+export function GuideDockedPanel() {
+  const setOpen = useUiStore((state) => state.setGuideOpen);
   return (
-    <>
-      <div className="flex items-center gap-3 px-4 pt-4 pr-12">
-        <img
-          src={GUIDE_LOGO}
-          alt=""
-          width={32}
-          height={32}
-          className="size-8"
-        />
-        <div className="min-w-0">
-          <DialogTitle>Guide</DialogTitle>
-          <DialogDescription className="text-xs">
-            Everything Minotely can do, and how to reach it.
-          </DialogDescription>
-        </div>
-      </div>
-      <div className="relative px-4">
-        <Search
-          aria-hidden
-          className="pointer-events-none absolute top-1/2 left-6.5 size-4 -translate-y-1/2 text-muted-foreground"
-        />
-        <Input
-          type="search"
-          value={query}
-          placeholder="Find a tool…"
-          aria-label="Find a tool"
-          className="pl-8"
-          onChange={(event) => setQuery(event.target.value)}
-        />
-      </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
-        {sections.length === 0 && (
-          <p className="py-8 text-center text-muted-foreground">
-            Nothing matches “{query.trim()}”.
-          </p>
-        )}
-        {sections.map((section) => (
-          // Re-mounted when searching starts or stops, so matches show opened.
-          <details
-            key={`${section.id}-${searching}`}
-            open={searching || undefined}
-            className="group border-b last:border-b-0"
-          >
-            <summary className="flex cursor-pointer list-none items-center justify-between py-2.5 font-medium select-none [&::-webkit-details-marker]:hidden">
-              {section.title}
-              <span
-                aria-hidden
-                className="text-muted-foreground transition-transform duration-(--motion-fast) group-open:rotate-90 motion-reduce:transition-none"
-              >
-                ›
-              </span>
-            </summary>
-            <ul className="space-y-2.5 pb-3">
-              {section.items.map((item) => (
-                <li key={item.title}>
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
-                    <span className="font-medium">{item.title}</span>
-                    <span className="flex flex-wrap gap-1">
-                      {item.type && (
-                        <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">
-                          {item.type}
-                        </code>
-                      )}
-                      {!isPhone &&
-                        item.keys?.map((keys, index) => (
-                          <Fragment key={keys}>
-                            {index > 0 && (
-                              <span className="text-xs text-muted-foreground">
-                                /
-                              </span>
-                            )}
-                            <kbd className="rounded border bg-muted px-1 font-sans text-xs">
-                              {shortcut(keys).label}
-                            </kbd>
-                          </Fragment>
-                        ))}
-                    </span>
-                  </div>
-                  {item.detail && (
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      {item.detail}
-                    </p>
-                  )}
-                  {item.preview && <GuideExample kind={item.preview} />}
-                </li>
-              ))}
-            </ul>
-          </details>
-        ))}
-      </div>
-      {moved && (
-        <div className="border-t px-4 py-2 text-right">
-          <button
-            type="button"
-            onClick={() => setGuideCorner("bottom-right")}
-            className="rounded-sm text-xs text-muted-foreground underline-offset-2 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            Reset button position
-          </button>
-        </div>
-      )}
-    </>
+    <aside
+      aria-label="Minotely Help Center"
+      className="motion-slide-in-end hidden h-full w-[380px] shrink-0 overflow-hidden lg:flex lg:flex-col lg:rounded-panel lg:bg-surface lg:shadow-panel"
+    >
+      <GuideHelpCenter mode="docked" onClose={() => setOpen(false)} />
+    </aside>
   );
-}
-
-/** Compact visual example for formatting and tag items in the Guide. */
-function GuideExample({ kind }: { kind: GuidePreview }) {
-  const frame =
-    "mt-1.5 rounded-md border border-border/70 bg-muted/30 px-2.5 py-1.5 text-xs";
-  switch (kind) {
-    case "headings":
-      return (
-        <div
-          className={cn(
-            frame,
-            "flex flex-wrap items-baseline gap-x-3 gap-y-0.5",
-          )}
-        >
-          <span className="text-base font-bold tracking-tight">Heading 1</span>
-          <span className="text-sm font-semibold tracking-tight">
-            Heading 2
-          </span>
-          <span className="text-xs font-semibold">Heading 3</span>
-        </div>
-      );
-    case "bullet-list":
-      return (
-        <ul className={cn(frame, "list-disc space-y-0.5 pl-6")}>
-          <li>First item</li>
-          <li>Second item</li>
-        </ul>
-      );
-    case "numbered-list":
-      return (
-        <ol className={cn(frame, "list-decimal space-y-0.5 pl-6")}>
-          <li>First step</li>
-          <li>Second step</li>
-        </ol>
-      );
-    case "checklist":
-      return (
-        <div className={cn(frame, "space-y-1")}>
-          <div className="flex items-center gap-1.5 text-muted-foreground line-through">
-            <span
-              aria-hidden
-              className="inline-flex size-3.5 items-center justify-center rounded-[3px] bg-primary text-4xs text-primary-foreground"
-            >
-              ✓
-            </span>
-            Done task
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span
-              aria-hidden
-              className="inline-block size-3.5 rounded-[3px] border border-muted-foreground/60"
-            />
-            To do
-          </div>
-        </div>
-      );
-    case "quote":
-      return (
-        <div className={frame}>
-          <div className="border-l-2 border-border pl-2 italic text-muted-foreground">
-            A quoted note or thought.
-          </div>
-        </div>
-      );
-    case "code-block":
-      return (
-        <pre className="mt-1.5 overflow-x-auto rounded-md border border-border/70 bg-muted/60 px-2.5 py-1.5 font-mono text-2xs leading-relaxed">
-          <code>{`const note = "Minotely";`}</code>
-        </pre>
-      );
-    case "callout":
-      return (
-        <div className="mt-1.5 flex items-center gap-2 rounded-md bg-muted/70 px-2.5 py-1.5 text-xs">
-          <span aria-hidden>💡</span>
-          <span>Highlighted callout box</span>
-        </div>
-      );
-    case "alerts":
-      return (
-        <div className="mt-1.5 flex flex-wrap gap-1.5 text-2xs font-semibold">
-          <span className="rounded-r border-l-3 border-blue-500 bg-muted/50 px-2 py-0.5 text-blue-600 dark:text-blue-400">
-            Note
-          </span>
-          <span className="rounded-r border-l-3 border-green-500 bg-muted/50 px-2 py-0.5 text-green-600 dark:text-green-400">
-            Tip
-          </span>
-          <span className="rounded-r border-l-3 border-purple-500 bg-muted/50 px-2 py-0.5 text-purple-600 dark:text-purple-400">
-            Important
-          </span>
-          <span className="rounded-r border-l-3 border-amber-500 bg-muted/50 px-2 py-0.5 text-amber-600 dark:text-amber-400">
-            Warning
-          </span>
-          <span className="rounded-r border-l-3 border-red-500 bg-muted/50 px-2 py-0.5 text-red-600 dark:text-red-400">
-            Caution
-          </span>
-        </div>
-      );
-    case "hidden-comment":
-      return (
-        <div className="mt-1.5 rounded-md border border-dashed border-muted-foreground/40 px-2.5 py-1 font-mono text-2xs text-muted-foreground">
-          Hidden note (left out of search)
-        </div>
-      );
-    case "inline-styles":
-      return (
-        <div
-          className={cn(frame, "flex flex-wrap items-center gap-x-2.5 gap-y-1")}
-        >
-          <strong className="font-semibold">Bold</strong>
-          <em className="italic">Italic</em>
-          <s className="line-through">Strike</s>
-          <mark className="rounded-xs bg-amber-300/40 px-1 text-foreground">
-            Highlight
-          </mark>
-          <code className="rounded bg-muted px-1 py-0.5 font-mono text-2xs">
-            code
-          </code>
-        </div>
-      );
-    case "html-tags":
-      return (
-        <div
-          className={cn(frame, "flex flex-wrap items-center gap-x-3 gap-y-1")}
-        >
-          <span className="inline-flex items-center gap-1">
-            <kbd className="rounded border border-b-2 bg-muted px-1.5 py-px font-mono text-2xs">
-              Ctrl
-            </kbd>
-          </span>
-          <span>
-            H<sub>2</sub>O
-          </span>
-          <span>
-            x<sup>2</sup>
-          </span>
-          <span className="underline underline-offset-2">Underline</span>
-        </div>
-      );
-    case "divider":
-      return (
-        <div className={cn(frame, "space-y-1.5 py-2")}>
-          <div className="h-1.5 w-16 rounded-full bg-muted-foreground/20" />
-          <hr className="border-border" />
-          <div className="h-1.5 w-24 rounded-full bg-muted-foreground/20" />
-        </div>
-      );
-  }
-}
-
-/** Sections and items that match `query` (title, detail or typed text); phones skip desktop-only ones. */
-function filterGuide(query: string, isPhone: boolean): GuideSection[] {
-  const q = query.trim().toLowerCase();
-  return GUIDE.filter((section) => !(isPhone && section.desktop))
-    .map((section) => ({
-      ...section,
-      items: section.items.filter((item) => {
-        if (isPhone && item.desktop) return false;
-        if (!q) return true;
-        return [section.title, item.title, item.detail, item.type ?? ""]
-          .join(" ")
-          .toLowerCase()
-          .includes(q);
-      }),
-    }))
-    .filter((section) => section.items.length > 0);
 }

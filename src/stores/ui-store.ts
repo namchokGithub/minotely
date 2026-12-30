@@ -33,6 +33,12 @@ export type ThemePreference = "system" | "light" | "dark";
 export type GuideCorner =
   "bottom-right" | "bottom-left" | "top-right" | "top-left";
 
+/** Display mode of the Interactive Help Center, remembered on this device. */
+export type GuideDisplayMode = "floating" | "docked" | "full";
+
+export const toGuideDisplayMode = (value: unknown): GuideDisplayMode =>
+  value === "docked" || value === "full" ? value : "floating";
+
 const GUIDE_CORNERS: GuideCorner[] = [
   "bottom-right",
   "bottom-left",
@@ -90,6 +96,15 @@ type UiState = {
   hiddenPreviews: string[];
   /** The corner the Guide button was dragged to, this device (D71). */
   guideCorner: GuideCorner;
+  /** Whether the Interactive Help Center is open; not persisted. */
+  guideOpen: boolean;
+  /** Floating Guide, Docked Side Panel, or Full Help Center, this device. */
+  guideMode: GuideDisplayMode;
+  /** Last opened Help Center category and article, remembered on this device. */
+  guideLastCategory: string | null;
+  guideLastArticle: string | null;
+  /** Up to 5 recently viewed Help Center article IDs, this device. */
+  guideRecentArticles: string[];
   /** Properties under the note title expanded, this device (D89); folded by default. */
   propertiesExpanded: boolean;
   /** Code block theme for all notes, this device only (D70). */
@@ -143,6 +158,13 @@ type UiState = {
   setPreviewHidden: (previewHidden: boolean) => void;
   toggleNotePreview: (noteId: string) => void;
   setGuideCorner: (guideCorner: GuideCorner) => void;
+  setGuideOpen: (guideOpen: boolean) => void;
+  setGuideMode: (guideMode: GuideDisplayMode) => void;
+  setGuideLocation: (
+    categoryId: string | null,
+    articleId: string | null,
+  ) => void;
+  recordGuideArticle: (articleId: string) => void;
   toggleProperties: () => void;
   setCodeTheme: (codeTheme: CodeTheme) => void;
   setLinkColor: (linkColor: LinkColor) => void;
@@ -174,6 +196,11 @@ export const useUiStore = create<UiState>()(
       previewHidden: false,
       hiddenPreviews: [],
       guideCorner: "bottom-right",
+      guideOpen: false,
+      guideMode: "floating",
+      guideLastCategory: null,
+      guideLastArticle: null,
+      guideRecentArticles: [],
       propertiesExpanded: false,
       codeTheme: "auto",
       linkColor: DEFAULT_LINK_COLOR,
@@ -267,6 +294,18 @@ export const useUiStore = create<UiState>()(
         }),
       setGuideCorner: (guideCorner) =>
         set({ guideCorner: toGuideCorner(guideCorner) }),
+      setGuideOpen: (guideOpen) => set({ guideOpen }),
+      setGuideMode: (guideMode) =>
+        set({ guideMode: toGuideDisplayMode(guideMode) }),
+      setGuideLocation: (guideLastCategory, guideLastArticle) =>
+        set({ guideLastCategory, guideLastArticle }),
+      recordGuideArticle: (articleId) =>
+        set((state) => ({
+          guideRecentArticles: [
+            articleId,
+            ...state.guideRecentArticles.filter((id) => id !== articleId),
+          ].slice(0, 5),
+        })),
       toggleProperties: () =>
         set((state) => ({ propertiesExpanded: !state.propertiesExpanded })),
       toggleNoteCollapsed: (noteId) =>
@@ -316,6 +355,10 @@ export const useUiStore = create<UiState>()(
         previewHidden: state.previewHidden,
         hiddenPreviews: state.hiddenPreviews,
         guideCorner: state.guideCorner,
+        guideMode: state.guideMode,
+        guideLastCategory: state.guideLastCategory,
+        guideLastArticle: state.guideLastArticle,
+        guideRecentArticles: state.guideRecentArticles,
         propertiesExpanded: state.propertiesExpanded,
         codeTheme: state.codeTheme,
         linkColor: state.linkColor,

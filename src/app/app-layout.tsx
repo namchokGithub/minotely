@@ -78,6 +78,11 @@ const GuideButton = lazy(() =>
     default: m.GuideButton,
   })),
 );
+const GuideDockedPanel = lazy(() =>
+  import("@/features/guide/guide-button").then((m) => ({
+    default: m.GuideDockedPanel,
+  })),
+);
 
 /** How deep each phone screen is; Settings sits beside them and fades (D84). */
 const SCREEN_DEPTH = {
@@ -192,6 +197,9 @@ export function AppLayout() {
   }, []);
 
   const booksSidebarOpen = useUiStore((state) => state.booksSidebarOpen);
+  const guideDocked = useUiStore(
+    (state) => state.guideOpen && state.guideMode === "docked",
+  );
   // Focus mode (D129): only the page, from 768px; phones already show one screen.
   const focusModeOn = useUiStore((state) => state.focusMode);
   const setFocusMode = useUiStore((state) => state.setFocusMode);
@@ -460,6 +468,11 @@ export function AppLayout() {
             </Suspense>
           )}
         </main>
+        {guideDocked && !focusMode && (
+          <Suspense fallback={null}>
+            <GuideDockedPanel />
+          </Suspense>
+        )}
         {refNoteId && effectiveRefMode === "floating" && (
           <Suspense fallback={null}>
             <ReferenceView effectiveMode="floating" />
