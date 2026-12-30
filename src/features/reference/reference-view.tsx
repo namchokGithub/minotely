@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/popover";
 import { useBooks } from "@/features/books/api";
 import { editorExtensions } from "@/features/editor/extensions";
+import { FramedImage } from "@/features/editor/framed-image";
 import { textFontsOf } from "@/features/editor/text-font";
 import { isSecretClosed, useAllNotes } from "@/features/notes/api";
 import { NoteIconView } from "@/features/notes/note-icon-view";
@@ -43,6 +44,7 @@ import {
   useReferenceStore,
   type ReferenceMode,
 } from "./reference-store";
+import { prefersReducedMotion } from "@/lib/motion";
 
 const EMPTY_DOC_JSON = { type: "doc", content: [] };
 
@@ -481,19 +483,24 @@ function ReferenceBody({
     [note.id],
   );
 
-  // Sync live content updates without losing independent scroll position.
+  // Sync live content updates without losing independent scroll position;
+  // debounced so rapid typing does not remount image NodeViews every 200ms.
   useEffect(() => {
     if (!editor || editor.isDestroyed) return;
     if (lastContentRef.current === content) return;
-    lastContentRef.current = content;
-    const el = scrollRef.current;
-    const prevScrollTop = el?.scrollTop ?? 0;
-    editor.commands.setContent(parseDoc(content), { emitUpdate: false });
-    if (el) {
-      requestAnimationFrame(() => {
-        el.scrollTop = prevScrollTop;
-      });
-    }
+    const timer = setTimeout(() => {
+      if (editor.isDestroyed || lastContentRef.current === content) return;
+      lastContentRef.current = content;
+      const el = scrollRef.current;
+      const prevScrollTop = el?.scrollTop ?? 0;
+      editor.commands.setContent(parseDoc(content), { emitUpdate: false });
+      if (el) {
+        requestAnimationFrame(() => {
+          el.scrollTop = prevScrollTop;
+        });
+      }
+    }, 500);
+    return () => clearTimeout(timer);
   }, [editor, content]);
 
   // Reset tracked content when note changes.
@@ -509,7 +516,10 @@ function ReferenceBody({
         `[data-id="${CSS.escape(targetBlockId)}"]`,
       );
       if (target) {
-        target.scrollIntoView({ behavior: "smooth", block: "center" });
+        target.scrollIntoView({
+          behavior: prefersReducedMotion() ? "auto" : "smooth",
+          block: "center",
+        });
       }
       onScrolledToTarget();
     });
@@ -537,15 +547,7 @@ function ReferenceBody({
       >
         {note.cover && (
           <div className="relative -mx-4 -mt-4 mb-3 h-28 overflow-hidden sm:-mx-5">
-            <div
-              className="size-full bg-cover bg-no-repeat"
-              style={{
-                backgroundImage: `url("${note.cover.imageUrl}")`,
-                backgroundPosition: `${note.cover.x}% ${note.cover.y}%`,
-                backgroundSize:
-                  note.cover.zoom !== 100 ? `${note.cover.zoom}%` : "cover",
-              }}
-            />
+            <FramedImage url={note.cover.imageUrl} frame={note.cover} />
           </div>
         )}
 

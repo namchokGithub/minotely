@@ -105,6 +105,11 @@ export const DURATION = {
 export const EASE_CALM = [0.22, 1, 0.36, 1] as const;
 /** Leaving (`--ease-exit`). */
 export const EASE_EXIT = [0.4, 0, 1, 1] as const;
+/** `EASE_CALM` as a CSS easing, for WAAPI `animate()` and dnd-kit. */
+export const EASE_CALM_CSS = `cubic-bezier(${EASE_CALM.join(", ")})`;
+/** `--ease-spring`: a small overshoot that settles, for pops and morphs. */
+export const EASE_SPRING_CSS =
+  "linear(0, 0.25 6%, 0.61 14%, 0.88 23%, 1.02 32%, 1.045 40%, 1.03 50%, 1.008 64%, 0.998 80%, 1)";
 
 /** Default for movement: settles in about 240 ms without bouncing. */
 export const SPRING_CALM = {
@@ -112,13 +117,6 @@ export const SPRING_CALM = {
   stiffness: 520,
   damping: 42,
   mass: 0.9,
-} as const;
-/** Playful: a small overshoot, for indicators that slide to a new place. */
-export const SPRING_PLAYFUL = {
-  type: "spring",
-  stiffness: 560,
-  damping: 30,
-  mass: 0.8,
 } as const;
 
 /** Each item of a list that opens waits this much longer, up to `STAGGER_MAX` items. */
@@ -226,7 +224,7 @@ export function playPage(
   for (const element of Array.isArray(elements) ? elements : [elements]) {
     element.animate(keyframes, {
       duration: (kind === "flip" ? 320 : 240) * speedFactor(),
-      easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+      easing: EASE_CALM_CSS,
     });
   }
 }
@@ -295,6 +293,6 @@ export function shake(element: Element | null | undefined) {
       { translate: "2px" },
       { translate: "0" },
     ],
-    { duration: 320, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+    { duration: 320 * speedFactor(), easing: EASE_CALM_CSS },
   );
 }

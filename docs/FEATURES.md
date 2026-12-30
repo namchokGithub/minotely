@@ -18,7 +18,8 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
   or title to open; hover Rename button to rename inline).
 - Page tabs: above the title of a page with sub-pages (or of a sub-page), the parent and its sub-pages as tabs, in
   the Notes column's order; `+` adds a sub-page, right-click opens in a new tab or Reference View, and in Sort: Custom
-  sub-page tabs drag to reorder (same order as the Notes column). The path breadcrumb stays above them.
+  sub-page tabs drag to reorder (same order as the Notes column). The path breadcrumb stays above them. Switching
+  tabs crossfades the cover and glides its height.
 - Page properties: Status (11 built-in statuses across Not started / In progress / Completed, plus up to 20 synced
   custom statuses with name, group, color and optional description), Priority (Low to Urgent) and Tags under the title;
   the status chip shows in the Notes list, with Filter by status in Notes options.
@@ -35,9 +36,11 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
   Secret pages show `secret-…` instead of the title; old links still open and move to the new address.
 - The browser tab icon follows the open page's icon.
 - Move notes to another book by drag and drop or the block / note menu.
-- Notes column views: **List** (with last-updated time), **Gallery**, **Grid** (2 columns); Gallery cards show the
-  note's cover, else its background image at full clarity, with a theme-colored circular icon badge and sub-page
-  count.
+- Move a sub-page: Move into… in the Notes column, or Move to on its Page line (block menu `⠿`), moves the page
+  itself with its sub-pages under the chosen page (Move to also reaches pages in other books); its Page line leaves the old parent and
+  shows once in the new one. The page itself and its sub-pages are not offered as targets.
+- Notes column views: **List** (Soft Editorial cards with vertical tree guides for nested sub-pages, rounded tag chips with `+N` overflow, semantic status badges, and relative timestamps with full-date tooltips), **Gallery** (per-book **Uniform**, **Masonry**, **Smart Masonry**, or **Manual** layout using Shortest-Column Placement with **Compact**, **Standard**, and **Featured** card sizes ranked by local usage frequency/recency, plus manual Card size overrides; locked Secret pages show a neutral lock placeholder), and **Grid** (Soft Tile Grid with adaptive columns, equal row heights, separated status badges, tag chips, and relative timestamps). Large books (40+ notes) virtualize automatically in List, Grid, and Uniform Gallery.
+- Collapsible side columns: clicking the Library title folds Library to a narrow icon rail; clicking the Notes column title (or clicking the already-active Book, Starred, or Trash row in Library) hides the Notes column completely with a Book Fold + Magnetic Snap animation and reopens it when a book is selected.
 - Page details: created, last updated, size, characters (with and without spaces).
 - Hide preview: per note or for all notes; the list shows gray lines instead of text.
 - Trash: deleted notes stay until restored or deleted forever.
@@ -186,6 +189,10 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
 
 ### Appearance
 
+- Appearance Studio (sliders button in the note header): four tabs, Paper, Typography, Visuals and Motion,
+  with previews; each setting says whether it is for this note, all notes or this device, and Reset puts the open
+  tab back to its defaults. The last tab is remembered on this device. Right-click around the page for the same
+  settings as a menu.
 - Paper per note: Plain, Margin, Lined, Grid, Dotted (Lined keeps text on the lines).
 - Page width: Default, A5, A4, Letter, A3, Full.
 - Fonts per note, per selection or for all notes: system fonts and Google Fonts (Thai, English, Chinese,
@@ -202,6 +209,8 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
 - Motion (this device): Disabled, Minimal, Balanced or Expressive; Speed Slow / Normal / Fast; Page transition
   (Paper slide, Page flip, Paper rise, Fade, None) and Book transition (Gallery cascade, Book morph, Fade, None),
   or Auto to follow the preset. Reduced motion in the system turns animations off.
+- Theme color (this device): Default (Sage) or Custom color (6 muted presets or any color, muted to fit). Color
+  intensity Subtle / Balanced / Vivid; Surface tint None / Soft / Rich. Colors glide when they change.
 
 ### Data
 
@@ -209,7 +218,7 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
 - Export HTML: one self-contained file with its own styles (light/dark, print), images embedded (opens offline and
   never loads from Cloudinary again), equations as MathML, Mermaid diagrams as SVG, folds and toggles open, hidden
   comments left out.
-- View Markdown source: the page as Export Markdown writes it, read only, with Copy all (T menu or right-click).
+- View Markdown source: the page as Export Markdown writes it, read only, with Copy all (page ⋯ menu or right-click).
 - Reading / Editor / Source: a switch at the right of the page stats bar, per page on this device. Reading is the
   page without editing (like Lock, but not synced); Source shows the page as our own tags (`<p>`, `<h2>`, `<b>`,
   `<callout>`, `<mention />`, …) with every attribute that differs from its default, live and read only, with
@@ -238,16 +247,19 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
 - Desktop and tablet: 3 resizable columns that float as rounded panels; Library and Notes collapse to a rail from
   their titles.
 - **Focus mode** (Ctrl/⌘+Shift+F or the note's ⋯ menu): only the page, without the side columns and toolbars.
-- Note header: Star, Lock, History, Share, T and ⋯ (Find, Pin, Hide preview, Reference View, Zoom, Focus mode);
-  from 768px the formatting toolbar floats under the page.
+- Note header: Star, Lock, History, Share, Appearance Studio (sliders button) and ⋯ (Find, Pin, Hide preview,
+  Reference View, Zoom, Focus mode, View Markdown source, Export); from 768px the formatting toolbar floats under the
+  page, and once the page is scrolled down it shows Go to top.
 - **Quick Reference View**: open the current note or any other note in a read-only **Floating** (drag/resize),
   **Split Right**, or **Split Bottom** pane with independent scrolling, Pin (on by default), Minimize, Maximize,
   live updates, note switcher, and saved layout/size. Open from the note header, note `⋯`/right-click menu, block
   menu `⠿`, or text selection toolbar; closes immediately when a Secret note locks.
 - Mobile: one screen at a time with a bottom menu.
 - App right-click menus (a second right-click opens the browser menu), keyboard shortcuts with hints,
-  reduced-motion support, in-app Guide (an animated mascot at a corner; drag to move; a greeting on open and on
-  mouse hover).
+  reduced-motion support, in-app Help Center (an animated mascot at a corner; drag to move; a greeting on open and
+  on mouse hover). The mascot opens the Help Center as a Floating window, a Docked side panel or Full screen, with
+  search, categories, articles with live demos and shortcuts, What's new and recently read articles; the mode and
+  the last article are remembered on this device, and it never changes the open note.
 
 ---
 
@@ -257,35 +269,38 @@ Where each setting is and whether it follows you to other devices.
 
 ### Synced across devices (Firestore)
 
-| Setting                                         | Where                                         |
-| ----------------------------------------------- | --------------------------------------------- |
-| Font (all notes), Size                          | T menu in the note header; Settings on phones |
-| Font (this note), Paper                         | T menu                                        |
-| Background (this note)                          | T menu → Background…                          |
-| Cover (position and zoom included)              | Hover above the title, or T menu → Add cover… |
-| Text font, alignment, code theme of a block     | In the content itself                         |
-| Secret pages (master password, recovery key)    | Data menu or Settings → Secret pages…         |
-| Custom statuses                                 | Status picker under the title                 |
-| Divider presets, default style for new dividers | Select a divider → Presets (bookmark button)  |
+| Setting                                         | Where                                                 |
+| ----------------------------------------------- | ----------------------------------------------------- |
+| Font (all notes), Size                          | Appearance Studio → Typography; Settings on phones    |
+| Font (this note), Paper                         | Appearance Studio → Typography, Paper                 |
+| Background (this note)                          | Appearance Studio → Visuals → Background…             |
+| Cover (position and zoom included)              | Hover above the title, or Appearance Studio → Visuals |
+| Text font, alignment, code theme of a block     | In the content itself                                 |
+| Secret pages (master password, recovery key)    | Data menu or Settings → Secret pages…                 |
+| Custom statuses                                 | Status picker under the title                         |
+| Divider presets, default style for new dividers | Select a divider → Presets (bookmark button)          |
 
 ### This device only (browser storage)
 
-| Setting                                      | Where                                                  |
-| -------------------------------------------- | ------------------------------------------------------ |
-| Theme (Light / Dark / System), Density       | Library footer theme button (Theme also: Settings)     |
-| Motion preset, speed, page/book transition   | T menu → Motion; Library footer theme button; Settings |
-| Page width, Code theme                       | T menu                                                 |
-| Background (all notes), page opacity, blur   | T menu → Background…                                   |
-| Page zoom, Focus mode                        | Note header ⋯                                          |
-| Notes view (List / Gallery / Grid), sort     | Notes column view switch and ⋯, per book               |
-| Hide preview (one note / all notes)          | Note header ⋯; Data menu; Settings                     |
-| Spell check on/off, personal words           | Editor right-click                                     |
-| Suggestions on/off, Suggestion data          | Editor right-click; Data menu; Settings                |
-| Column widths, collapsed rails, Guide corner | Drag and click in the layout                           |
-| Document Outline mode, width, pin, groups    | Outline header controls and drag resize handle         |
-| Folded list lines, code blocks (per note)    | Chevron on the line or block; `⠿`; right-click         |
-| Version history                              | History button in the note header                      |
-| Recent pages                                 | Clock button next to Trash in the Library              |
+| Setting                                      | Where                                                              |
+| -------------------------------------------- | ------------------------------------------------------------------ |
+| Theme (Light / Dark / System), Density       | Library footer theme button (Theme also: Settings)                 |
+| Motion preset, speed, page/book transition   | Appearance Studio → Motion; Library footer theme button; Settings  |
+| Theme color, intensity, surface tint         | Appearance Studio → Visuals; Library footer theme button; Settings |
+| Page width, Code theme                       | Appearance Studio → Paper, Visuals                                 |
+| Background (all notes), page opacity, blur   | Appearance Studio → Visuals → Background…                          |
+| Page zoom, Focus mode                        | Note header ⋯                                                      |
+| Notes view (List / Gallery / Grid), sort     | Notes column view switch and ⋯, per book                           |
+| Hide preview (one note / all notes)          | Note header ⋯; Data menu; Settings                                 |
+| Spell check on/off, personal words           | Editor right-click                                                 |
+| Suggestions on/off, Suggestion data          | Editor right-click; Data menu; Settings                            |
+| Column widths, collapsed rails, Guide corner | Drag and click in the layout                                       |
+| Appearance Studio tab                        | Last tab opened                                                    |
+| Help Center mode, last and recent articles   | Help Center header buttons; reading an article                     |
+| Document Outline mode, width, pin, groups    | Outline header controls and drag resize handle                     |
+| Folded list lines, code blocks (per note)    | Chevron on the line or block; `⠿`; right-click                     |
+| Version history                              | History button in the note header                                  |
+| Recent pages                                 | Clock button next to Trash in the Library                          |
 
 ### Data menu (gear at the bottom of the Library)
 
@@ -390,7 +405,7 @@ saved or copied).
 ### Code blocks
 
 - Language: menu at the block's top right on hover; no language = plain text.
-- Theme: same menu for this block, or T menu → Code theme for this device.
+- Theme: same menu for this block, or Appearance Studio → Visuals → Code theme for this device.
 - Copy and Delete: buttons beside the language menu; Copy also in locked notes, Ctrl/⌘+Z undoes Delete.
 - Mermaid: `/` Mermaid diagram or language Mermaid; the diagram draws under the code; `</>` hides the code on this
   device.
@@ -412,7 +427,7 @@ saved or copied).
   "(copy)" under the same parent with a Page line at the end of the parent; not for Secret pages.
 - `@` / `[[` link: type `@` or `[[`, pick a page with ↑/↓ and Enter; click the link to open, Ctrl/⌘+click for a
   new tab. Backlinks under the page open the pages that link to it.
-- Export: T menu or right-click → View Markdown source, Export Markdown, Export HTML, Export plain text; also Export
+- Export: page ⋯ menu or right-click → View Markdown source, Export Markdown, Export HTML, Export plain text; also Export
   Markdown / HTML in the note ⋯ menu.
 - Note ⋯ or right-click: Details, Make secret, pin, lock, move, delete, and more.
 - Editor bottom status bar: live Page Statistics (words, reading time, task progress, selection stats); click for

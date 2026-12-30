@@ -4,26 +4,30 @@ import { toast } from "sonner";
 import { noteDragId, type DragData } from "@/app/dnd-ids";
 import { NavLink, useNavigate } from "react-router";
 import { motion } from "motion/react";
-import { SPRING_CALM } from "@/lib/motion";
 import {
   ROW_VARIANTS,
   rowStates,
   STILL_ROW,
   type RowMotion,
 } from "./tree-motion";
-import { pulseNotesLayout } from "./layout-motion";
+import { pulseNotesLayout, withNotesLayout } from "./layout-motion";
+import { CARD_SIZES, CARD_SIZE_LABELS, type CardSize } from "./gallery-layout";
 import {
   ArrowDown,
   ArrowUp,
+  Check,
   ChevronRight,
+  Clock,
   CornerDownRight,
   CornerLeftUp,
   Copy,
   FileCode,
   FileDown,
   FilePlus,
+  Files,
   FolderInput,
   Info,
+  LayoutGrid,
   Lock,
   LockOpen,
   MoreHorizontal,
@@ -61,7 +65,7 @@ import { shortcut } from "@/lib/shortcuts";
 import { cn } from "@/lib/utils";
 import { useRouteIds } from "@/app/use-route-ids";
 import { useUid } from "@/features/auth/auth-context";
-import { useNoteSort, usePreviewHidden } from "@/stores/ui-store";
+import { useNoteSort, usePreviewHidden, useUiStore } from "@/stores/ui-store";
 import { BookGlyph } from "@/features/books/book-glyph";
 import type { Book } from "@/features/books/types";
 import { downloadFile, toFileName } from "@/features/data/download";
@@ -71,7 +75,6 @@ import {
   takenPublicIds,
   isSecretClosed,
   moveBranch,
-  setNoteParent,
   useAllNotes,
   setNoteLocked,
   setNotePinned,
@@ -98,13 +101,51 @@ import {
   moveIntoTargets,
 } from "./tree";
 import { NoteIconView } from "./note-icon-view";
-import { linkFromParent, parentWriteFailed, useAddSubPage } from "./sub-pages";
+import {
+  linkFromParent,
+  moveIntoParent,
+  parentWriteFailed,
+  useAddSubPage,
+} from "./sub-pages";
 import { PriorityFlag, StatusChip } from "./status-chip";
 
 const dateFormat = new Intl.DateTimeFormat(undefined, {
   dateStyle: "medium",
   timeStyle: "short",
 });
+
+const shortDateFormat = new Intl.DateTimeFormat(undefined, {
+  month: "short",
+  day: "numeric",
+});
+
+const shortDateYearFormat = new Intl.DateTimeFormat(undefined, {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+});
+
+/** Compact relative timestamp for Gallery cards; full timestamp lives in `title`. */
+function formatRelativeDate(date: Date): string {
+  const now = new Date();
+  const diffSec = Math.round((now.getTime() - date.getTime()) / 1000);
+  if (diffSec < 45) return "Just now";
+  const diffMin = Math.round(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.round(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  const diffDay = Math.round(diffHr / 24);
+  if (diffDay < 7) return `${diffDay}d ago`;
+  return date.getFullYear() === now.getFullYear()
+    ? shortDateFormat.format(date)
+    : shortDateYearFormat.format(date);
+}
+
+const MAX_VISIBLE_TAGS: Record<CardSize, number> = {
+  compact: 2,
+  standard: 3,
+  featured: 4,
+};
 
 function logError(action: string) {
   return (error: unknown) => reportWriteError(action, error);
@@ -133,8 +174,10 @@ type NoteItemProps = {
   context?: string;
   /** Enter and leave (D84): moves only after the user acts on the list. */
   rowMotion?: RowMotion;
-  /** Slide to a new place (pin, sort, view, reorder) while the list asks for it (D84). */
-  layout?: boolean;
+  /** Resolved size tier in Gallery view (Adaptive Smart Masonry / Bento). */
+  cardSize?: CardSize;
+  /** Explicit user size override for this card, if set. */
+  manualCardSize?: CardSize;
 };
 
 export function NoteItem({
@@ -152,11 +195,13 @@ export function NoteItem({
   path = [],
   context,
   rowMotion = STILL_ROW,
-  layout = false,
+  cardSize = "standard",
+  manualCardSize,
 }: NoteItemProps) {
   const uid = useUid();
   const navigate = useNavigate();
   const { noteId: activeNoteId } = useRouteIds();
+  const setCardSize = useUiStore((state) => state.setCardSize);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [removeSecretOpen, setRemoveSecretOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -273,10 +318,8 @@ export function NoteItem({
       takenPublicIds(allNotes),
     );
     written
-      .then(() => {
-        linkFromParent(uid, parent, { id, bookId, title: copyTitle });
-        toast.success("Duplicated");
-      })
+      .then(() => linkFromParent(uid, parent, { id, bookId, title: copyTitle }))
+      .then(() => toast.success("Duplicated"))
       .catch(parentWriteFailed("Duplicate"));
   };
 
@@ -443,9 +486,10 @@ export function NoteItem({
             sort={noteSort}
             onPick={(parentId) => {
               const parent = allNotes.find((n) => n.id === parentId);
-              setNoteParent(uid, note.id, parentId)
-                .then(() => parent && linkFromParent(uid, parent, note))
-                .catch(parentWriteFailed("Move into"));
+              if (!parent) return;
+              moveIntoParent(uid, note, parent, allNotes).catch(
+                parentWriteFailed("Move into"),
+              );
             }}
           />
         </k.SubContent>
@@ -453,7 +497,7 @@ export function NoteItem({
       {effectiveParentId(note.id, allNotes) && (
         <k.Item
           onSelect={() =>
-            setNoteParent(uid, note.id, null).catch(
+            moveIntoParent(uid, note, null, allNotes).catch(
               logError("Move to top level"),
             )
           }
@@ -517,6 +561,43 @@ export function NoteItem({
         <Info /> Details
       </k.Item>
       <k.Separator />
+      {view === "gallery" && (
+        <k.Sub>
+          <k.SubTrigger>
+            <LayoutGrid /> Card size
+          </k.SubTrigger>
+          <k.SubContent>
+            <k.Item
+              onSelect={() => withNotesLayout(() => setCardSize(note.id, null))}
+            >
+              <Check
+                className={cn(
+                  "size-3.5",
+                  manualCardSize ? "opacity-0" : "opacity-100",
+                )}
+              />
+              Auto
+            </k.Item>
+            <k.Separator />
+            {CARD_SIZES.map((size) => (
+              <k.Item
+                key={size}
+                onSelect={() =>
+                  withNotesLayout(() => setCardSize(note.id, size))
+                }
+              >
+                <Check
+                  className={cn(
+                    "size-3.5",
+                    manualCardSize === size ? "opacity-100" : "opacity-0",
+                  )}
+                />
+                {CARD_SIZE_LABELS[size]}
+              </k.Item>
+            ))}
+          </k.SubContent>
+        </k.Sub>
+      )}
       <k.Item variant="destructive" onSelect={() => setDeleteOpen(true)}>
         <Trash2 /> Delete
       </k.Item>
@@ -531,10 +612,9 @@ export function NoteItem({
         data-note-row={note.id}
         custom={rowMotion}
         variants={ROW_VARIANTS}
-        // Position only: a resized card snaps to its size, so its text never stretches.
-        layout={layout && !isDragging ? "position" : false}
-        transition={{ layout: SPRING_CALM }}
+        // Position only: never use layoutId here, which stretches cards across List/Grid/Gallery switches.
         {...rowStates(rowMotion.card)}
+        initial={rowMotion.animate ? rowStates(rowMotion.card).initial : false}
         className={cn(
           "group relative min-w-0",
           isDragging && "opacity-40",
@@ -547,6 +627,20 @@ export function NoteItem({
           } as CSSProperties
         }
       >
+        {!card && depth > 1 && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 left-0"
+          >
+            {Array.from({ length: depth - 1 }, (_, level) => (
+              <span
+                key={level}
+                style={{ left: `${14 + level * 16}px` }}
+                className="absolute inset-y-0 w-px bg-border/65"
+              />
+            ))}
+          </span>
+        )}
         {!card && childCount > 0 && (
           <button
             type="button"
@@ -557,7 +651,7 @@ export function NoteItem({
                 : `Collapse sub-pages of ${title}`
             }
             title={collapsed ? "Expand sub-pages" : "Collapse sub-pages"}
-            className="absolute top-2 left-[calc(var(--indent)+0.375rem)] z-10 flex size-5 items-center justify-center rounded text-muted-foreground transition-colors duration-(--motion-fast) outline-none hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="absolute top-[calc(0.55rem*var(--density)+0.0625rem)] left-[calc(var(--indent)+0.5rem)] z-10 flex size-5 items-center justify-center rounded-md text-muted-foreground transition-colors duration-(--motion-fast) outline-none hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
             onClick={(event) => {
               event.stopPropagation();
               onToggle?.();
@@ -577,58 +671,145 @@ export function NoteItem({
             {...listeners}
             className={({ isActive }) =>
               cn(
-                // Editorial card (D129): soft surface, accent ring when open.
-                "relative flex h-full touch-manipulation select-none [-webkit-touch-callout:none] flex-col overflow-hidden rounded-xl bg-background shadow-panel transition-[box-shadow,background-color] duration-(--motion-fast) outline-none hover:shadow-pop focus-visible:ring-2 focus-visible:ring-ring/50",
+                // Editorial card (D129): soft surface, subtle hover lift on Grid tiles, accent ring when open.
+                "relative flex h-full touch-manipulation select-none [-webkit-touch-callout:none] flex-col overflow-hidden rounded-xl bg-background shadow-panel transition-[box-shadow,background-color,translate] duration-(--motion-fast) ease-(--ease-calm) outline-none hover:shadow-pop focus-visible:ring-2 focus-visible:ring-ring/50",
+                view === "grid" &&
+                  "hover:-translate-y-px motion-reduce:hover:translate-y-0",
                 // Drawn inside the card, over the cover: an outer ring is cut off by the scrolling list.
                 isActive &&
                   "after:pointer-events-none after:absolute after:inset-0 after:z-10 after:rounded-[inherit] after:ring-2 after:ring-brand/70 after:ring-inset",
               )
             }
           >
-            {view === "gallery" && <NoteCover note={note} />}
-            <span className="grid min-w-0 flex-1 content-start gap-1.5 p-3.5">
+            {view === "gallery" && (
+              <NoteCover note={note} cardSize={cardSize} />
+            )}
+            <span
+              className={cn(
+                "flex min-w-0 flex-1 flex-col gap-1.5",
+                view === "gallery" && cardSize === "compact" ? "p-3" : "p-3.5",
+              )}
+            >
               {view === "grid" && (
-                <span className="h-6 text-lg leading-6">
-                  <NoteIconView icon={note.icon} />
+                <span className="flex items-center gap-2 pr-12 pb-0.5">
+                  <span
+                    aria-hidden="true"
+                    className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted/65 text-base leading-none text-muted-foreground"
+                  >
+                    <NoteIconView icon={note.icon} />
+                  </span>
                 </span>
               )}
-              <span className="flex min-w-0 items-center gap-1.5 pr-12 text-sm leading-5 font-semibold">
+              <span
+                className={cn(
+                  "flex min-w-0 items-center gap-1.5 font-semibold tracking-[-0.01em] text-foreground",
+                  view !== "grid" && "pr-12",
+                  view === "gallery" && cardSize === "featured"
+                    ? "text-[0.9375rem] leading-snug"
+                    : view === "gallery" && cardSize === "compact"
+                      ? "text-[0.8125rem] leading-snug"
+                      : "text-sm leading-snug",
+                )}
+              >
                 <StatusIcons note={note} />
-                <span className={view === "grid" ? "line-clamp-2" : "truncate"}>
+                <span
+                  className={
+                    view === "grid" ||
+                    (view === "gallery" && cardSize !== "compact")
+                      ? "line-clamp-2"
+                      : "truncate"
+                  }
+                >
                   {title}
                 </span>
               </span>
               {pathText && (
-                <span className="truncate text-xs text-muted-foreground">
+                <span className="truncate text-2xs text-muted-foreground/85">
                   {pathText}
                 </span>
               )}
               {cardSnippet && (
                 <span
                   className={cn(
-                    "text-xs leading-relaxed break-words text-muted-foreground",
-                    view === "gallery" ? "line-clamp-3" : "line-clamp-2",
+                    "text-xs leading-[1.55] break-words text-muted-foreground/90",
+                    view === "gallery"
+                      ? cardSize === "compact"
+                        ? "line-clamp-1"
+                        : cardSize === "featured"
+                          ? "line-clamp-3"
+                          : "line-clamp-2"
+                      : "line-clamp-2",
                   )}
                 >
                   {cardSnippet}
                 </span>
               )}
-              {view === "gallery" && note.tags.length > 0 && !previewHidden && (
-                <span className="truncate text-xs text-muted-foreground">
-                  {note.tags.map((tag) => `#${tag}`).join(" ")}
-                </span>
-              )}
-              <span className="mt-auto flex min-w-0 items-center gap-1.5 pt-1.5 text-2xs text-muted-foreground/80">
-                <PageProperties note={note} />
-                <span className="truncate">
-                  {dateFormat.format(note.updatedAt)}
-                </span>
-                {childCount > 0 && (
-                  <span className="shrink-0">
-                    · {childCount} sub-page{childCount > 1 ? "s" : ""}
+              {view === "grid" &&
+                (note.status ||
+                  note.priority === "high" ||
+                  note.priority === "urgent") && (
+                  <span className="flex flex-wrap items-center gap-1 pt-0.5">
+                    <PageProperties note={note} />
                   </span>
                 )}
-              </span>
+              {note.tags.length > 0 &&
+                !previewHidden &&
+                !isSecretClosed(note) && (
+                  <CardTagChips
+                    tags={note.tags}
+                    max={view === "grid" ? 2 : MAX_VISIBLE_TAGS[cardSize]}
+                  />
+                )}
+              {view === "gallery" ? (
+                <span className="mt-auto flex min-w-0 items-center gap-1.5 border-t border-border/50 pt-2 text-2xs text-muted-foreground/85">
+                  {(note.status ||
+                    note.priority === "high" ||
+                    note.priority === "urgent") && (
+                    <span className="flex shrink-0 items-center gap-1">
+                      <PageProperties note={note} />
+                    </span>
+                  )}
+                  <span className="ml-auto flex min-w-0 items-center gap-1.5">
+                    <time
+                      dateTime={note.updatedAt.toISOString()}
+                      title={dateFormat.format(note.updatedAt)}
+                      className="truncate tabular-nums"
+                    >
+                      {formatRelativeDate(note.updatedAt)}
+                    </time>
+                    {childCount > 0 && (
+                      <span
+                        title={`${childCount} sub-page${childCount > 1 ? "s" : ""}`}
+                        className="shrink-0 rounded-full bg-muted/80 px-1.5 py-px text-3xs font-medium text-muted-foreground tabular-nums"
+                      >
+                        +{childCount} sub
+                      </span>
+                    )}
+                  </span>
+                </span>
+              ) : (
+                <span className="mt-auto flex min-w-0 items-center justify-between gap-2 border-t border-border/50 pt-2 text-2xs text-muted-foreground/85">
+                  <span className="flex min-w-0 items-center gap-1">
+                    <Clock className="size-3 shrink-0 opacity-70" aria-hidden />
+                    <time
+                      dateTime={note.updatedAt.toISOString()}
+                      title={dateFormat.format(note.updatedAt)}
+                      className="truncate tabular-nums"
+                    >
+                      {formatRelativeDate(note.updatedAt)}
+                    </time>
+                  </span>
+                  {childCount > 0 && (
+                    <span
+                      title={`${childCount} sub-page${childCount > 1 ? "s" : ""}`}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-full bg-muted/80 px-1.5 py-px text-3xs font-medium text-muted-foreground tabular-nums"
+                    >
+                      <Files className="size-2.5 opacity-75" aria-hidden />
+                      {childCount}
+                    </span>
+                  )}
+                </span>
+              )}
             </span>
           </NavLink>
         ) : (
@@ -637,39 +818,61 @@ export function NoteItem({
             {...listeners}
             className={({ isActive }) =>
               cn(
-                "grid touch-manipulation select-none [-webkit-touch-callout:none] grid-cols-[minmax(0,1fr)] gap-0.5 rounded-item py-[calc(0.5rem*var(--density))] pr-9 pl-[calc(0.75rem+var(--indent)+var(--toggle))] transition-colors duration-(--motion-fast) hover:bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
-                isActive && "bg-brand-soft hover:bg-brand-soft",
+                "flex touch-manipulation select-none [-webkit-touch-callout:none] flex-col gap-[calc(0.25rem*var(--density))] rounded-xl py-[calc(0.55rem*var(--density))] pr-9 pl-[calc(0.75rem+var(--indent)+var(--toggle))] transition-[background-color,box-shadow] duration-(--motion-fast) ease-(--ease-calm) outline-none hover:bg-background/75 hover:shadow-xs focus-visible:ring-2 focus-visible:ring-ring/50 dark:hover:bg-background/50",
+                isActive &&
+                  "bg-brand-soft/85 shadow-xs ring-1 ring-brand/25 ring-inset hover:bg-brand-soft/90 dark:hover:bg-brand-soft/90",
               )
             }
           >
-            <span className="flex min-w-0 items-center gap-1.5 text-sm font-medium">
+            <span className="flex min-w-0 items-center gap-1.5 text-sm leading-snug font-semibold tracking-[-0.01em] text-foreground">
               <StatusIcons note={note} />
               <NoteIconView icon={note.icon} className="shrink-0" />
               <span className="truncate">{title}</span>
               {collapsed && childCount > 0 && (
-                <span className="shrink-0 text-xs font-normal text-muted-foreground">
-                  {childCount}
+                <span
+                  title={`${childCount} hidden sub-page${childCount > 1 ? "s" : ""}`}
+                  className="shrink-0 rounded-full bg-muted/85 px-1.5 py-px text-3xs font-medium text-muted-foreground tabular-nums"
+                >
+                  +{childCount}
                 </span>
               )}
             </span>
             {pathText && (
-              <span className="truncate text-xs text-muted-foreground">
+              <span className="truncate text-2xs text-muted-foreground/80">
                 {pathText}
               </span>
             )}
             {snippet && (
-              <span className="truncate text-xs text-muted-foreground">
+              <span className="line-clamp-1 text-xs leading-relaxed text-muted-foreground/85">
                 {snippet}
               </span>
             )}
-            <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-              <PageProperties note={note} />
-              <span className="shrink-0">
-                {dateFormat.format(note.updatedAt)}
-              </span>
-              {note.tags.length > 0 && !previewHidden && (
-                <span className="truncate">
-                  {note.tags.map((tag) => `#${tag}`).join(" ")}
+            {note.tags.length > 0 &&
+              !previewHidden &&
+              !isSecretClosed(note) && (
+                <CardTagChips tags={note.tags} max={3} />
+              )}
+            <span className="flex min-w-0 items-center gap-1.5 pt-0.5 text-2xs text-muted-foreground/80">
+              {(note.status ||
+                note.priority === "high" ||
+                note.priority === "urgent") && (
+                <span className="flex shrink-0 items-center gap-1">
+                  <PageProperties note={note} />
+                </span>
+              )}
+              <time
+                dateTime={note.updatedAt.toISOString()}
+                title={dateFormat.format(note.updatedAt)}
+                className="truncate tabular-nums"
+              >
+                {formatRelativeDate(note.updatedAt)}
+              </time>
+              {childCount > 0 && !collapsed && (
+                <span
+                  title={`${childCount} sub-page${childCount > 1 ? "s" : ""}`}
+                  className="shrink-0 rounded-full bg-muted/75 px-1.5 py-px text-3xs font-medium text-muted-foreground tabular-nums"
+                >
+                  {childCount} sub
                 </span>
               )}
             </span>
@@ -723,34 +926,40 @@ export function NoteItem({
           </DropdownMenuContent>
         </DropdownMenu>
 
-        <NoteDetailsDialog
-          note={note}
-          open={detailsOpen}
-          onOpenChange={setDetailsOpen}
-        />
-        <RemoveSecretDialog
-          note={note}
-          open={removeSecretOpen}
-          onOpenChange={setRemoveSecretOpen}
-        />
-        <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Delete “{title}”?</AlertDialogTitle>
-              <AlertDialogDescription>
-                {subPageCount > 0
-                  ? `The note and its ${subPageCount} sub-page(s) move to Trash.`
-                  : "The note moves to Trash."}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction variant="destructive" onClick={handleDelete}>
-                Delete
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        {detailsOpen && (
+          <NoteDetailsDialog
+            note={note}
+            open={detailsOpen}
+            onOpenChange={setDetailsOpen}
+          />
+        )}
+        {removeSecretOpen && (
+          <RemoveSecretDialog
+            note={note}
+            open={removeSecretOpen}
+            onOpenChange={setRemoveSecretOpen}
+          />
+        )}
+        {deleteOpen && (
+          <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete “{title}”?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  {subPageCount > 0
+                    ? `The note and its ${subPageCount} sub-page(s) move to Trash.`
+                    : "The note moves to Trash."}
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction variant="destructive" onClick={handleDelete}>
+                  Delete
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        )}
       </motion.li>
     </AppContextMenu>
   );
@@ -791,6 +1000,35 @@ function MoveIntoItems({
         </k.Item>
       ))}
     </>
+  );
+}
+
+/** Subtle rounded tag chips with a +N overflow pill for Gallery cards. */
+function CardTagChips({ tags, max }: { tags: string[]; max: number }) {
+  const shown = tags.slice(0, max);
+  const overflow = tags.length - shown.length;
+  return (
+    <span className="flex flex-wrap items-center gap-1 pt-0.5">
+      {shown.map((tag) => (
+        <span
+          key={tag}
+          className="inline-flex max-w-28 items-center truncate rounded-full bg-muted/80 px-2 py-0.5 text-2xs font-medium text-muted-foreground"
+        >
+          {tag}
+        </span>
+      ))}
+      {overflow > 0 && (
+        <span
+          title={tags
+            .slice(max)
+            .map((t) => `#${t}`)
+            .join(", ")}
+          className="inline-flex items-center rounded-full bg-muted/60 px-1.5 py-0.5 text-2xs font-medium text-muted-foreground/85 tabular-nums"
+        >
+          +{overflow}
+        </span>
+      )}
+    </span>
   );
 }
 
@@ -842,23 +1080,54 @@ function StatusIcons({ note }: { note: Note }) {
  * Gallery cover (D75, D83): the note's cover, else its own background, else
  * this device's default, else a plain tint; each with its position and zoom.
  */
-function NoteCover({ note }: { note: Note }) {
+const COVER_ASPECT: Record<CardSize, string> = {
+  compact: "aspect-[3/1]",
+  standard: "aspect-[2/1]",
+  featured: "aspect-[4/3]",
+};
+
+function NoteCover({
+  note,
+  cardSize = "standard",
+}: {
+  note: Note;
+  cardSize?: CardSize;
+}) {
   const deviceBackground = usePageBackground(useUid());
+  if (isSecretClosed(note)) {
+    return (
+      <span className="relative flex aspect-[2/1] shrink-0 items-center justify-center overflow-hidden bg-muted text-muted-foreground/50">
+        <Lock className="size-5" aria-hidden="true" />
+      </span>
+    );
+  }
   const background = note.background ?? deviceBackground;
   const bgImage = httpsUrl(background.imageUrl);
+  // Compact text-only notes skip empty cover boxes so cards pack tightly.
+  if (cardSize === "compact" && !note.cover && !bgImage && !background.color) {
+    return null;
+  }
   return (
-    <span className="relative block aspect-[2/1] shrink-0 overflow-hidden bg-muted">
+    <span
+      className={cn(
+        "relative block shrink-0 overflow-hidden bg-muted",
+        COVER_ASPECT[cardSize],
+      )}
+    >
       {note.cover ? (
-        <FramedImage url={note.cover.imageUrl} frame={note.cover} />
+        <FramedImage url={note.cover.imageUrl} frame={note.cover} width={640} />
       ) : bgImage ? (
-        <FramedImage url={bgImage} frame={background} />
+        <FramedImage url={bgImage} frame={background} width={640} />
       ) : (
-        <BackgroundLayer background={background} />
+        <BackgroundLayer background={background} width={640} />
       )}
       {note.icon && (
         <span
           aria-hidden="true"
-          className="absolute bottom-1.5 left-2.5 flex size-9 items-center justify-center rounded-full bg-background text-xl leading-none shadow-xs ring-1 ring-border/50"
+          className={cn(
+            "absolute bottom-1.5 left-2.5 flex items-center justify-center rounded-full bg-background leading-none shadow-xs ring-1 ring-border/50",
+            cardSize === "compact" ? "size-7 text-base" : "size-9 text-xl",
+          )}
         >
           <NoteIconView icon={note.icon} />
         </span>

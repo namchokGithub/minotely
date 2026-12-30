@@ -8,7 +8,7 @@ Sign in with any Google account; each account sees only its own books and notes.
 
 ## Features
 
-Detailed features, settings and guide: `docs/FEATURES.md`. How to use each tool: the in-app Guide (logo button at the bottom right,
+Detailed features, settings and guide: `docs/FEATURES.md`. How to use each tool: the in-app Help Center (mascot button at the bottom right,
 `src/features/guide/guide-content.ts`). Status per milestone: `docs/PROGRESS.md`.
 
 - **Library → Books → Notes** — books with color (preset or custom) and icon, drag to reorder, live note count.
@@ -18,8 +18,7 @@ Detailed features, settings and guide: `docs/FEATURES.md`. How to use each tool:
   every view), recent pages, readable links (title + short id; Secret pages hidden), up to 300 pages per book, move
   notes by drag and drop, page tabs for sub-pages (same order as the tree, drag to reorder), Trash with restore and
   delete protection (Undo, a 30-day copy on this device, server deletes only Trash notes).
-- **Notes column views** — List (with last-updated time), Gallery and Grid (2 columns) cards with cover and
-  sub-page count; Page details (created, last updated, size, character count); Hide preview per note or for all.
+- **Notes column views** — **List** (Soft Editorial cards with nested tree guides, tag chips, status badges, and relative timestamps), **Gallery** (per-book Uniform, Masonry, Smart Masonry, and Manual modes with Shortest-Column Placement, usage-based Compact/Standard/Featured sizing, and manual Card size overrides), and **Grid** (Soft Tile Grid with adaptive columns and equal row heights); large books (40+ notes) virtualize with `@tanstack/react-virtual`; Page details (created, last updated, size, character count); Hide preview per note or for all.
 - **Editor** — inline WYSIWYG (Tiptap) with live Markdown shortcuts, start-of-line formatting suggestions (`#`, `>`,
   `!>`, `[!`, `<!--`, ` ``` `); rich text only, Markdown is for paste, import, export and copy; headings, lists, checklists, quotes, callouts, GitHub
   alerts, hidden comments, contextual tables (row/column drag-and-drop, duplicate, column alignment, multi-cell
@@ -47,13 +46,17 @@ Detailed features, settings and guide: `docs/FEATURES.md`. How to use each tool:
   bar, property chips, Density and background blur.
 - **Living Notebook motion** — animation presets (Disabled, Minimal, Balanced, Expressive), speed, and page and
   book transitions such as Paper Slide, Page Flip and Gallery Cascade.
+- **Theme color** — Sage by default or a chosen accent (presets or any color, muted and checked for contrast), with
+  intensity and surface tint.
 - **Dates and Timeline** — date chips (a day or a range) on any line, and a Timeline view of the page's dated bullets
   and tasks (Week, Month, Quarter) where bars drag to change the dates.
 - **Images** — block images and flowing inline images (`/ Inline image`, Block ↔ Inline toggle) by https link or
   upload (compressed to WebP, uploaded to Cloudinary, retry on failure, finishes after the note is closed);
-  independent aspect-ratio-locked resize, drag-and-drop reorder, align, side by side, edit URL, replace a file
-  (also when its link no longer loads). Images view: storage use, where each image is used, delete unused; a daily
-  GitHub Actions cleanup removes images no note uses.
+  responsive Cloudinary delivery buckets (`f_auto,q_auto`, `w_320/640/1280/1920`), native lazy `<img>` with aspect-ratio
+  CLS reservation, and a production-only offline Cloudinary image Service Worker (150-entry LRU, paused on Secret pages,
+  cleared on vault lock/sign-out); independent aspect-ratio-locked resize, drag-and-drop reorder, align, side by side,
+  edit URL, replace a file (also when its link no longer loads). Images view: storage use, where each image is used,
+  delete unused (locked Secret page images hidden); a daily GitHub Actions cleanup removes images no note uses.
 - **Writing help** — inline suggestions from your own notes and common Thai words (Tab to accept, choose from
   three); Suggestion data view to browse and delete kept words; English and Thai spell check in the right-click
   menu with personal words.
@@ -75,31 +78,33 @@ Detailed features, settings and guide: `docs/FEATURES.md`. How to use each tool:
 - **Appearance** — paper styles (plain, margin, lined, grid, dotted) per note, page width (Default, A5, A4,
   Letter, A3, Full), fonts per note or all notes (system and Google Fonts: Thai, English, CJK) and size,
   background around the page (color or image, per note or device, page opacity), page zoom 50–200%,
-  light/dark theme.
+  light/dark theme, theme color, motion presets; all in the four-tab **Appearance Studio**.
 - **Copy, export & manual backup** — copy as Markdown (Ctrl/⌘+Alt+Shift+C), paste as text or Markdown; export a
   note as Markdown, a self-contained HTML file (images embedded) or plain text; read-only View Markdown source; Markdown import; **Manual Backup (JSON Schema v2) & Selective Restore** with
   optional Trash, local Version History, encrypted Secret pages (never decrypted), Custom Statuses, offline
   export/restore, Tree View preview, Destination Book selection, and Copy/Skip/Overwrite conflict resolution.
-- **Responsive** — 3 resizable columns on desktop and tablet, each side column collapsible to a rail, one
+- **Responsive** — 3 resizable columns on desktop and tablet (Library folds to an icon rail; Notes hides completely
+  with Book Fold + Magnetic Snap and reopens when selecting a book or clicking the active book row), one
   screen at a time with a bottom menu on mobile; **Quick Reference View** (Floating, Split Right, or Split Bottom)
   to read or compare any note live side by side with drag/resize, Pin, Minimize, Maximize, independent scrolling,
   and instant close when a Secret note locks.
 - **Keyboard and accessibility** — shortcuts with hints, app right-click menus (a second right-click opens the
-  browser menu), in-app Guide of every tool, reduced-motion support.
+  browser menu), in-app **Help Center** of every tool (Floating, Docked or Full, with search and live demos),
+  reduced-motion support.
 
 ## Tech stack
 
-| Area          | Technology                                                   |
-| ------------- | ------------------------------------------------------------ |
-| App           | React 19, Vite 8, TypeScript 6, React Router                 |
-| UI            | Tailwind CSS v4, shadcn/ui + Radix UI, Lucide React, sonner  |
-| Editor        | Tiptap 3 (+ `@tiptap/markdown`, task lists), nspell          |
-| Drag and drop | `@dnd-kit`                                                   |
-| State         | TanStack Query (server data), Zustand (UI state)             |
-| Backend       | Firebase Authentication (Google), Cloud Firestore            |
-| Local storage | Dexie (IndexedDB drafts & versions), Zod (backup validation) |
-| Hosting       | Firebase Hosting, deployed by GitHub Actions                 |
-| Tooling       | pnpm, ESLint, Prettier, Vitest                               |
+| Area          | Technology                                                                       |
+| ------------- | -------------------------------------------------------------------------------- |
+| App           | React 19, Vite 8, TypeScript 6, React Router                                     |
+| UI            | Tailwind CSS v4, shadcn/ui + Radix UI, Lucide React, sonner                      |
+| Editor        | Tiptap 3 (+ `@tiptap/markdown`, task lists), nspell                              |
+| Drag and drop | `@dnd-kit`                                                                       |
+| State         | TanStack Query (server data), TanStack Virtual (large lists), Zustand (UI state) |
+| Backend       | Firebase Authentication (Google), Cloud Firestore                                |
+| Local storage | Dexie (IndexedDB drafts & versions), Zod (backup validation)                     |
+| Hosting       | Firebase Hosting, deployed by GitHub Actions                                     |
+| Tooling       | pnpm, ESLint, Prettier, Vitest                                                   |
 
 ## Dictionary credits
 

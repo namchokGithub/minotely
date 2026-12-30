@@ -1,13 +1,6 @@
 import { Fragment } from "react";
-import { Code, FileCode, FileDown, FileText, Type } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { dropdownKit, type MenuKit } from "@/components/menu-kit";
+import { Code, FileCode, FileDown, FileText } from "lucide-react";
+import type { MenuKit } from "@/components/menu-kit";
 import { useUid } from "@/features/auth/auth-context";
 import { setNoteFont, setNotePaperStyle } from "@/features/notes/api";
 import { reportWriteError } from "@/lib/firestore-error";
@@ -25,10 +18,11 @@ import {
   isFontFamily,
 } from "@/features/settings/fonts";
 import { useUiStore } from "@/stores/ui-store";
-import { MotionMenuSub } from "@/features/settings/motion-menu";
 import { PAGE_WIDTHS, type PageWidth } from "./page-width";
 import { CODE_THEMES, toCodeTheme, type CodeTheme } from "./code-theme";
 import { LINK_COLORS, toLinkColor, type LinkColor } from "./links";
+
+export { AppearanceStudio as AppearanceMenu } from "./appearance-studio";
 
 const PAPER: Record<PaperStyle, string> = {
   plain: "Plain",
@@ -257,57 +251,5 @@ export function AppearanceItems({
         <FileText /> Export plain text
       </k.Item>
     </>
-  );
-}
-
-type AppearanceMenuProps = Omit<AppearanceItemsProps, "kit"> & {
-  /** Runs when the menu has closed, before focus returns to the button. */
-  onCloseAutoFocus: (event: Event) => void;
-};
-
-/** Header button for the appearance menu. */
-export function AppearanceMenu({
-  note,
-  onBackground,
-  onCover,
-  onViewMarkdown,
-  onExportMarkdown,
-  onExportHtml,
-  onExportText,
-  onCloseAutoFocus,
-}: AppearanceMenuProps) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Page appearance"
-          title="Page appearance"
-          className="shrink-0"
-        >
-          <Type />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="end"
-        className="w-44"
-        onCloseAutoFocus={onCloseAutoFocus}
-      >
-        <AppearanceItems
-          kit={dropdownKit}
-          note={note}
-          onBackground={onBackground}
-          onCover={onCover}
-          onViewMarkdown={onViewMarkdown}
-          onExportMarkdown={onExportMarkdown}
-          onExportHtml={onExportHtml}
-          onExportText={onExportText}
-        />
-        {/* Motion (D130), also here where page appearance is set. */}
-        <DropdownMenuSeparator />
-        <MotionMenuSub />
-      </DropdownMenuContent>
-    </DropdownMenu>
   );
 }

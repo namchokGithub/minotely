@@ -1,12 +1,20 @@
-import { useMemo, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { bookDragId, type DragData } from "@/app/dnd-ids";
 import { Spinner } from "@/components/spinner";
-import { NavLink, useNavigate } from "react-router";
-import { motion } from "motion/react";
-import { SPRING_PLAYFUL } from "@/lib/motion";
-import { useBookRowSlide, withBooksLayout } from "./book-layout";
+import { NavLink, useMatch, useNavigate } from "react-router";
+import { LayoutGroup } from "motion/react";
+import { DURATION, EASE_CALM_CSS } from "@/lib/motion";
+import { ActiveIndicator as SharedIndicator } from "@/components/active-indicator";
+import { cancelBooksFlip, useBooksFlip, withBooksLayout } from "./book-layout";
 import { useRouteIds } from "@/app/use-route-ids";
 import {
   ArrowDown,
@@ -56,6 +64,7 @@ import { DataMenu } from "@/features/data/data-menu";
 import { useAllNotes } from "@/features/notes/api";
 import { RecentPagesMenu } from "@/features/notes/recent-pages-menu";
 import { MotionMenuSub } from "@/features/settings/motion-menu";
+import { ThemeColorMenuSub } from "@/features/settings/theme-color-menu";
 import {
   useUiStore,
   type Density,
@@ -84,14 +93,37 @@ const DENSITY_LABELS: Record<Density, string> = {
   spacious: "Spacious",
 };
 
+const isDesktop = () =>
+  typeof window !== "undefined" &&
+  window.matchMedia("(min-width: 768px)").matches;
+
+/**
+ * On desktop/tablet, clicking the already-active Book, Starred, or Trash row
+ * toggles the second panel without navigating away from the open note;
+ * clicking an inactive row switches to it and ensures the second panel opens.
+ */
+function handleLibraryNavClick(event: MouseEvent, isActive: boolean) {
+  if (!isDesktop()) return;
+  if (isActive) {
+    event.preventDefault();
+    useUiStore.getState().toggleNotesPanel();
+  } else {
+    useUiStore.getState().setNotesPanelOpen(true);
+  }
+}
+
 export function BooksPanel() {
   const uid = useUid();
   const navigate = useNavigate();
+  const isTrash = Boolean(useMatch("/trash"));
   const { data: books, isPending, isError } = useBooks();
+  const bookListRef = useRef<HTMLUListElement>(null);
+  useBooksFlip(bookListRef, books?.map((book) => book.id).join(",") ?? "");
   const [createOpen, setCreateOpen] = useState(false);
   const setSearchOpen = useUiStore((state) => state.setSearchOpen);
   const collapsed = !useUiStore((state) => state.booksSidebarOpen);
   const toggleCollapsed = useUiStore((state) => state.toggleBooksSidebar);
+  const openNotesPanel = () => useUiStore.getState().setNotesPanelOpen(true);
   // Note count per book (D29): counted from the live list of notes outside Trash.
   const { data: allNotes } = useAllNotes();
   const noteCounts = useMemo(() => {
@@ -111,6 +143,7 @@ export function BooksPanel() {
         .map((b) => b.publicId)
         .filter((id): id is string => Boolean(id)),
     );
+    openNotesPanel();
     navigate(`/books/${createBook(uid, input, order, taken)}`);
   };
 
@@ -195,53 +228,66 @@ export function BooksPanel() {
           </button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto px-3 pb-2" aria-label="Books">
-          <SectionLabel>Library</SectionLabel>
-          <StarredLink count={starredCount} />
-          {isPending ? (
-            <PanelMessage>
-              <Spinner />
-            </PanelMessage>
-          ) : isError ? (
-            <PanelMessage>Could not load books.</PanelMessage>
-          ) : books.length === 0 ? (
-            <PanelMessage>No books yet.</PanelMessage>
-          ) : (
-            <ul className="grid gap-0.5">
-              {books.map((book, index) => (
-                <BookItem
-                  key={book.id}
-                  book={book}
-                  previous={books[index - 1]}
-                  next={books[index + 1]}
-                  noteCount={
-                    allNotes ? (noteCounts.get(book.id) ?? 0) : undefined
-                  }
-                />
-              ))}
-            </ul>
-          )}
-        </nav>
+        <LayoutGroup id="library-list">
+          <nav className="flex-1 overflow-y-auto px-3 pb-2" aria-label="Books">
+            <SectionLabel>Library</SectionLabel>
+            <StarredLink count={starredCount} />
+            {isPending ? (
+              <PanelMessage>
+                <Spinner />
+              </PanelMessage>
+            ) : isError ? (
+              <PanelMessage>Could not load books.</PanelMessage>
+            ) : books.length === 0 ? (
+              <PanelMessage>No books yet.</PanelMessage>
+            ) : (
+              <ul ref={bookListRef} className="grid gap-0.5">
+                {books.map((book, index) => (
+                  <BookItem
+                    key={book.id}
+                    book={book}
+                    previous={books[index - 1]}
+                    next={books[index + 1]}
+                    noteCount={
+                      allNotes ? (noteCounts.get(book.id) ?? 0) : undefined
+                    }
+                  />
+                ))}
+              </ul>
+            )}
+          </nav>
 
-        <div
-          className="space-y-0.5 px-3 pb-2"
-          role="group"
-          aria-label="Utilities"
-        >
-          <RecentPagesMenu />
-          <NavLink
-            to="/trash"
-            className={({ isActive }) =>
-              cn(
-                "flex h-(--row-h) items-center gap-2 rounded-item px-2 text-sm text-muted-foreground transition-colors duration-(--motion-fast) hover:bg-sidebar-accent hover:text-sidebar-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
-                isActive &&
-                  "bg-sidebar-accent font-medium text-sidebar-foreground",
-              )
-            }
+          <div
+            className="space-y-0.5 px-3 pb-2"
+            role="group"
+            aria-label="Utilities"
           >
-            <Trash2 className="size-4" /> Trash
-          </NavLink>
-        </div>
+            <RecentPagesMenu />
+            <NavLink
+              to="/trash"
+              onClick={(event) => handleLibraryNavClick(event, isTrash)}
+              className={({ isActive }) =>
+                cn(
+                  "relative isolate flex h-(--row-h) items-center gap-2 rounded-item px-2 text-sm text-muted-foreground transition-colors duration-(--motion-fast) hover:bg-sidebar-accent hover:text-sidebar-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                  isActive && "font-medium text-sidebar-foreground",
+                )
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  {isActive && <ActiveIndicator id="book-active" />}
+                  <span
+                    data-active-book-glyph={isActive ? "true" : undefined}
+                    className="inline-flex shrink-0"
+                  >
+                    <Trash2 className="size-4" />
+                  </span>
+                  Trash
+                </>
+              )}
+            </NavLink>
+          </div>
+        </LayoutGroup>
 
         <PanelFooter />
 
@@ -261,17 +307,12 @@ const railLinkClass = ({ isActive }: { isActive: boolean }) =>
     isActive && "text-sidebar-foreground",
   );
 
-/**
- * The selected book's highlight (D84): one shared element that slides from the
- * old row to the new one. `id` keeps the full list and the rail apart.
- */
+/** The selected book's highlight; `id` keeps the full list and the rail apart. */
 function ActiveIndicator({ id }: { id: string }) {
   return (
-    <motion.span
+    <SharedIndicator
       layoutId={id}
-      aria-hidden="true"
       className="absolute inset-0 -z-10 rounded-item bg-brand-soft"
-      transition={SPRING_PLAYFUL}
     />
   );
 }
@@ -290,8 +331,11 @@ function BookRailLinks({
   noteCounts: Map<string, number>;
   starredCount: number;
 }) {
+  const { bookId: activeBookId } = useRouteIds();
+  const isStarred = Boolean(useMatch("/starred"));
+  const isTrash = Boolean(useMatch("/trash"));
   return (
-    <>
+    <LayoutGroup id="library-rail">
       <nav
         aria-label="Books"
         className="flex min-h-0 w-full flex-1 flex-col items-center gap-0.5 overflow-y-auto pb-2"
@@ -300,12 +344,18 @@ function BookRailLinks({
           to="/starred"
           title="Starred"
           aria-label={`Starred, ${starredCount} ${starredCount === 1 ? "note" : "notes"}`}
+          onClick={(event) => handleLibraryNavClick(event, isStarred)}
           className={railLinkClass}
         >
           {({ isActive }) => (
             <>
               {isActive && <ActiveIndicator id="book-rail-active" />}
-              <StarGlyph />
+              <span
+                data-active-book-glyph={isActive ? "true" : undefined}
+                className="inline-flex shrink-0"
+              >
+                <StarGlyph />
+              </span>
             </>
           )}
         </NavLink>
@@ -318,12 +368,20 @@ function BookRailLinks({
               to={bookPath(book)}
               title={name}
               aria-label={`${name}, ${count} ${count === 1 ? "note" : "notes"}`}
+              onClick={(event) =>
+                handleLibraryNavClick(event, activeBookId === book.id)
+              }
               className={railLinkClass}
             >
               {({ isActive }) => (
                 <>
                   {isActive && <ActiveIndicator id="book-rail-active" />}
-                  <BookGlyph icon={book.icon} color={book.color} />
+                  <span
+                    data-active-book-glyph={isActive ? "true" : undefined}
+                    className="inline-flex shrink-0"
+                  >
+                    <BookGlyph icon={book.icon} color={book.color} />
+                  </span>
                 </>
               )}
             </NavLink>
@@ -336,12 +394,18 @@ function BookRailLinks({
           to="/trash"
           title="Trash"
           aria-label="Trash"
+          onClick={(event) => handleLibraryNavClick(event, isTrash)}
           className={railLinkClass}
         >
           {({ isActive }) => (
             <>
               {isActive && <ActiveIndicator id="book-rail-active" />}
-              <Trash2 className="size-4" />
+              <span
+                data-active-book-glyph={isActive ? "true" : undefined}
+                className="inline-flex shrink-0"
+              >
+                <Trash2 className="size-4" />
+              </span>
             </>
           )}
         </NavLink>
@@ -349,7 +413,7 @@ function BookRailLinks({
           <DataMenu side="right" />
         </div>
       </div>
-    </>
+    </LayoutGroup>
   );
 }
 
@@ -368,9 +432,11 @@ function StarGlyph() {
  * it cannot be edited, moved or dropped on.
  */
 function StarredLink({ count }: { count: number | undefined }) {
+  const isStarred = Boolean(useMatch("/starred"));
   return (
     <NavLink
       to="/starred"
+      onClick={(event) => handleLibraryNavClick(event, isStarred)}
       className={({ isActive }) =>
         cn(
           "relative isolate mb-0.5 flex h-(--row-h) items-center gap-2 rounded-item px-2 pr-9 text-sm transition-colors duration-(--motion-fast) outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring/50",
@@ -381,7 +447,12 @@ function StarredLink({ count }: { count: number | undefined }) {
       {({ isActive }) => (
         <>
           {isActive && <ActiveIndicator id="book-active" />}
-          <StarGlyph />
+          <span
+            data-active-book-glyph={isActive ? "true" : undefined}
+            className="inline-flex shrink-0"
+          >
+            <StarGlyph />
+          </span>
           <span className="truncate">Starred</span>
           {count !== undefined && (
             <span className="ml-auto shrink-0 text-xs text-muted-foreground tabular-nums">
@@ -423,10 +494,11 @@ function BookItem({ book, previous, next, noteCount }: BookItemProps) {
     id: bookDragId(book.id),
     data: { type: "book", book } satisfies DragData,
     // Other books make room with the motion system's calm curve (D84).
-    transition: { duration: 240, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+    transition: { duration: DURATION.slow * 1000, easing: EASE_CALM_CSS },
   });
-  // Slides to its new place after Move up / Move down (D84).
-  const rowRef = useBookRowSlide<HTMLLIElement>(setNodeRef, isDragging);
+  useEffect(() => {
+    if (isDragging) cancelBooksFlip();
+  }, [isDragging]);
   const noteOver =
     isOver && (active?.data.current as DragData | undefined)?.type === "note";
 
@@ -486,7 +558,9 @@ function BookItem({ book, previous, next, noteCount }: BookItemProps) {
       menu={menuItems(contextKit)}
     >
       <li
-        ref={rowRef}
+        ref={setNodeRef}
+        // Glides to its new place after Move up / Move down (D84).
+        data-book-row={book.id}
         style={{
           transform: CSS.Translate.toString(transform),
           transition,
@@ -499,6 +573,9 @@ function BookItem({ book, previous, next, noteCount }: BookItemProps) {
       >
         <NavLink
           to={bookPath(book)}
+          onClick={(event) =>
+            handleLibraryNavClick(event, activeBookId === book.id)
+          }
           // Drag from the row; keyboard and screen-reader users reorder from the ⋯ menu.
           {...listeners}
           className={({ isActive }) =>
@@ -511,7 +588,12 @@ function BookItem({ book, previous, next, noteCount }: BookItemProps) {
           {({ isActive }) => (
             <>
               {isActive && <ActiveIndicator id="book-active" />}
-              <BookGlyph icon={book.icon} color={book.color} />
+              <span
+                data-active-book-glyph={isActive ? "true" : undefined}
+                className="inline-flex shrink-0"
+              >
+                <BookGlyph icon={book.icon} color={book.color} />
+              </span>
               <span className="truncate">{book.name}</span>
               {noteCount !== undefined && (
                 <span className="ml-auto shrink-0 text-xs text-muted-foreground tabular-nums">
@@ -642,6 +724,7 @@ function PanelFooter() {
           </DropdownMenuRadioGroup>
           <DropdownMenuSeparator />
           {/* Animation preset, speed and transitions (D130). */}
+          <ThemeColorMenuSub />
           <MotionMenuSub />
         </DropdownMenuContent>
       </DropdownMenu>

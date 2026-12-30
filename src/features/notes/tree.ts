@@ -204,18 +204,20 @@ export function subtreeHeight(noteId: string, notes: Note[]): number {
   return height;
 }
 
-/** Can the note (with its sub-pages) become a sub-page of the target? */
-export function canMoveInto(
+/**
+ * Can the note (with its sub-pages) go under the target, in its own book or
+ * another (Move to on a Page line, D50)? Its current parent counts: moving a
+ * stray Page line there puts the line back where it belongs.
+ */
+export function canMoveUnder(
   noteId: string,
   targetId: string,
   notes: Note[],
 ): boolean {
   const { byId } = indexOf(notes);
-  const note = byId.get(noteId);
-  const target = byId.get(targetId);
-  if (!note || !target || noteId === targetId) return false;
-  if (note.bookId !== target.bookId) return false;
-  if (effectiveParentId(noteId, notes) === targetId) return false;
+  if (!byId.has(noteId) || !byId.has(targetId) || noteId === targetId) {
+    return false;
+  }
   if (descendantsOf(noteId, notes).some((d) => d.id === targetId)) return false;
   return (
     depthOf(targetId, notes) + subtreeHeight(noteId, notes) <= MAX_NOTE_DEPTH
@@ -228,7 +230,8 @@ export function canAddChild(noteId: string, notes: Note[]): boolean {
 }
 
 /**
- * Rows of the note's book where it can be moved (`canMoveInto` for each), in
+ * Rows of the note's book where it can be moved into (not itself, its sub-pages
+ * or its current parent, within 3 levels), in
  * tree order. Computes the note's sub-pages once, so it stays cheap for a long list.
  */
 export function moveIntoTargets(

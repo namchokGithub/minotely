@@ -92,6 +92,35 @@ export async function uploadImage(
 const DELIVERY_URL =
   /https:\/\/res\.cloudinary\.com\/[^/\s"'\\]+\/image\/upload\/([^\s"'\\<>)]+)/g;
 
+const CLOUDINARY_UPLOAD_RE =
+  /^https:\/\/res\.cloudinary\.com\/[^/\s"'\\]+\/image\/upload\/(v\d+\/|minotely\/)/;
+
+/** True when `url` is a raw Cloudinary delivery URL without existing transforms. */
+export function isCloudinaryUrl(url: string): boolean {
+  return CLOUDINARY_UPLOAD_RE.test(url);
+}
+
+/** Fixed responsive width buckets so HTTP and CDN caches are shared across views. */
+export type CloudinaryWidth = 320 | 640 | 1280 | 1920;
+
+/**
+ * Injects `f_auto,q_auto,c_limit,w_<bucket>` into a raw Cloudinary delivery URL.
+ * Non-Cloudinary or already-transformed URLs are returned unchanged.
+ */
+export function cloudinaryUrl(url: string, width: CloudinaryWidth): string {
+  if (!isCloudinaryUrl(url)) return url;
+  return url.replace(
+    "/image/upload/",
+    `/image/upload/f_auto,q_auto,c_limit,w_${width}/`,
+  );
+}
+
+/** Responsive `srcset` across standard width buckets for Cloudinary content images. */
+export function cloudinarySrcSet(url: string): string | undefined {
+  if (!isCloudinaryUrl(url)) return undefined;
+  return `${cloudinaryUrl(url, 640)} 640w, ${cloudinaryUrl(url, 1280)} 1280w, ${cloudinaryUrl(url, 1920)} 1920w`;
+}
+
 /**
  * Public ids of the Cloudinary images linked in `text` (D79): the path after
  * `/upload/` and its version `v123/`, without the extension. One pass over
@@ -123,6 +152,7 @@ export function cloudinaryIdsIn(text: string): Set<string> {
  * by the Images dialog and the Statistics image list. Other URLs are unchanged.
  */
 export function thumbnail(url: string) {
+  if (!isCloudinaryUrl(url)) return url;
   return url.replace(
     "/image/upload/",
     "/image/upload/c_fill,w_240,h_240/f_auto,q_auto/",

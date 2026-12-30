@@ -39,6 +39,7 @@ import {
   INITIAL_FIND,
   type FindState,
 } from "@/features/editor/find-replace";
+import { BackgroundLayer, FramedImage } from "@/features/editor/framed-image";
 import { ListFold } from "@/features/editor/list-fold";
 import { PublicPageStatsBar } from "@/features/editor/page-stats-bar";
 import { PAGE_WIDTHS, type PageWidth } from "@/features/editor/page-width";
@@ -240,9 +241,6 @@ export function SharedNoteView({
   }, [shared.title, previewBanner]);
 
   const bg = shared.background;
-  const hasBgImage = Boolean(bg?.imageUrl);
-  const bgOpacity = bg ? bg.opacity / 100 : 1;
-  const bgBrightness = bg ? 1 + bg.brightness / 100 : 1;
   const isDefaultReader =
     prefs.fontSize === "md" &&
     prefs.pageWidth === "default" &&
@@ -441,25 +439,11 @@ export function SharedNoteView({
       </header>
 
       {/* Page canvas */}
-      <div
-        className="relative flex min-h-0 flex-1 flex-col overflow-hidden"
-        style={
-          bg?.color && !hasBgImage ? { backgroundColor: bg.color } : undefined
-        }
-      >
-        {hasBgImage && bg && (
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 z-0 bg-cover bg-no-repeat"
-            style={{
-              backgroundImage: `url("${bg.imageUrl}")`,
-              backgroundPosition: `${bg.x ?? 50}% ${bg.y ?? 50}%`,
-              backgroundSize:
-                bg.zoom && bg.zoom !== 100 ? `${bg.zoom}%` : "cover",
-              opacity: bgOpacity,
-              filter:
-                bgBrightness !== 1 ? `brightness(${bgBrightness})` : undefined,
-            }}
+      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+        {bg && (
+          <BackgroundLayer
+            background={bg}
+            className="pointer-events-none z-0"
           />
         )}
 
@@ -484,16 +468,10 @@ export function SharedNoteView({
           >
             {shared.cover && (
               <div className="relative -mx-4 -mt-6 mb-4 h-44 overflow-hidden sm:-mx-8 sm:-mt-8 sm:h-56">
-                <div
-                  className="size-full bg-cover bg-no-repeat"
-                  style={{
-                    backgroundImage: `url("${shared.cover.imageUrl}")`,
-                    backgroundPosition: `${shared.cover.x}% ${shared.cover.y}%`,
-                    backgroundSize:
-                      shared.cover.zoom !== 100
-                        ? `${shared.cover.zoom}%`
-                        : "cover",
-                  }}
+                <FramedImage
+                  url={shared.cover.imageUrl}
+                  frame={shared.cover}
+                  fetchPriority="high"
                 />
               </div>
             )}
