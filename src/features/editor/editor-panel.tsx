@@ -1099,13 +1099,32 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     saveNow();
   }, [draft, change, saveNow]);
 
-  // A sub-page added from the Notes column while this note is open (D50): the
-  // Page line goes in here, through Auto Save, not as a separate write.
+  // A sub-page added, moved in or moved out from the Notes column while this
+  // note is open (D50): its Page line changes here, through Auto Save, not as a
+  // separate write. A page has at most one line, wherever it was moved.
   useEffect(() => {
     const onRequest = (event: Event) => {
       const request = (event as CustomEvent<PageLinkRequest>).detail;
       if (request.parentId !== note.id || !editor.isEditable) return;
       request.handled = true;
+      const lines: number[] = [];
+      editor.state.doc.descendants((node, pos) => {
+        if (node.type.name === "pageLink") {
+          if (node.attrs.pageId === request.childId) lines.push(pos);
+          return false;
+        }
+      });
+      if (request.action === "remove") {
+        if (lines.length === 0) return;
+        const { tr } = editor.state;
+        for (const pos of lines.reverse()) {
+          const node = tr.doc.nodeAt(pos);
+          if (node) tr.delete(pos, pos + node.nodeSize);
+        }
+        editor.view.dispatch(tr);
+        return;
+      }
+      if (lines.length > 0) return;
       const end = editor.state.doc.content.size;
       editor
         .chain()

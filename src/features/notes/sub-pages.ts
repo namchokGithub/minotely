@@ -4,9 +4,11 @@ import { allowAction, CREATE_GAP_MS } from "@/lib/action-gate";
 import { useUid } from "@/features/auth/auth-context";
 import { useUiStore } from "@/stores/ui-store";
 import {
-  appendPageLink,
+  addPageLine,
   createSubPage,
   isSecretClosed,
+  removePageLines,
+  setNoteParent,
   useAllNotes,
 } from "./api";
 import { requestPageLink } from "./page-link-request";
@@ -20,21 +22,65 @@ export const parentWriteFailed = (action: string) => (error: unknown) => {
   );
 };
 
-/** A Page line for `child` at the end of `parent` (D50); the open editor adds it if it is open. */
+type PageLineChild = Pick<Note, "id" | "bookId" | "title"> & {
+  secret?: Note["secret"];
+};
+
+/** A Page line for `child` at the end of `parent` (D50), unless it has one; the open editor adds it if it is open. */
 export function linkFromParent(
   uid: string,
   parent: Note,
-  child: Pick<Note, "id" | "bookId" | "title"> & { secret?: Note["secret"] },
+  child: PageLineChild,
 ) {
   if (
     parent.isLocked ||
     isSecretClosed(parent) ||
     requestPageLink(parent.id, child.id)
   ) {
-    return;
+    return Promise.resolve();
   }
-  appendPageLink(uid, parent, child).catch((error: unknown) =>
-    console.error("Adding the Page line failed", error),
+  return addPageLine(uid, parent.id, child);
+}
+
+/** Removes the Page lines for `childId` from its former parent (D50); the open editor does it if it is open. */
+export function unlinkFromParent(uid: string, parent: Note, childId: string) {
+  if (
+    parent.isLocked ||
+    isSecretClosed(parent) ||
+    requestPageLink(parent.id, childId, "remove")
+  ) {
+    return Promise.resolve();
+  }
+  return removePageLines(uid, parent.id, childId);
+}
+
+/**
+ * Makes `note` a sub-page of `parent`, or a top-level page with null (D49), and
+ * moves its Page line along (D50): out of the former parent, into the new one.
+ * The tree change is written first; a Page line that could not follow is
+ * reported, and the page stays moved.
+ */
+export function moveIntoParent(
+  uid: string,
+  note: Note,
+  parent: Note | null,
+  allNotes: Note[],
+) {
+  const former = note.parentId
+    ? allNotes.find((n) => n.id === note.parentId)
+    : undefined;
+  return setNoteParent(uid, note.id, parent?.id ?? null).then(() =>
+    Promise.all([
+      former && former.id !== parent?.id
+        ? unlinkFromParent(uid, former, note.id)
+        : undefined,
+      parent ? linkFromParent(uid, parent, note) : undefined,
+    ]).catch((error: unknown) => {
+      console.error("Moving the Page line failed", error);
+      toast.error(
+        "Moved, but its Page line could not be updated in the pages it left or joined.",
+      );
+    }),
   );
 }
 
@@ -63,13 +109,12 @@ export function useAddSubPage() {
       requestPageLink(parent.id, id);
     written
       .then(() => {
-        if (!linkedInEditor) {
-          linkFromParent(uid, parent, {
-            id,
-            bookId: parent.bookId,
-            title: "",
-          });
-        }
+        if (linkedInEditor) return;
+        return linkFromParent(uid, parent, {
+          id,
+          bookId: parent.bookId,
+          title: "",
+        });
       })
       .catch(parentWriteFailed("Add sub-page"));
     if (collapsedNotes.includes(parent.id)) toggleNoteCollapsed(parent.id);

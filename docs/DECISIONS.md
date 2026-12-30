@@ -508,8 +508,11 @@ changes, as a non-edit transaction (saved with the next real change, like block 
 
 - `/` → Sub-page creates the page, puts its line at the cursor and focuses its name. Add sub-page and Move into…
   in the Notes column add a line at the end of the parent: through the parent's open editor when it is open
-  (`requestPageLink`, so Auto Save writes it and no conflict appears), otherwise as a direct checked write;
-  not for locked parents.
+  (`requestPageLink`, so Auto Save writes it and no conflict appears), otherwise as a direct write;
+  not for locked parents. Move into… and Move to top level also remove the page's lines from the parent it
+  left (`moveIntoParent`). Adding is idempotent: a parent never gets a second line for the same page. The direct
+  write edits what Firestore holds now in one transaction (`editNoteContent`), not the list snapshot, so it is
+  not refused when the parent changed since the list loaded (2026-12-30).
 - Deleting a line leaves the page (it stays in the Notes column); Backspace in an empty name removes the line.
   Pages without a line are shown only in the Notes column. Copying or moving a line elsewhere keeps it a link to
   the same page; it does not change the page's parent. A line whose page is gone shows its last title crossed out.

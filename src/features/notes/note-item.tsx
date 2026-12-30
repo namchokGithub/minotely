@@ -75,7 +75,6 @@ import {
   takenPublicIds,
   isSecretClosed,
   moveBranch,
-  setNoteParent,
   useAllNotes,
   setNoteLocked,
   setNotePinned,
@@ -102,7 +101,12 @@ import {
   moveIntoTargets,
 } from "./tree";
 import { NoteIconView } from "./note-icon-view";
-import { linkFromParent, parentWriteFailed, useAddSubPage } from "./sub-pages";
+import {
+  linkFromParent,
+  moveIntoParent,
+  parentWriteFailed,
+  useAddSubPage,
+} from "./sub-pages";
 import { PriorityFlag, StatusChip } from "./status-chip";
 
 const dateFormat = new Intl.DateTimeFormat(undefined, {
@@ -314,10 +318,8 @@ export function NoteItem({
       takenPublicIds(allNotes),
     );
     written
-      .then(() => {
-        linkFromParent(uid, parent, { id, bookId, title: copyTitle });
-        toast.success("Duplicated");
-      })
+      .then(() => linkFromParent(uid, parent, { id, bookId, title: copyTitle }))
+      .then(() => toast.success("Duplicated"))
       .catch(parentWriteFailed("Duplicate"));
   };
 
@@ -484,9 +486,10 @@ export function NoteItem({
             sort={noteSort}
             onPick={(parentId) => {
               const parent = allNotes.find((n) => n.id === parentId);
-              setNoteParent(uid, note.id, parentId)
-                .then(() => parent && linkFromParent(uid, parent, note))
-                .catch(parentWriteFailed("Move into"));
+              if (!parent) return;
+              moveIntoParent(uid, note, parent, allNotes).catch(
+                parentWriteFailed("Move into"),
+              );
             }}
           />
         </k.SubContent>
@@ -494,7 +497,7 @@ export function NoteItem({
       {effectiveParentId(note.id, allNotes) && (
         <k.Item
           onSelect={() =>
-            setNoteParent(uid, note.id, null).catch(
+            moveIntoParent(uid, note, null, allNotes).catch(
               logError("Move to top level"),
             )
           }

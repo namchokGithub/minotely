@@ -689,44 +689,119 @@ export async function emptyTrash(uid: string, noteIds: string[]) {
   ]);
 }
 
+type PageLineChild = Pick<Note, "id" | "bookId" | "title"> & {
+  secret?: Note["secret"];
+};
+
+const isPageLineOf = (node: JSONContent, pageId: string) =>
+  node.type === "pageLink" && node.attrs?.pageId === pageId;
+
+function hasPageLine(node: JSONContent, pageId: string): boolean {
+  return (
+    isPageLineOf(node, pageId) ||
+    (node.content ?? []).some((child) => hasPageLine(child, pageId))
+  );
+}
+
+/** The content without any Page line for `pageId`, wherever it was moved to. */
+function withoutPageLines(node: JSONContent, pageId: string): JSONContent {
+  if (!node.content) return node;
+  return {
+    ...node,
+    content: node.content
+      .filter((child) => !isPageLineOf(child, pageId))
+      .map((child) => withoutPageLines(child, pageId)),
+  };
+}
+
 /**
- * Adds a Page line for `child` at the end of `parent`'s content (D50), when the
- * parent is not open in an editor (see `requestPageLink`). Uses the checked
- * transaction of D32; a refusal leaves the sub-page in the tree without a line.
+ * Edits a note's latest content in one transaction (D50): `edit` gets what
+ * Firestore holds now, not a list snapshot that may be behind, and returns
+ * null when nothing needs to change. Secret pages are read and written
+ * encrypted, like `saveNoteContent`.
  */
-export async function appendPageLink(
+async function editNoteContent(
   uid: string,
-  parent: Note,
-  child: Pick<Note, "id" | "bookId" | "title"> & { secret?: Note["secret"] },
+  noteId: string,
+  edit: (content: JSONContent) => JSONContent | null,
 ) {
-  if (isSecretClosed(parent)) throw new VaultLockedError();
-  // Loaded on demand: the Tiptap schema and Markdown live with the editor.
   const [{ plainTextOf }, { parseContent }] = await Promise.all([
     import("@/features/data/markdown"),
     import("@/features/editor/extensions"),
   ]);
-  const content = parseContent(parent.content);
-  content.content = [
-    ...(content.content ?? []),
-    {
-      type: "pageLink",
-      attrs: {
-        pageId: child.id,
-        bookId: child.bookId,
-        // A Secret page's real title never goes into another note (D72).
-        title: child.secret ? SECRET_TITLE : child.title,
-      },
-    },
-  ];
-  await saveNoteContent(
-    uid,
-    parent.id,
-    {
-      title: parent.title,
-      content: JSON.stringify(content),
-      plainText: plainTextOf(content),
-    },
-    { title: parent.title, content: parent.content },
+  const pending = pendingNoteCreates.get(noteId);
+  if (pending) await pending;
+  const ref = doc(notesCol(uid), noteId);
+  const capturedKey = getVaultKey(uid);
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) throw new Error("Note not found");
+    const data = snap.data();
+    const sealed = toSealed(data.secret);
+    const key = sealed ? (capturedKey ?? getVaultKey(uid)) : null;
+    if (sealed && !key) throw new VaultLockedError();
+    const remote: NoteContentFields =
+      sealed && key
+        ? await decryptNoteFields(key, noteId, sealed)
+        : {
+            title: data.title ?? "",
+            content: data.content ?? EMPTY_DOC,
+            plainText: data.plainText ?? "",
+          };
+    const next = edit(parseContent(remote.content));
+    if (!next) return;
+    const fields: NoteContentFields = {
+      title: remote.title,
+      content: JSON.stringify(next),
+      plainText: plainTextOf(next),
+    };
+    tx.update(
+      ref,
+      key
+        ? {
+            ...SECRET_BLANK,
+            secret: await encryptNoteFields(key, noteId, fields),
+            updatedAt: serverTimestamp(),
+          }
+        : { ...fields, updatedAt: serverTimestamp() },
+    );
+  });
+}
+
+/**
+ * A Page line for `child` at the end of the parent's content (D50), unless it
+ * already has one: moving a page away and back never doubles its line.
+ */
+export function addPageLine(
+  uid: string,
+  parentId: string,
+  child: PageLineChild,
+) {
+  return editNoteContent(uid, parentId, (content) =>
+    hasPageLine(content, child.id)
+      ? null
+      : {
+          ...content,
+          content: [
+            ...(content.content ?? []),
+            {
+              type: "pageLink",
+              attrs: {
+                pageId: child.id,
+                bookId: child.bookId,
+                // A Secret page's real title never goes into another note (D72).
+                title: child.secret ? SECRET_TITLE : child.title,
+              },
+            },
+          ],
+        },
+  );
+}
+
+/** Removes every Page line for `childId` from the note, after the page moved out (D50). */
+export function removePageLines(uid: string, noteId: string, childId: string) {
+  return editNoteContent(uid, noteId, (content) =>
+    hasPageLine(content, childId) ? withoutPageLines(content, childId) : null,
   );
 }
 
