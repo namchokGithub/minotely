@@ -8,7 +8,7 @@ Sign in with any Google account; each account sees only its own books and notes.
 
 ## Features
 
-Detailed features, settings and guide: `docs/FEATURES.md`. How to use each tool: the in-app Guide (logo button at the bottom right,
+Detailed features, settings and guide: `docs/FEATURES.md`. How to use each tool: the in-app Help Center (mascot button at the bottom right,
 `src/features/guide/guide-content.ts`). Status per milestone: `docs/PROGRESS.md`.
 
 - **Library → Books → Notes** — books with color (preset or custom) and icon, drag to reorder, live note count.
@@ -78,7 +78,7 @@ Detailed features, settings and guide: `docs/FEATURES.md`. How to use each tool:
 - **Appearance** — paper styles (plain, margin, lined, grid, dotted) per note, page width (Default, A5, A4,
   Letter, A3, Full), fonts per note or all notes (system and Google Fonts: Thai, English, CJK) and size,
   background around the page (color or image, per note or device, page opacity), page zoom 50–200%,
-  light/dark theme.
+  light/dark theme, theme color, motion presets; all in the four-tab **Appearance Studio**.
 - **Copy, export & manual backup** — copy as Markdown (Ctrl/⌘+Alt+Shift+C), paste as text or Markdown; export a
   note as Markdown, a self-contained HTML file (images embedded) or plain text; read-only View Markdown source; Markdown import; **Manual Backup (JSON Schema v2) & Selective Restore** with
   optional Trash, local Version History, encrypted Secret pages (never decrypted), Custom Statuses, offline
@@ -89,7 +89,8 @@ Detailed features, settings and guide: `docs/FEATURES.md`. How to use each tool:
   to read or compare any note live side by side with drag/resize, Pin, Minimize, Maximize, independent scrolling,
   and instant close when a Secret note locks.
 - **Keyboard and accessibility** — shortcuts with hints, app right-click menus (a second right-click opens the
-  browser menu), in-app Guide of every tool, reduced-motion support.
+  browser menu), in-app **Help Center** of every tool (Floating, Docked or Full, with search and live demos),
+  reduced-motion support.
 
 ## Tech stack
 

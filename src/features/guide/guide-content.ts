@@ -259,7 +259,7 @@ export const GUIDE: GuideSection[] = [
       {
         title: "Floating toolbar",
         detail:
-          "Select text: bold, italic, text font, color, highlight, alignment, link, and ⋯ More formatting (underline, strikethrough, inline code, keyboard key, sub/superscript).",
+          "Select text: bold, italic, text font, color, highlight, alignment, link, and ⋯ More formatting (underline, strikethrough, inline code, keyboard key, sub/superscript). After scrolling down, Go to top in the bar takes you back to the title.",
       },
       {
         title: "Text font",
@@ -419,7 +419,7 @@ export const GUIDE: GuideSection[] = [
       {
         title: "Sub-pages",
         detail:
-          "Up to 3 levels and 300 pages per book: / Sub-page, or Add sub-page in the Notes column. Click the icon or title on a Page line to open; hover Rename to edit inline.",
+          "Up to 3 levels and 300 pages per book: / Sub-page, or Add sub-page in the Notes column. Click the icon or title on a Page line to open; hover Rename to edit inline. To move one, use Move into… in the Notes column or Move to on its Page line: the page moves with its sub-pages (Move to also reaches pages in other books).",
       },
       {
         title: "Page tabs",
@@ -516,7 +516,7 @@ export const GUIDE: GuideSection[] = [
   },
   {
     id: "appearance",
-    title: "Appearance (T menu)",
+    title: "Appearance Studio",
     items: [
       {
         title: "Paper",
@@ -529,12 +529,12 @@ export const GUIDE: GuideSection[] = [
       {
         title: "Motion",
         detail:
-          "T menu → Motion, or the theme button at the bottom of the Library (phones: Settings): Disabled, Minimal, Balanced or Expressive, speed, and how pages and books change. This device.",
+          "Appearance Studio → Motion, or the theme button at the bottom of the Library (phones: Settings): Disabled, Minimal, Balanced or Expressive, speed, and how pages and books change. This device.",
       },
       {
         title: "Theme color",
         detail:
-          "T menu → Theme color, or the theme button at the bottom of the Library (phones: Settings): Default (Sage) or Custom color with presets or any color; intensity and surface tint. This device.",
+          "Appearance Studio → Visuals → Theme color, or the theme button at the bottom of the Library (phones: Settings): Default (Sage) or Custom color with presets or any color; intensity and surface tint. This device.",
       },
       {
         title: "Background…",
@@ -584,7 +584,7 @@ export const GUIDE: GuideSection[] = [
       {
         title: "Export this page",
         detail:
-          "T menu or right-click: View Markdown source (read only, Copy all), Export Markdown (.md), Export HTML (.html, images inside the file) or Export plain text (.txt).",
+          "Page ⋯ menu or right-click: View Markdown source (read only, Copy all), Export Markdown (.md), Export HTML (.html, images inside the file) or Export plain text (.txt).",
       },
       {
         title: "Backup and selective restore",

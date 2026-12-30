@@ -426,7 +426,7 @@ function PaperStylesDemo() {
           Quiet pages for focused writing.
         </p>
         <p className={cn("text-muted-foreground", paper === "lined" && "pl-2")}>
-          Switch paper styles anytime from the T menu.
+          Switch paper styles anytime from Appearance Studio.
         </p>
       </div>
     </div>
