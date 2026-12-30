@@ -14,6 +14,7 @@ import { TextSelection } from "@tiptap/pm/state";
 import { toast } from "sonner";
 import {
   AlertCircle,
+  ArrowUp,
   Check,
   ChevronLeft,
   CloudOff,
@@ -664,6 +665,20 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   }, [note.id, note.parentId, bookNotes, noteSort]);
   usePageEnterMotion(paperRef, titleRowRef, note, bookNotes, noteSort);
   const [scrollArea, setScrollArea] = useState<HTMLDivElement | null>(null);
+  const [showGoToTop, setShowGoToTop] = useState(false);
+  useEffect(() => {
+    if (!scrollArea) return;
+    const update = () => setShowGoToTop(scrollArea.scrollTop > 240);
+    update();
+    scrollArea.addEventListener("scroll", update, { passive: true });
+    return () => scrollArea.removeEventListener("scroll", update);
+  }, [scrollArea]);
+  const scrollToTop = () => {
+    scrollArea?.scrollTo({
+      top: 0,
+      behavior: prefersReducedMotion() ? "auto" : "smooth",
+    });
+  };
   const editor = useEditor({
     // Copied plain text: one line break between blocks, like Copy as text was (D52).
     coreExtensionOptions: { clipboardTextSerializer: { blockSeparator: "\n" } },
@@ -1397,8 +1412,28 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
             data-formatting-bar
             className="pointer-events-none absolute inset-x-0 bottom-3 z-20 hidden justify-center px-4 md:flex"
           >
-            <div className="pointer-events-auto max-w-full overflow-x-auto rounded-xl bg-popover/95 p-1 shadow-pop backdrop-blur-sm [scrollbar-width:none]">
+            <div className="pointer-events-auto flex max-w-full items-center gap-0.5 overflow-x-auto rounded-xl bg-popover/95 p-1 shadow-pop backdrop-blur-sm [scrollbar-width:none]">
               <EditorToolbar editor={editor} disabled={readOnly} />
+              {showGoToTop && (
+                <>
+                  <span
+                    aria-hidden="true"
+                    className="mx-1 h-4 w-px shrink-0 bg-border"
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Go to top"
+                    title="Go to top"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={scrollToTop}
+                    className="motion-fade shrink-0 text-muted-foreground hover:text-foreground"
+                  >
+                    <ArrowUp />
+                  </Button>
+                </>
+              )}
             </div>
           </div>
         )}
