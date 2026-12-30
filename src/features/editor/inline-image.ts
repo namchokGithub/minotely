@@ -1,4 +1,5 @@
 import Image from "@tiptap/extension-image";
+import { cloudinaryUrl } from "@/lib/cloudinary";
 
 /** Default display width (px) for a new inline image so multiple images sit side by side. */
 export const DEFAULT_INLINE_IMAGE_WIDTH = 240;
@@ -43,6 +44,28 @@ export const InlineImage = Image.extend({
         parseHTML: () => null,
         renderHTML: () => ({}),
       },
+      naturalWidth: {
+        default: null,
+        parseHTML: (el) => {
+          const n = Number(el.getAttribute("data-natural-width"));
+          return Number.isFinite(n) && n > 0 ? n : null;
+        },
+        renderHTML: (attrs) =>
+          attrs.naturalWidth
+            ? { "data-natural-width": String(attrs.naturalWidth) }
+            : {},
+      },
+      naturalHeight: {
+        default: null,
+        parseHTML: (el) => {
+          const n = Number(el.getAttribute("data-natural-height"));
+          return Number.isFinite(n) && n > 0 ? n : null;
+        },
+        renderHTML: (attrs) =>
+          attrs.naturalHeight
+            ? { "data-natural-height": String(attrs.naturalHeight) }
+            : {},
+      },
       uploadState: {
         default: null,
         parseHTML: () => null,
@@ -81,6 +104,30 @@ export const InlineImage = Image.extend({
     };
   },
 
+  renderHTML({ HTMLAttributes }) {
+    const rawSrc =
+      typeof HTMLAttributes.src === "string" ? HTMLAttributes.src : "";
+    const nw = Number(HTMLAttributes["data-natural-width"]);
+    const nh = Number(HTMLAttributes["data-natural-height"]);
+    const aspectStyle =
+      Number.isFinite(nw) && nw > 0 && Number.isFinite(nh) && nh > 0
+        ? `aspect-ratio: ${nw} / ${nh};`
+        : undefined;
+    const existingStyle =
+      typeof HTMLAttributes.style === "string" ? HTMLAttributes.style : "";
+    return [
+      "img",
+      {
+        ...this.options.HTMLAttributes,
+        ...HTMLAttributes,
+        ...(rawSrc ? { src: cloudinaryUrl(rawSrc, 640) } : {}),
+        ...(aspectStyle
+          ? { style: `${existingStyle} ${aspectStyle}`.trim() }
+          : {}),
+      },
+    ];
+  },
+
   // Keep `![alt](src)` typing rule on block `NoteImage`.
   addInputRules() {
     return [];
@@ -91,6 +138,7 @@ export const InlineImage = Image.extend({
     "data-inline-image": "",
     referrerpolicy: "no-referrer",
     loading: "lazy",
+    decoding: "async",
   },
   resize: {
     enabled: true,

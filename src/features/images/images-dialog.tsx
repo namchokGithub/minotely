@@ -1,5 +1,5 @@
 import { motion } from "motion/react";
-import { DURATION, EASE_CALM } from "@/lib/motion";
+import { DURATION, EASE_CALM, prefersReducedMotion } from "@/lib/motion";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { LayoutGrid, List, RefreshCw } from "lucide-react";
 import { useNavigate } from "react-router";
@@ -24,6 +24,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { cloudinaryIdsIn, thumbnail } from "@/lib/cloudinary";
+import { evictCachedImages } from "@/lib/image-cache-sw";
 import { formatSize } from "@/lib/format-size";
 import { cn } from "@/lib/utils";
 import { useUid } from "@/features/auth/auth-context";
@@ -78,8 +79,13 @@ export default function ImagesDialog({ onClose }: { onClose: () => void }) {
     () => [...(live.data ?? []), ...(trash.data ?? [])],
     [live.data, trash.data],
   );
-  // Locked Secret pages cannot be read here (D72).
-  const lockedSecrets = notes.filter(isSecretClosed).length;
+  // Locked Secret pages cannot be read here (D72); hide images tied to them
+  // so locked page media is never exposed or misclassified as unused.
+  const lockedSecretIds = useMemo(
+    () => new Set(notes.filter(isSecretClosed).map((n) => n.id)),
+    [notes],
+  );
+  const lockedSecrets = lockedSecretIds.size;
 
   /**
    * Notes that hold each image, by image id. Each note is read once for its
@@ -106,7 +112,16 @@ export default function ImagesDialog({ onClose }: { onClose: () => void }) {
     return map;
   }, [images.data, notes]);
 
-  const all = images.data ?? [];
+  const all = useMemo(
+    () =>
+      (images.data ?? []).filter((image) => {
+        if (image.noteId && lockedSecretIds.has(image.noteId)) return false;
+        const refs = usedIn.get(image.id);
+        if (refs?.some((note) => lockedSecretIds.has(note.id))) return false;
+        return true;
+      }),
+    [images.data, lockedSecretIds, usedIn],
+  );
   const used = (image: UploadedImage) =>
     (usedIn.get(image.id)?.length ?? 0) > 0;
   const totalBytes = all.reduce((sum, image) => sum + image.bytes, 0);
@@ -142,6 +157,7 @@ export default function ImagesDialog({ onClose }: { onClose: () => void }) {
         uid,
         list.map((image) => image.id),
       );
+      evictCachedImages(list.map((image) => image.publicId));
     } catch (error) {
       console.error("Asking to delete the image failed", error);
       toast.error(
@@ -194,14 +210,18 @@ export default function ImagesDialog({ onClose }: { onClose: () => void }) {
                 role="img"
                 aria-label={`In use ${formatSize(usedBytes)}, unused ${formatSize(totalBytes - usedBytes)}`}
               >
-                {/* Fills from empty on opening and follows deletes (D84). */}
+                {/* Fills from empty on opening and follows deletes (D84); at once under reduced motion. */}
                 <motion.div
                   className="bg-foreground/70"
-                  initial={{ width: 0 }}
+                  initial={prefersReducedMotion() ? false : { width: 0 }}
                   animate={{
                     width: `${totalBytes ? (usedBytes / totalBytes) * 100 : 0}%`,
                   }}
-                  transition={{ duration: DURATION.signature, ease: EASE_CALM }}
+                  transition={
+                    prefersReducedMotion()
+                      ? { duration: 0 }
+                      : { duration: DURATION.signature, ease: EASE_CALM }
+                  }
                 />
               </div>
               <p className="flex flex-wrap items-center gap-x-4 text-xs text-muted-foreground">
@@ -443,6 +463,8 @@ function Thumbnail({
           src={load.src}
           alt=""
           loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
           // A cached image may finish before React listens.
           ref={(img) => {
             if (state === "loading" && img?.complete && img.naturalWidth > 0)

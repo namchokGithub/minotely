@@ -5,6 +5,7 @@ import {
   BookText,
   Download,
   EyeOff,
+  Pipette,
   Globe,
   Images,
   Monitor,
@@ -18,6 +19,21 @@ import { cn } from "@/lib/utils";
 import { useUid } from "@/features/auth/auth-context";
 import { useUiStore, type ThemePreference } from "@/stores/ui-store";
 import { LINK_COLORS, toLinkColor } from "@/features/editor/links";
+import {
+  SURFACE_TINTS,
+  SURFACE_TINT_LABELS,
+  THEME_INTENSITIES,
+  THEME_INTENSITY_LABELS,
+  THEME_MODES,
+  THEME_MODE_LABELS,
+  THEME_PRESETS,
+  accentSeed,
+  seedCss,
+  type SurfaceTint,
+  type ThemeIntensity,
+  type ThemeMode,
+} from "@/lib/theme-color";
+import { useThemeColorSettings } from "./theme-color-settings";
 import {
   updateSettings,
   useSettings,
@@ -74,6 +90,7 @@ export function SettingsPanel() {
   const previewHidden = useUiStore((state) => state.previewHidden);
   const setPreviewHidden = useUiStore((state) => state.setPreviewHidden);
   const motion = useMotionSettings();
+  const themeColor = useThemeColorSettings();
   const settings = useSettings();
   const save = (next: Parameters<typeof updateSettings>[1]) =>
     updateSettings(uid, next).catch((error) =>
@@ -149,6 +166,85 @@ export function SettingsPanel() {
             ))}
           </div>
         </fieldset>
+        {/* Theme color (D133), this device. */}
+        <SelectField
+          label="Theme color"
+          value={themeColor.mode}
+          options={[...THEME_MODES]}
+          labels={THEME_MODE_LABELS}
+          onChange={(value) => themeColor.setMode(value as ThemeMode)}
+        />
+        <fieldset>
+          <legend className="mb-2 text-sm font-medium">Accent</legend>
+          <div className="flex flex-wrap gap-2">
+            {THEME_PRESETS.map((preset) => {
+              const selected =
+                themeColor.mode === "custom" && themeColor.accent === preset.id;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  aria-label={preset.label}
+                  aria-pressed={selected}
+                  onClick={() => themeColor.setAccent(preset.id)}
+                  className={cn(
+                    "flex size-8 items-center justify-center rounded-full border transition-transform duration-(--motion-fast)",
+                    selected
+                      ? "scale-110 ring-2 ring-ring ring-offset-2 ring-offset-background"
+                      : "border-foreground/15",
+                  )}
+                  style={{ background: seedCss(preset.seed) }}
+                />
+              );
+            })}
+            <label
+              className={cn(
+                "relative flex size-8 cursor-pointer items-center justify-center rounded-full border border-dashed border-foreground/30 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring/50",
+                themeColor.mode === "custom" &&
+                  themeColor.accent.startsWith("#") &&
+                  "scale-110 border-solid ring-2 ring-ring ring-offset-2 ring-offset-background",
+              )}
+              style={
+                themeColor.accent.startsWith("#")
+                  ? { background: seedCss(accentSeed(themeColor.accent)) }
+                  : undefined
+              }
+            >
+              <Pipette className="size-4" aria-hidden />
+              <span className="sr-only">Custom color</span>
+              <input
+                type="color"
+                className="sr-only"
+                value={
+                  themeColor.accent.startsWith("#")
+                    ? themeColor.accent
+                    : "#64856d"
+                }
+                onChange={(event) => themeColor.setAccent(event.target.value)}
+              />
+            </label>
+          </div>
+        </fieldset>
+        <Segmented
+          legend="Color intensity"
+          name="theme-intensity"
+          value={themeColor.intensity}
+          options={THEME_INTENSITIES.map((value) => ({
+            value,
+            label: THEME_INTENSITY_LABELS[value],
+          }))}
+          onChange={(value) => themeColor.setIntensity(value as ThemeIntensity)}
+        />
+        <Segmented
+          legend="Surface tint"
+          name="surface-tint"
+          value={themeColor.tint}
+          options={SURFACE_TINTS.map((value) => ({
+            value,
+            label: SURFACE_TINT_LABELS[value],
+          }))}
+          onChange={(value) => themeColor.setTint(value as SurfaceTint)}
+        />
         <label className="flex h-12 cursor-pointer items-center gap-3 rounded-lg border px-3 text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring/50">
           <EyeOff className="size-4" aria-hidden />
           <span className="flex-1">Hide preview of all notes</span>

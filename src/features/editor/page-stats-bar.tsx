@@ -27,7 +27,7 @@ import type { UploadedImage } from "@/features/images/types";
 import { isSecretClosed } from "@/features/notes/api";
 import { descendantsOf } from "@/features/notes/tree";
 import type { Note } from "@/features/notes/types";
-import { thumbnail } from "@/lib/cloudinary";
+import { isCloudinaryUrl, thumbnail } from "@/lib/cloudinary";
 import { formatSize } from "@/lib/format-size";
 import { cn } from "@/lib/utils";
 import { googleFaviconUrl, openLink, parseWebUrl } from "./links";
@@ -922,7 +922,9 @@ function ImagePreview({
         <ImageIcon className="size-3.5" aria-hidden />
       ) : (
         <img
-          src={source === "uploaded" ? thumbnail(src) : src}
+          src={
+            source === "uploaded" || isCloudinaryUrl(src) ? thumbnail(src) : src
+          }
           alt=""
           loading="lazy"
           decoding="async"

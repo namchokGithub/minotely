@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { ChevronLeft, Save } from "lucide-react";
-import { motion } from "motion/react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,7 +13,8 @@ import {
 import { Spinner } from "@/components/spinner";
 import { listVersions, type NoteVersion } from "@/lib/db";
 import { cn } from "@/lib/utils";
-import { SPRING_PLAYFUL, STAGGER, STAGGER_MAX } from "@/lib/motion";
+import { STAGGER, STAGGER_MAX } from "@/lib/motion";
+import { ActiveIndicator } from "@/components/active-indicator";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { editorExtensions, parseContent } from "@/features/editor/extensions";
 import type { SyncResult } from "@/features/editor/use-auto-save";
@@ -148,11 +148,9 @@ export function VersionHistory({
                   >
                     {version.id === selectedId && (
                       // Slides to the version opened (D84).
-                      <motion.span
+                      <ActiveIndicator
                         layoutId={`version-active-${noteId}`}
-                        aria-hidden="true"
                         className="absolute inset-0 rounded-lg bg-muted"
-                        transition={SPRING_PLAYFUL}
                       />
                     )}
                     <button

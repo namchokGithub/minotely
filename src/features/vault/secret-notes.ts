@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { clearImageCache } from "@/lib/image-cache-sw";
 import type { Note, NoteContentFields } from "@/features/notes/types";
 import { decryptText, encryptText, type Sealed } from "./crypto";
 import { getVaultKey, isVaultUnlocked, subscribeVault } from "./vault-session";
@@ -104,9 +105,10 @@ export function useSecretClosedHere(noteId: string): boolean {
   return closed.has(noteId);
 }
 
-// Locking drops every decrypted page from memory.
+// Locking drops every decrypted page from memory and clears offline image cache.
 subscribeVault(() => {
   if (isVaultUnlocked()) return;
+  clearImageCache();
   if (cache.size === 0 && failed.size === 0 && closed.size === 0) return;
   cache.clear();
   failed.clear();

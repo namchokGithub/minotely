@@ -1,4 +1,5 @@
-import { useId, type CSSProperties } from "react";
+import { useEffect, useId, useRef, type CSSProperties } from "react";
+import { cloudinaryUrl, type CloudinaryWidth } from "@/lib/cloudinary";
 import { cn } from "@/lib/utils";
 import {
   DEFAULT_FRAME,
@@ -11,30 +12,59 @@ import {
 
 /**
  * An image filling its box (cover), showing the part chosen by its frame
- * (D83): the point at x/y stays in view and zoom enlarges around it. `url`
- * must come from `httpsUrl` (percent-encoded, so it cannot end the CSS string).
+ * (D83): the point at x/y stays in view and zoom enlarges around it. Uses a
+ * native `<img>` so lazy loading, async decoding, fetchPriority, and
+ * `no-referrer` work natively without redundant JS probes.
  */
 export function FramedImage({
   url,
   frame,
   className,
+  width = 1280,
+  loading = "lazy",
+  fetchPriority,
+  onLoad,
+  onError,
 }: {
   url: string;
   frame: ImageFrame;
   className?: string;
+  /** Responsive Cloudinary width bucket (ignored for non-Cloudinary URLs). */
+  width?: CloudinaryWidth;
+  loading?: "lazy" | "eager";
+  fetchPriority?: "high" | "low" | "auto";
+  onLoad?: () => void;
+  onError?: () => void;
 }) {
+  const imgRef = useRef<HTMLImageElement>(null);
+  const safe = httpsUrl(url);
+  const src = safe ? cloudinaryUrl(safe, width) : "";
+  useEffect(() => {
+    const img = imgRef.current;
+    if (src && onLoad && img?.complete && img.naturalWidth > 0) onLoad();
+  }, [src, onLoad]);
+  if (!safe) return null;
   const origin = `${frame.x}% ${frame.y}%`;
   return (
     <span
       aria-hidden="true"
       className={cn("absolute inset-0 overflow-hidden", className)}
     >
-      <span
-        className="absolute inset-0"
+      <img
+        ref={imgRef}
+        key={src}
+        src={src}
+        alt=""
+        loading={loading}
+        decoding="async"
+        fetchPriority={fetchPriority}
+        referrerPolicy="no-referrer"
+        draggable={false}
+        onLoad={onLoad}
+        onError={onError}
+        className="absolute inset-0 size-full object-cover"
         style={{
-          backgroundImage: `url(${JSON.stringify(url)})`,
-          backgroundSize: "cover",
-          backgroundPosition: origin,
+          objectPosition: origin,
           transform:
             frame.zoom !== MIN_ZOOM ? `scale(${frame.zoom / 100})` : undefined,
           transformOrigin: origin,
@@ -54,13 +84,22 @@ export function BackgroundLayer({
   className,
   load,
   blur = 0,
+  width = 1920,
+  loading = "lazy",
 }: {
   background: NoteBackground;
   className?: string;
   /** Blur of the image in px (Adaptive background, D129); scaled up so its edges stay sharp. */
   blur?: number;
-  /** From `useImageLoad`: the src to show (with any reload query); the image fades in once loaded. */
-  load?: { src: string; loaded: boolean };
+  /** From `useImageLoad`: the src to show (with any reload query) and load callbacks. */
+  load?: {
+    src: string;
+    loaded: boolean;
+    onLoad?: () => void;
+    onError?: () => void;
+  };
+  width?: CloudinaryWidth;
+  loading?: "lazy" | "eager";
 }) {
   const image = httpsUrl(background.imageUrl);
   if (!background.color && !image) return null;
@@ -91,6 +130,10 @@ export function BackgroundLayer({
           <FramedImage
             url={load?.src || image}
             frame={background}
+            width={width}
+            loading={loading}
+            onLoad={load?.onLoad}
+            onError={load?.onError}
             className={
               load &&
               cn(

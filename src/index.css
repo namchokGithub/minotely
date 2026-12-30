@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
 @import "./app/motion.css";
@@ -121,18 +120,49 @@ body {
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
-  --canvas: oklch(0.945 0.006 140);
-  --surface: oklch(0.982 0.003 140);
-  --brand: oklch(0.55 0.07 152);
-  --brand-soft: oklch(0.93 0.03 152);
+  /*
+   * Theme color (D133): the accent hue, its chroma scale, and how much the
+   * workspace surfaces take on that hue. Set on <html> by useApplyTheme; the
+   * tones (L) below stay fixed per mode, which keeps contrast for every hue.
+   */
+  --theme-h: 152;
+  --theme-c: 1;
+  --surface-tint: 1;
+  --tint-h: calc(var(--theme-h) - 12);
+  --tint-c: calc(0.02 * var(--surface-tint));
+  --canvas: oklch(0.945 calc(0.006 * var(--surface-tint)) var(--tint-h));
+  --surface: oklch(0.982 calc(0.003 * var(--surface-tint)) var(--tint-h));
+  --brand: oklch(0.55 calc(0.07 * var(--theme-c)) var(--theme-h));
+  --brand-soft: oklch(0.93 calc(0.03 * var(--theme-c)) var(--theme-h));
   --panel-shadow:
-    0 0 0 1px oklch(0.3 0.02 140 / 0.06), 0 1px 2px oklch(0.3 0.02 140 / 0.05);
+    0 0 0 1px oklch(0.3 var(--tint-c) var(--tint-h) / 0.06),
+    0 1px 2px oklch(0.3 var(--tint-c) var(--tint-h) / 0.05);
   --paper-shadow:
-    0 0 0 1px oklch(0.3 0.02 140 / 0.05), 0 2px 4px oklch(0.3 0.02 140 / 0.04),
-    0 12px 32px -12px oklch(0.3 0.02 140 / 0.14);
+    0 0 0 1px oklch(0.3 var(--tint-c) var(--tint-h) / 0.05),
+    0 2px 4px oklch(0.3 var(--tint-c) var(--tint-h) / 0.04),
+    0 12px 32px -12px oklch(0.3 var(--tint-c) var(--tint-h) / 0.14);
   --pop-shadow:
-    0 0 0 1px oklch(0.3 0.02 140 / 0.08),
-    0 8px 24px -6px oklch(0.3 0.02 140 / 0.18);
+    0 0 0 1px oklch(0.3 var(--tint-c) var(--tint-h) / 0.08),
+    0 8px 24px -6px oklch(0.3 var(--tint-c) var(--tint-h) / 0.18);
+  /* Callout & GitHub Alert muted semantic tokens (Soft Editorial). */
+  --callout-default-bg: oklch(0.968 0.004 100);
+  --callout-default-border: oklch(0.74 0.012 100);
+  --callout-default-accent: oklch(0.46 0.015 100);
+  --callout-note-bg: oklch(0.964 0.014 242);
+  --callout-note-border: oklch(0.68 0.075 242);
+  --callout-note-accent: oklch(0.45 0.09 242);
+  --callout-tip-bg: oklch(0.965 0.014 152);
+  --callout-tip-border: oklch(0.66 0.072 152);
+  --callout-tip-accent: oklch(0.43 0.08 152);
+  --callout-important-bg: oklch(0.964 0.015 296);
+  --callout-important-border: oklch(0.68 0.08 296);
+  --callout-important-accent: oklch(0.46 0.095 296);
+  --callout-warning-bg: oklch(0.968 0.02 80);
+  --callout-warning-border: oklch(0.73 0.095 76);
+  --callout-warning-accent: oklch(0.47 0.095 68);
+  --callout-caution-bg: oklch(0.965 0.016 16);
+  --callout-caution-border: oklch(0.69 0.088 16);
+  --callout-caution-accent: oklch(0.46 0.1 16);
   /* UI density (D129): one multiplier for row heights and gaps. */
   --density: 1;
   --row-h: calc(2.25rem * var(--density));
@@ -169,16 +199,56 @@ body {
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
-  --sidebar-primary: oklch(0.72 0.08 152);
-  --canvas: oklch(0.12 0.004 150);
-  --surface: oklch(0.165 0.004 150);
-  --brand: oklch(0.72 0.08 152);
-  --brand-soft: oklch(0.3 0.04 152);
+  --sidebar-primary: var(--brand);
+  --canvas: oklch(
+    0.12 calc(0.004 * var(--surface-tint)) calc(var(--theme-h) - 2)
+  );
+  --surface: oklch(
+    0.165 calc(0.004 * var(--surface-tint)) calc(var(--theme-h) - 2)
+  );
+  --brand: oklch(0.72 calc(0.08 * var(--theme-c)) var(--theme-h));
+  --brand-soft: oklch(0.3 calc(0.04 * var(--theme-c)) var(--theme-h));
   --panel-shadow: 0 0 0 1px oklch(1 0 0 / 0.06);
   --paper-shadow:
     0 0 0 1px oklch(1 0 0 / 0.07), 0 12px 32px -12px oklch(0 0 0 / 0.6);
   --pop-shadow:
     0 0 0 1px oklch(1 0 0 / 0.1), 0 8px 24px -6px oklch(0 0 0 / 0.6);
+  /* Callout & GitHub Alert muted semantic tokens (Soft Editorial, Dark). */
+  --callout-default-bg: oklch(0.2 0.004 100);
+  --callout-default-border: oklch(0.46 0.012 100);
+  --callout-default-accent: oklch(0.78 0.012 100);
+  --callout-note-bg: oklch(0.205 0.022 242);
+  --callout-note-border: oklch(0.56 0.08 242);
+  --callout-note-accent: oklch(0.76 0.085 242);
+  --callout-tip-bg: oklch(0.205 0.02 152);
+  --callout-tip-border: oklch(0.56 0.075 152);
+  --callout-tip-accent: oklch(0.76 0.08 152);
+  --callout-important-bg: oklch(0.208 0.024 296);
+  --callout-important-border: oklch(0.58 0.085 296);
+  --callout-important-accent: oklch(0.78 0.09 296);
+  --callout-warning-bg: oklch(0.21 0.024 76);
+  --callout-warning-border: oklch(0.62 0.095 76);
+  --callout-warning-accent: oklch(0.8 0.09 78);
+  --callout-caution-bg: oklch(0.208 0.024 16);
+  --callout-caution-border: oklch(0.58 0.09 16);
+  --callout-caution-accent: oklch(0.78 0.09 16);
+}
+
+/* Registered so the accent and tint glide between themes (D133). */
+@property --theme-h {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 152;
+}
+@property --theme-c {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+@property --surface-tint {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
 }
 
 /* UI density (D129). Set on <html> from the UI store. */
@@ -608,17 +678,25 @@ body {
   }
   /* Tables auto-fit content and scroll inside .tableWrapper when wider than the page (D85). */
   .minotely-editor table {
-    @apply w-auto min-w-full table-auto border-collapse text-sm;
+    --table-bg: color-mix(in oklch, var(--background) 90%, transparent);
+    --table-header-bg: color-mix(in oklch, var(--foreground) 5.5%, transparent);
+    --table-border: color-mix(in oklch, var(--foreground) 15%, transparent);
+    @apply w-auto min-w-full table-auto border-collapse overflow-hidden rounded-md text-sm;
+    border-style: hidden;
+    background-color: var(--table-bg);
+    box-shadow: 0 0 0 1px var(--table-border);
   }
   .minotely-editor th,
   .minotely-editor td {
     @apply relative min-w-24 border px-2 py-1.5 align-top;
+    border-color: var(--table-border);
   }
   .minotely-editor th {
-    @apply bg-muted text-left font-semibold;
+    @apply text-left font-semibold;
+    background-color: var(--table-header-bg);
   }
   .minotely-editor .tableWrapper {
-    @apply my-4 overflow-x-auto;
+    @apply my-4 overflow-x-auto p-px;
   }
   /* A table under an empty list line sits on that line, beside the bullet,
      number or checkbox (D110). The line stays in the note with no height, so
@@ -744,53 +822,97 @@ body {
     background-size: 1.25rem 1.25rem;
   }
 
-  /* Callout (D48): a tinted box with a 💡 mark; its blocks keep their own styles. */
+  /* Callout (D48) & GitHub alerts (D64): Soft Editorial muted semantic palette. */
   .minotely-editor .callout {
-    @apply relative rounded-lg bg-muted/70 py-3 pr-4 pl-11;
+    --callout-bg: var(--callout-default-bg);
+    --callout-border: var(--callout-default-border);
+    --callout-accent: var(--callout-default-accent);
+    --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5'/%3E%3Cpath d='M9 18h6'/%3E%3Cpath d='M10 22h4'/%3E%3C/svg%3E");
+    @apply relative rounded-lg py-3.5 pr-4.5 pl-11;
+    background-color: var(--callout-bg);
+    border-left: 3px solid var(--callout-border);
+    box-shadow: inset 0 0 0 1px
+      color-mix(in oklch, var(--callout-border) 24%, transparent);
   }
-  .minotely-editor .callout::before {
-    @apply absolute top-3 left-3.5 leading-7 content-['💡'];
+  .minotely-editor .callout::after {
+    content: "";
+    position: absolute;
+    top: 1.0625rem;
+    left: 1rem;
+    width: 1rem;
+    height: 1rem;
+    pointer-events: none;
+    background-color: var(--callout-accent);
+    mask: var(--callout-icon) no-repeat center / contain;
+    -webkit-mask: var(--callout-icon) no-repeat center / contain;
   }
   .minotely-editor .callout > * + * {
-    @apply mt-3;
+    @apply mt-2.5;
   }
 
-  /* GitHub alerts (D64): a callout with a kind gets a colored edge and title. */
+  /* GitHub alerts (D64): matching Lucide icon + editorial label over tinted box. */
   .minotely-editor .callout[data-kind] {
-    @apply border-l-4 bg-muted/50 pt-9 pl-4;
+    @apply pt-10 pr-4.5 pb-3.5 pl-4.5;
+  }
+  .minotely-editor .callout[data-kind]::after {
+    top: 0.9375rem;
+    left: 1.125rem;
   }
   .minotely-editor .callout[data-kind]::before {
-    @apply top-2.5 left-4 text-sm leading-6 font-semibold;
+    position: absolute;
+    top: 0.8125rem;
+    left: 2.5rem;
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: var(--callout-accent);
+    pointer-events: none;
   }
   .minotely-editor .callout[data-kind="note"] {
-    @apply border-blue-500;
+    --callout-bg: var(--callout-note-bg);
+    --callout-border: var(--callout-note-border);
+    --callout-accent: var(--callout-note-accent);
+    --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4'/%3E%3Cpath d='M12 8h.01'/%3E%3C/svg%3E");
   }
   .minotely-editor .callout[data-kind="note"]::before {
-    @apply text-blue-600 content-['Note'] dark:text-blue-400;
+    content: "Note";
   }
   .minotely-editor .callout[data-kind="tip"] {
-    @apply border-green-500;
+    --callout-bg: var(--callout-tip-bg);
+    --callout-border: var(--callout-tip-border);
+    --callout-accent: var(--callout-tip-accent);
+    --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5'/%3E%3Cpath d='M9 18h6'/%3E%3Cpath d='M10 22h4'/%3E%3C/svg%3E");
   }
   .minotely-editor .callout[data-kind="tip"]::before {
-    @apply text-green-600 content-['Tip'] dark:text-green-400;
+    content: "Tip";
   }
   .minotely-editor .callout[data-kind="important"] {
-    @apply border-purple-500;
+    --callout-bg: var(--callout-important-bg);
+    --callout-border: var(--callout-important-border);
+    --callout-accent: var(--callout-important-accent);
+    --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'/%3E%3Cpath d='M12 7v2'/%3E%3Cpath d='M12 13h.01'/%3E%3C/svg%3E");
   }
   .minotely-editor .callout[data-kind="important"]::before {
-    @apply text-purple-600 content-['Important'] dark:text-purple-400;
+    content: "Important";
   }
   .minotely-editor .callout[data-kind="warning"] {
-    @apply border-amber-500;
+    --callout-bg: var(--callout-warning-bg);
+    --callout-border: var(--callout-warning-border);
+    --callout-accent: var(--callout-warning-accent);
+    --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/%3E%3Cpath d='M12 9v4'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E");
   }
   .minotely-editor .callout[data-kind="warning"]::before {
-    @apply text-amber-600 content-['Warning'] dark:text-amber-400;
+    content: "Warning";
   }
   .minotely-editor .callout[data-kind="caution"] {
-    @apply border-red-500;
+    --callout-bg: var(--callout-caution-bg);
+    --callout-border: var(--callout-caution-border);
+    --callout-accent: var(--callout-caution-accent);
+    --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16h.01'/%3E%3Cpath d='M12 8v4'/%3E%3Cpath d='M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z'/%3E%3C/svg%3E");
   }
   .minotely-editor .callout[data-kind="caution"]::before {
-    @apply text-red-600 content-['Caution'] dark:text-red-400;
+    content: "Caution";
   }
 
   /* Equations (D106): KaTeX; a block is centered and scrolls when wider than the page. */
@@ -1482,35 +1604,73 @@ body {
     --paper-pt: 3rem;
   }
   /* Floating paper: the cover follows its rounded top corners. */
-  .page-paper .note-cover {
+  .page-paper .note-cover-slot,
+  .page-paper .note-cover-leaving {
     border-top-left-radius: 1rem;
     border-top-right-radius: 1rem;
   }
 }
-.note-cover {
+.note-cover-leaving {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  height: 8rem;
+  overflow: hidden;
+  pointer-events: none;
+  will-change: clip-path, opacity;
+}
+@media (width >= 40rem) {
+  .note-cover-leaving {
+    height: 12rem;
+  }
+}
+.note-cover-slot {
   position: relative;
   z-index: 1;
   overflow: hidden;
-  height: 8rem;
-  margin: calc(var(--paper-pt) * -1) calc(var(--paper-px) * -1) 1rem;
+  flex-shrink: 0;
+  margin-left: calc(var(--paper-px) * -1);
+  margin-right: calc(var(--paper-px) * -1);
 }
-.paper-lined .note-cover,
-.paper-margin .note-cover {
+.note-cover-slot[data-open="false"] {
+  height: 0;
+  margin-top: 0;
+  margin-bottom: 0;
+  pointer-events: none;
+}
+.note-cover-slot[data-open="true"] {
+  height: 8rem;
+  margin-top: calc(var(--paper-pt) * -1);
+  margin-bottom: 1rem;
+}
+.paper-lined .note-cover-slot,
+.paper-margin .note-cover-slot {
   margin-left: -3.5rem;
 }
 @media (width >= 40rem) {
-  .note-cover {
+  .note-cover-slot[data-open="true"] {
     height: 12rem;
     margin-bottom: 1.5rem;
   }
-  .paper-lined .note-cover,
-  .paper-margin .note-cover {
+  .paper-lined .note-cover-slot,
+  .paper-margin .note-cover-slot {
     margin-left: -5rem;
   }
 }
-.paper-lined .note-cover {
+.paper-lined .note-cover-slot[data-open="true"] {
   margin-top: calc(var(--paper-row) * -1);
   margin-bottom: var(--paper-row);
+}
+.note-cover-slot:has(.note-cover[data-repositioning]) {
+  z-index: 3;
+}
+.note-cover {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
 }
 .note-cover[data-repositioning] {
   z-index: 3;
@@ -1650,6 +1810,9 @@ body {
 .paper-lined .minotely-editor .callout {
   padding-block: calc(var(--paper-row) / 2);
 }
+.paper-lined .minotely-editor .callout::after {
+  top: calc(var(--paper-row) / 2 + 0.5rem);
+}
 .paper-lined .minotely-editor .callout::before {
   top: calc(var(--paper-row) / 2);
   line-height: var(--paper-row);
@@ -1666,10 +1829,14 @@ body {
   box-shadow: inset 0 0 0 1px color-mix(in oklab, currentColor 30%, transparent);
 }
 /* Tables: borders drawn as shadows so they add no height; each text line is one row. */
+.paper-lined .minotely-editor .tableWrapper {
+  padding: 0;
+}
 .paper-lined .minotely-editor table {
+  border-radius: 0;
   box-shadow:
-    inset 1px 0 0 var(--border),
-    inset 0 1px 0 var(--border);
+    inset 1px 0 0 var(--table-border),
+    inset 0 1px 0 var(--table-border);
 }
 .paper-lined .minotely-editor th,
 .paper-lined .minotely-editor td {
@@ -1677,8 +1844,8 @@ body {
   padding-block: 0;
   line-height: var(--paper-row);
   box-shadow:
-    inset -1px 0 0 var(--border),
-    inset 0 -1px 0 var(--border);
+    inset -1px 0 0 var(--table-border),
+    inset 0 -1px 0 var(--table-border);
 }
 
 /* Motion system (D84, app/motion.css); switched off for reduced-motion users. */

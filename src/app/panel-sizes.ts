@@ -23,9 +23,7 @@ export function fitWidths(
   let lib = libraryOpen
     ? clamp(library, LIBRARY_WIDTH.min, LIBRARY_WIDTH.max)
     : railWidth;
-  let nts = notesOpen
-    ? clamp(notes, NOTES_WIDTH.min, NOTES_WIDTH.max)
-    : railWidth;
+  let nts = notesOpen ? clamp(notes, NOTES_WIDTH.min, NOTES_WIDTH.max) : 0;
   let overflow = lib + nts + EDITOR_MIN_WIDTH - viewport;
   if (overflow > 0 && notesOpen) {
     const fromNotes = Math.min(overflow, nts - NOTES_WIDTH.min);

@@ -508,11 +508,13 @@ changes, as a non-edit transaction (saved with the next real change, like block 
 
 - `/` → Sub-page creates the page, puts its line at the cursor and focuses its name. Add sub-page and Move into…
   in the Notes column add a line at the end of the parent: through the parent's open editor when it is open
-  (`requestPageLink`, so Auto Save writes it and no conflict appears), otherwise as a direct checked write;
-  not for locked parents.
+  (`requestPageLink`, so Auto Save writes it and no conflict appears), otherwise as a direct write;
+  not for locked parents. Move into… and Move to top level also remove the page's lines from the parent it
+  left (`moveIntoParent`). Adding is idempotent: a parent never gets a second line for the same page. The direct
+  write edits what Firestore holds now in one transaction (`editNoteContent`), not the list snapshot, so it is
+  not refused when the parent changed since the list loaded (2026-12-30).
 - Deleting a line leaves the page (it stays in the Notes column); Backspace in an empty name removes the line.
-  Pages without a line are shown only in the Notes column. Copying or moving a line elsewhere keeps it a link to
-  the same page; it does not change the page's parent. A line whose page is gone shows its last title crossed out.
+  Pages without a line are shown only in the Notes column. Copying a line, or dragging it, keeps it a link to the same page; it does not change the page's parent. The block menu's Move to on a Page line moves the page itself (2026-12-30): under the chosen page in this book or another (with its sub-pages), not under itself or its own sub-pages, within 3 levels; the line leaves this page and the former parent and joins the new parent once. Choosing the current parent puts a stray line back. A line whose page is gone shows its last title crossed out.
 - Icon or title click opens the page. Hovering reveals a Rename button (visible on touch devices) that switches
   the title into an inline field; `/` → Sub-page starts in that inline field right away. While renaming, Enter
   saves and moves below the line, Ctrl/⌘+Enter saves and opens the page, and Escape cancels.
@@ -1946,3 +1948,30 @@ alive, while writing, Auto Save and navigation never wait for an animation.
   The first page of a session and phones (whose screens already slide) skip the page and book enter. Secret text
   never fades out: it is removed at once; only the locked card animates. Motion for React keeps `transform`;
   our Web Animations use the separate `translate` / `scale` properties, so the two never fight.
+  Audit (2026-12-30, `docs/ANIMATION_INVENTORY.md`): one reorder glide for Notes, Starred and the Library
+  (`createFlip` in `src/lib/flip.ts`; Motion `layout` and the per-row book slide removed), one list wave for the
+  View Wave and the Book Cascade (`waveRows`), one `<ActiveIndicator>` with `SPRING_CALM` for every selected-item
+  highlight, and `EASE_CALM_CSS` / `EASE_SPRING_CSS` instead of hand-typed curves. Only the open page's editor
+  (`.note-editor-text`) takes the paper View Transition name. Tree rows and the Images bar change at once under
+  reduced motion. `tw-animate-css` removed (Tailwind has `animate-spin`).
+
+## D131 — Image delivery, caching, and offline Service Worker (2026-12-30)
+
+- **Shared Cloudinary width buckets (`src/lib/cloudinary.ts`)**: Delivery URLs use fixed responsive buckets (`320`, `640`, `1280`, `1920`) with `f_auto,q_auto,c_limit` so Browser HTTP Cache and Cloudinary CDN share cache keys across Editor, Gallery, Reference View, and Shared Page. Stored Firestore URLs remain the raw `secure_url`.
+- **Native `<img>` over CSS `background-image`**: `FramedImage` (`src/features/editor/framed-image.tsx`) renders a native `<img>` (`object-cover`, `loading`, `decoding="async"`, `fetchPriority`, `referrerPolicy="no-referrer"`) so `CoverBanner` and `BackgroundLayer` receive `onLoad`/`onError` directly without redundant `new Image()` probes.
+- **Single-layer offline image cache (`public/sw.js`, `src/lib/image-cache-sw.ts`)**: Rather than duplicating image blobs in Dexie, a lightweight production-only Service Worker intercepts only `GET https://res.cloudinary.com/.../image/upload/...` (never HTML, app bundles, Auth, or Firestore) with Cache-First and 150-entry LRU eviction. It bypasses `?reload=`, pauses caching while an unlocked Secret Page is open, evicts by `publicId` when images are deleted, and clears on vault lock or sign-out.
+- **Secret Page image privacy**: Locked Secret Pages hide covers/backgrounds in Gallery cards (`NoteCover`) and omit images tied to locked Secret Pages in `ImagesDialog`.
+
+## D132 — Balanced Shortest-Column Masonry and WAAPI Position-Only FLIP (2026-12-30)
+
+- **Shortest-Column Placement (`src/features/notes/gallery-layout.ts`, `MasonryGallery`)**: Row-based CSS Grid leaves vertical voids under shorter cards when card heights vary. `MasonryGallery` measures the persistent scroll container width in `NotesPanel` (avoiding a 1-column flash on mount) and distributes cards into equal-width vertical columns using deterministic height estimates from 3 constrained card tiers (`compact`, `standard`, `featured`).
+- **Normalized usage-based sizing**: Smart Masonry scores notes per book from local access frequency (`src/features/notes/note-activity.ts`), recency, recent edits, and starred/pinned state—normalized within each book and snapshotted once per book session so card positions remain stable while browsing. Locked Secret Pages never expose content-derived heights.
+- **WAAPI Position-Only FLIP + Soft View Wave (`src/features/notes/layout-motion.ts`)**: Using Framer Motion `layoutId` across List / Grid / Gallery views stretched cards and cover images. In-place moves (sort, pin, reorder, card size) now use WAAPI `translate(dx, dy) -> 0` (which glides cards cleanly across Masonry columns without scaling), while view and Gallery mode switches play a soft visual-order wave respecting `motionPreset()`, `speedFactor()`, and `prefers-reduced-motion`.
+
+## D133 — Theme color (2026-12-30)
+
+- **A theme is a seed, not a palette.** A seed is an OKLCH hue and a chroma scale (1 = the Sage default, `oklch(0.55 0.07 152)`). `src/index.css` derives `--brand`, `--brand-soft`, the dark `--sidebar-primary`, `--canvas`, `--surface` and the shadow tint from `--theme-h`, `--theme-c` and `--surface-tint` with fixed tones (L) per Light and Dark mode. JS (`applyThemeSeed` in `src/lib/theme-color.ts`) only sets those three variables on `<html>`, so nothing re-renders and the editor never remounts. The default seed gives the same colors as D129.
+- **Modes (this device, UI store):** Default (Sage) or Custom color: one of 6 muted presets or a picked hex, whose chroma is folded into a muted range. Color intensity (Subtle 0.6 / Balanced 1 / Vivid 1.4) scales the chroma; Surface tint (None / Soft / Rich) scales the canvas, surface and shadow tint.
+- **No adaptive color from covers or backgrounds.** Tried and removed the same day: pixels of an image from another host can be read only when that host sends CORS, so many pasted cover URLs could not be read. Reading them through Cloudinary fetch would need Fetched URL unrestricted on the account (anyone could use it to fetch through our cloud name) or a server to sign URLs; not worth it for a UI accent. Color Thief and Material Color Utilities meet the same limit.
+- **Motion and first paint:** the three variables are registered with `@property` and glide for 300 ms × speed (`motion.css`), not under reduced motion or Disabled; the hue takes the short way round. The last applied values are saved (`minotely-theme-vars`) and set by the inline script in `index.html` before first paint.
+- **Contrast:** tones were checked over every hue and the full chroma range: `text-brand` on the page background stays ≥ 4.5:1 (lowest 4.58), dark-mode `text-brand` ≥ 5.3:1, foreground on `brand-soft` ≥ 12:1. `text-brand` must not sit on `canvas` or `brand-soft` (below 4.5:1 at some hues). Status colors, callouts, code themes, book and property colors, link color and `--primary` do not follow the theme.

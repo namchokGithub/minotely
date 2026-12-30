@@ -1,5 +1,6 @@
 import { useLayoutEffect, type RefObject } from "react";
 import {
+  EASE_CALM_CSS,
   isExpressive,
   pageTransition,
   playPage,
@@ -80,10 +81,15 @@ export function usePageEnterMotion(
     const tabEnter: PageEnter | null =
       isTab && kind !== "rise" ? (kind === "fade" ? "none" : "glide") : null;
     const paper = paperRef.current;
+    const flow =
+      paper?.querySelector<HTMLElement>(".page-content-flow") ?? paper;
     playPage(
-      isTab && paper
-        ? Array.from(paper.children).filter(
+      isTab && flow
+        ? Array.from(flow.children).filter(
             (child) =>
+              !child.matches(".note-cover-slot") &&
+              !child.matches(".note-cover-leaving") &&
+              !child.matches(".note-cover-icon") &&
               !child.matches(".note-breadcrumb") &&
               !child.querySelector(".page-tabs"),
           )
@@ -114,8 +120,8 @@ function inkReveal(element: HTMLElement | null) {
     ],
     {
       duration: 420 * speedFactor(),
-      delay: 60,
-      easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+      delay: 60 * speedFactor(),
+      easing: EASE_CALM_CSS,
     },
   );
 }

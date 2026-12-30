@@ -16,12 +16,12 @@ import {
   useSortable,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { motion } from "motion/react";
 import { ExternalLink, FilePlus, PictureInPicture2, Plus } from "lucide-react";
 import { AppContextMenu } from "@/components/app-context-menu";
 import { contextKit } from "@/components/menu-kit";
 import { HintTooltip } from "@/components/ui/tooltip";
-import { SPRING_CALM } from "@/lib/motion";
+import { DURATION, EASE_CALM_CSS } from "@/lib/motion";
+import { ActiveIndicator } from "@/components/active-indicator";
 import { notePath } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { useUid } from "@/features/auth/auth-context";
@@ -34,6 +34,7 @@ import { bookPageRoom, canAddChild, pageFamily } from "@/features/notes/tree";
 import type { Note } from "@/features/notes/types";
 import { useReferenceStore } from "@/features/reference/reference-store";
 import { useNoteSort } from "@/stores/ui-store";
+import { preloadCoverImage } from "./cover-transition";
 
 const titleOf = (note: Note) => note.title.trim() || "Untitled";
 
@@ -70,6 +71,19 @@ export function PageTabs({
       ?.querySelector<HTMLElement>('[data-state="active"]')
       ?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [note.id]);
+
+  // Gently preload sibling subpage covers so switching tabs crossfades smoothly.
+  useEffect(() => {
+    if (!family) return;
+    const peers = [family.parent, ...family.children].filter(
+      (page) => page.id !== note.id && page.cover && !isSecretClosed(page),
+    );
+    if (peers.length === 0) return;
+    const timer = window.setTimeout(() => {
+      for (const peer of peers) preloadCoverImage(peer.cover);
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [family, note.id]);
 
   if (!family) return null;
   const { parent, children } = family;
@@ -156,7 +170,7 @@ function SortableTab(props: {
     useSortable({
       id: props.tab.id,
       // Neighbours make room with the motion system's calm curve (D84).
-      transition: { duration: 200, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+      transition: { duration: DURATION.slow * 1000, easing: EASE_CALM_CSS },
     });
   return (
     <div
@@ -216,6 +230,12 @@ function PageTab({
           to={href}
           draggable={false}
           onClick={onClick}
+          onPointerEnter={() => {
+            if (!active && !isSecretClosed(tab)) preloadCoverImage(tab.cover);
+          }}
+          onFocus={() => {
+            if (!active && !isSecretClosed(tab)) preloadCoverImage(tab.cover);
+          }}
           className={cn(
             "relative flex h-8 max-w-48 shrink-0 items-center gap-1.5 rounded-t-md px-2.5 text-sm whitespace-nowrap outline-none transition-colors duration-(--motion-fast) focus-visible:ring-2 focus-visible:ring-ring/50",
             active
@@ -226,10 +246,8 @@ function PageTab({
           <NoteIconView icon={tab.icon} className="shrink-0" />
           <span className="truncate">{title}</span>
           {active && (
-            <motion.span
+            <ActiveIndicator
               layoutId="page-tab-active"
-              transition={SPRING_CALM}
-              aria-hidden="true"
               className="absolute inset-x-1.5 -bottom-px h-0.5 rounded-full bg-foreground"
             />
           )}

@@ -2,6 +2,15 @@ import { useEffect, useRef } from "react";
 import { withViewTransition } from "@/lib/motion";
 import { linkColorHex } from "@/features/editor/links";
 import { useUiStore } from "@/stores/ui-store";
+import {
+  DEFAULT_SEED,
+  accentSeed,
+  applyThemeSeed,
+  toAccentColor,
+  toSurfaceTint,
+  toThemeIntensity,
+  toThemeMode,
+} from "@/lib/theme-color";
 
 export function useApplyTheme() {
   const theme = useUiStore((state) => state.theme);
@@ -30,4 +39,19 @@ export function useApplyTheme() {
       linkColorHex(linkColor),
     );
   }, [linkColor]);
+
+  // Theme color (D133): only CSS variables on <html>, so nothing remounts.
+  const mode = toThemeMode(useUiStore((state) => state.themeMode));
+  const accent = toAccentColor(useUiStore((state) => state.accentColor));
+  const intensity = toThemeIntensity(
+    useUiStore((state) => state.themeIntensity),
+  );
+  const tint = toSurfaceTint(useUiStore((state) => state.surfaceTint));
+  useEffect(() => {
+    applyThemeSeed(
+      mode === "custom" ? accentSeed(accent) : DEFAULT_SEED,
+      intensity,
+      tint,
+    );
+  }, [mode, accent, intensity, tint]);
 }

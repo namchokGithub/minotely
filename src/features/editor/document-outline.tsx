@@ -7,7 +7,6 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { useEditorState, type Editor } from "@tiptap/react";
-import { motion } from "motion/react";
 import {
   ChevronRight,
   ChevronsDownUp,
@@ -21,7 +20,8 @@ import {
   Search,
   X,
 } from "lucide-react";
-import { SPRING_PLAYFUL } from "@/lib/motion";
+import { ActiveIndicator } from "@/components/active-indicator";
+import { prefersReducedMotion } from "@/lib/motion";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
 import {
@@ -274,11 +274,8 @@ export function DocumentOutline({
     (pos: number) => {
       const target = editor.view.nodeDOM(pos);
       if (target instanceof HTMLElement) {
-        const reduce = window.matchMedia(
-          "(prefers-reduced-motion: reduce)",
-        ).matches;
         target.scrollIntoView({
-          behavior: reduce ? "auto" : "smooth",
+          behavior: prefersReducedMotion() ? "auto" : "smooth",
           block: "start",
         });
       }
@@ -542,11 +539,9 @@ export function DocumentOutline({
                 style={{ paddingLeft: `${indent}px` }}
               >
                 {isActive && (
-                  <motion.span
+                  <ActiveIndicator
                     layoutId={`toc-active-${panelMode}`}
-                    aria-hidden="true"
                     className="absolute inset-y-1 left-0.5 w-0.5 rounded-full bg-brand"
-                    transition={SPRING_PLAYFUL}
                   />
                 )}
 

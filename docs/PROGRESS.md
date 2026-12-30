@@ -6,7 +6,7 @@ Plan: `docs/PLAN.md`. Statuses: `Todo`, `In progress`, `Blocked`, `Done`.
 
 Every item not `Done`. Keep in sync with the sections below.
 
-All M6 and M7 items were tested by the owner and their Security Rules published (2026-12-27). Open: M8.1–M8.17,
+All M6 and M7 items were tested by the owner and their Security Rules published (2026-12-27). Open: M8.1–M8.21,
 done in code and waiting for the owner's manual test; M8.13 also needs `firebase deploy --only firestore:rules`.
 
 ## Notes
@@ -44,6 +44,15 @@ test in the app.
 - M8.17 (D130; owner test pending): Living Notebook animations: presets (Disabled / Minimal / Balanced /
   Expressive), speed, custom page and book transitions; Paper Slide, Page Flip, Paper Rise, Ink Reveal, Paper
   Flutter, Gallery Cascade, Book Morph, Fluid Workspace, Paper Unfold, Secret Reveal, mascot reactions.
+- M8.18 (D133; owner test pending): Theme color: Default or Custom color with 6 presets or any color; intensity
+  and surface tint.
+- M8.19 (owner test pending): Appearance Studio (four tabs, Reset per tab) replaces the T menu; Export and View
+  Markdown source move to the page ⋯ menu; Go to top in the floating formatting bar; cover crossfade and height
+  glide between page tabs.
+- M8.20 (D71; owner test pending): Interactive Help Center: Floating, Docked or Full; search, categories, live
+  demos, What's new, recent articles.
+- M8.21 (D50; owner test pending): moving a sub-page (Move into…, or Move to on its Page line) moves the page and its
+  Page line; no line left behind, no double lines.
 
 ### M7 — Notion-like editing (2026-11-15)
 

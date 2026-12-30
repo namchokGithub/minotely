@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 import { Image as ImageIcon, Move, RefreshCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { AppContextMenu } from "@/components/app-context-menu";
@@ -9,12 +16,273 @@ import {
   ContextMenuSeparator,
 } from "@/components/ui/context-menu";
 import { useImageLoad } from "@/features/images/use-image-load";
+import { DURATION, EASE_CALM_CSS, prefersReducedMotion } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import type { ImageFrame } from "@/features/notes/note-background";
 import type { NoteCover } from "@/features/notes/note-cover";
 import { FrameZoom, FramedImage } from "./framed-image";
 import { useFrameDrag } from "./frame-drag";
 import { askCoverUrl } from "./cover-request";
+import { peekPeerCoverSnapshot, recordCoverSnapshot } from "./cover-transition";
+
+function sameCover(a: NoteCover | null, b: NoteCover | null): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return (
+    a.imageUrl === b.imageUrl && a.x === b.x && a.y === b.y && a.zoom === b.zoom
+  );
+}
+
+function readFlowTop(
+  paper: HTMLElement | null,
+  flow: HTMLElement | null,
+): number {
+  if (!paper || !flow) return 0;
+  return flow.getBoundingClientRect().top - paper.getBoundingClientRect().top;
+}
+
+/**
+ * Fluid Cover Transition container: runs a 100% GPU-composited FLIP transition
+ * (`transform: translate3d` on `.page-content-flow` + `clip-path`/`opacity` on
+ * the cover) instead of animating layout `height`/`margin`, preventing
+ * main-thread reflow stutter during subpage tab switches and cover toggles.
+ */
+export function CoverSlot({
+  noteId,
+  tabPeerIds,
+  paperRef,
+  flowRef,
+  cover,
+  coverNonce,
+  readOnly,
+  autoReposition = false,
+  onAutoRepositionHandled,
+  onChange,
+}: {
+  noteId: string;
+  tabPeerIds: ReadonlySet<string>;
+  paperRef: RefObject<HTMLElement | null>;
+  flowRef: RefObject<HTMLElement | null>;
+  cover: NoteCover | null;
+  coverNonce: number;
+  readOnly: boolean;
+  autoReposition?: boolean;
+  onAutoRepositionHandled?: () => void;
+  onChange: (cover: NoteCover | null) => void;
+}) {
+  const slotRef = useRef<HTMLDivElement>(null);
+  const leavingRef = useRef<HTMLDivElement>(null);
+  const coverAnimRef = useRef<Animation | null>(null);
+  const flowAnimRef = useRef<Animation | null>(null);
+
+  // Determine outgoing cover on initial mount (subpage tab switch).
+  const [outgoingCover, setOutgoingCover] = useState<NoteCover | null>(() => {
+    if (prefersReducedMotion()) return null;
+    const prev = peekPeerCoverSnapshot(noteId, tabPeerIds);
+    if (!prev?.cover) return null;
+    if (!cover || !sameCover(prev.cover, cover)) return prev.cover;
+    return null;
+  });
+
+  // Track same-note cover add/remove/change without remounting the editor.
+  const [seenCover, setSeenCover] = useState<NoteCover | null>(cover);
+  const prevFlowTopRef = useRef<number | null>(null);
+
+  if (!sameCover(seenCover, cover)) {
+    const previous = seenCover;
+    setSeenCover(cover);
+    if (
+      !prefersReducedMotion() &&
+      previous &&
+      (!cover || !sameCover(previous, cover))
+    ) {
+      setOutgoingCover(previous);
+    }
+  }
+
+  const isCrossfading = Boolean(cover && outgoingCover);
+  const isCollapsing = Boolean(!cover && outgoingCover);
+
+  // Clear crossfade underlay once the incoming cover image finishes fading in.
+  const clearCrossfadeTimer = useRef<number | undefined>(undefined);
+  const handleIncomingLoaded = useCallback(() => {
+    if (!isCrossfading) return;
+    window.clearTimeout(clearCrossfadeTimer.current);
+    clearCrossfadeTimer.current = window.setTimeout(
+      () => {
+        setOutgoingCover(null);
+      },
+      Math.round(DURATION.slow * 1000) + 40,
+    );
+  }, [isCrossfading]);
+
+  // Safety fallback so a slow/failed incoming cover never traps the old underlay.
+  useEffect(() => {
+    if (!isCrossfading) return;
+    const fallback = window.setTimeout(() => setOutgoingCover(null), 1200);
+    return () => {
+      window.clearTimeout(fallback);
+      window.clearTimeout(clearCrossfadeTimer.current);
+    };
+  }, [isCrossfading, cover?.imageUrl]);
+
+  // GPU-composited FLIP animation on mount (tab switch) & same-note cover toggle.
+  useLayoutEffect(() => {
+    const paper = paperRef.current;
+    const flow = flowRef.current;
+    const slot = slotRef.current;
+    const leaving = leavingRef.current;
+
+    const reduced = prefersReducedMotion();
+    const peer =
+      prevFlowTopRef.current === null
+        ? peekPeerCoverSnapshot(noteId, tabPeerIds)
+        : null;
+    const fromTop =
+      prevFlowTopRef.current !== null
+        ? prevFlowTopRef.current
+        : peer
+          ? peer.flowTop
+          : null;
+
+    coverAnimRef.current?.cancel();
+    flowAnimRef.current?.cancel();
+    coverAnimRef.current = null;
+    flowAnimRef.current = null;
+
+    const targetTop = readFlowTop(paper, flow);
+
+    if (!reduced && fromTop !== null && flow) {
+      const rawDelta = fromTop - targetTop;
+      const deltaY = Math.max(-280, Math.min(280, rawDelta));
+      const duration = Math.round(DURATION.slow * 1000);
+
+      if (Math.abs(deltaY) > 1) {
+        // Glide the page header, tabs, and content smoothly on the GPU.
+        flowAnimRef.current = flow.animate(
+          [
+            { transform: `translate3d(0, ${deltaY}px, 0)` },
+            { transform: "translate3d(0, 0, 0)" },
+          ],
+          { duration, easing: EASE_CALM_CSS },
+        );
+
+        if (cover && slot) {
+          // Expanding: clip-reveal the cover downward without reflowing layout.
+          coverAnimRef.current = slot.animate(
+            [
+              { clipPath: "inset(0 0 100% 0)", opacity: 0.35 },
+              { clipPath: "inset(0 0 0% 0)", opacity: 1 },
+            ],
+            { duration, easing: EASE_CALM_CSS },
+          );
+        } else if (!cover && leaving) {
+          // Collapsing: clip-hide the absolute overlay upward with zero reflow.
+          const anim = leaving.animate(
+            [
+              { clipPath: "inset(0 0 0% 0)", opacity: 1 },
+              { clipPath: "inset(0 0 100% 0)", opacity: 0 },
+            ],
+            { duration, easing: EASE_CALM_CSS },
+          );
+          coverAnimRef.current = anim;
+          const done = () => setOutgoingCover(null);
+          anim.onfinish = done;
+          anim.oncancel = done;
+        }
+      } else if (!cover && leaving) {
+        const anim = leaving.animate([{ opacity: 1 }, { opacity: 0 }], {
+          duration: Math.round(DURATION.fast * 1000),
+          easing: EASE_CALM_CSS,
+        });
+        coverAnimRef.current = anim;
+        const done = () => setOutgoingCover(null);
+        anim.onfinish = done;
+        anim.oncancel = done;
+      }
+    }
+
+    recordCoverSnapshot({
+      noteId,
+      cover,
+      flowTop: targetTop,
+    });
+    prevFlowTopRef.current = targetTop;
+
+    return () => {
+      // Read live visual offset (includes any in-flight GPU translate3d) before
+      // cancelling so rapid tab switches reverse seamlessly from mid-flight.
+      const liveTop = readFlowTop(paper, flow);
+      recordCoverSnapshot({
+        noteId,
+        cover: cover ?? outgoingCover,
+        flowTop: liveTop,
+      });
+      prevFlowTopRef.current = liveTop;
+      coverAnimRef.current?.cancel();
+      flowAnimRef.current?.cancel();
+      coverAnimRef.current = null;
+      flowAnimRef.current = null;
+    };
+    // Trigger on note mount or cover presence change (not on reposition drag).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [noteId, Boolean(cover)]);
+
+  return (
+    <>
+      {/* Collapsing cover overlay: absolute so it causes zero layout reflow. */}
+      {isCollapsing && outgoingCover && (
+        <div
+          ref={leavingRef}
+          aria-hidden
+          className="note-cover-leaving bg-muted"
+        >
+          <FramedImage
+            url={outgoingCover.imageUrl}
+            frame={outgoingCover}
+            width={1280}
+            loading="eager"
+          />
+        </div>
+      )}
+      <div
+        ref={slotRef}
+        className="note-cover-slot"
+        data-open={cover ? "true" : "false"}
+        aria-hidden={!cover ? true : undefined}
+      >
+        {/* Crossfade underlay when switching between two covered pages. */}
+        {isCrossfading && outgoingCover && (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 z-0 overflow-hidden bg-muted"
+          >
+            <FramedImage
+              url={outgoingCover.imageUrl}
+              frame={outgoingCover}
+              width={1280}
+              loading="eager"
+            />
+          </div>
+        )}
+        {cover && (
+          <div className="relative z-1 size-full">
+            <CoverBanner
+              key={`${cover.imageUrl}:${coverNonce}`}
+              cover={cover}
+              readOnly={readOnly}
+              autoReposition={autoReposition}
+              onAutoRepositionHandled={onAutoRepositionHandled}
+              onChange={onChange}
+              onLoaded={handleIncomingLoaded}
+              transparentBackdrop={isCrossfading}
+            />
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
 
 /**
  * The note's cover at the top of the page (D83), as wide as the page. On
@@ -30,6 +298,8 @@ export function CoverBanner({
   autoReposition = false,
   onAutoRepositionHandled,
   onChange,
+  onLoaded,
+  transparentBackdrop = false,
 }: {
   cover: NoteCover;
   readOnly: boolean;
@@ -37,6 +307,10 @@ export function CoverBanner({
   autoReposition?: boolean;
   onAutoRepositionHandled?: () => void;
   onChange: (cover: NoteCover | null) => void;
+  /** Called once the cover image finishes loading (used to settle crossfades). */
+  onLoaded?: () => void;
+  /** Keeps the backdrop transparent while an outgoing cover crossfades underneath. */
+  transparentBackdrop?: boolean;
 }) {
   const [draft, setDraft] = useState<NoteCover | null>(() =>
     autoReposition && !readOnly ? cover : null,
@@ -47,7 +321,10 @@ export function CoverBanner({
   const surface = useRef<HTMLDivElement>(null);
   const pendingMenuAction = useRef<"change" | "reposition" | null>(null);
   const repositioning = draft !== null;
-  const load = useImageLoad(shown.imageUrl, { probe: true });
+  const load = useImageLoad(shown.imageUrl);
+  useEffect(() => {
+    if (load.status === "loaded") onLoaded?.();
+  }, [load.status, onLoaded]);
   useEffect(() => {
     if (autoReposition) onAutoRepositionHandled?.();
   }, [autoReposition, onAutoRepositionHandled]);
@@ -119,13 +396,21 @@ export function CoverBanner({
       }
     >
       <div
-        className="note-cover group/cover bg-muted select-none"
+        className={cn(
+          "note-cover group/cover select-none",
+          !transparentBackdrop && "bg-muted",
+        )}
         data-cover-url={cover.imageUrl}
         data-repositioning={repositioning ? "" : undefined}
       >
         <FramedImage
           url={load.src}
           frame={shown}
+          width={1280}
+          loading="eager"
+          fetchPriority="high"
+          onLoad={load.onLoad}
+          onError={load.onError}
           className={cn(
             "transition-opacity duration-(--motion-slow) ease-(--ease-calm)",
             load.status !== "loaded" && "opacity-0",
