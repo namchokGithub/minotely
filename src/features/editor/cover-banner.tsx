@@ -4,6 +4,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type RefObject,
 } from "react";
 import { Image as ImageIcon, Move, RefreshCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -32,25 +33,25 @@ function sameCover(a: NoteCover | null, b: NoteCover | null): boolean {
   );
 }
 
-function readSlotBox(el: HTMLElement | null) {
-  if (!el) return { height: 0, marginTop: 0, marginBottom: 0 };
-  const style = getComputedStyle(el);
-  return {
-    height: el.getBoundingClientRect().height,
-    marginTop: parseFloat(style.marginTop) || 0,
-    marginBottom: parseFloat(style.marginBottom) || 0,
-  };
+function readFlowTop(
+  paper: HTMLElement | null,
+  flow: HTMLElement | null,
+): number {
+  if (!paper || !flow) return 0;
+  return flow.getBoundingClientRect().top - paper.getBoundingClientRect().top;
 }
 
 /**
- * Fluid Cover Transition container: keeps a stable slot at the top of the page
- * so switching between subpage tabs with and without covers smoothly expands or
- * collapses cover height/margins, and switching between two covered tabs
- * crossfades images without flashing or shifting the tab bar.
+ * Fluid Cover Transition container: runs a 100% GPU-composited FLIP transition
+ * (`transform: translate3d` on `.page-content-flow` + `clip-path`/`opacity` on
+ * the cover) instead of animating layout `height`/`margin`, preventing
+ * main-thread reflow stutter during subpage tab switches and cover toggles.
  */
 export function CoverSlot({
   noteId,
   tabPeerIds,
+  paperRef,
+  flowRef,
   cover,
   coverNonce,
   readOnly,
@@ -60,6 +61,8 @@ export function CoverSlot({
 }: {
   noteId: string;
   tabPeerIds: ReadonlySet<string>;
+  paperRef: RefObject<HTMLElement | null>;
+  flowRef: RefObject<HTMLElement | null>;
   cover: NoteCover | null;
   coverNonce: number;
   readOnly: boolean;
@@ -68,35 +71,31 @@ export function CoverSlot({
   onChange: (cover: NoteCover | null) => void;
 }) {
   const slotRef = useRef<HTMLDivElement>(null);
-  const animRef = useRef<Animation | null>(null);
+  const leavingRef = useRef<HTMLDivElement>(null);
+  const coverAnimRef = useRef<Animation | null>(null);
+  const flowAnimRef = useRef<Animation | null>(null);
 
   // Determine outgoing cover on initial mount (subpage tab switch).
   const [outgoingCover, setOutgoingCover] = useState<NoteCover | null>(() => {
     if (prefersReducedMotion()) return null;
     const prev = peekPeerCoverSnapshot(noteId, tabPeerIds);
     if (!prev?.cover) return null;
-    // Collapsing (cover → no cover) or crossfading (cover A → cover B).
     if (!cover || !sameCover(prev.cover, cover)) return prev.cover;
     return null;
   });
 
-  // Track same-note cover add/remove transitions without remounting the editor.
+  // Track same-note cover add/remove/change without remounting the editor.
   const [seenCover, setSeenCover] = useState<NoteCover | null>(cover);
-  const prevBoxRef = useRef<{
-    hasCover: boolean;
-    height: number;
-    marginTop: number;
-    marginBottom: number;
-  } | null>(null);
+  const prevFlowTopRef = useRef<number | null>(null);
 
   if (!sameCover(seenCover, cover)) {
     const previous = seenCover;
     setSeenCover(cover);
-    if (!prefersReducedMotion() && previous && !cover) {
-      // Same-note cover removed: hold outgoing image during smooth collapse.
-      setOutgoingCover(previous);
-    } else if (!prefersReducedMotion() && previous && cover) {
-      // Same-note cover changed: crossfade from previous image.
+    if (
+      !prefersReducedMotion() &&
+      previous &&
+      (!cover || !sameCover(previous, cover))
+    ) {
       setOutgoingCover(previous);
     }
   }
@@ -127,129 +126,116 @@ export function CoverSlot({
     };
   }, [isCrossfading, cover?.imageUrl]);
 
-  // Fluid height/margin/opacity animation on mount (tab switch) & same-note toggle.
+  // GPU-composited FLIP animation on mount (tab switch) & same-note cover toggle.
   useLayoutEffect(() => {
-    const el = slotRef.current;
-    if (!el) return;
+    const paper = paperRef.current;
+    const flow = flowRef.current;
+    const slot = slotRef.current;
+    const leaving = leavingRef.current;
 
     const reduced = prefersReducedMotion();
     const peer =
-      prevBoxRef.current === null
+      prevFlowTopRef.current === null
         ? peekPeerCoverSnapshot(noteId, tabPeerIds)
         : null;
-    const from =
-      prevBoxRef.current !== null
-        ? prevBoxRef.current
+    const fromTop =
+      prevFlowTopRef.current !== null
+        ? prevFlowTopRef.current
         : peer
-          ? {
-              hasCover: Boolean(peer.cover) || peer.height > 1,
-              height: peer.height,
-              marginTop: peer.marginTop,
-              marginBottom: peer.marginBottom,
-            }
+          ? peer.flowTop
           : null;
 
-    const target = readSlotBox(el);
-    const hasCoverNow = Boolean(cover);
+    coverAnimRef.current?.cancel();
+    flowAnimRef.current?.cancel();
+    coverAnimRef.current = null;
+    flowAnimRef.current = null;
 
-    animRef.current?.cancel();
-    animRef.current = null;
+    const targetTop = readFlowTop(paper, flow);
 
-    if (!reduced && from) {
-      const expanding = hasCoverNow && from.height < target.height - 1;
-      const collapsing = !hasCoverNow && from.height > 1;
+    if (!reduced && fromTop !== null && flow) {
+      const rawDelta = fromTop - targetTop;
+      const deltaY = Math.max(-280, Math.min(280, rawDelta));
       const duration = Math.round(DURATION.slow * 1000);
 
-      if (expanding) {
-        animRef.current = el.animate(
+      if (Math.abs(deltaY) > 1) {
+        // Glide the page header, tabs, and content smoothly on the GPU.
+        flowAnimRef.current = flow.animate(
           [
-            {
-              height: `${from.height}px`,
-              marginTop: `${from.marginTop}px`,
-              marginBottom: `${from.marginBottom}px`,
-              opacity: from.height > 1 ? 1 : 0,
-            },
-            {
-              height: `${target.height}px`,
-              marginTop: `${target.marginTop}px`,
-              marginBottom: `${target.marginBottom}px`,
-              opacity: 1,
-            },
+            { transform: `translate3d(0, ${deltaY}px, 0)` },
+            { transform: "translate3d(0, 0, 0)" },
           ],
           { duration, easing: EASE_CALM_CSS },
         );
-      } else if (collapsing) {
-        const anim = el.animate(
-          [
-            {
-              height: `${from.height}px`,
-              marginTop: `${from.marginTop}px`,
-              marginBottom: `${from.marginBottom}px`,
-              opacity: 1,
-            },
-            {
-              height: "0px",
-              marginTop: "0px",
-              marginBottom: "0px",
-              opacity: 0,
-            },
-          ],
-          { duration, easing: EASE_CALM_CSS },
-        );
-        animRef.current = anim;
+
+        if (cover && slot) {
+          // Expanding: clip-reveal the cover downward without reflowing layout.
+          coverAnimRef.current = slot.animate(
+            [
+              { clipPath: "inset(0 0 100% 0)", opacity: 0.35 },
+              { clipPath: "inset(0 0 0% 0)", opacity: 1 },
+            ],
+            { duration, easing: EASE_CALM_CSS },
+          );
+        } else if (!cover && leaving) {
+          // Collapsing: clip-hide the absolute overlay upward with zero reflow.
+          const anim = leaving.animate(
+            [
+              { clipPath: "inset(0 0 0% 0)", opacity: 1 },
+              { clipPath: "inset(0 0 100% 0)", opacity: 0 },
+            ],
+            { duration, easing: EASE_CALM_CSS },
+          );
+          coverAnimRef.current = anim;
+          const done = () => setOutgoingCover(null);
+          anim.onfinish = done;
+          anim.oncancel = done;
+        }
+      } else if (!cover && leaving) {
+        const anim = leaving.animate([{ opacity: 1 }, { opacity: 0 }], {
+          duration: Math.round(DURATION.fast * 1000),
+          easing: EASE_CALM_CSS,
+        });
+        coverAnimRef.current = anim;
         const done = () => setOutgoingCover(null);
         anim.onfinish = done;
         anim.oncancel = done;
       }
     }
 
-    // Keep module snapshot current so the next tab's render phase knows our cover.
     recordCoverSnapshot({
       noteId,
       cover,
-      height: target.height,
-      marginTop: target.marginTop,
-      marginBottom: target.marginBottom,
+      flowTop: targetTop,
     });
-    prevBoxRef.current = {
-      hasCover: hasCoverNow,
-      ...target,
-    };
+    prevFlowTopRef.current = targetTop;
 
     return () => {
-      // Capture live mid-animation box before cancelling so rapid tab switches
-      // continue smoothly from the exact interrupted height.
-      const live = readSlotBox(el);
+      // Read live visual offset (includes any in-flight GPU translate3d) before
+      // cancelling so rapid tab switches reverse seamlessly from mid-flight.
+      const liveTop = readFlowTop(paper, flow);
       recordCoverSnapshot({
         noteId,
         cover: cover ?? outgoingCover,
-        height: live.height,
-        marginTop: live.marginTop,
-        marginBottom: live.marginBottom,
+        flowTop: liveTop,
       });
-      prevBoxRef.current = {
-        hasCover: Boolean(cover) || live.height > 1,
-        ...live,
-      };
-      animRef.current?.cancel();
-      animRef.current = null;
+      prevFlowTopRef.current = liveTop;
+      coverAnimRef.current?.cancel();
+      flowAnimRef.current?.cancel();
+      coverAnimRef.current = null;
+      flowAnimRef.current = null;
     };
     // Trigger on note mount or cover presence change (not on reposition drag).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [noteId, Boolean(cover)]);
 
   return (
-    <div
-      ref={slotRef}
-      className="note-cover-slot"
-      data-open={cover ? "true" : "false"}
-      aria-hidden={!cover && !isCollapsing ? true : undefined}
-    >
-      {/* Outgoing cover layer: shown underneath during crossfade or while collapsing. */}
-      {outgoingCover && (
+    <>
+      {/* Collapsing cover overlay: absolute so it causes zero layout reflow. */}
+      {isCollapsing && outgoingCover && (
         <div
+          ref={leavingRef}
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-0 z-0 h-32 w-full overflow-hidden bg-muted sm:h-48"
+          className="note-cover-leaving bg-muted"
         >
           <FramedImage
             url={outgoingCover.imageUrl}
@@ -259,21 +245,42 @@ export function CoverSlot({
           />
         </div>
       )}
-      {cover && (
-        <div className="relative z-1 h-32 w-full sm:h-48">
-          <CoverBanner
-            key={`${cover.imageUrl}:${coverNonce}`}
-            cover={cover}
-            readOnly={readOnly}
-            autoReposition={autoReposition}
-            onAutoRepositionHandled={onAutoRepositionHandled}
-            onChange={onChange}
-            onLoaded={handleIncomingLoaded}
-            transparentBackdrop={isCrossfading}
-          />
-        </div>
-      )}
-    </div>
+      <div
+        ref={slotRef}
+        className="note-cover-slot"
+        data-open={cover ? "true" : "false"}
+        aria-hidden={!cover ? true : undefined}
+      >
+        {/* Crossfade underlay when switching between two covered pages. */}
+        {isCrossfading && outgoingCover && (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 z-0 overflow-hidden bg-muted"
+          >
+            <FramedImage
+              url={outgoingCover.imageUrl}
+              frame={outgoingCover}
+              width={1280}
+              loading="eager"
+            />
+          </div>
+        )}
+        {cover && (
+          <div className="relative z-1 size-full">
+            <CoverBanner
+              key={`${cover.imageUrl}:${coverNonce}`}
+              cover={cover}
+              readOnly={readOnly}
+              autoReposition={autoReposition}
+              onAutoRepositionHandled={onAutoRepositionHandled}
+              onChange={onChange}
+              onLoaded={handleIncomingLoaded}
+              transparentBackdrop={isCrossfading}
+            />
+          </div>
+        )}
+      </div>
+    </>
   );
 }
 

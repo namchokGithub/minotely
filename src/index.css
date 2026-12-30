@@ -1604,9 +1604,26 @@ body {
     --paper-pt: 3rem;
   }
   /* Floating paper: the cover follows its rounded top corners. */
-  .page-paper .note-cover-slot {
+  .page-paper .note-cover-slot,
+  .page-paper .note-cover-leaving {
     border-top-left-radius: 1rem;
     border-top-right-radius: 1rem;
+  }
+}
+.note-cover-leaving {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  height: 8rem;
+  overflow: hidden;
+  pointer-events: none;
+  will-change: clip-path, opacity;
+}
+@media (width >= 40rem) {
+  .note-cover-leaving {
+    height: 12rem;
   }
 }
 .note-cover-slot {

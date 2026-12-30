@@ -81,11 +81,14 @@ export function usePageEnterMotion(
     const tabEnter: PageEnter | null =
       isTab && kind !== "rise" ? (kind === "fade" ? "none" : "glide") : null;
     const paper = paperRef.current;
+    const flow =
+      paper?.querySelector<HTMLElement>(".page-content-flow") ?? paper;
     playPage(
-      isTab && paper
-        ? Array.from(paper.children).filter(
+      isTab && flow
+        ? Array.from(flow.children).filter(
             (child) =>
               !child.matches(".note-cover-slot") &&
+              !child.matches(".note-cover-leaving") &&
               !child.matches(".note-cover-icon") &&
               !child.matches(".note-breadcrumb") &&
               !child.querySelector(".page-tabs"),

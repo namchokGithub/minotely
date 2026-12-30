@@ -4,16 +4,15 @@ import type { NoteCover } from "@/features/notes/note-cover";
 export type CoverSnapshot = {
   noteId: string;
   cover: NoteCover | null;
-  height: number;
-  marginTop: number;
-  marginBottom: number;
+  /** Visual top offset of `.page-content-flow` relative to `.page-paper` (includes live transform). */
+  flowTop: number;
   at: number;
 };
 
 /**
  * Snapshot of the most recently shown note cover in the editor.
- * Used across subpage tab switches so the incoming CoverSlot can smoothly
- * expand, collapse, or crossfade from the outgoing tab's exact rendered state.
+ * Used across subpage tab switches so the incoming page can run a
+ * GPU-composited FLIP transition without animating layout height/margins.
  */
 let lastSnapshot: CoverSnapshot | null = null;
 

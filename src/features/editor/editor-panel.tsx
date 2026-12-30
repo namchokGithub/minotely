@@ -646,6 +646,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
   // Living Notebook page enter (D130): the sheet and title row, once per note.
   const paperRef = useRef<HTMLDivElement | null>(null);
   const titleRowRef = useRef<HTMLDivElement | null>(null);
+  const flowRef = useRef<HTMLDivElement | null>(null);
   const pageColumnRef = useCallback((element: HTMLDivElement | null) => {
     paperRef.current = element;
     setPageColumn(element);
@@ -1571,6 +1572,8 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
               <CoverSlot
                 noteId={note.id}
                 tabPeerIds={tabPeerIds}
+                paperRef={paperRef}
+                flowRef={flowRef}
                 cover={note.cover}
                 coverNonce={coverNonce}
                 readOnly={readOnly}
@@ -1578,178 +1581,183 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                 onAutoRepositionHandled={clearRepositionCover}
                 onChange={saveCover}
               />
-              {note.cover && note.icon && (
-                <div className="note-cover-icon motion-fade">
-                  <NoteIconPicker
-                    uid={uid}
-                    noteId={note.id}
-                    icon={note.icon}
-                    title={title}
+              <div
+                ref={flowRef}
+                className="page-content-flow flex flex-1 flex-col"
+              >
+                {note.cover && note.icon && (
+                  <div className="note-cover-icon motion-fade">
+                    <NoteIconPicker
+                      uid={uid}
+                      noteId={note.id}
+                      icon={note.icon}
+                      title={title}
+                      readOnly={readOnly}
+                      variant="cover"
+                    />
+                  </div>
+                )}
+                <PageBreadcrumb note={note} notes={bookNotes} />
+                {/* Sub-pages as tabs (D127), same pages and order as the Notes column. */}
+                <PageTabs note={note} bookNotes={bookNotes} />
+                {/* Icon and title (D46). Lined paper sizes this row in CSS (D40). */}
+                <div
+                  ref={titleRowRef}
+                  className="note-title-row group/title relative mb-2 flex items-center gap-2"
+                >
+                  {!note.cover && !readOnly && (
+                    // Cover (D83): on hover above the title; also in the T menu.
+                    <Button
+                      variant="ghost"
+                      size="xs"
+                      className="absolute -top-6 right-0 text-muted-foreground opacity-0 transition-opacity duration-(--motion-fast) group-hover/title:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:hidden"
+                      onClick={askCover}
+                    >
+                      <ImageIcon /> Add cover
+                    </Button>
+                  )}
+                  {!(note.cover && note.icon) && (
+                    <NoteIconPicker
+                      uid={uid}
+                      noteId={note.id}
+                      icon={note.icon}
+                      title={title}
+                      readOnly={readOnly}
+                    />
+                  )}
+                  <input
+                    value={title}
+                    placeholder="Untitled"
+                    aria-label="Note title"
+                    maxLength={200}
                     readOnly={readOnly}
-                    variant="cover"
+                    className="min-w-0 flex-1 bg-transparent text-2xl font-semibold sm:text-3xl tracking-tight outline-none placeholder:text-muted-foreground/60"
+                    onChange={(event) => {
+                      setTitle(event.target.value);
+                      latest.current = {
+                        ...latest.current,
+                        title: event.target.value,
+                      };
+                      change(latest.current);
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                        editor.commands.focus("start");
+                      }
+                    }}
                   />
                 </div>
-              )}
-              <PageBreadcrumb note={note} notes={bookNotes} />
-              {/* Sub-pages as tabs (D127), same pages and order as the Notes column. */}
-              <PageTabs note={note} bookNotes={bookNotes} />
-              {/* Icon and title (D46). Lined paper sizes this row in CSS (D40). */}
-              <div
-                ref={titleRowRef}
-                className="note-title-row group/title relative mb-2 flex items-center gap-2"
-              >
-                {!note.cover && !readOnly && (
-                  // Cover (D83): on hover above the title; also in the T menu.
-                  <Button
-                    variant="ghost"
-                    size="xs"
-                    className="absolute -top-6 right-0 text-muted-foreground opacity-0 transition-opacity duration-(--motion-fast) group-hover/title:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:hidden"
-                    onClick={askCover}
-                  >
-                    <ImageIcon /> Add cover
-                  </Button>
-                )}
-                {!(note.cover && note.icon) && (
-                  <NoteIconPicker
-                    uid={uid}
-                    noteId={note.id}
-                    icon={note.icon}
-                    title={title}
-                    readOnly={readOnly}
-                  />
-                )}
-                <input
-                  value={title}
-                  placeholder="Untitled"
-                  aria-label="Note title"
-                  maxLength={200}
-                  readOnly={readOnly}
-                  className="min-w-0 flex-1 bg-transparent text-2xl font-semibold sm:text-3xl tracking-tight outline-none placeholder:text-muted-foreground/60"
-                  onChange={(event) => {
-                    setTitle(event.target.value);
-                    latest.current = {
-                      ...latest.current,
-                      title: event.target.value,
-                    };
-                    change(latest.current);
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") {
-                      event.preventDefault();
-                      editor.commands.focus("start");
-                    }
-                  }}
-                />
-              </div>
-              {previewHidden && <PreviewSkeleton />}
-              {/* Fades back in when shown again (D84): `hidden` restarts the animation. */}
-              {/* Kept mounted while hidden, so the editor and its unsaved state stay. */}
-              <div
-                className={cn(
-                  "note-body motion-fade",
-                  !previewHidden && "flex flex-1 flex-col",
-                )}
-                hidden={previewHidden}
-              >
-                <NoteProperties note={note} readOnly={readOnly} />
-                {sourceShown && <SourceView editor={editor} />}
-                {timelineShown && (
-                  <TimelineView
-                    editor={editor}
-                    canEdit={!note.isLocked}
-                    onOpen={openFromTimeline}
-                  />
-                )}
+                {previewHidden && <PreviewSkeleton />}
+                {/* Fades back in when shown again (D84): `hidden` restarts the animation. */}
+                {/* Kept mounted while hidden, so the editor and its unsaved state stay. */}
                 <div
-                  className="note-content flex-1 pb-[50dvh]"
-                  hidden={paneShown}
+                  className={cn(
+                    "note-body motion-fade",
+                    !previewHidden && "flex flex-1 flex-col",
+                  )}
+                  hidden={previewHidden}
                 >
-                  <>
-                    <AppContextMenu
-                      label="Editor actions"
-                      onCloseAutoFocus={(event) => {
-                        if (!findAfterMenu.current) return;
-                        findAfterMenu.current = false;
-                        event.preventDefault();
-                        openFind(false);
-                      }}
-                      menu={
-                        <EditorContextItems
-                          editor={editor}
-                          spellingTarget={spellingTarget}
-                          spellcheck={spellcheck}
-                          spellcheckEnabled={spellcheckEnabled}
-                          onToggleSpellcheck={toggleSpellcheck}
-                          suggestionsEnabled={suggestionsEnabled}
-                          onToggleSuggestions={toggleSuggestions}
-                          onSpellingAction={() => setSpellingTarget(null)}
-                          onSave={saveNow}
-                          onViewMarkdown={() => setMarkdownSourceOpen(true)}
-                          onExportMarkdown={exportMarkdown}
-                          onExportHtml={exportHtml}
-                          onExportText={exportText}
-                          canSave={status === "local" || status === "error"}
-                          onFind={() => {
-                            findAfterMenu.current = true;
-                          }}
-                        />
-                      }
-                    >
-                      <div
-                        onContextMenuCapture={(event) => {
-                          if (event.clientX !== 0 || event.clientY !== 0) {
-                            moveSelectionToPoint(
-                              editor.view,
-                              event.clientX,
-                              event.clientY,
-                            );
-                          }
-                          if (!spellcheck || !spellcheckEnabled) {
-                            setSpellingTarget(null);
-                            return;
-                          }
-                          const position =
-                            event.clientX === 0 && event.clientY === 0
-                              ? editor.state.selection.from
-                              : editor.view.posAtCoords({
-                                  left: event.clientX,
-                                  top: event.clientY,
-                                })?.pos;
-                          setSpellingTarget(
-                            position == null ? null : spellcheck.at(position),
-                          );
+                  <NoteProperties note={note} readOnly={readOnly} />
+                  {sourceShown && <SourceView editor={editor} />}
+                  {timelineShown && (
+                    <TimelineView
+                      editor={editor}
+                      canEdit={!note.isLocked}
+                      onOpen={openFromTimeline}
+                    />
+                  )}
+                  <div
+                    className="note-content flex-1 pb-[50dvh]"
+                    hidden={paneShown}
+                  >
+                    <>
+                      <AppContextMenu
+                        label="Editor actions"
+                        onCloseAutoFocus={(event) => {
+                          if (!findAfterMenu.current) return;
+                          findAfterMenu.current = false;
+                          event.preventDefault();
+                          openFind(false);
                         }}
-                      >
-                        {/* Embedded pages (D125) know this page, so it is
-                            never embedded inside itself. */}
-                        <EmbedChainProvider value={embedChain}>
-                          <EditorContent
+                        menu={
+                          <EditorContextItems
                             editor={editor}
-                            className="motion-fade"
+                            spellingTarget={spellingTarget}
+                            spellcheck={spellcheck}
+                            spellcheckEnabled={spellcheckEnabled}
+                            onToggleSpellcheck={toggleSpellcheck}
+                            suggestionsEnabled={suggestionsEnabled}
+                            onToggleSuggestions={toggleSuggestions}
+                            onSpellingAction={() => setSpellingTarget(null)}
+                            onSave={saveNow}
+                            onViewMarkdown={() => setMarkdownSourceOpen(true)}
+                            onExportMarkdown={exportMarkdown}
+                            onExportHtml={exportHtml}
+                            onExportText={exportText}
+                            canSave={status === "local" || status === "error"}
+                            onFind={() => {
+                              findAfterMenu.current = true;
+                            }}
                           />
-                        </EmbedChainProvider>
-                      </div>
-                    </AppContextMenu>
-                    <LinkBubble editor={editor} />
-                    <FloatingToolbar editor={editor} noteId={note.id} />
-                    <ImageToolbar editor={editor} />
-                    <DividerToolbar editor={editor} />
-                    <SuggestionBar editor={editor} />
-                    <SlashMenu store={slashStore} />
-                    <TableControls editor={editor} container={pageColumn} />
-                    {note.bookId && (
-                      <BlockControls
-                        editor={editor}
-                        container={pageColumn}
-                        scrollContainer={scrollArea}
-                        uid={uid}
-                        noteId={note.id}
-                        bookId={note.bookId}
-                        persist={persistNow}
-                      />
-                    )}
-                  </>
-                  <Backlinks noteId={note.id} title={title} />
+                        }
+                      >
+                        <div
+                          onContextMenuCapture={(event) => {
+                            if (event.clientX !== 0 || event.clientY !== 0) {
+                              moveSelectionToPoint(
+                                editor.view,
+                                event.clientX,
+                                event.clientY,
+                              );
+                            }
+                            if (!spellcheck || !spellcheckEnabled) {
+                              setSpellingTarget(null);
+                              return;
+                            }
+                            const position =
+                              event.clientX === 0 && event.clientY === 0
+                                ? editor.state.selection.from
+                                : editor.view.posAtCoords({
+                                    left: event.clientX,
+                                    top: event.clientY,
+                                  })?.pos;
+                            setSpellingTarget(
+                              position == null ? null : spellcheck.at(position),
+                            );
+                          }}
+                        >
+                          {/* Embedded pages (D125) know this page, so it is
+                            never embedded inside itself. */}
+                          <EmbedChainProvider value={embedChain}>
+                            <EditorContent
+                              editor={editor}
+                              className="motion-fade"
+                            />
+                          </EmbedChainProvider>
+                        </div>
+                      </AppContextMenu>
+                      <LinkBubble editor={editor} />
+                      <FloatingToolbar editor={editor} noteId={note.id} />
+                      <ImageToolbar editor={editor} />
+                      <DividerToolbar editor={editor} />
+                      <SuggestionBar editor={editor} />
+                      <SlashMenu store={slashStore} />
+                      <TableControls editor={editor} container={pageColumn} />
+                      {note.bookId && (
+                        <BlockControls
+                          editor={editor}
+                          container={pageColumn}
+                          scrollContainer={scrollArea}
+                          uid={uid}
+                          noteId={note.id}
+                          bookId={note.bookId}
+                          persist={persistNow}
+                        />
+                      )}
+                    </>
+                    <Backlinks noteId={note.id} title={title} />
+                  </div>
                 </div>
               </div>
             </div>
