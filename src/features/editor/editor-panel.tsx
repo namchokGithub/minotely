@@ -1557,11 +1557,22 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
 
                 if (!editor.isEditable) return;
                 const view = editor.view;
-                const lastEl = view.dom.lastElementChild;
-                const lastBottom = lastEl
-                  ? lastEl.getBoundingClientRect().bottom
+                // Walk back past collapsed section blocks (display: none → rect.bottom === 0)
+                // so clicking on or above a folded last heading never jumps into it and expands it.
+                let lastVisible: Element | null = view.dom.lastElementChild;
+                while (
+                  lastVisible &&
+                  (lastVisible.classList.contains("section-folded") ||
+                    lastVisible.getBoundingClientRect().height === 0)
+                ) {
+                  lastVisible = lastVisible.previousElementSibling;
+                }
+                const lastBottom = lastVisible
+                  ? lastVisible.getBoundingClientRect().bottom
                   : view.dom.getBoundingClientRect().top;
                 if (event.clientY <= lastBottom + 4) return;
+                // End of document is inside a collapsed heading: keep it folded.
+                if (lastVisible !== view.dom.lastElementChild) return;
 
                 const { state } = view;
                 const endPos = state.doc.content.size;
