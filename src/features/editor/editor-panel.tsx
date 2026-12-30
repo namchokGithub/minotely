@@ -691,7 +691,8 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     editable: !note.isLocked,
     editorProps: {
       attributes: {
-        class: "minotely-editor",
+        // `note-editor-text`: the open page's own text, not an embed or Reference View.
+        class: "minotely-editor note-editor-text",
         "aria-label": "Note content",
         spellcheck: "false",
         lang: "en-US",
@@ -1224,11 +1225,8 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
       `[data-id="${CSS.escape(id)}"]`,
     );
     if (!(target instanceof HTMLElement)) return;
-    const reduce = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
     target.scrollIntoView({
-      behavior: reduce ? "auto" : "smooth",
+      behavior: prefersReducedMotion() ? "auto" : "smooth",
       block: "center",
     });
     target.classList.add("block-flash");

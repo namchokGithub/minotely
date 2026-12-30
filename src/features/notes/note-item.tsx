@@ -4,7 +4,6 @@ import { toast } from "sonner";
 import { noteDragId, type DragData } from "@/app/dnd-ids";
 import { NavLink, useNavigate } from "react-router";
 import { motion } from "motion/react";
-import { SPRING_CALM } from "@/lib/motion";
 import {
   ROW_VARIANTS,
   rowStates,
@@ -171,8 +170,6 @@ type NoteItemProps = {
   context?: string;
   /** Enter and leave (D84): moves only after the user acts on the list. */
   rowMotion?: RowMotion;
-  /** Slide to a new place (pin, sort, view, reorder) while the list asks for it (D84). */
-  layout?: boolean;
   /** Resolved size tier in Gallery view (Adaptive Smart Masonry / Bento). */
   cardSize?: CardSize;
   /** Explicit user size override for this card, if set. */
@@ -194,7 +191,6 @@ export function NoteItem({
   path = [],
   context,
   rowMotion = STILL_ROW,
-  layout = false,
   cardSize = "standard",
   manualCardSize,
 }: NoteItemProps) {
@@ -614,8 +610,6 @@ export function NoteItem({
         custom={rowMotion}
         variants={ROW_VARIANTS}
         // Position only: never use layoutId here, which stretches cards across List/Grid/Gallery switches.
-        layout={layout && !isDragging ? "position" : false}
-        transition={{ layout: SPRING_CALM }}
         {...rowStates(rowMotion.card)}
         initial={rowMotion.animate ? rowStates(rowMotion.card).initial : false}
         className={cn(

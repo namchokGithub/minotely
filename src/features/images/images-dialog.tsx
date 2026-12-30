@@ -1,5 +1,5 @@
 import { motion } from "motion/react";
-import { DURATION, EASE_CALM } from "@/lib/motion";
+import { DURATION, EASE_CALM, prefersReducedMotion } from "@/lib/motion";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { LayoutGrid, List, RefreshCw } from "lucide-react";
 import { useNavigate } from "react-router";
@@ -210,14 +210,18 @@ export default function ImagesDialog({ onClose }: { onClose: () => void }) {
                 role="img"
                 aria-label={`In use ${formatSize(usedBytes)}, unused ${formatSize(totalBytes - usedBytes)}`}
               >
-                {/* Fills from empty on opening and follows deletes (D84). */}
+                {/* Fills from empty on opening and follows deletes (D84); at once under reduced motion. */}
                 <motion.div
                   className="bg-foreground/70"
-                  initial={{ width: 0 }}
+                  initial={prefersReducedMotion() ? false : { width: 0 }}
                   animate={{
                     width: `${totalBytes ? (usedBytes / totalBytes) * 100 : 0}%`,
                   }}
-                  transition={{ duration: DURATION.signature, ease: EASE_CALM }}
+                  transition={
+                    prefersReducedMotion()
+                      ? { duration: 0 }
+                      : { duration: DURATION.signature, ease: EASE_CALM }
+                  }
                 />
               </div>
               <p className="flex flex-wrap items-center gap-x-4 text-xs text-muted-foreground">

@@ -1,5 +1,6 @@
 import { useLayoutEffect, type RefObject } from "react";
 import {
+  EASE_CALM_CSS,
   isExpressive,
   pageTransition,
   playPage,
@@ -114,8 +115,8 @@ function inkReveal(element: HTMLElement | null) {
     ],
     {
       duration: 420 * speedFactor(),
-      delay: 60,
-      easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+      delay: 60 * speedFactor(),
+      easing: EASE_CALM_CSS,
     },
   );
 }

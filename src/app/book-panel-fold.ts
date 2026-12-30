@@ -6,13 +6,17 @@ import {
   type CSSProperties,
   type RefObject,
 } from "react";
-import { isExpressive, motionPreset, speedFactor } from "@/lib/motion";
+import {
+  EASE_CALM_CSS,
+  isExpressive,
+  motionPreset,
+  speedFactor,
+} from "@/lib/motion";
 import { useUiStore } from "@/stores/ui-store";
 
 type ClosingRect = { left: number; width: number };
 
 const EASE_FOLD = "cubic-bezier(0.4, 0, 0.2, 1)";
-const EASE_UNFOLD = "cubic-bezier(0.22, 1, 0.36, 1)";
 
 /**
  * Saved scroll position of the Book/Starred/Trash panel while it is hidden
@@ -67,7 +71,7 @@ function snapActiveBookGlyph(
   target.animate(keyframes, {
     duration: (direction === "snap" ? 260 : 220) * factor,
     delay: direction === "snap" ? 90 * factor : 0,
-    easing: EASE_UNFOLD,
+    easing: EASE_CALM_CSS,
   });
 }
 
@@ -189,7 +193,7 @@ export function useBookPanelFold({
 
     const anim = panel.animate(keyframes, {
       duration: (preset === "minimal" ? 160 : 220) * factor,
-      easing: EASE_UNFOLD,
+      easing: EASE_CALM_CSS,
     });
     animRef.current = anim;
     anim.onfinish = () => {

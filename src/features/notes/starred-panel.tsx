@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { AnimatePresence } from "motion/react";
 import { Link } from "react-router";
 import { ChevronLeft, Star } from "lucide-react";
@@ -13,7 +13,7 @@ import { NoteItem } from "./note-item";
 import { pathOf } from "./tree";
 import { sortNotes } from "./sort";
 import { useLocalEdits, withLocalEdits } from "./local-edits";
-import { useNotesLayoutMotion } from "./layout-motion";
+import { useNotesLayoutMotion, useNotesListFlip } from "./layout-motion";
 
 /**
  * Starred (D88): every starred note outside Trash, from all books, as a flat
@@ -37,6 +37,12 @@ export function StarredPanel() {
     noteSort,
   );
   const layoutMotion = useNotesLayoutMotion();
+  // Starred rows glide to new places with the same FLIP as the Notes column (D84).
+  const listRef = useRef<HTMLUListElement>(null);
+  useNotesListFlip(
+    listRef,
+    `${view}|${noteSort}|${starred.map((note) => note.id).join(",")}`,
+  );
 
   const contextOf = (noteId: string, bookId: string) => {
     const bookName =
@@ -90,6 +96,7 @@ export function StarredPanel() {
           </PanelMessage>
         ) : (
           <ul
+            ref={listRef}
             className={cn(
               "grid",
               view === "list" && "gap-0.5",
@@ -111,7 +118,6 @@ export function StarredPanel() {
                   books={books ?? []}
                   context={contextOf(note.id, note.bookId)}
                   rowMotion={{ animate: layoutMotion, order: 0, card: cards }}
-                  layout={layoutMotion}
                 />
               ))}
             </AnimatePresence>

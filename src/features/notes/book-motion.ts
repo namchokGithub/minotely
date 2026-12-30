@@ -2,18 +2,12 @@ import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 import { restorePanelScroll } from "@/app/book-panel-fold";
 import {
   bookTransition,
+  DURATION,
+  EASE_CALM_CSS,
+  EASE_SPRING_CSS,
   prefersReducedMotion,
-  speedFactor,
 } from "@/lib/motion";
-
-/** Cards after this many arrive together, so a long book is never slow to show. */
-const CASCADE_MAX = 8;
-/** Smooth expo-out deceleration for fluid wave entrances. */
-const EASE_FLUID = "cubic-bezier(0.16, 1, 0.3, 1)";
-const SPRING_EASE =
-  "linear(0, 0.25 6%, 0.61 14%, 0.88 23%, 1.02 32%, 1.045 40%, 1.03 50%, 1.008 64%, 0.998 80%, 1)";
-/** Tighter per-card stagger (ms) so visible cards move as one continuous wave. */
-const WAVE_STAGGER_MS = 18;
+import { cancelRowWave, waveRows } from "./layout-motion";
 
 const isPhone = () => window.matchMedia("(max-width: 767.98px)").matches;
 
@@ -64,7 +58,13 @@ export function useBookEnterMotion({
     runningRef.current = [];
   };
 
-  useEffect(() => cancelRunning, []);
+  useEffect(
+    () => () => {
+      cancelRunning();
+      cancelRowWave();
+    },
+    [],
+  );
 
   // Before paint, so the new header and rows never show in place first.
   useLayoutEffect(() => {
@@ -138,65 +138,19 @@ export function useBookEnterMotion({
     const kind = bookTransition();
     if (kind === "none") return;
     if (kind === "fade") {
+      cancelRowWave();
       const anim = list.animate([{ opacity: 0 }, { opacity: 1 }], {
-        duration: 180 * speedFactor(),
-        easing: EASE_FLUID,
+        duration: DURATION.base * 1000,
+        easing: EASE_CALM_CSS,
       });
       runningRef.current.push(anim);
       return;
     }
-    const anims = cascade(list, scroller, new Set(rowIds), direction);
-    runningRef.current.push(...anims);
+    // Directional Cascade: visible cards arrive as one wave from the side of the Library move.
+    waveRows(list, { only: new Set(rowIds), direction });
     // rowIds is read only when the list plays; a new array each render must not replay it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, bookId, filterKey, panelOpen, listRef]);
-}
-
-/** Directional Slide + Gallery Cascade: visible cards glide in as a soft wave. */
-function cascade(
-  list: HTMLElement,
-  scroller: HTMLElement | null,
-  shown: Set<string>,
-  direction: BookDirection,
-): Animation[] {
-  const factor = speedFactor();
-  const bounds = scroller?.getBoundingClientRect();
-  const allRows = Array.from(
-    list.querySelectorAll<HTMLElement>("[data-note-row]"),
-  ).filter((child) => shown.has(child.dataset.noteRow ?? ""));
-  // Only stagger cards inside the scroll viewport, sorted in visual reading
-  // order (top-to-bottom, left-to-right) so Masonry columns wave cleanly across
-  // rows rather than down column 0 then jumping back to the top of column 1.
-  const visible =
-    bounds && bounds.height > 0
-      ? allRows
-          .map((child) => ({ child, rect: child.getBoundingClientRect() }))
-          .filter(
-            ({ rect }) => rect.bottom > bounds.top && rect.top < bounds.bottom,
-          )
-          .sort(
-            (a, b) =>
-              Math.round(a.rect.top / 40) - Math.round(b.rect.top / 40) ||
-              a.rect.left - b.rect.left,
-          )
-          .map(({ child }) => child)
-      : allRows;
-
-  const offset = direction * 10;
-  return visible.map((child, index) =>
-    child.animate(
-      [
-        { opacity: 0, translate: `0 ${offset}px`, scale: "0.985" },
-        { opacity: 1, translate: "0 0", scale: "1" },
-      ],
-      {
-        duration: 280 * factor,
-        delay: Math.min(index, CASCADE_MAX) * WAVE_STAGGER_MS * factor,
-        easing: EASE_FLUID,
-        fill: "backwards",
-      },
-    ),
-  );
 }
 
 /** Soft header crossfade (with a gentle directional nudge when direction !== 0). */
@@ -213,8 +167,8 @@ function crossfadeHeader(
           { opacity: 1, translate: "0 0" },
         ];
   return target.animate(keyframes, {
-    duration: 220 * speedFactor(),
-    easing: EASE_FLUID,
+    duration: DURATION.slow * 1000,
+    easing: EASE_CALM_CSS,
   });
 }
 
@@ -231,8 +185,8 @@ function morphGlyph(target: HTMLElement | null): Animation | null {
       { scale: "1", rotate: "0deg", opacity: 1 },
     ],
     {
-      duration: 340 * speedFactor(),
-      easing: SPRING_EASE,
+      duration: DURATION.signature * 1000,
+      easing: EASE_SPRING_CSS,
     },
   );
 }

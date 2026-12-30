@@ -341,7 +341,6 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
             treeMotion !== null ? Math.max(0, index - toggledIndex - 1) : 0,
           card: cards,
         }}
-        layout={false}
       />
     );
   };

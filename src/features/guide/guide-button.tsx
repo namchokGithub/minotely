@@ -19,7 +19,7 @@ import {
 } from "./guide-content";
 import { GUIDE_LOGO, GuideMascot } from "./guide-mascot";
 import { MASCOT_CHEER_EVENT } from "./mascot-cheer";
-import { speedFactor } from "@/lib/motion";
+import { EASE_CALM_CSS, speedFactor } from "@/lib/motion";
 
 /** The greeting shows this long after the app opens, and stays this long. */
 const GREETING_DELAY_MS = 800;
@@ -103,7 +103,7 @@ export function GuideButton({ aboveBottomNav }: { aboveBottomNav: boolean }) {
           { translate: "0 0", rotate: "4deg", offset: 0.75 },
           { translate: "0 0", rotate: "0deg" },
         ],
-        { duration: 400 * speedFactor(), easing: "ease-out" },
+        { duration: 400 * speedFactor(), easing: EASE_CALM_CSS },
       );
     window.addEventListener(MASCOT_CHEER_EVENT, hop);
     return () => window.removeEventListener(MASCOT_CHEER_EVENT, hop);

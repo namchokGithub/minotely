@@ -259,7 +259,9 @@
   animation-duration: var(--motion-slow);
   animation-timing-function: var(--ease-calm);
 }
-html[data-transition="paper"] .minotely-editor {
+/* Only the open page's editor: embeds and Reference View also use
+   .minotely-editor, and a name used twice makes the browser skip the transition. */
+html[data-transition="paper"] .note-editor-text {
   view-transition-name: editor-text;
 }
 html[data-transition="paper"] .note-title-row {

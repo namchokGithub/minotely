@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
-import { motionPreset, speedFactor } from "@/lib/motion";
+import { EASE_CALM_CSS, motionPreset, speedFactor } from "@/lib/motion";
 import { useUiStore } from "@/stores/ui-store";
 
 /**
@@ -63,7 +63,7 @@ export function useFluidWorkspace(
         [{ translate: `${dx}px 0` }, { translate: "0 0" }],
         {
           duration: 240 * speedFactor(),
-          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+          easing: EASE_CALM_CSS,
         },
       );
       animsRef.current.set(el, anim);

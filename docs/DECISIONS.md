@@ -1946,6 +1946,12 @@ alive, while writing, Auto Save and navigation never wait for an animation.
   The first page of a session and phones (whose screens already slide) skip the page and book enter. Secret text
   never fades out: it is removed at once; only the locked card animates. Motion for React keeps `transform`;
   our Web Animations use the separate `translate` / `scale` properties, so the two never fight.
+  Audit (2026-12-30, `docs/ANIMATION_INVENTORY.md`): one reorder glide for Notes, Starred and the Library
+  (`createFlip` in `src/lib/flip.ts`; Motion `layout` and the per-row book slide removed), one list wave for the
+  View Wave and the Book Cascade (`waveRows`), one `<ActiveIndicator>` with `SPRING_CALM` for every selected-item
+  highlight, and `EASE_CALM_CSS` / `EASE_SPRING_CSS` instead of hand-typed curves. Only the open page's editor
+  (`.note-editor-text`) takes the paper View Transition name. Tree rows and the Images bar change at once under
+  reduced motion. `tw-animate-css` removed (Tailwind has `animate-spin`).
 
 ## D131 — Image delivery, caching, and offline Service Worker (2026-12-30)
 

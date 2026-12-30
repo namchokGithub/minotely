@@ -44,6 +44,7 @@ import {
   useReferenceStore,
   type ReferenceMode,
 } from "./reference-store";
+import { prefersReducedMotion } from "@/lib/motion";
 
 const EMPTY_DOC_JSON = { type: "doc", content: [] };
 
@@ -515,7 +516,10 @@ function ReferenceBody({
         `[data-id="${CSS.escape(targetBlockId)}"]`,
       );
       if (target) {
-        target.scrollIntoView({ behavior: "smooth", block: "center" });
+        target.scrollIntoView({
+          behavior: prefersReducedMotion() ? "auto" : "smooth",
+          block: "center",
+        });
       }
       onScrolledToTarget();
     });

@@ -5,6 +5,8 @@ import {
   EASE_EXIT,
   isExpressive,
   motionPreset,
+  prefersReducedMotion,
+  speedFactor,
   STAGGER,
   STAGGER_MAX,
 } from "@/lib/motion";
@@ -27,20 +29,22 @@ import {
 export type RowMotion = { animate: boolean; order: number; card?: boolean };
 
 const still = { duration: 0 };
-const leave = ({ animate }: RowMotion) =>
-  animate ? { duration: DURATION.fast, ease: EASE_EXIT } : still;
-const enter = ({ animate, order }: RowMotion) =>
-  animate
+/** Reduced motion and Disabled change rows at once: `MotionConfig` keeps height and opacity moving. */
+const moves = ({ animate }: RowMotion) => animate && !prefersReducedMotion();
+const leave = (motion: RowMotion) =>
+  moves(motion) ? { duration: DURATION.fast, ease: EASE_EXIT } : still;
+const enter = (motion: RowMotion) =>
+  moves(motion)
     ? {
         duration: DURATION.base,
         ease: EASE_CALM,
-        delay: Math.min(order, STAGGER_MAX) * STAGGER,
+        delay: Math.min(motion.order, STAGGER_MAX) * STAGGER * speedFactor(),
       }
     : still;
 
 /** A leaving sheet takes a little longer than a plain exit, still under 240 ms. */
-const flutter = ({ animate }: RowMotion) =>
-  animate ? { duration: DURATION.slow, ease: EASE_CALM } : still;
+const flutter = (motion: RowMotion) =>
+  moves(motion) ? { duration: DURATION.slow, ease: EASE_CALM } : still;
 
 const ROW_CLOSED = (motion: RowMotion) => ({
   height: 0,

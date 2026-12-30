@@ -1,5 +1,5 @@
 import { cloudinarySrcSet, cloudinaryUrl } from "@/lib/cloudinary";
-import { prefersReducedMotion } from "@/lib/motion";
+import { DURATION, EASE_CALM_CSS, prefersReducedMotion } from "@/lib/motion";
 import { SLOW_MS } from "@/features/images/use-image-load";
 import Image from "@tiptap/extension-image";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
@@ -273,7 +273,7 @@ const imageFrames = new Plugin({
       if (!prefersReducedMotion()) {
         img.animate(
           { opacity: ["0", getComputedStyle(img).opacity] },
-          { duration: 240, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+          { duration: DURATION.slow * 1000, easing: EASE_CALM_CSS },
         );
       }
     };

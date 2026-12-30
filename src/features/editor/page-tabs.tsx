@@ -16,12 +16,12 @@ import {
   useSortable,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { motion } from "motion/react";
 import { ExternalLink, FilePlus, PictureInPicture2, Plus } from "lucide-react";
 import { AppContextMenu } from "@/components/app-context-menu";
 import { contextKit } from "@/components/menu-kit";
 import { HintTooltip } from "@/components/ui/tooltip";
-import { SPRING_CALM } from "@/lib/motion";
+import { DURATION, EASE_CALM_CSS } from "@/lib/motion";
+import { ActiveIndicator } from "@/components/active-indicator";
 import { notePath } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { useUid } from "@/features/auth/auth-context";
@@ -156,7 +156,7 @@ function SortableTab(props: {
     useSortable({
       id: props.tab.id,
       // Neighbours make room with the motion system's calm curve (D84).
-      transition: { duration: 200, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+      transition: { duration: DURATION.slow * 1000, easing: EASE_CALM_CSS },
     });
   return (
     <div
@@ -226,10 +226,8 @@ function PageTab({
           <NoteIconView icon={tab.icon} className="shrink-0" />
           <span className="truncate">{title}</span>
           {active && (
-            <motion.span
+            <ActiveIndicator
               layoutId="page-tab-active"
-              transition={SPRING_CALM}
-              aria-hidden="true"
               className="absolute inset-x-1.5 -bottom-px h-0.5 rounded-full bg-foreground"
             />
           )}

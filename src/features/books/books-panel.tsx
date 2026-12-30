@@ -1,12 +1,20 @@
-import { useMemo, useState, type MouseEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { bookDragId, type DragData } from "@/app/dnd-ids";
 import { Spinner } from "@/components/spinner";
 import { NavLink, useMatch, useNavigate } from "react-router";
-import { LayoutGroup, motion } from "motion/react";
-import { DURATION, EASE_CALM, motionPreset } from "@/lib/motion";
-import { useBookRowSlide, withBooksLayout } from "./book-layout";
+import { LayoutGroup } from "motion/react";
+import { DURATION, EASE_CALM_CSS } from "@/lib/motion";
+import { ActiveIndicator as SharedIndicator } from "@/components/active-indicator";
+import { cancelBooksFlip, useBooksFlip, withBooksLayout } from "./book-layout";
 import { useRouteIds } from "@/app/use-route-ids";
 import {
   ArrowDown,
@@ -108,6 +116,8 @@ export function BooksPanel() {
   const navigate = useNavigate();
   const isTrash = Boolean(useMatch("/trash"));
   const { data: books, isPending, isError } = useBooks();
+  const bookListRef = useRef<HTMLUListElement>(null);
+  useBooksFlip(bookListRef, books?.map((book) => book.id).join(",") ?? "");
   const [createOpen, setCreateOpen] = useState(false);
   const setSearchOpen = useUiStore((state) => state.setSearchOpen);
   const collapsed = !useUiStore((state) => state.booksSidebarOpen);
@@ -230,7 +240,7 @@ export function BooksPanel() {
             ) : books.length === 0 ? (
               <PanelMessage>No books yet.</PanelMessage>
             ) : (
-              <ul className="grid gap-0.5">
+              <ul ref={bookListRef} className="grid gap-0.5">
                 {books.map((book, index) => (
                   <BookItem
                     key={book.id}
@@ -296,30 +306,12 @@ const railLinkClass = ({ isActive }: { isActive: boolean }) =>
     isActive && "text-sidebar-foreground",
   );
 
-/**
- * The selected book's highlight (D84): one shared element that slides from the
- * old row to the new one. `id` keeps the full list and the rail apart.
- */
-/** Fluid magnetic spring for the active Book indicator pill. */
-const INDICATOR_SPRING = {
-  type: "spring",
-  stiffness: 400,
-  damping: 32,
-  mass: 0.85,
-} as const;
-
+/** The selected book's highlight; `id` keeps the full list and the rail apart. */
 function ActiveIndicator({ id }: { id: string }) {
-  const preset = motionPreset();
-  const transition =
-    preset === "minimal"
-      ? { duration: DURATION.fast, ease: EASE_CALM }
-      : INDICATOR_SPRING;
   return (
-    <motion.span
+    <SharedIndicator
       layoutId={id}
-      aria-hidden="true"
       className="absolute inset-0 -z-10 rounded-item bg-brand-soft"
-      transition={transition}
     />
   );
 }
@@ -501,10 +493,11 @@ function BookItem({ book, previous, next, noteCount }: BookItemProps) {
     id: bookDragId(book.id),
     data: { type: "book", book } satisfies DragData,
     // Other books make room with the motion system's calm curve (D84).
-    transition: { duration: 240, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+    transition: { duration: DURATION.slow * 1000, easing: EASE_CALM_CSS },
   });
-  // Slides to its new place after Move up / Move down (D84).
-  const rowRef = useBookRowSlide<HTMLLIElement>(setNodeRef, isDragging);
+  useEffect(() => {
+    if (isDragging) cancelBooksFlip();
+  }, [isDragging]);
   const noteOver =
     isOver && (active?.data.current as DragData | undefined)?.type === "note";
 
@@ -564,7 +557,9 @@ function BookItem({ book, previous, next, noteCount }: BookItemProps) {
       menu={menuItems(contextKit)}
     >
       <li
-        ref={rowRef}
+        ref={setNodeRef}
+        // Glides to its new place after Move up / Move down (D84).
+        data-book-row={book.id}
         style={{
           transform: CSS.Translate.toString(transform),
           transition,
