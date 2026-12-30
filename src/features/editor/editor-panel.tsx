@@ -1382,15 +1382,15 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
           onToggleReference={() =>
             isRefThisNote ? closeReference() : openReference(note.id)
           }
+          onViewMarkdown={() => setMarkdownSourceOpen(true)}
+          onExportMarkdown={exportMarkdown}
+          onExportHtml={exportHtml}
+          onExportText={exportText}
         />
         <AppearanceMenu
           note={note}
           onBackground={requestBackground}
           onCover={requestCover}
-          onViewMarkdown={() => setMarkdownSourceOpen(true)}
-          onExportMarkdown={exportMarkdown}
-          onExportHtml={exportHtml}
-          onExportText={exportText}
           onCloseAutoFocus={openRequestedBackground}
         />
       </div>

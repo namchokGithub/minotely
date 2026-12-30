@@ -49,6 +49,14 @@ export type GuideDisplayMode = "floating" | "docked" | "full";
 export const toGuideDisplayMode = (value: unknown): GuideDisplayMode =>
   value === "docked" || value === "full" ? value : "floating";
 
+/** Active tab inside the Appearance Studio popover, remembered on this device. */
+export type AppearanceTab = "paper" | "typography" | "visuals" | "motion";
+
+export const toAppearanceTab = (value: unknown): AppearanceTab =>
+  value === "typography" || value === "visuals" || value === "motion"
+    ? value
+    : "paper";
+
 const GUIDE_CORNERS: GuideCorner[] = [
   "bottom-right",
   "bottom-left",
@@ -100,6 +108,8 @@ type UiState = {
   pageZoom: number;
   /** Page column opacity 0–100 for all notes, this device only; the background around it shows through. */
   pageOpacity: number;
+  /** Last selected tab in the Appearance Studio popover, this device. */
+  appearanceTab: AppearanceTab;
   /** Preview off for all notes (this device, Settings, D74): title and gray lines instead of the text. */
   previewHidden: boolean;
   /** Notes with their preview off on this device (eye button, D74). */
@@ -171,6 +181,7 @@ type UiState = {
   setPageWidth: (pageWidth: PageWidth) => void;
   setPageOpacity: (pageOpacity: number) => void;
   setPageZoom: (pageZoom: number) => void;
+  setAppearanceTab: (appearanceTab: AppearanceTab) => void;
   setPreviewHidden: (previewHidden: boolean) => void;
   toggleNotePreview: (noteId: string) => void;
   setGuideCorner: (guideCorner: GuideCorner) => void;
@@ -213,6 +224,7 @@ export const useUiStore = create<UiState>()(
       pageWidth: "default",
       pageOpacity: 100,
       pageZoom: 100,
+      appearanceTab: "paper",
       previewHidden: false,
       hiddenPreviews: [],
       guideCorner: "bottom-right",
@@ -310,6 +322,8 @@ export const useUiStore = create<UiState>()(
             : [...state.hiddenPreviews, noteId],
         })),
       setPageZoom: (pageZoom) => set({ pageZoom: toZoom(pageZoom) }),
+      setAppearanceTab: (appearanceTab) =>
+        set({ appearanceTab: toAppearanceTab(appearanceTab) }),
       setPageOpacity: (pageOpacity) =>
         set({
           pageOpacity: Number.isFinite(pageOpacity)
@@ -383,6 +397,7 @@ export const useUiStore = create<UiState>()(
         pageWidth: state.pageWidth,
         pageOpacity: state.pageOpacity,
         pageZoom: state.pageZoom,
+        appearanceTab: state.appearanceTab,
         previewHidden: state.previewHidden,
         hiddenPreviews: state.hiddenPreviews,
         guideCorner: state.guideCorner,

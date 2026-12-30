@@ -1,6 +1,10 @@
 import {
+  Code,
   Eye,
   EyeOff,
+  FileCode,
+  FileDown,
+  FileText,
   Maximize2,
   MoreHorizontal,
   PictureInPicture2,
@@ -42,6 +46,10 @@ export function PageMoreMenu({
   referenceOpen,
   referenceDisabled,
   onToggleReference,
+  onViewMarkdown,
+  onExportMarkdown,
+  onExportHtml,
+  onExportText,
 }: {
   isPinned: boolean;
   onTogglePin: () => void;
@@ -54,6 +62,10 @@ export function PageMoreMenu({
   referenceOpen: boolean;
   referenceDisabled: boolean;
   onToggleReference: () => void;
+  onViewMarkdown: () => void;
+  onExportMarkdown: () => void;
+  onExportHtml: () => void;
+  onExportText: () => void;
 }) {
   const zoom = toZoom(useUiStore((state) => state.pageZoom));
   const setZoom = useUiStore((state) => state.setPageZoom);
@@ -126,6 +138,26 @@ export function PageMoreMenu({
             {shortcut(FOCUS_MODE_KEYS).label}
           </DropdownMenuShortcut>
         </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={onViewMarkdown}>
+          <Code /> View Markdown source
+        </DropdownMenuItem>
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger>
+            <FileDown /> Export
+          </DropdownMenuSubTrigger>
+          <DropdownMenuSubContent className="min-w-44">
+            <DropdownMenuItem onSelect={onExportMarkdown}>
+              <FileDown /> Markdown (.md)
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={onExportHtml}>
+              <FileCode /> HTML (.html)
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={onExportText}>
+              <FileText /> Plain text (.txt)
+            </DropdownMenuItem>
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
       </DropdownMenuContent>
     </DropdownMenu>
   );
