@@ -6,7 +6,8 @@ export type CoverSnapshot = {
   cover: NoteCover | null;
   /** Visual top offset of `.page-content-flow` relative to `.page-paper` (includes live transform). */
   flowTop: number;
-  at: number;
+  /** Timestamp when the note unmounted, or `null` while it is still mounted. */
+  unmountedAt: number | null;
 };
 
 /**
@@ -16,11 +17,17 @@ export type CoverSnapshot = {
  */
 let lastSnapshot: CoverSnapshot | null = null;
 
-/** Snapshots older than this are ignored (e.g. after returning from Trash). */
-const MAX_SNAPSHOT_AGE_MS = 1000;
+/** Snapshots older than this after unmount are ignored (e.g. after returning from Trash). */
+const MAX_UNMOUNTED_AGE_MS = 1000;
 
-export function recordCoverSnapshot(snapshot: Omit<CoverSnapshot, "at">) {
-  lastSnapshot = { ...snapshot, at: Date.now() };
+export function recordCoverSnapshot(
+  snapshot: Omit<CoverSnapshot, "unmountedAt">,
+  unmounted = false,
+) {
+  lastSnapshot = {
+    ...snapshot,
+    unmountedAt: unmounted ? Date.now() : null,
+  };
 }
 
 /**
@@ -33,7 +40,12 @@ export function peekPeerCoverSnapshot(
 ): CoverSnapshot | null {
   if (!lastSnapshot) return null;
   if (lastSnapshot.noteId === noteId) return null;
-  if (Date.now() - lastSnapshot.at > MAX_SNAPSHOT_AGE_MS) return null;
+  if (
+    lastSnapshot.unmountedAt !== null &&
+    Date.now() - lastSnapshot.unmountedAt > MAX_UNMOUNTED_AGE_MS
+  ) {
+    return null;
+  }
   if (!tabPeerIds.has(lastSnapshot.noteId)) return null;
   return lastSnapshot;
 }

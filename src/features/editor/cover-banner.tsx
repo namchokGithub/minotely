@@ -116,15 +116,17 @@ export function CoverSlot({
     );
   }, [isCrossfading]);
 
-  // Safety fallback so a slow/failed incoming cover never traps the old underlay.
+  // Safety fallback so a slow/failed incoming cover never traps the old underlay,
+  // and a collapsing cover overlay can never remain stuck over the page header.
   useEffect(() => {
-    if (!isCrossfading) return;
-    const fallback = window.setTimeout(() => setOutgoingCover(null), 1200);
+    if (!isCrossfading && !isCollapsing) return;
+    const delay = isCollapsing ? Math.round(DURATION.slow * 1000) + 120 : 1200;
+    const fallback = window.setTimeout(() => setOutgoingCover(null), delay);
     return () => {
       window.clearTimeout(fallback);
       window.clearTimeout(clearCrossfadeTimer.current);
     };
-  }, [isCrossfading, cover?.imageUrl]);
+  }, [isCrossfading, isCollapsing, cover?.imageUrl]);
 
   // GPU-composited FLIP animation on mount (tab switch) & same-note cover toggle.
   useLayoutEffect(() => {
@@ -151,6 +153,7 @@ export function CoverSlot({
     flowAnimRef.current = null;
 
     const targetTop = readFlowTop(paper, flow);
+    let collapsingHandled = false;
 
     if (!reduced && fromTop !== null && flow) {
       const rawDelta = fromTop - targetTop;
@@ -178,6 +181,7 @@ export function CoverSlot({
           );
         } else if (!cover && leaving) {
           // Collapsing: clip-hide the absolute overlay upward with zero reflow.
+          collapsingHandled = true;
           const anim = leaving.animate(
             [
               { clipPath: "inset(0 0 0% 0)", opacity: 1 },
@@ -191,6 +195,7 @@ export function CoverSlot({
           anim.oncancel = done;
         }
       } else if (!cover && leaving) {
+        collapsingHandled = true;
         const anim = leaving.animate([{ opacity: 1 }, { opacity: 0 }], {
           duration: Math.round(DURATION.fast * 1000),
           easing: EASE_CALM_CSS,
@@ -200,6 +205,10 @@ export function CoverSlot({
         anim.onfinish = done;
         anim.oncancel = done;
       }
+    }
+
+    if (!cover && leaving && !collapsingHandled) {
+      queueMicrotask(() => setOutgoingCover(null));
     }
 
     recordCoverSnapshot({
@@ -213,11 +222,14 @@ export function CoverSlot({
       // Read live visual offset (includes any in-flight GPU translate3d) before
       // cancelling so rapid tab switches reverse seamlessly from mid-flight.
       const liveTop = readFlowTop(paper, flow);
-      recordCoverSnapshot({
-        noteId,
-        cover: cover ?? outgoingCover,
-        flowTop: liveTop,
-      });
+      recordCoverSnapshot(
+        {
+          noteId,
+          cover: cover ?? outgoingCover,
+          flowTop: liveTop,
+        },
+        true,
+      );
       prevFlowTopRef.current = liveTop;
       coverAnimRef.current?.cancel();
       flowAnimRef.current?.cancel();
