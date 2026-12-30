@@ -514,8 +514,7 @@ changes, as a non-edit transaction (saved with the next real change, like block 
   write edits what Firestore holds now in one transaction (`editNoteContent`), not the list snapshot, so it is
   not refused when the parent changed since the list loaded (2026-12-30).
 - Deleting a line leaves the page (it stays in the Notes column); Backspace in an empty name removes the line.
-  Pages without a line are shown only in the Notes column. Copying or moving a line elsewhere keeps it a link to
-  the same page; it does not change the page's parent. A line whose page is gone shows its last title crossed out.
+  Pages without a line are shown only in the Notes column. Copying a line, or dragging it, keeps it a link to the same page; it does not change the page's parent. The block menu's Move to on a Page line moves the page itself (2026-12-30): under the chosen page in this book or another (with its sub-pages), not under itself or its own sub-pages, within 3 levels; the line leaves this page and the former parent and joins the new parent once. Choosing the current parent puts a stray line back. A line whose page is gone shows its last title crossed out.
 - Icon or title click opens the page. Hovering reveals a Rename button (visible on touch devices) that switches
   the title into an inline field; `/` → Sub-page starts in that inline field right away. While renaming, Enter
   saves and moves below the line, Ctrl/⌘+Enter saves and opens the page, and Escape cancels.

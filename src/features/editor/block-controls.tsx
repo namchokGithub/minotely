@@ -55,7 +55,14 @@ import {
   saveNoteContent,
   useAllNotes,
 } from "@/features/notes/api";
-import { BOOK_PAGE_LIMIT_MESSAGE, bookPageRoom } from "@/features/notes/tree";
+import { parentWriteFailed, moveIntoParent } from "@/features/notes/sub-pages";
+import {
+  BOOK_PAGE_LIMIT_MESSAGE,
+  bookPageRoom,
+  bookPageRoomMessage,
+  canMoveUnder,
+  descendantsOf,
+} from "@/features/notes/tree";
 import { useReferenceStore } from "@/features/reference/reference-store";
 import type { Note } from "@/features/notes/types";
 import { reportWriteError } from "@/lib/firestore-error";
@@ -1147,7 +1154,53 @@ function BlockActionMenu({
     }
   };
 
+  // A Page line moves its page, not only the line (D50): Move to puts the page
+  // under the chosen page, in this book or another, and its line follows.
+  const page =
+    node.type.name === "pageLink"
+      ? (allNotes ?? []).find((n) => n.id === node.attrs.pageId)
+      : undefined;
+  const moveTargets = (book: string) => {
+    const notes = notesByBook.get(book) ?? [];
+    return page
+      ? notes.filter((n) => canMoveUnder(page.id, n.id, allNotes ?? []))
+      : notes;
+  };
+  const moveBooks = otherBooks.filter(
+    (book) => moveTargets(book.id).length > 0,
+  );
+
+  const movePage = (page: Note, parent: Note) => {
+    if (!stillThere()) return;
+    if (!navigator.onLine) {
+      toast.error("You are offline. The page was not moved.");
+      return;
+    }
+    const notes = allNotes ?? [];
+    if (parent.bookId !== page.bookId) {
+      const size = 1 + descendantsOf(page.id, notes).length;
+      const room = bookPageRoom(parent.bookId, notes);
+      if (size > room) {
+        const name =
+          books?.find((b) => b.id === parent.bookId)?.name ?? "This book";
+        toast.error(bookPageRoomMessage(name, room));
+        return;
+      }
+    }
+    // This line goes now; the parent the page left loses its line, the new one gains it.
+    remove();
+    moveIntoParent(uid, page, parent, notes)
+      .then(() =>
+        toast.success(`Moved into “${parent.title.trim() || "Untitled"}”`),
+      )
+      .catch(parentWriteFailed("Move page"));
+  };
+
   const moveTo = async (note: Note) => {
+    if (page) {
+      movePage(page, note);
+      return;
+    }
     if (!stillThere()) return;
     if (!navigator.onLine) {
       toast.error("You are offline. The block was not moved.");
@@ -1325,16 +1378,18 @@ function BlockActionMenu({
         </DropdownMenuSub>
       )}
       <DropdownMenuSub>
-        <DropdownMenuSubTrigger disabled={otherBooks.length === 0}>
+        <DropdownMenuSubTrigger disabled={moveBooks.length === 0}>
           <ArrowRightLeft /> Move to
         </DropdownMenuSubTrigger>
         <DropdownMenuSubContent className="max-h-80 w-56 overflow-y-auto">
-          <DropdownMenuLabel>Add to the end of</DropdownMenuLabel>
-          {otherBooks.map((book) => (
+          <DropdownMenuLabel>
+            {page ? "Move the page into" : "Add to the end of"}
+          </DropdownMenuLabel>
+          {moveBooks.map((book) => (
             <DropdownMenuSub key={book.id}>
               <DropdownMenuSubTrigger>{book.name}</DropdownMenuSubTrigger>
               <DropdownMenuSubContent className="max-h-80 w-56 overflow-y-auto">
-                {(notesByBook.get(book.id) ?? []).map((note) => (
+                {moveTargets(book.id).map((note) => (
                   <DropdownMenuItem
                     key={note.id}
                     onSelect={() => void moveTo(note)}

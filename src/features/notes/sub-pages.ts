@@ -7,6 +7,7 @@ import {
   addPageLine,
   createSubPage,
   isSecretClosed,
+  moveBranch,
   removePageLines,
   setNoteParent,
   useAllNotes,
@@ -57,8 +58,9 @@ export function unlinkFromParent(uid: string, parent: Note, childId: string) {
 /**
  * Makes `note` a sub-page of `parent`, or a top-level page with null (D49), and
  * moves its Page line along (D50): out of the former parent, into the new one.
- * The tree change is written first; a Page line that could not follow is
- * reported, and the page stays moved.
+ * A parent in another book takes the page there with its sub-pages. The tree
+ * change is written first; a Page line that could not follow is reported, and
+ * the page stays moved.
  */
 export function moveIntoParent(
   uid: string,
@@ -69,12 +71,20 @@ export function moveIntoParent(
   const former = note.parentId
     ? allNotes.find((n) => n.id === note.parentId)
     : undefined;
-  return setNoteParent(uid, note.id, parent?.id ?? null).then(() =>
+  const write =
+    parent && parent.bookId !== note.bookId
+      ? moveBranch(uid, note, parent.bookId, allNotes, parent.id)
+      : (parent?.id ?? null) === (note.parentId ?? null)
+        ? Promise.resolve()
+        : setNoteParent(uid, note.id, parent?.id ?? null);
+  return write.then(() =>
     Promise.all([
       former && former.id !== parent?.id
         ? unlinkFromParent(uid, former, note.id)
         : undefined,
-      parent ? linkFromParent(uid, parent, note) : undefined,
+      parent
+        ? linkFromParent(uid, parent, { ...note, bookId: parent.bookId })
+        : undefined,
     ]).catch((error: unknown) => {
       console.error("Moving the Page line failed", error);
       toast.error(

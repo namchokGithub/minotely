@@ -552,13 +552,15 @@ export function setNoteParent(
 
 /**
  * Moves the note and its sub-pages to another book (D49). The note becomes a
- * top-level note there; its sub-pages keep their parents.
+ * top-level note there, or a sub-page of `parentId` in that book; its
+ * sub-pages keep their parents.
  */
 export function moveBranch(
   uid: string,
   note: Note,
   bookId: string,
   allNotes: Note[],
+  parentId?: string,
 ) {
   const branch = [note, ...descendantsOf(note.id, allNotes)];
   return commitInBatches(
@@ -567,7 +569,7 @@ export function moveBranch(
       data: {
         bookId,
         updatedAt: serverTimestamp(),
-        ...(n.id === note.id ? { parentId: deleteField() } : {}),
+        ...(n.id === note.id ? { parentId: parentId ?? deleteField() } : {}),
       },
     })),
   );
