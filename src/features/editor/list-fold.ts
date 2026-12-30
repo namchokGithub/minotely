@@ -244,7 +244,9 @@ function hidersOf($pos: ResolvedPos, folded: ReadonlySet<string>) {
     const parent = $pos.node(depth - 1);
     const index = $pos.index(depth - 1);
     const start = $pos.start(depth - 1);
-    let lowest = Infinity;
+    // A heading ends any preceding section of the same or lower level, so only
+    // strictly higher-level headings (smaller level number) can hide it.
+    let lowest = sectionLevel($pos.node(depth)) || Infinity;
     let offset = 0;
     const before: { node: PMNode; pos: number }[] = [];
     for (let i = 0; i < index; i++) {
@@ -465,7 +467,9 @@ function textOnly(tr: Transaction, oldDoc: PMNode): number[] | null {
     const step = tr.steps[i];
     const next = tr.docs[i + 1] ?? tr.doc;
     let ok = true;
+    let sawRange = false;
     step.getMap().forEach((oldStart, oldEnd, newStart, newEnd) => {
+      sawRange = true;
       if (!ok) return;
       const $a = docs.resolve(oldStart);
       const $b = docs.resolve(oldEnd);
@@ -489,7 +493,9 @@ function textOnly(tr: Transaction, oldDoc: PMNode): number[] | null {
         code.push(tr.mapping.slice(i + 1).map($c.before()));
       }
     });
-    if (!ok) return null;
+    // Empty step maps (AttrStep from UniqueID or heading level changes) can
+    // change fold keys or section boundaries and must re-collect items.
+    if (!ok || !sawRange) return null;
     docs = next;
   }
   return code;
