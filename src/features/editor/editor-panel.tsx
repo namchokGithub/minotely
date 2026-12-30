@@ -81,9 +81,8 @@ import { usePageBackground, type PageBackground } from "./page-background";
 import { BackgroundLayer } from "./framed-image";
 import { useImageLoad } from "@/features/images/use-image-load";
 import { httpsUrl } from "@/features/notes/note-background";
-import { CoverBanner } from "./cover-banner";
+import { CoverSlot } from "./cover-banner";
 import { askCoverUrl } from "./cover-request";
-import { withViewTransition } from "@/lib/motion";
 import { setImageCachePaused } from "@/lib/image-cache-sw";
 import type { NoteCover } from "@/features/notes/note-cover";
 import { PAGE_WIDTHS } from "./page-width";
@@ -139,6 +138,7 @@ import {
   BOOK_PAGE_LIMIT_MESSAGE,
   MAX_PAGES_PER_BOOK,
   canAddChild,
+  pageFamily,
 } from "@/features/notes/tree";
 import { DocumentOutline } from "./document-outline";
 import { BlockControls } from "./block-controls";
@@ -571,21 +571,9 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     coverRequested.current = true;
   };
   const saveCover = (cover: NoteCover | null) => {
-    // The cover crossfades in or out; the text below moves at once (D84).
-    withViewTransition(
-      () =>
-        void setNoteCover(uid, note.id, cover).catch((error: unknown) =>
-          reportWriteError("Save cover", error),
-        ),
-      {
-        kind: "paper",
-        settled: () => {
-          const shown = document.querySelector<HTMLElement>(".note-cover");
-          return cover
-            ? shown?.dataset.coverUrl === cover.imageUrl
-            : shown === null;
-        },
-      },
+    // CoverSlot animates height, margins and crossfade directly.
+    void setNoteCover(uid, note.id, cover).catch((error: unknown) =>
+      reportWriteError("Save cover", error),
     );
   };
   const askCover = () => {
@@ -662,13 +650,18 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     paperRef.current = element;
     setPageColumn(element);
   }, []);
-  usePageEnterMotion(
-    paperRef,
-    titleRowRef,
-    note,
-    bookNotes,
-    useNoteSort(note.bookId),
-  );
+  const noteSort = useNoteSort(note.bookId);
+  const tabPeerIds = useMemo(() => {
+    const ids = new Set<string>([note.id]);
+    if (note.parentId) ids.add(note.parentId);
+    const family = pageFamily(note.id, bookNotes, noteSort);
+    if (family) {
+      ids.add(family.parent.id);
+      for (const child of family.children) ids.add(child.id);
+    }
+    return ids;
+  }, [note.id, note.parentId, bookNotes, noteSort]);
+  usePageEnterMotion(paperRef, titleRowRef, note, bookNotes, noteSort);
   const [scrollArea, setScrollArea] = useState<HTMLDivElement | null>(null);
   const editor = useEditor({
     // Copied plain text: one line break between blocks, like Copy as text was (D52).
@@ -1575,18 +1568,18 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                   "relative min-h-full pl-14 before:absolute before:inset-y-0 before:left-9 before:w-0.5 before:bg-red-500/75 sm:pl-20 sm:before:left-12 dark:before:bg-red-400/60",
               )}
             >
-              {note.cover && (
-                <CoverBanner
-                  key={`${note.cover.imageUrl}:${coverNonce}`}
-                  cover={note.cover}
-                  readOnly={readOnly}
-                  autoReposition={repositionCoverUrl === note.cover.imageUrl}
-                  onAutoRepositionHandled={clearRepositionCover}
-                  onChange={saveCover}
-                />
-              )}
+              <CoverSlot
+                noteId={note.id}
+                tabPeerIds={tabPeerIds}
+                cover={note.cover}
+                coverNonce={coverNonce}
+                readOnly={readOnly}
+                autoReposition={repositionCoverUrl === note.cover?.imageUrl}
+                onAutoRepositionHandled={clearRepositionCover}
+                onChange={saveCover}
+              />
               {note.cover && note.icon && (
-                <div className="note-cover-icon">
+                <div className="note-cover-icon motion-fade">
                   <NoteIconPicker
                     uid={uid}
                     noteId={note.id}

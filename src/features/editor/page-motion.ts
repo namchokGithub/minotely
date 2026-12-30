@@ -85,6 +85,8 @@ export function usePageEnterMotion(
       isTab && paper
         ? Array.from(paper.children).filter(
             (child) =>
+              !child.matches(".note-cover-slot") &&
+              !child.matches(".note-cover-icon") &&
               !child.matches(".note-breadcrumb") &&
               !child.querySelector(".page-tabs"),
           )

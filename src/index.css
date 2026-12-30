@@ -1604,35 +1604,56 @@ body {
     --paper-pt: 3rem;
   }
   /* Floating paper: the cover follows its rounded top corners. */
-  .page-paper .note-cover {
+  .page-paper .note-cover-slot {
     border-top-left-radius: 1rem;
     border-top-right-radius: 1rem;
   }
 }
-.note-cover {
+.note-cover-slot {
   position: relative;
   z-index: 1;
   overflow: hidden;
-  height: 8rem;
-  margin: calc(var(--paper-pt) * -1) calc(var(--paper-px) * -1) 1rem;
+  flex-shrink: 0;
+  margin-left: calc(var(--paper-px) * -1);
+  margin-right: calc(var(--paper-px) * -1);
 }
-.paper-lined .note-cover,
-.paper-margin .note-cover {
+.note-cover-slot[data-open="false"] {
+  height: 0;
+  margin-top: 0;
+  margin-bottom: 0;
+  pointer-events: none;
+}
+.note-cover-slot[data-open="true"] {
+  height: 8rem;
+  margin-top: calc(var(--paper-pt) * -1);
+  margin-bottom: 1rem;
+}
+.paper-lined .note-cover-slot,
+.paper-margin .note-cover-slot {
   margin-left: -3.5rem;
 }
 @media (width >= 40rem) {
-  .note-cover {
+  .note-cover-slot[data-open="true"] {
     height: 12rem;
     margin-bottom: 1.5rem;
   }
-  .paper-lined .note-cover,
-  .paper-margin .note-cover {
+  .paper-lined .note-cover-slot,
+  .paper-margin .note-cover-slot {
     margin-left: -5rem;
   }
 }
-.paper-lined .note-cover {
+.paper-lined .note-cover-slot[data-open="true"] {
   margin-top: calc(var(--paper-row) * -1);
   margin-bottom: var(--paper-row);
+}
+.note-cover-slot:has(.note-cover[data-repositioning]) {
+  z-index: 3;
+}
+.note-cover {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
 }
 .note-cover[data-repositioning] {
   z-index: 3;

@@ -34,6 +34,7 @@ import { bookPageRoom, canAddChild, pageFamily } from "@/features/notes/tree";
 import type { Note } from "@/features/notes/types";
 import { useReferenceStore } from "@/features/reference/reference-store";
 import { useNoteSort } from "@/stores/ui-store";
+import { preloadCoverImage } from "./cover-transition";
 
 const titleOf = (note: Note) => note.title.trim() || "Untitled";
 
@@ -70,6 +71,19 @@ export function PageTabs({
       ?.querySelector<HTMLElement>('[data-state="active"]')
       ?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [note.id]);
+
+  // Gently preload sibling subpage covers so switching tabs crossfades smoothly.
+  useEffect(() => {
+    if (!family) return;
+    const peers = [family.parent, ...family.children].filter(
+      (page) => page.id !== note.id && page.cover && !isSecretClosed(page),
+    );
+    if (peers.length === 0) return;
+    const timer = window.setTimeout(() => {
+      for (const peer of peers) preloadCoverImage(peer.cover);
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [family, note.id]);
 
   if (!family) return null;
   const { parent, children } = family;
@@ -216,6 +230,12 @@ function PageTab({
           to={href}
           draggable={false}
           onClick={onClick}
+          onPointerEnter={() => {
+            if (!active && !isSecretClosed(tab)) preloadCoverImage(tab.cover);
+          }}
+          onFocus={() => {
+            if (!active && !isSecretClosed(tab)) preloadCoverImage(tab.cover);
+          }}
           className={cn(
             "relative flex h-8 max-w-48 shrink-0 items-center gap-1.5 rounded-t-md px-2.5 text-sm whitespace-nowrap outline-none transition-colors duration-(--motion-fast) focus-visible:ring-2 focus-visible:ring-ring/50",
             active
