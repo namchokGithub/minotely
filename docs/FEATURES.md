@@ -201,9 +201,8 @@ Contents: [Features](#features) · [Settings](#settings) · [Guide](#guide) · [
 - Motion (this device): Disabled, Minimal, Balanced or Expressive; Speed Slow / Normal / Fast; Page transition
   (Paper slide, Page flip, Paper rise, Fade, None) and Book transition (Gallery cascade, Book morph, Fade, None),
   or Auto to follow the preset. Reduced motion in the system turns animations off.
-- Theme color (this device): Default, Adaptive Cover (the open note's cover), Adaptive Background (its background),
-  or Custom color (6 muted presets or any color); falls back to the book's color, then Sage. Color intensity
-  Subtle / Balanced / Vivid; Surface tint None / Soft / Rich. Colors glide when they change.
+- Theme color (this device): Default (Sage) or Custom color (6 muted presets or any color, muted to fit). Color
+  intensity Subtle / Balanced / Vivid; Surface tint None / Soft / Rich. Colors glide when they change.
 
 ### Data
 

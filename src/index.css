@@ -121,7 +121,7 @@ body {
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
   /*
-   * Adaptive theme (D133): the accent hue, its chroma scale, and how much the
+   * Theme color (D133): the accent hue, its chroma scale, and how much the
    * workspace surfaces take on that hue. Set on <html> by useApplyTheme; the
    * tones (L) below stay fixed per mode, which keeps contrast for every hue.
    */

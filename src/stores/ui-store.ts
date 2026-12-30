@@ -121,7 +121,7 @@ type UiState = {
   codeTheme: CodeTheme;
   /** Default link highlight/underline color, this device only (D87). */
   linkColor: LinkColor;
-  /** Adaptive theme (D133), this device: where the accent comes from, and how strong. */
+  /** Theme color (D133), this device: Default or a chosen accent, and how strong. */
   themeMode: ThemeMode;
   /** Preset id or custom `#rrggbb`; used by Custom color mode. */
   accentColor: string;

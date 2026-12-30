@@ -41,7 +41,6 @@ import { LibraryDnd } from "./library-dnd";
 import { fitWidths, LIBRARY_WIDTH, NOTES_WIDTH } from "./panel-sizes";
 import { ResizeHandle } from "./resize-handle";
 import { useBookPanelFold } from "./book-panel-fold";
-import { AdaptiveTheme } from "./adaptive-theme";
 import { useFluidWorkspace } from "./fluid-workspace";
 import { useRouteIds } from "./use-route-ids";
 import { useLastOpened } from "./use-last-opened";
@@ -339,7 +338,6 @@ export function AppLayout() {
         }
       >
         <h1 className="sr-only">Minotely</h1>
-        <AdaptiveTheme />
         <a
           href="#editor"
           className="sr-only z-50 rounded-md bg-background px-3 py-2 text-sm shadow focus:not-sr-only focus:fixed focus:top-2 focus:left-2"

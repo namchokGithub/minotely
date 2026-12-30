@@ -40,8 +40,7 @@ export function useApplyTheme() {
     );
   }, [linkColor]);
 
-  // Default and Custom color (D133). The adaptive modes need the open note,
-  // so AdaptiveTheme in the signed-in layout owns the accent then.
+  // Theme color (D133): only CSS variables on <html>, so nothing remounts.
   const mode = toThemeMode(useUiStore((state) => state.themeMode));
   const accent = toAccentColor(useUiStore((state) => state.accentColor));
   const intensity = toThemeIntensity(
@@ -49,7 +48,6 @@ export function useApplyTheme() {
   );
   const tint = toSurfaceTint(useUiStore((state) => state.surfaceTint));
   useEffect(() => {
-    if (mode !== "default" && mode !== "custom") return;
     applyThemeSeed(
       mode === "custom" ? accentSeed(accent) : DEFAULT_SEED,
       intensity,

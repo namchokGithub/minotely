@@ -534,7 +534,7 @@ export const GUIDE: GuideSection[] = [
       {
         title: "Theme color",
         detail:
-          "T menu → Theme color, or the theme button at the bottom of the Library (phones: Settings): Default, Adaptive Cover or Adaptive Background (colors from the open note's cover or background, else its book's color), or Custom color with presets. Intensity and surface tint. This device.",
+          "T menu → Theme color, or the theme button at the bottom of the Library (phones: Settings): Default (Sage) or Custom color with presets or any color; intensity and surface tint. This device.",
       },
       {
         title: "Background…",

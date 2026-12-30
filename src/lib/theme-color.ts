@@ -1,23 +1,16 @@
 /**
- * Adaptive theme (D133). A theme is a seed: an OKLCH hue and a chroma scale
+ * Theme color (D133). A theme is a seed: an OKLCH hue and a chroma scale
  * relative to the default Sage accent (c = 1 is `oklch(0.55 0.07 152)`). The
  * tones per Light and Dark mode live in src/index.css, so a seed only sets
  * `--theme-h` and `--theme-c` on <html>: nothing re-renders or remounts.
  */
 export type ThemeSeed = { h: number; c: number };
 
-export const THEME_MODES = [
-  "default",
-  "cover",
-  "background",
-  "custom",
-] as const;
+export const THEME_MODES = ["default", "custom"] as const;
 export type ThemeMode = (typeof THEME_MODES)[number];
 
 export const THEME_MODE_LABELS: Record<ThemeMode, string> = {
   default: "Default",
-  cover: "Adaptive Cover",
-  background: "Adaptive Background",
   custom: "Custom color",
 };
 
@@ -84,7 +77,7 @@ const toLinear = (v: number) =>
   v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
 
 /** OKLCH lightness, chroma and hue (degrees) of an sRGB color, 0–255 channels. */
-export function rgbToOklch(r: number, g: number, b: number) {
+function rgbToOklch(r: number, g: number, b: number) {
   const lr = toLinear(r / 255);
   const lg = toLinear(g / 255);
   const lb = toLinear(b / 255);
@@ -108,18 +101,14 @@ const clamp = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value));
 
 /**
- * A seed from any color: keep its hue, fold its chroma into a muted range so a
- * neon pick still reads calm next to the Sage default.
+ * A seed from a picked color: keep its hue, fold its chroma into a muted range
+ * so a neon pick still reads calm next to the Sage default.
  */
-export function seedFromChroma(h: number, chroma: number): ThemeSeed {
-  return { h, c: clamp(chroma / 0.09, 0.2, 1.15) };
-}
-
-export function seedFromHex(hex: string): ThemeSeed | null {
+function seedFromHex(hex: string): ThemeSeed | null {
   if (!HEX.test(hex)) return null;
   const n = Number.parseInt(hex.slice(1), 16);
   const { c, h } = rgbToOklch((n >> 16) & 255, (n >> 8) & 255, n & 255);
-  return seedFromChroma(h, c);
+  return { h, c: clamp(c / 0.09, 0.2, 1.15) };
 }
 
 /** The seed of a stored accent: a preset id or a custom hex. */

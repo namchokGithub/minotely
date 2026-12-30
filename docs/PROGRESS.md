@@ -44,8 +44,8 @@ test in the app.
 - M8.17 (D130; owner test pending): Living Notebook animations: presets (Disabled / Minimal / Balanced /
   Expressive), speed, custom page and book transitions; Paper Slide, Page Flip, Paper Rise, Ink Reveal, Paper
   Flutter, Gallery Cascade, Book Morph, Fluid Workspace, Paper Unfold, Secret Reveal, mascot reactions.
-- M8.18 (D133; owner test pending): Adaptive theme color: Default, Adaptive Cover, Adaptive Background, Custom
-  color with presets; intensity and surface tint; colors read from a 64px thumbnail and cached by URL.
+- M8.18 (D133; owner test pending): Theme color: Default or Custom color with 6 presets or any color; intensity
+  and surface tint.
 
 ### M7 — Notion-like editing (2026-11-15)
 
