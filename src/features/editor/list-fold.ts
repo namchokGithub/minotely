@@ -244,7 +244,9 @@ function hidersOf($pos: ResolvedPos, folded: ReadonlySet<string>) {
     const parent = $pos.node(depth - 1);
     const index = $pos.index(depth - 1);
     const start = $pos.start(depth - 1);
-    let lowest = Infinity;
+    // A heading ends any preceding section of the same or lower level, so only
+    // strictly higher-level headings (smaller level number) can hide it.
+    let lowest = sectionLevel($pos.node(depth)) || Infinity;
     let offset = 0;
     const before: { node: PMNode; pos: number }[] = [];
     for (let i = 0; i < index; i++) {
@@ -465,7 +467,9 @@ function textOnly(tr: Transaction, oldDoc: PMNode): number[] | null {
     const step = tr.steps[i];
     const next = tr.docs[i + 1] ?? tr.doc;
     let ok = true;
+    let sawRange = false;
     step.getMap().forEach((oldStart, oldEnd, newStart, newEnd) => {
+      sawRange = true;
       if (!ok) return;
       const $a = docs.resolve(oldStart);
       const $b = docs.resolve(oldEnd);
@@ -489,7 +493,9 @@ function textOnly(tr: Transaction, oldDoc: PMNode): number[] | null {
         code.push(tr.mapping.slice(i + 1).map($c.before()));
       }
     });
-    if (!ok) return null;
+    // Empty step maps (AttrStep from UniqueID or heading level changes) can
+    // change fold keys or section boundaries and must re-collect items.
+    if (!ok || !sawRange) return null;
     docs = next;
   }
   return code;
@@ -610,6 +616,7 @@ function revealLists(view: EditorView, fold: FoldState) {
 }
 
 function listFoldPlugin(storageKey: string | null) {
+  let pointerHeadingPos: { pos: number; at: number } | null = null;
   return new Plugin<FoldState>({
     key: listFoldKey,
     state: {
@@ -671,10 +678,44 @@ function listFoldPlugin(storageKey: string | null) {
     },
     // Auto expand: a caret or selection that lands in hidden lines (Find,
     // arrow keys, undo, Tab) unfolds the items or code blocks hiding it.
+    // Pointer clicks cannot target `display: none` blocks, so if a click near a
+    // heading's margin/widget leaks into a preceding folded section, snap the
+    // caret to the clicked heading (or the folded heading's end) without
+    // expanding the folded section.
     appendTransaction: (transactions, _oldState, state) => {
       if (transactions.some((tr) => tr.getMeta(listFoldKey))) return null;
-      if (!transactions.some((tr) => tr.selectionSet || tr.docChanged)) {
-        return null;
+      const docChanged = transactions.some((tr) => tr.docChanged);
+      const selectionSet = transactions.some((tr) => tr.selectionSet);
+      if (!selectionSet && !docChanged) return null;
+      const pointerOnly =
+        !docChanged &&
+        selectionSet &&
+        state.selection.empty &&
+        transactions.some((tr) => Boolean(tr.getMeta("pointer")));
+      if (pointerOnly) {
+        const fold = listFoldKey.getState(state);
+        const hiders = fold ? hidersOf(state.selection.$from, fold.folded) : [];
+        if (fold && hiders.length > 0) {
+          const clicked =
+            pointerHeadingPos && Date.now() - pointerHeadingPos.at < 300
+              ? pointerHeadingPos.pos
+              : null;
+          pointerHeadingPos = null;
+          let targetPos = hiders[0].end;
+          if (
+            clicked !== null &&
+            clicked >= 0 &&
+            clicked <= state.doc.content.size
+          ) {
+            const $clicked = state.doc.resolve(clicked);
+            if (hidersOf($clicked, fold.folded).length === 0) {
+              targetPos = clicked;
+            }
+          }
+          return state.tr
+            .setSelection(TextSelection.near(state.doc.resolve(targetPos)))
+            .setMeta("addToHistory", false);
+        }
       }
       return unhide(state, [state.selection.$from, state.selection.$to]);
     },
@@ -687,13 +728,33 @@ function listFoldPlugin(storageKey: string | null) {
             event.target instanceof Element
               ? event.target.closest(".list-fold-toggle")
               : null;
-          if (!(toggle instanceof HTMLElement) || event.button !== 0) {
-            return false;
+          if (toggle instanceof HTMLElement && event.button === 0) {
+            pointerHeadingPos = null;
+            event.preventDefault();
+            const tr = toggleFold(view.state, toggle.dataset.foldId ?? "");
+            if (tr) view.dispatch(tr);
+            return true;
           }
-          event.preventDefault();
-          const tr = toggleFold(view.state, toggle.dataset.foldId ?? "");
-          if (tr) view.dispatch(tr);
-          return true;
+          if (event.button === 0 && event.target instanceof Element) {
+            const headingEl = event.target.closest("h1, h2, h3, h4, h5, h6");
+            if (
+              headingEl &&
+              view.dom.contains(headingEl) &&
+              !headingEl.classList.contains("section-folded")
+            ) {
+              try {
+                pointerHeadingPos = {
+                  pos: view.posAtDOM(headingEl, 0),
+                  at: Date.now(),
+                };
+              } catch {
+                pointerHeadingPos = null;
+              }
+            } else {
+              pointerHeadingPos = null;
+            }
+          }
+          return false;
         },
       },
     },

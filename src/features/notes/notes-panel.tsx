@@ -11,6 +11,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { AnimatePresence } from "motion/react";
 import { toast } from "sonner";
 import {
+  pulseNotesLayout,
   useNotesFlip,
   withNotesLayout,
   withNotesViewTransition,
@@ -247,14 +248,28 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
 
   // Measure the persistent scroll container once here so MasonryGallery and
   // VirtualizedNotesList always get the real width on render 1 (no 1-column
-  // flash and no broken book-switch cascade).
+  // flash and no broken book-switch cascade). When the column count changes
+  // during resize, capture positions first so Masonry/Grid cards glide across
+  // columns with FLIP.
+  const viewValueRef = useRef(view.value);
+  useLayoutEffect(() => {
+    viewValueRef.current = view.value;
+  }, [view.value]);
   const [scrollInnerWidth, setScrollInnerWidth] = useState(0);
   useLayoutEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
+    let lastWidth = 0;
     const update = () => {
       const next = readScrollInnerWidth(el);
-      setScrollInnerWidth((prev) => (prev === next ? prev : next));
+      if (next === lastWidth) return;
+      if (lastWidth > 0 && next > 0) {
+        const prevCols = columnsForWidth(viewValueRef.current, lastWidth);
+        const nextCols = columnsForWidth(viewValueRef.current, next);
+        if (prevCols !== nextCols) pulseNotesLayout();
+      }
+      lastWidth = next;
+      setScrollInnerWidth(next);
     };
     update();
     const observer = new ResizeObserver(update);
@@ -292,9 +307,11 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
       : new Map();
   const adaptiveGallery = view.value === "gallery" && galleryMode !== "uniform";
 
-  // WAAPI Position-Only FLIP (sort, pin, reorder, card size) and Soft View Wave
-  // (List / Grid / Gallery and Gallery mode switches).
-  const flipKey = `${view.value}|${galleryMode}|${noteSort}|${rows.map((r) => `${r.note.id}:${resolvedCardSizes.get(r.note.id) ?? ""}`).join(",")}`;
+  const layoutColumns = columnsForWidth(view.value, scrollInnerWidth);
+
+  // WAAPI Position-Only FLIP (sort, pin, reorder, card size, gallery mode, and
+  // column reflow) and Soft View Wave (List / Grid / Gallery view switches).
+  const flipKey = `${view.value}|${galleryMode}|${layoutColumns}|${noteSort}|${rows.map((r) => `${r.note.id}:${resolvedCardSizes.get(r.note.id) ?? ""}`).join(",")}`;
   useNotesFlip(listRef, flipKey);
 
   // Pre-group siblings in O(N) once per render instead of filtering per row (O(N^2)).
@@ -444,7 +461,7 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
                       <DropdownMenuRadioGroup
                         value={galleryMode}
                         onValueChange={(value) =>
-                          withNotesViewTransition(() =>
+                          withNotesLayout(() =>
                             setGalleryMode(value as GalleryMode),
                           )
                         }
@@ -617,9 +634,7 @@ export function NotesPanel({ bookId }: { bookId: string | undefined }) {
                 <DropdownMenuRadioGroup
                   value={galleryMode}
                   onValueChange={(value) =>
-                    withNotesViewTransition(() =>
-                      setGalleryMode(value as GalleryMode),
-                    )
+                    withNotesLayout(() => setGalleryMode(value as GalleryMode))
                   }
                 >
                   {GALLERY_MODES.map((mode) => (
