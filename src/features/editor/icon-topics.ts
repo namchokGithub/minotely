@@ -1,8 +1,4 @@
-import {
-  ICON_COLORS,
-  lucideNoteIcon,
-  type IconColor,
-} from "@/features/notes/note-icon";
+import { ICON_COLORS, type IconColor } from "@/features/notes/note-icon";
 
 /**
  * First icon for a note (D87): a rough map from words in the title (English
@@ -349,12 +345,10 @@ export function topicsFor(text: string): Topic[] {
   return TOPICS.filter((topic) => topic.words.some(matches));
 }
 
-/** A random emoji or Lucide icon (random color) that fits the title. */
+/** A random emoji that fits the title. */
 export function randomIconFor(title: string): string {
   const topic = topicsFor(title)[0] ?? GENERAL;
-  return Math.random() < 0.5
-    ? pick(topic.emojis)
-    : lucideNoteIcon(pick(topic.icons), pick(COLORS));
+  return pick(topic.emojis);
 }
 
 /** Icon names from topics that match the search text (e.g. Thai words). */
