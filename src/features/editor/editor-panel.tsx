@@ -139,6 +139,7 @@ import {
   BOOK_PAGE_LIMIT_MESSAGE,
   MAX_PAGES_PER_BOOK,
   canAddChild,
+  effectiveCover,
   pageFamily,
 } from "@/features/notes/tree";
 import { DocumentOutline } from "./document-outline";
@@ -657,6 +658,10 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
     paperRef.current = element;
     setPageColumn(element);
   }, []);
+  const { cover: shownCover, inherited: coverInherited } = useMemo(
+    () => effectiveCover(note, bookNotes),
+    [note, bookNotes],
+  );
   const noteSort = useNoteSort(note.bookId);
   const tabPeerIds = useMemo(() => {
     const ids = new Set<string>([note.id]);
@@ -1650,10 +1655,11 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                 tabPeerIds={tabPeerIds}
                 paperRef={paperRef}
                 flowRef={flowRef}
-                cover={note.cover}
+                cover={shownCover}
+                inherited={coverInherited}
                 coverNonce={coverNonce}
                 readOnly={readOnly}
-                autoReposition={repositionCoverUrl === note.cover?.imageUrl}
+                autoReposition={repositionCoverUrl === shownCover?.imageUrl}
                 onAutoRepositionHandled={clearRepositionCover}
                 onChange={saveCover}
               />
@@ -1661,7 +1667,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                 ref={flowRef}
                 className="page-content-flow flex flex-1 flex-col"
               >
-                {note.cover && note.icon && (
+                {shownCover && note.icon && (
                   <div className="note-cover-icon motion-fade">
                     <NoteIconPicker
                       uid={uid}
@@ -1681,7 +1687,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                   ref={titleRowRef}
                   className="note-title-row group/title relative mb-2 flex items-center gap-2"
                 >
-                  {!note.cover && !readOnly && (
+                  {!shownCover && !readOnly && (
                     // Cover (D83): on hover above the title; also in the T menu.
                     <Button
                       variant="ghost"
@@ -1692,7 +1698,7 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                       <ImageIcon /> Add cover
                     </Button>
                   )}
-                  {!(note.cover && note.icon) && (
+                  {!(shownCover && note.icon) && (
                     <NoteIconPicker
                       uid={uid}
                       noteId={note.id}
