@@ -180,7 +180,12 @@ import {
   editorExtensions,
   parseContent,
 } from "./extensions";
-import { foldStorageKey, ListFold, revealBlock } from "./list-fold";
+import {
+  appendAfterFoldedEnd,
+  foldStorageKey,
+  ListFold,
+  revealBlock,
+} from "./list-fold";
 import { hideMenusOnBlur } from "./bubble-focus";
 import {
   useAutoSave,
@@ -1573,10 +1578,14 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                 if (event.clientY <= lastBottom + 4) return;
                 const { state } = view;
                 if (lastVisible !== view.dom.lastElementChild) {
-                  // End of document is inside a collapsed heading: move the
-                  // cursor to the end of the last visible line without
-                  // expanding the folded section.
-                  if (lastVisible) {
+                  // End of document is inside a collapsed heading: insert a new
+                  // trailing paragraph outside the folded section without
+                  // expanding it.
+                  const appended = appendAfterFoldedEnd(state);
+                  if (appended) {
+                    view.dispatch(appended);
+                    view.focus();
+                  } else if (lastVisible) {
                     try {
                       const pos = view.posAtDOM(
                         lastVisible,
