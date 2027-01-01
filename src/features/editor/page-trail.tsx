@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { useBooks } from "@/features/books/api";
-import { pathOf } from "@/features/notes/tree";
+import { pageFamily, pathOf } from "@/features/notes/tree";
 import type { Note } from "@/features/notes/types";
 import { NoteIconView } from "@/features/notes/note-icon-view";
 import { notePath } from "@/lib/routes";
@@ -21,9 +21,16 @@ function PageLink({ note }: { note: Note }) {
   );
 }
 
-/** Ancestors of a sub-page above its title (D49); nothing for a top-level note. */
+/**
+ * Ancestors of a sub-page above its title (D49); nothing for a top-level note.
+ * Omits the parent already shown as the first tab in `PageTabs`, preventing a
+ * duplicate parent label and vertical layout shift when switching tabs.
+ */
 export function PageBreadcrumb({ note, notes }: { note: Note; notes: Note[] }) {
-  const path = pathOf(note.id, notes);
+  const family = pageFamily(note.id, notes, "custom");
+  const path = pathOf(note.id, notes).filter(
+    (ancestor) => ancestor.id !== family?.parent.id,
+  );
   if (path.length === 0) return null;
   return (
     <nav
