@@ -1571,10 +1571,31 @@ function NoteEditor({ note, draft }: { note: Note; draft: NoteDraft | null }) {
                   ? lastVisible.getBoundingClientRect().bottom
                   : view.dom.getBoundingClientRect().top;
                 if (event.clientY <= lastBottom + 4) return;
-                // End of document is inside a collapsed heading: keep it folded.
-                if (lastVisible !== view.dom.lastElementChild) return;
-
                 const { state } = view;
+                if (lastVisible !== view.dom.lastElementChild) {
+                  // End of document is inside a collapsed heading: move the
+                  // cursor to the end of the last visible line without
+                  // expanding the folded section.
+                  if (lastVisible) {
+                    try {
+                      const pos = view.posAtDOM(
+                        lastVisible,
+                        lastVisible.childNodes.length,
+                      );
+                      const tr = state.tr
+                        .setSelection(
+                          TextSelection.near(state.doc.resolve(pos), -1),
+                        )
+                        .scrollIntoView();
+                      view.dispatch(tr);
+                      view.focus();
+                    } catch {
+                      view.focus();
+                    }
+                  }
+                  return;
+                }
+
                 const endPos = state.doc.content.size;
                 if (state.doc.lastChild?.type.name === "paragraph") {
                   const tr = state.tr
