@@ -20,6 +20,7 @@ import {
   ArrowDown,
   ArrowUp,
   ChevronsUpDown,
+  Images,
   LogOut,
   MoreHorizontal,
   Pencil,
@@ -61,6 +62,7 @@ import { APP_VERSION, APP_VERSION_TITLE } from "@/lib/app-version";
 import { shortcut } from "@/lib/shortcuts";
 import { useAuth, useUid } from "@/features/auth/auth-context";
 import { DataMenu } from "@/features/data/data-menu";
+import { openImages } from "@/features/images/images-request";
 import { useAllNotes } from "@/features/notes/api";
 import { RecentPagesMenu } from "@/features/notes/recent-pages-menu";
 import { WorkspaceAppearancePopover } from "@/features/settings/workspace-appearance-popover";
@@ -246,6 +248,14 @@ export function BooksPanel() {
             aria-label="Utilities"
           >
             <RecentPagesMenu />
+            <button
+              type="button"
+              onClick={openImages}
+              className="flex h-(--row-h) w-full items-center gap-2 rounded-item px-2 text-left text-sm text-muted-foreground transition-colors duration-(--motion-fast) hover:bg-sidebar-accent hover:text-sidebar-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            >
+              <Images className="size-4 shrink-0" aria-hidden />
+              <span className="truncate">Images</span>
+            </button>
             <NavLink
               to="/trash"
               onClick={(event) => handleLibraryNavClick(event, isTrash)}
@@ -380,6 +390,15 @@ function BookRailLinks({
       </nav>
       <div className="shrink-0 space-y-0.5 pb-2">
         <RecentPagesMenu compact side="right" />
+        <button
+          type="button"
+          title="Images"
+          aria-label="Images"
+          onClick={openImages}
+          className={railLinkClass({ isActive: false })}
+        >
+          <Images className="size-4" aria-hidden />
+        </button>
         <NavLink
           to="/trash"
           title="Trash"
