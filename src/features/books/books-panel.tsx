@@ -19,15 +19,14 @@ import { useRouteIds } from "@/app/use-route-ids";
 import {
   ArrowDown,
   ArrowUp,
+  ChevronsUpDown,
   LogOut,
-  Monitor,
-  Moon,
   MoreHorizontal,
   Pencil,
   Plus,
   Search,
   Star,
-  Sun,
+  Tag,
   Trash2,
 } from "lucide-react";
 import { reportWriteError } from "@/lib/firestore-error";
@@ -48,12 +47,13 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { allowAction, TOGGLE_GAP_MS } from "@/lib/action-gate";
 import { cn } from "@/lib/utils";
 import { PanelRail } from "@/components/panel-rail";
@@ -63,13 +63,8 @@ import { useAuth, useUid } from "@/features/auth/auth-context";
 import { DataMenu } from "@/features/data/data-menu";
 import { useAllNotes } from "@/features/notes/api";
 import { RecentPagesMenu } from "@/features/notes/recent-pages-menu";
-import { MotionMenuSub } from "@/features/settings/motion-menu";
-import { ThemeColorMenuSub } from "@/features/settings/theme-color-menu";
-import {
-  useUiStore,
-  type Density,
-  type ThemePreference,
-} from "@/stores/ui-store";
+import { WorkspaceAppearancePopover } from "@/features/settings/workspace-appearance-popover";
+import { useUiStore } from "@/stores/ui-store";
 import {
   createBook,
   deleteBook,
@@ -80,18 +75,6 @@ import {
 import { BookDialog } from "./book-dialog";
 import { BookGlyph } from "./book-glyph";
 import type { Book } from "./types";
-
-const THEME_ICON = { system: Monitor, light: Sun, dark: Moon };
-const THEME_LABELS: Record<ThemePreference, string> = {
-  system: "System",
-  light: "Light",
-  dark: "Dark",
-};
-const DENSITY_LABELS: Record<Density, string> = {
-  compact: "Compact",
-  comfortable: "Comfortable",
-  spacious: "Spacious",
-};
 
 const isDesktop = () =>
   typeof window !== "undefined" &&
@@ -409,8 +392,10 @@ function BookRailLinks({
             </>
           )}
         </NavLink>
-        <div className="mt-0.5 flex justify-center">
-          <DataMenu side="right" />
+        <div className="mt-1.5 flex flex-col items-center gap-0.5 border-t border-sidebar-border/60 pt-1.5">
+          <WorkspaceAppearancePopover side="right" align="end" />
+          <DataMenu side="right" align="end" />
+          <ProfileMenu compact side="right" align="end" />
         </div>
       </div>
     </LayoutGroup>
@@ -656,89 +641,128 @@ function BookItem({ book, previous, next, noteCount }: BookItemProps) {
 }
 
 function PanelFooter() {
+  return (
+    <footer className="border-t border-sidebar-border/60 px-2.5 py-2">
+      <div className="flex items-center gap-1 rounded-xl bg-sidebar-accent/45 p-1">
+        <ProfileMenu side="top" align="start" />
+        <div className="flex shrink-0 items-center gap-0.5">
+          <WorkspaceAppearancePopover side="top" align="end" />
+          <DataMenu side="top" align="end" />
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+/** Account profile menu: user details, app version (D54), and Sign out. */
+function ProfileMenu({
+  compact = false,
+  side = "top",
+  align = "start",
+}: {
+  compact?: boolean;
+  side?: "top" | "right";
+  align?: "start" | "end";
+}) {
   const { user, signOut } = useAuth();
-  const theme = useUiStore((state) => state.theme);
-  const setTheme = useUiStore((state) => state.setTheme);
-  const density = useUiStore((state) => state.density);
-  const setDensity = useUiStore((state) => state.setDensity);
-  const ThemeIcon = THEME_ICON[theme];
+  const [open, setOpen] = useState(false);
+  const displayName = user?.displayName?.trim() || null;
+  const primaryLabel = displayName ?? user?.email ?? "Account";
 
   return (
-    <footer className="flex items-center gap-1 px-3 py-2.5">
-      <Avatar
-        photoURL={user?.photoURL}
-        name={user?.displayName ?? user?.email}
-      />
-      <span className="grid min-w-0 flex-1 text-xs text-muted-foreground">
-        <span className="truncate">{user?.email}</span>
-        {/* Which deploy is running (D54). */}
-        <span
-          className="truncate text-2xs text-muted-foreground/70"
-          title={APP_VERSION_TITLE}
-        >
-          {APP_VERSION}
-        </span>
-      </span>
-      {/* Theme and UI density (D129) and motion (D130), this device. */}
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={`Appearance: ${THEME_LABELS[theme]}, ${DENSITY_LABELS[density]}`}
-            title="Theme, density and motion"
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        {compact ? (
+          <button
+            type="button"
+            aria-label={`Account: ${primaryLabel}`}
+            title={primaryLabel}
+            className={cn(
+              "mt-0.5 flex size-8 items-center justify-center rounded-full transition-colors duration-(--motion-fast) outline-none hover:ring-2 hover:ring-brand/35 focus-visible:ring-2 focus-visible:ring-ring",
+              open && "ring-2 ring-brand/50",
+            )}
           >
-            <ThemeIcon />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" side="top" className="min-w-44">
-          <DropdownMenuLabel className="text-xs text-muted-foreground">
-            Theme
-          </DropdownMenuLabel>
-          <DropdownMenuRadioGroup
-            value={theme}
-            onValueChange={(value) => setTheme(value as ThemePreference)}
+            <Avatar photoURL={user?.photoURL} name={primaryLabel} />
+          </button>
+        ) : (
+          <button
+            type="button"
+            aria-label={`Account: ${primaryLabel}`}
+            className={cn(
+              "flex min-w-0 flex-1 items-center gap-2 rounded-lg px-1.5 py-1 text-left transition-colors duration-(--motion-fast) outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring/50",
+              open && "bg-sidebar-accent",
+            )}
           >
-            {(Object.keys(THEME_LABELS) as ThemePreference[]).map((key) => {
-              const Icon = THEME_ICON[key];
-              return (
-                <DropdownMenuRadioItem key={key} value={key}>
-                  <Icon /> {THEME_LABELS[key]}
-                </DropdownMenuRadioItem>
-              );
-            })}
-          </DropdownMenuRadioGroup>
-          <DropdownMenuSeparator />
-          <DropdownMenuLabel className="text-xs text-muted-foreground">
-            Density
-          </DropdownMenuLabel>
-          <DropdownMenuRadioGroup
-            value={density}
-            onValueChange={(value) => setDensity(value as Density)}
-          >
-            {(Object.keys(DENSITY_LABELS) as Density[]).map((key) => (
-              <DropdownMenuRadioItem key={key} value={key}>
-                {DENSITY_LABELS[key]}
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
-          <DropdownMenuSeparator />
-          {/* Animation preset, speed and transitions (D130). */}
-          <ThemeColorMenuSub />
-          <MotionMenuSub />
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <DataMenu />
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-label="Sign out"
-        title="Sign out"
-        onClick={() => void signOut()}
+            <Avatar photoURL={user?.photoURL} name={primaryLabel} />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-xs font-medium text-sidebar-foreground">
+                {primaryLabel}
+              </span>
+              {displayName && user?.email && (
+                <span className="block truncate text-[10px] text-muted-foreground">
+                  {user.email}
+                </span>
+              )}
+            </span>
+            <ChevronsUpDown
+              className="size-3.5 shrink-0 text-muted-foreground/70"
+              aria-hidden
+            />
+          </button>
+        )}
+      </PopoverTrigger>
+      <PopoverContent
+        align={align}
+        side={side}
+        sideOffset={side === "right" ? 10 : 8}
+        collisionPadding={12}
+        className="w-64 max-w-[calc(100vw-1rem)] overflow-hidden rounded-2xl p-0 shadow-lg ring-1 ring-border/80"
       >
-        <LogOut />
-      </Button>
-    </footer>
+        <div className="flex items-center gap-2.5 border-b border-border/60 px-3.5 py-3">
+          <Avatar photoURL={user?.photoURL} name={primaryLabel} size="md" />
+          <div className="min-w-0 flex-1">
+            {displayName && (
+              <div className="truncate text-xs font-semibold text-foreground">
+                {displayName}
+              </div>
+            )}
+            <div className="truncate text-[11px] text-muted-foreground">
+              {user?.email}
+            </div>
+          </div>
+        </div>
+
+        <div className="p-1.5">
+          {/* Which deploy is running (D54). */}
+          <div
+            className="flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[11px] text-muted-foreground"
+            title={APP_VERSION_TITLE}
+          >
+            <span className="flex items-center gap-2">
+              <Tag className="size-3.5" aria-hidden />
+              Version
+            </span>
+            <span className="font-mono text-[10px] text-muted-foreground/90">
+              {APP_VERSION}
+            </span>
+          </div>
+
+          <div className="my-1 border-t border-border/60" />
+
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              void signOut();
+            }}
+            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-destructive transition-colors duration-(--motion-fast) hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <LogOut className="size-3.5" aria-hidden />
+            Sign out
+          </button>
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -746,18 +770,21 @@ function PanelFooter() {
 function Avatar({
   photoURL,
   name,
+  size = "sm",
 }: {
   photoURL: string | null | undefined;
   name: string | null | undefined;
+  size?: "sm" | "md";
 }) {
   const [failed, setFailed] = useState(false);
+  const dim = size === "md" ? "size-9" : "size-7";
   if (photoURL && !failed) {
     return (
       <img
         src={photoURL}
         alt=""
         referrerPolicy="no-referrer"
-        className="size-7 shrink-0 rounded-full"
+        className={cn(dim, "shrink-0 rounded-full")}
         onError={() => setFailed(true)}
       />
     );
@@ -765,7 +792,10 @@ function Avatar({
   return (
     <span
       aria-hidden
-      className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-medium text-foreground uppercase"
+      className={cn(
+        dim,
+        "flex shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-medium text-foreground uppercase",
+      )}
     >
       {name?.trim().charAt(0) ?? "?"}
     </span>
