@@ -43,12 +43,20 @@ type FoldState = {
   items: ReadonlyMap<string, FoldItem>;
   /** Folded keys; always keys of `items`. */
   folded: ReadonlySet<string>;
+  /** Optional per-heading fold boundary: block id where that folded heading stops hiding blocks. */
+  stops: ReadonlyMap<string, string>;
   /** Keys just opened by the user, so their lists fade in once. */
   revealed: readonly string[];
   decorations: DecorationSet;
 };
 
-type FoldMeta = { folded: ReadonlySet<string>; reveal: boolean };
+type FoldMeta = {
+  folded: ReadonlySet<string>;
+  reveal: boolean;
+  stops?: ReadonlyMap<string, string>;
+};
+
+const EMPTY_STOPS: ReadonlyMap<string, string> = new Map();
 
 export const listFoldKey = new PluginKey<FoldState>("listFold");
 
@@ -105,6 +113,7 @@ function addSections(
   parent: PMNode,
   start: number,
   items: Map<string, FoldItem>,
+  stops: ReadonlyMap<string, string>,
 ) {
   const children: { node: PMNode; pos: number }[] = [];
   parent.forEach((node, offset) =>
@@ -115,9 +124,12 @@ function addSections(
     const key = idOf(node);
     if (!key || items.has(key)) return;
     const level = sectionLevel(node);
+    const stopId = stops.get(key);
     let hidden = 0;
     for (let next = index + 1; next < children.length; next++) {
-      const nextLevel = sectionLevel(children[next].node);
+      const child = children[next].node;
+      if (stopId && idOf(child) === stopId) break;
+      const nextLevel = sectionLevel(child);
       if (nextLevel && nextLevel <= level) break;
       hidden++;
     }
@@ -176,9 +188,12 @@ function countItems(node: PMNode) {
   return count;
 }
 
-function collectItems(doc: PMNode): Map<string, FoldItem> {
+function collectItems(
+  doc: PMNode,
+  stops: ReadonlyMap<string, string>,
+): Map<string, FoldItem> {
   const items = new Map<string, FoldItem>();
-  addSections(doc, 0, items);
+  addSections(doc, 0, items, stops);
   doc.descendants((node, pos) => {
     if (node.type.name === CODE_TYPE) {
       const key = idOf(node);
@@ -190,7 +205,7 @@ function collectItems(doc: PMNode): Map<string, FoldItem> {
     }
     if (node.isTextblock) return false;
     if (node.type.name !== "table" && node.type.name !== "tableRow") {
-      addSections(node, pos + 1, items);
+      addSections(node, pos + 1, items, stops);
     }
     const key = foldKeyOf(node);
     if (key && !items.has(key)) {
@@ -209,6 +224,39 @@ function collectItems(doc: PMNode): Map<string, FoldItem> {
   return items;
 }
 
+/** Keeps only stop boundaries for currently folded headings whose target block still exists. */
+function pruneStops(
+  stops: ReadonlyMap<string, string>,
+  folded: ReadonlySet<string>,
+  doc: PMNode,
+): ReadonlyMap<string, string> {
+  if (stops.size === 0 || folded.size === 0) return EMPTY_STOPS;
+  const wanted = new Set<string>();
+  for (const [key, stopId] of stops) {
+    if (folded.has(key)) wanted.add(stopId);
+  }
+  if (wanted.size === 0) return EMPTY_STOPS;
+  const found = new Set<string>();
+  doc.descendants((node) => {
+    const id = idOf(node);
+    if (id && wanted.has(id)) found.add(id);
+    return !node.isTextblock && found.size < wanted.size;
+  });
+  let unchanged = true;
+  for (const [key, stopId] of stops) {
+    if (!folded.has(key) || !found.has(stopId)) {
+      unchanged = false;
+      break;
+    }
+  }
+  if (unchanged) return stops;
+  const next = new Map<string, string>();
+  for (const [key, stopId] of stops) {
+    if (folded.has(key) && found.has(stopId)) next.set(key, stopId);
+  }
+  return next.size === 0 ? EMPTY_STOPS : next;
+}
+
 /** `folded` without keys that are not foldable now; the same set when none drop. */
 function onlyKnown(
   folded: ReadonlySet<string>,
@@ -224,7 +272,11 @@ function onlyKnown(
  * Folded items that hide `$pos`, outermost first, each with `end`: the end of
  * its visible part (the folded list line, or the code preview's last line).
  */
-function hidersOf($pos: ResolvedPos, folded: ReadonlySet<string>) {
+function hidersOf(
+  $pos: ResolvedPos,
+  folded: ReadonlySet<string>,
+  stops: ReadonlyMap<string, string> = EMPTY_STOPS,
+) {
   const hiders: { key: string; end: number }[] = [];
   if (folded.size === 0) return hiders;
   for (let depth = 1; depth < $pos.depth; depth++) {
@@ -254,15 +306,24 @@ function hidersOf($pos: ResolvedPos, folded: ReadonlySet<string>) {
       before.push({ node: child, pos: start + offset });
       offset += child.nodeSize;
     }
+    const seenIds = new Set<string>();
+    const currentId = idOf($pos.node(depth));
+    if (currentId) seenIds.add(currentId);
     for (let i = before.length - 1; i >= 0 && lowest > 1; i--) {
       const { node, pos } = before[i];
       const level = sectionLevel(node);
-      if (!level || level >= lowest) continue;
-      lowest = level;
-      const key = node.type.name === "heading" ? idOf(node) : null;
-      if (key && folded.has(key)) {
-        hiders.push({ key, end: pos + 1 + node.content.size });
+      if (level && level < lowest) {
+        lowest = level;
+        const key = node.type.name === "heading" ? idOf(node) : null;
+        if (key && folded.has(key)) {
+          const stopId = stops.get(key);
+          if (!stopId || !seenIds.has(stopId)) {
+            hiders.push({ key, end: pos + 1 + node.content.size });
+          }
+        }
       }
+      const nodeId = idOf(node);
+      if (nodeId) seenIds.add(nodeId);
     }
   }
   const code = $pos.parent;
@@ -285,12 +346,44 @@ function foldTransaction(
   folded: ReadonlySet<string>,
   reveal = false,
 ): Transaction {
+  const prevStops = listFoldKey.getState(state)?.stops ?? EMPTY_STOPS;
   const meta: FoldMeta = { folded, reveal };
   const tr = state.tr.setMeta(listFoldKey, meta).setMeta("addToHistory", false);
   const { $from, $to } = state.selection;
-  const [hider] = [...hidersOf($from, folded), ...hidersOf($to, folded)];
+  const [hider] = [
+    ...hidersOf($from, folded, prevStops),
+    ...hidersOf($to, folded, prevStops),
+  ];
   if (hider) tr.setSelection(TextSelection.create(state.doc, hider.end));
   return tr;
+}
+
+/**
+ * Inserts a new paragraph at the end of the document outside any collapsed
+ * heading section, placing the cursor in it without expanding those headings.
+ * Returns null when the end of the document is not hidden by a collapsed heading.
+ */
+export function appendAfterFoldedEnd(state: EditorState): Transaction | null {
+  const fold = listFoldKey.getState(state);
+  if (!fold || fold.folded.size === 0) return null;
+  const endPos = state.doc.content.size;
+  const $end = TextSelection.near(state.doc.resolve(endPos), -1).$from;
+  const headingHiders = hidersOf($end, fold.folded, fold.stops).filter(
+    (h) => fold.items.get(h.key)?.kind === "heading",
+  );
+  if (headingHiders.length === 0) return null;
+  const stopId = crypto.randomUUID();
+  const nextStops = new Map(fold.stops);
+  for (const hider of headingHiders) nextStops.set(hider.key, stopId);
+  const tr = state.tr
+    .insert(endPos, state.schema.nodes.paragraph.create({ id: stopId }))
+    .setMeta(listFoldKey, {
+      folded: fold.folded,
+      stops: nextStops,
+      reveal: false,
+    } satisfies FoldMeta);
+  tr.setSelection(TextSelection.create(tr.doc, endPos + 1));
+  return tr.scrollIntoView();
 }
 
 /** Folds or unfolds one item; null when it cannot fold. */
@@ -369,7 +462,9 @@ function unhide(state: EditorState, positions: ResolvedPos[]) {
   if (!fold) return null;
   const open = new Set<string>();
   for (const $pos of positions) {
-    for (const { key } of hidersOf($pos, fold.folded)) open.add(key);
+    for (const { key } of hidersOf($pos, fold.folded, fold.stops)) {
+      open.add(key);
+    }
   }
   if (open.size === 0) return null;
   const meta: FoldMeta = {
@@ -379,35 +474,69 @@ function unhide(state: EditorState, positions: ResolvedPos[]) {
   return state.tr.setMeta(listFoldKey, meta).setMeta("addToHistory", false);
 }
 
+function isValidFoldId(value: unknown): value is string {
+  return typeof value === "string" && value.length > 0 && value.length <= 64;
+}
+
 /** Saved folds of a note on this device; anything unexpected is ignored. */
-function loadFolds(storageKey: string | null): ReadonlySet<string> {
-  if (!storageKey) return new Set();
+function loadFolds(storageKey: string | null): {
+  folded: ReadonlySet<string>;
+  stops: ReadonlyMap<string, string>;
+} {
+  if (!storageKey) return { folded: new Set(), stops: EMPTY_STOPS };
   try {
     const parsed: unknown = JSON.parse(
       localStorage.getItem(storageKey) ?? "[]",
     );
-    if (!Array.isArray(parsed)) return new Set();
-    return new Set(
-      parsed
-        .filter(
-          (id): id is string =>
-            typeof id === "string" && id.length > 0 && id.length <= 64,
-        )
-        .slice(0, MAX_FOLDS),
-    );
+    if (Array.isArray(parsed)) {
+      return {
+        folded: new Set(parsed.filter(isValidFoldId).slice(0, MAX_FOLDS)),
+        stops: EMPTY_STOPS,
+      };
+    }
+    if (parsed && typeof parsed === "object") {
+      const record = parsed as { folded?: unknown; stops?: unknown };
+      const folded = new Set(
+        Array.isArray(record.folded)
+          ? record.folded.filter(isValidFoldId).slice(0, MAX_FOLDS)
+          : [],
+      );
+      const stops = new Map<string, string>();
+      if (record.stops && typeof record.stops === "object") {
+        for (const [k, v] of Object.entries(
+          record.stops as Record<string, unknown>,
+        )) {
+          if (folded.has(k) && isValidFoldId(v)) stops.set(k, v);
+        }
+      }
+      return { folded, stops: stops.size === 0 ? EMPTY_STOPS : stops };
+    }
+    return { folded: new Set(), stops: EMPTY_STOPS };
   } catch {
-    return new Set();
+    return { folded: new Set(), stops: EMPTY_STOPS };
   }
 }
 
-function saveFolds(storageKey: string | null, folded: ReadonlySet<string>) {
+function saveFolds(
+  storageKey: string | null,
+  folded: ReadonlySet<string>,
+  stops: ReadonlyMap<string, string>,
+) {
   if (!storageKey) return;
   try {
     if (folded.size === 0) localStorage.removeItem(storageKey);
-    else {
+    else if (stops.size === 0) {
       localStorage.setItem(
         storageKey,
         JSON.stringify([...folded].slice(0, MAX_FOLDS)),
+      );
+    } else {
+      localStorage.setItem(
+        storageKey,
+        JSON.stringify({
+          folded: [...folded].slice(0, MAX_FOLDS),
+          stops: Object.fromEntries(stops),
+        }),
       );
     }
   } catch {
@@ -621,11 +750,15 @@ function listFoldPlugin(storageKey: string | null) {
     key: listFoldKey,
     state: {
       init: (_config, state) => {
-        const items = collectItems(state.doc);
-        const folded = onlyKnown(loadFolds(storageKey), items);
+        const saved = loadFolds(storageKey);
+        const initialStops = pruneStops(saved.stops, saved.folded, state.doc);
+        const items = collectItems(state.doc, initialStops);
+        const folded = onlyKnown(saved.folded, items);
+        const stops = pruneStops(initialStops, folded, state.doc);
         return {
           items,
           folded,
+          stops,
           revealed: [],
           decorations: buildDecorations(state.doc, items, folded),
         };
@@ -648,9 +781,14 @@ function listFoldPlugin(storageKey: string | null) {
             else items.delete(key);
           }
           const folded = onlyKnown(prev.folded, items);
+          const stops =
+            folded === prev.folded
+              ? prev.stops
+              : pruneStops(prev.stops, folded, tr.doc);
           return {
             items,
             folded,
+            stops,
             revealed: [],
             // A code block's decoration has no count; only a dropped fold
             // (the block is down to three lines) changes them.
@@ -660,15 +798,34 @@ function listFoldPlugin(storageKey: string | null) {
                 : buildDecorations(tr.doc, items, folded),
           };
         }
-        let items = tr.docChanged ? collectItems(state.doc) : prev.items;
+        const candidateFolded = meta ? meta.folded : prev.folded;
+        const candidateStops = pruneStops(
+          meta?.stops ?? prev.stops,
+          candidateFolded,
+          state.doc,
+        );
+        let items =
+          tr.docChanged || candidateStops !== prev.stops
+            ? collectItems(state.doc, candidateStops)
+            : prev.items;
         if (items.size === 0 && prev.items.size === 0) items = prev.items;
-        const folded = onlyKnown(meta ? meta.folded : prev.folded, items);
-        if (!meta && items === prev.items && folded === prev.folded) {
+        const folded = onlyKnown(candidateFolded, items);
+        const stops =
+          folded === candidateFolded
+            ? candidateStops
+            : pruneStops(candidateStops, folded, state.doc);
+        if (
+          !meta &&
+          items === prev.items &&
+          folded === prev.folded &&
+          stops === prev.stops
+        ) {
           return prev;
         }
         return {
           items,
           folded,
+          stops,
           revealed: meta?.reveal
             ? [...prev.folded].filter((key) => !folded.has(key))
             : [],
@@ -694,7 +851,9 @@ function listFoldPlugin(storageKey: string | null) {
         transactions.some((tr) => Boolean(tr.getMeta("pointer")));
       if (pointerOnly) {
         const fold = listFoldKey.getState(state);
-        const hiders = fold ? hidersOf(state.selection.$from, fold.folded) : [];
+        const hiders = fold
+          ? hidersOf(state.selection.$from, fold.folded, fold.stops)
+          : [];
         if (fold && hiders.length > 0) {
           const clicked =
             pointerHeadingPos && Date.now() - pointerHeadingPos.at < 300
@@ -708,7 +867,7 @@ function listFoldPlugin(storageKey: string | null) {
             clicked <= state.doc.content.size
           ) {
             const $clicked = state.doc.resolve(clicked);
-            if (hidersOf($clicked, fold.folded).length === 0) {
+            if (hidersOf($clicked, fold.folded, fold.stops).length === 0) {
               targetPos = clicked;
             }
           }
@@ -763,8 +922,10 @@ function listFoldPlugin(storageKey: string | null) {
         const prev = listFoldKey.getState(prevState);
         const next = listFoldKey.getState(view.state);
         if (!prev || !next || prev === next) return;
+        if (prev.folded !== next.folded || prev.stops !== next.stops) {
+          saveFolds(storageKey, next.folded, next.stops);
+        }
         if (prev.folded !== next.folded) {
-          saveFolds(storageKey, next.folded);
           revealLists(view, next);
         }
         // Widgets keep their element (key per item); refresh their labels.

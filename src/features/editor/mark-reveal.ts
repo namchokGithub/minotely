@@ -33,12 +33,64 @@ function marker(text: string) {
 export const MarkReveal = Extension.create({
   name: "markReveal",
 
+  addKeyboardShortcuts() {
+    return {
+      // At the end of a line inside a revealed mark (bold, italic, etc.),
+      // ArrowRight exits the mark first so typing continues as plain text.
+      ArrowRight: () => {
+        const { state, view } = this.editor;
+        const { selection } = state;
+        if (!this.editor.isEditable || !selection.empty) return false;
+        const { $from } = selection;
+        if (
+          !$from.parent.isTextblock ||
+          $from.parent.type.spec.code ||
+          $from.parentOffset !== $from.parent.content.size
+        ) {
+          return false;
+        }
+        const active = state.storedMarks ?? $from.marks();
+        const remaining = active.filter((m) => !(m.type.name in MARKERS));
+        if (remaining.length === active.length) return false;
+        view.dispatch(state.tr.setStoredMarks(remaining));
+        return true;
+      },
+    };
+  },
+
   addProseMirrorPlugins() {
     const { editor } = this;
     return [
       new Plugin({
         key: new PluginKey("markReveal"),
         props: {
+          // Double space at the end of a line inside a revealed mark trims the
+          // trailing marked space and exits the mark with a plain space.
+          handleTextInput(view, from, to, text) {
+            if (!editor.isEditable || text !== " " || from !== to) return false;
+            const { state } = view;
+            const $from = state.doc.resolve(from);
+            if (
+              !$from.parent.isTextblock ||
+              $from.parent.type.spec.code ||
+              $from.parentOffset !== $from.parent.content.size
+            ) {
+              return false;
+            }
+            const before = $from.nodeBefore;
+            if (!before?.isText || !before.text?.endsWith(" ")) return false;
+            if ($from.parent.textBetween(0, $from.parentOffset).trim() === "") {
+              return false;
+            }
+            const active = state.storedMarks ?? $from.marks();
+            const remaining = active.filter((m) => !(m.type.name in MARKERS));
+            if (remaining.length === active.length) return false;
+            const tr = state.tr
+              .replaceWith(from - 1, from, state.schema.text(" ", remaining))
+              .setStoredMarks(remaining);
+            view.dispatch(tr);
+            return true;
+          },
           decorations(state) {
             const { selection } = state;
             if (!editor.isEditable || !selection.empty) return null;
@@ -69,8 +121,19 @@ export const MarkReveal = Extension.create({
             });
 
             const caret = $pos.pos;
+            const stored = state.storedMarks;
             const around = ranges
-              .filter((range) => range.from <= caret && caret <= range.to)
+              .filter((range) => {
+                if (caret < range.from || caret > range.to) return false;
+                if (
+                  stored &&
+                  (caret === range.to || caret === range.from) &&
+                  !range.mark.isInSet(stored)
+                ) {
+                  return false;
+                }
+                return true;
+              })
               .sort((a, b) => b.to - b.from - (a.to - a.from));
             if (around.length === 0) return null;
 
