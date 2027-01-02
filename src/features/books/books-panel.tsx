@@ -269,6 +269,13 @@ export function BooksPanel() {
                 </>
               )}
             </NavLink>
+            {/* Which deploy is running (D54). */}
+            <div
+              className="truncate px-2 pt-1 text-2xs text-muted-foreground/70 select-none"
+              title={APP_VERSION_TITLE}
+            >
+              {APP_VERSION}
+            </div>
           </div>
         </LayoutGroup>
 
