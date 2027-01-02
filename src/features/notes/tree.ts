@@ -1,3 +1,4 @@
+import type { NoteCover } from "./note-cover";
 import { sortNotes } from "./sort";
 import type { Note, NoteSort } from "./types";
 
@@ -182,6 +183,25 @@ export function pathOf(noteId: string, notes: Note[]): Note[] {
     current = parent.get(current) ?? null;
   }
   return path;
+}
+
+/**
+ * Effective cover for a note: its own cover, or the nearest open ancestor's
+ * cover (parent → root) so sub-pages inherit their parent's cover and avoid
+ * layout shifts when switching between tabs.
+ */
+export function effectiveCover(
+  note: Note,
+  bookNotes: Note[],
+): { cover: NoteCover | null; inherited: boolean } {
+  if (note.cover) return { cover: note.cover, inherited: false };
+  const ancestors = pathOf(note.id, bookNotes);
+  for (let i = ancestors.length - 1; i >= 0; i--) {
+    const ancestor = ancestors[i];
+    if (ancestor.secret !== null && ancestor.secret.status !== "open") continue;
+    if (ancestor.cover) return { cover: ancestor.cover, inherited: true };
+  }
+  return { cover: null, inherited: false };
 }
 
 function depthOf(noteId: string, notes: Note[]) {

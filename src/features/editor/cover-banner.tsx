@@ -53,6 +53,7 @@ export function CoverSlot({
   paperRef,
   flowRef,
   cover,
+  inherited = false,
   coverNonce,
   readOnly,
   autoReposition = false,
@@ -64,6 +65,8 @@ export function CoverSlot({
   paperRef: RefObject<HTMLElement | null>;
   flowRef: RefObject<HTMLElement | null>;
   cover: NoteCover | null;
+  /** True when the displayed cover is inherited from a parent page. */
+  inherited?: boolean;
   coverNonce: number;
   readOnly: boolean;
   autoReposition?: boolean;
@@ -282,6 +285,7 @@ export function CoverSlot({
             <CoverBanner
               key={`${cover.imageUrl}:${coverNonce}`}
               cover={cover}
+              inherited={inherited}
               readOnly={readOnly}
               autoReposition={autoReposition}
               onAutoRepositionHandled={onAutoRepositionHandled}
@@ -306,6 +310,7 @@ export function CoverSlot({
  */
 export function CoverBanner({
   cover,
+  inherited = false,
   readOnly,
   autoReposition = false,
   onAutoRepositionHandled,
@@ -314,6 +319,8 @@ export function CoverBanner({
   transparentBackdrop = false,
 }: {
   cover: NoteCover;
+  /** True when this cover is inherited from a parent page (no own cover to remove). */
+  inherited?: boolean;
   readOnly: boolean;
   /** Enter Reposition mode immediately on mount (after Add/Change cover). */
   autoReposition?: boolean;
@@ -399,11 +406,15 @@ export function CoverBanner({
               Reload image
             </ContextMenuItem>
           )}
-          <ContextMenuSeparator />
-          <ContextMenuItem variant="destructive" onSelect={remove}>
-            <Trash2 />
-            Remove cover
-          </ContextMenuItem>
+          {!inherited && (
+            <>
+              <ContextMenuSeparator />
+              <ContextMenuItem variant="destructive" onSelect={remove}>
+                <Trash2 />
+                Remove cover
+              </ContextMenuItem>
+            </>
+          )}
         </>
       }
     >
@@ -488,9 +499,11 @@ export function CoverBanner({
               >
                 Reposition
               </Button>
-              <Button variant="secondary" size="xs" onClick={remove}>
-                Remove
-              </Button>
+              {!inherited && (
+                <Button variant="secondary" size="xs" onClick={remove}>
+                  Remove
+                </Button>
+              )}
             </div>
           )
         )}
