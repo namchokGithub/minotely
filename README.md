@@ -1,15 +1,55 @@
-# minotely
+<div align="center">
 
-A private, modern notebook web app for organizing books and notes, featuring rich-text Markdown editing, customizable paper styles, and seamless cross-device access.
+<img src="public/Kawaii%20Gold%20Slime%20with%20Embossed%20N-128x128.png" alt="Minotely logo" width="96" height="96" />
 
-Sign in with any Google account; each account sees only its own books and notes.
+# Minotely
 
-![sample](public/sample-minotely-beautified.png)
+**Your private notebook.**
 
-## Features
+A calm notebook web app for books and notes, with a rich-text editor that understands Markdown,
+paper-style pages and reliable sync across devices.
 
-Detailed features, settings and guide: `docs/FEATURES.md`. How to use each tool: the in-app Help Center (mascot button at the bottom right,
-`src/features/guide/guide-content.ts`). Status per milestone: `docs/PROGRESS.md`.
+[![Deploy production](https://github.com/namchokGithub/minotely/actions/workflows/deploy-production.yml/badge.svg?branch=production)](https://github.com/namchokGithub/minotely/actions/workflows/deploy-production.yml)
+[![Version](https://img.shields.io/github/package-json/v/namchokGithub/minotely/production?label=version)](package.json)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+[**Open the app**](https://minotely.web.app) · [Features](docs/FEATURES.md) · [Documentation](#documentation) ·
+[Report an issue](https://github.com/namchokGithub/minotely/issues)
+
+</div>
+
+<br />
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/desktop-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/images/readme/desktop-light.png" />
+  <img src="docs/images/readme/desktop-light.png" alt="Minotely with the Library, a Smart Masonry gallery of notes and an open page in the editor" />
+</picture>
+
+<p align="center"><sub>Library, Smart Masonry gallery and the editor. The screenshot follows your GitHub light or dark theme.</sub></p>
+
+## Overview
+
+Minotely keeps notes the way a notebook does: **Library → Books → Notes**, with sub-pages inside each note. You
+write in an inline WYSIWYG editor where Markdown shortcuts turn into formatting as you type, on plain, lined,
+grid or dotted paper.
+
+Sign in with any Google account. Each account sees only its own books and notes, guarded by Firestore Security
+Rules. Every edit is saved on the device first, so writing keeps working offline and syncs when the connection
+returns.
+
+## Key features
+
+|                                                                                                                                                                 |                                                                                                                                                                                |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **✍️ Rich-text editor**<br />Live Markdown shortcuts, `/` block menu, tables, callouts, toggles, code with syntax highlighting, Mermaid, KaTeX and 2–4 columns. | **📚 Books, pages and views**<br />Sub-pages up to 3 levels, page tabs, tags, statuses and stars; List, Gallery (Smart Masonry) and Grid views.                                |
+| **💾 Reliable Auto Save**<br />Saved on the device at once (IndexedDB), synced to Firestore, works offline, with a side-by-side compare when devices disagree.  | **🔒 Secret pages and sharing**<br />Pages encrypted in the browser (AES-256-GCM), plus temporary read-only public links that expire.                                          |
+| **🎨 Appearance Studio**<br />Paper styles, page width, fonts (Thai, English, CJK), theme color, light and dark, backgrounds and motion presets.                | **🔎 Find and focus**<br />Search across books (⌘K), find and replace, Document Outline, Reading / Source / Timeline views and a Quick Reference panel for side-by-side notes. |
+
+<details>
+<summary><b>Full feature list</b></summary>
+
+<br />
 
 - **Library → Books → Notes** — books with color (preset or custom) and icon, drag to reorder, live note count.
 - **Pages** — sub-pages up to 3 levels (tree in the Notes column, editable Page lines in the content), note icon
@@ -92,64 +132,44 @@ Detailed features, settings and guide: `docs/FEATURES.md`. How to use each tool:
   browser menu), in-app **Help Center** of every tool (Floating, Docked or Full, with search and live demos),
   reduced-motion support.
 
+</details>
+
+Every setting and tool is described in [`docs/FEATURES.md`](docs/FEATURES.md). Inside the app, the **Help Center**
+(mascot button at the bottom right) explains each tool with live demos.
+
 ## Tech stack
 
 | Area          | Technology                                                                       |
 | ------------- | -------------------------------------------------------------------------------- |
 | App           | React 19, Vite 8, TypeScript 6, React Router                                     |
-| UI            | Tailwind CSS v4, shadcn/ui + Radix UI, Lucide React, sonner                      |
-| Editor        | Tiptap 3 (+ `@tiptap/markdown`, task lists), nspell                              |
+| UI            | Tailwind CSS v4, shadcn/ui + Radix UI, Lucide React, Motion, sonner              |
+| Editor        | Tiptap 3 (+ `@tiptap/markdown`), lowlight, KaTeX, Mermaid, nspell                |
 | Drag and drop | `@dnd-kit`                                                                       |
 | State         | TanStack Query (server data), TanStack Virtual (large lists), Zustand (UI state) |
 | Backend       | Firebase Authentication (Google), Cloud Firestore                                |
-| Local storage | Dexie (IndexedDB drafts & versions), Zod (backup validation)                     |
+| Local storage | Dexie (IndexedDB drafts and versions), Zod (backup validation)                   |
+| Images        | Cloudinary (optional upload and delivery)                                        |
 | Hosting       | Firebase Hosting, deployed by GitHub Actions                                     |
 | Tooling       | pnpm, ESLint, Prettier, Vitest                                                   |
 
-## Dictionary credits
-
-- English: [`dictionary-en`](https://github.com/wooorm/dictionaries/tree/main/dictionaries/en) from
-  wooorm/dictionaries. The bundled dictionary and affix files are MIT AND BSD licensed; their license text is
-  in [`public/dictionaries/LICENSE`](public/dictionaries/LICENSE).
-- Thai: [`hunspell-th`](https://github.com/syafiqhadzir/hunspell-th/tree/a23b0521438f2735dc73efaee61391c6106ae196)
-  by Syafiq Hadzir, using sources credited in its README. The bundled `th.aff` and `th.dic` come from that
-  pinned revision and are GPLv3 licensed; the license text is in
-  [`public/dictionaries/TH-LICENSE`](public/dictionaries/TH-LICENSE).
-
-Thai word boundaries come from `Intl.Segmenter`. Some misspellings split into valid smaller words and may not
-be underlined; the dictionary alone cannot resolve every such case.
-
-## Project structure
-
-```
-src/
-  app/            app root, router, layout (columns, bottom menu, resize, drag and drop)
-  components/     shared components; ui/ holds shadcn/ui
-  features/
-    auth/         Google sign-in, route guard
-    books/        Library, book dialog, colors and icons
-    notes/        note list, sort, tags
-    editor/       Tiptap editor, toolbar, link bar, Auto Save
-    search/       search dialog
-    trash/        Trash
-    settings/     synced editor settings, mobile Settings screen
-    data/         JSON backup, Markdown import/export
-    versions/     local version history
-  lib/            Firebase, Firestore, Dexie, shared hooks
-  stores/         Zustand UI store
-docs/             requirements, plan, progress, decisions, security
-firestore.rules   per-user access and field validation
-firebase.json     Hosting and rules config
-```
-
-Architecture rules and working conventions: `AGENTS.md`. Design decisions: `docs/DECISIONS.md`.
-
 ## Getting started
 
-1. `pnpm install`
-2. Copy `.env.example` to `.env.local` and fill in the Firebase web app config.
-3. In Firebase Console → Authentication → Sign-in method, enable Google.
-4. `pnpm dev`
+### Prerequisites
+
+- Node.js 24 (the version CI uses) and pnpm 11 (`packageManager` in `package.json`; `corepack enable` picks it up)
+- A Firebase project with a Web app, Cloud Firestore and Google sign-in enabled
+- Optional: a Cloudinary account with an unsigned upload preset, for image uploads
+
+### Install and run
+
+```bash
+pnpm install
+cp .env.example .env.local   # fill in the Firebase web app config (and Cloudinary, optional)
+pnpm dev                     # opens http://localhost:5173
+```
+
+In Firebase Console → Authentication → Sign-in method, enable **Google**. Publish the Security Rules in
+[`firestore.rules`](firestore.rules) before first use (see [Deploy](#deploy-firebase-hosting)).
 
 | Command      | What it does                    |
 | ------------ | ------------------------------- |
@@ -158,12 +178,53 @@ Architecture rules and working conventions: `AGENTS.md`. Design decisions: `docs
 | `pnpm lint`  | run ESLint                      |
 | `pnpm test`  | run Vitest                      |
 
+## Project structure
+
+```
+src/
+  app/            app root, router, layout (columns, bottom menu, resize, drag and drop), motion
+  components/     shared components; ui/ holds shadcn/ui
+  features/
+    auth/         Google sign-in, route guard
+    books/        Library, book dialog, colors and icons
+    notes/        note list and gallery, sort, tags
+    editor/       Tiptap editor, toolbar, Appearance Studio, Auto Save
+    search/       search dialog
+    share/        public read-only links
+    vault/        Secret pages (encryption, lock)
+    reference/    Quick Reference View
+    images/       image upload and Images view
+    guide/        in-app Help Center
+    versions/     local version history
+    data/         JSON backup, Markdown import and export
+    settings/     synced editor settings
+    trash/        Trash
+  lib/            Firebase, Firestore, Dexie, Cloudinary, motion, shared hooks
+  stores/         Zustand UI store
+docs/             requirements, plan, progress, decisions, security
+firestore.rules   per-user access and field validation
+firebase.json     Hosting and rules config
+```
+
+## Documentation
+
+| Document                                           | What it covers                                |
+| -------------------------------------------------- | --------------------------------------------- |
+| [`docs/FEATURES.md`](docs/FEATURES.md)             | every feature, setting and where it is stored |
+| [`docs/REQUIREMENT-V1.md`](docs/REQUIREMENT-V1.md) | requirements and the Firestore schema         |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md)           | design decisions (D-numbers)                  |
+| [`docs/PROGRESS.md`](docs/PROGRESS.md)             | status per milestone                          |
+| [`docs/SECURITY.md`](docs/SECURITY.md)             | security model and notes                      |
+| [`docs/PLAN.md`](docs/PLAN.md)                     | implementation plan                           |
+| [`AGENTS.md`](AGENTS.md)                           | architecture rules and working conventions    |
+
 ## Deploy (Firebase Hosting)
 
 Pushing to the `production` branch deploys the site (`.github/workflows/deploy-production.yml`): install, lint,
 build, deploy to the live channel.
 
-One-time setup:
+<details>
+<summary><b>One-time setup</b></summary>
 
 1. `npm install -g firebase-tools`, `firebase login`, then `firebase use --add` (pick `minotely`).
 2. Firebase Console → Hosting → Get started (once per project).
@@ -177,6 +238,8 @@ One-time setup:
      `FIREBASE_SERVICE_ACCOUNT_MINOTELY`, then delete the file. Never commit it.
 4. GitHub → Settings → Secrets and variables → Actions → **Variables**: add the six `VITE_FIREBASE_*` keys from
    `.env.example` with your values.
+
+</details>
 
 Release (bump `version` in `package.json` first; the app shows it with the commit, D54):
 
@@ -193,14 +256,31 @@ firebase deploy --only firestore:rules
 ```
 
 The site is served at `https://minotely.web.app` and `https://minotely.firebaseapp.com`; both are already authorized
-domains for Firebase Auth. Security notes: `docs/SECURITY.md`.
+domains for Firebase Auth. Security notes: [`docs/SECURITY.md`](docs/SECURITY.md).
 
 ## Roadmap
 
 - **Post-MVP:** version history synced across devices (today it is kept on each device only).
 
-Status details: `docs/PROGRESS.md`.
+Status details: [`docs/PROGRESS.md`](docs/PROGRESS.md).
 
----
+## Credits
 
-© _2026 Namchok Singhachai_. Minotely is released under the [MIT License](LICENSE).
+Built by Namchok Singhachai.
+
+**Dictionaries**
+
+- English: [`dictionary-en`](https://github.com/wooorm/dictionaries/tree/main/dictionaries/en) from
+  wooorm/dictionaries. The bundled dictionary and affix files are MIT AND BSD licensed; their license text is
+  in [`public/dictionaries/LICENSE`](public/dictionaries/LICENSE).
+- Thai: [`hunspell-th`](https://github.com/syafiqhadzir/hunspell-th/tree/a23b0521438f2735dc73efaee61391c6106ae196)
+  by Syafiq Hadzir, using sources credited in its README. The bundled `th.aff` and `th.dic` come from that
+  pinned revision and are GPLv3 licensed; the license text is in
+  [`public/dictionaries/TH-LICENSE`](public/dictionaries/TH-LICENSE).
+
+Thai word boundaries come from `Intl.Segmenter`. Some misspellings split into valid smaller words and may not
+be underlined; the dictionary alone cannot resolve every such case.
+
+## License
+
+© 2026-2027 _Namchok Singhachai_. **Minotely** is released under the [MIT License](LICENSE).
